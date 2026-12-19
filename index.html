@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -36,24 +36,32 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="top-bar">
-        <div class="brand-group">
+    <div class="app-shell" data-ui-name="App Shell">
+      <header class="top-bar" data-ui-name="Top Bar">
+        <button
+          id="brand-trigger"
+          class="brand-group"
+          type="button"
+          aria-label="Scale"
+          data-ui-name="Scale Logo"
+        >
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18">
               <rect x="2" y="6" width="20" height="3.2" rx="1.6" fill="currentColor" />
               <path d="M12 11 L17 18.5 Q17.4 19 16.7 19 L7.3 19 Q6.6 19 7 18.5 Z" fill="currentColor" />
             </svg>
           </span>
-          <h1 class="brand-title">Scale</h1>
-          <span id="demo-pill" class="demo-pill" hidden>Preview</span>
-        </div>
-        <div class="top-actions">
+          <span class="brand-title">Scale</span>
+          <span id="demo-pill" class="demo-pill" hidden data-ui-name="Preview Badge">Preview</span>
+        </button>
+
+        <div class="top-actions" data-ui-name="Top Actions">
           <button
             id="demo-exit-btn"
             class="text-action-btn"
             type="button"
             hidden
+            data-ui-name="Exit Preview Button"
           >
             Exit preview
           </button>
@@ -62,8 +70,9 @@
             class="icon-btn"
             type="button"
             aria-label="Settings"
+            data-ui-name="Settings Button"
           >
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
               <circle cx="9" cy="7" r="2" fill="var(--bg)" />
               <line x1="4" y1="12" x2="20" y2="12" />
@@ -75,45 +84,51 @@
         </div>
       </header>
 
-      <main class="main-scroll" id="main-scroll">
-        <!-- Weight Trend Section -->
-        <section class="panel weight-panel" aria-label="Weight trend">
-          <div class="weight-header">
-            <div class="weight-readout">
+      <main class="main-stage" id="main-stage" data-ui-name="Main Stage">
+        <!-- Weight Trend Card -->
+        <section class="panel weight-panel" aria-label="Weight trend" data-ui-name="Weight Card">
+          <div class="weight-header" data-ui-name="Weight Header">
+            <div class="weight-readout" data-ui-name="Weight Readout">
               <div class="weight-primary-row">
-                <span id="hero-weight" class="hero-weight">—</span>
-                <span id="hero-delta" class="delta-badge" hidden></span>
+                <span id="hero-weight" class="hero-weight" data-ui-name="Current Weight Value">—</span>
+                <span id="hero-delta" class="delta-badge" hidden data-ui-name="7-Day Weight Delta Pill"></span>
               </div>
-              <p id="hero-sub" class="hero-sub">Log your morning weight to start your trend</p>
+              <p id="hero-sub" class="hero-sub" data-ui-name="Weight Subtitle">Log your morning weight to start your trend</p>
             </div>
 
-            <div class="seg-control seg-range" role="radiogroup" aria-label="Time range" data-active="1">
+            <div
+              class="seg-control seg-range"
+              role="radiogroup"
+              aria-label="Time range"
+              data-active="1"
+              data-ui-name="Time Range Switcher"
+            >
               <span class="seg-thumb" aria-hidden="true"></span>
-              <button type="button" class="seg-btn" data-range="14" aria-pressed="false">14D</button>
-              <button type="button" class="seg-btn" data-range="30" aria-pressed="true">30D</button>
-              <button type="button" class="seg-btn" data-range="90" aria-pressed="false">90D</button>
+              <button type="button" class="seg-btn" data-range="14" aria-pressed="false" data-ui-name="Range Pill (14D)">14D</button>
+              <button type="button" class="seg-btn" data-range="30" aria-pressed="true" data-ui-name="Range Pill (30D)">30D</button>
+              <button type="button" class="seg-btn" data-range="90" aria-pressed="false" data-ui-name="Range Pill (90D)">90D</button>
             </div>
           </div>
 
-          <div class="chart-wrap" id="chart-wrap">
+          <div class="chart-wrap" id="chart-wrap" data-ui-name="Weight Trend Graph">
             <svg
               id="weight-chart"
               class="weight-chart"
-              viewBox="0 0 360 184"
+              viewBox="0 0 360 132"
               role="img"
               aria-label="Weight over time and daily calorie adherence"
             ></svg>
-            <div id="chart-empty" class="chart-empty" hidden>
-              <p class="empty-copy">No weigh-ins yet. Log this morning’s weight below or preview how Scale looks with sample data.</p>
-              <button id="preview-demo-btn" class="ghost-btn" type="button">
+            <div id="chart-empty" class="chart-empty" hidden data-ui-name="Empty Graph State">
+              <p class="empty-copy">Log this morning’s weight below or preview with sample data.</p>
+              <button id="preview-demo-btn" class="ghost-btn" type="button" data-ui-name="Preview Sample Data Button">
                 Preview sample data
               </button>
             </div>
           </div>
 
-          <div class="chart-foot" aria-hidden="true">
+          <div class="chart-foot" aria-hidden="true" data-ui-name="Graph Axis Footer">
             <span id="axis-start" class="axis-label"></span>
-            <span class="axis-center-hint">
+            <span class="axis-center-hint" data-ui-name="Calorie Pulse Legend">
               <span class="pulse-swatch on"></span>on target
               <span class="pulse-swatch over"></span>over
             </span>
@@ -121,66 +136,72 @@
           </div>
         </section>
 
-        <!-- Calorie Accountability Calendar Section (Not a Graph) -->
-        <section class="panel calendar-panel" aria-label="Calorie accountability calendar">
-          <div class="section-header">
-            <div>
+        <!-- Calorie Accountability Calendar Card -->
+        <section class="panel calendar-panel" aria-label="Calorie accountability calendar" data-ui-name="Calories Card">
+          <div class="section-header" data-ui-name="Calories Header">
+            <div class="section-title-group">
               <h2 class="section-title">Calories</h2>
-              <p id="accountability-line" class="section-sub">Target 2,000 kcal</p>
+              <p id="accountability-line" class="section-sub" data-ui-name="Calorie Target Summary">Target 2,000 kcal</p>
             </div>
 
-            <div class="month-nav">
-              <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <div class="month-nav" data-ui-name="Month Navigation">
+              <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month" data-ui-name="Previous Month Button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
               </button>
-              <span id="month-title" class="month-title">December 2026</span>
-              <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <span id="month-title" class="month-title" data-ui-name="Month Title">December 2026</span>
+              <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month" data-ui-name="Next Month Button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="9 18 15 12 9 6" />
                 </svg>
               </button>
             </div>
           </div>
 
-          <div class="stats-strip" id="stats-strip">
-            <div class="stat-item">
-              <span class="stat-label">7d on target</span>
-              <span id="stat-adherence" class="stat-value">—</span>
+          <!-- Fixed-height slot: swaps between 7d Stats Strip and Selected Day Inspector with zero layout shift -->
+          <div class="stats-slot" data-ui-name="Accountability Stats Slot">
+            <div class="stats-strip" id="stats-strip" data-ui-name="Weekly Stats Strip">
+              <div class="stat-item" data-ui-name="7d On-Target Stat">
+                <span class="stat-label">7d on target</span>
+                <span id="stat-adherence" class="stat-value">—</span>
+              </div>
+              <div class="stat-item" data-ui-name="7d Balance Stat">
+                <span class="stat-label">7d balance</span>
+                <span id="stat-balance" class="stat-value">—</span>
+              </div>
+              <div class="stat-item" data-ui-name="Streak Stat">
+                <span class="stat-label">Streak</span>
+                <span id="stat-streak" class="stat-value">—</span>
+              </div>
             </div>
-            <div class="stat-item">
-              <span class="stat-label">7d balance</span>
-              <span id="stat-balance" class="stat-value">—</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">Streak</span>
-              <span id="stat-streak" class="stat-value">—</span>
+
+            <div id="day-inspector" class="day-inspector" hidden data-ui-name="Day Inspector Bar">
+              <div class="inspector-meta">
+                <span id="inspector-date" class="inspector-date"></span>
+                <span id="inspector-values" class="inspector-values"></span>
+              </div>
+              <div class="inspector-actions">
+                <button id="inspector-edit-btn" class="inspector-edit-btn" type="button" data-ui-name="Edit Day Button">Edit</button>
+                <button id="inspector-close-btn" class="inspector-close-btn" type="button" aria-label="Clear selection" data-ui-name="Close Inspector Button">×</button>
+              </div>
             </div>
           </div>
 
-          <div class="cal-weekdays" aria-hidden="true">
+          <div class="cal-weekdays" aria-hidden="true" data-ui-name="Calendar Weekday Row">
             <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
           </div>
-          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger"></div>
-
-          <div id="day-inspector" class="day-inspector" hidden>
-            <div class="inspector-meta">
-              <span id="inspector-date" class="inspector-date"></span>
-              <span id="inspector-values" class="inspector-values"></span>
-            </div>
-            <button id="inspector-edit-btn" class="inspector-edit-btn" type="button">Edit</button>
-          </div>
+          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger" data-ui-name="Calorie Calendar Grid"></div>
         </section>
       </main>
 
       <!-- Bottom Quick-Log Dock -->
-      <footer class="log-dock" aria-label="Today's quick log">
-        <button id="dock-weight-btn" class="dock-btn" type="button">
+      <footer class="log-dock" aria-label="Today's quick log" data-ui-name="Quick-Log Dock">
+        <button id="dock-weight-btn" class="dock-btn" type="button" data-ui-name="Morning Weight Button">
           <span class="dock-kicker">Morning · Weight</span>
           <span id="dock-weight-val" class="dock-val">Log weight</span>
         </button>
-        <button id="dock-cal-btn" class="dock-btn" type="button">
+        <button id="dock-cal-btn" class="dock-btn" type="button" data-ui-name="Night Calories Button">
           <span class="dock-kicker">Night · Calories</span>
           <span id="dock-cal-val" class="dock-val">Log calories</span>
         </button>
@@ -196,18 +217,19 @@
       aria-modal="true"
       aria-labelledby="log-sheet-title"
       hidden
+      data-ui-name="Log Entry Sheet"
     >
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-top">
         <div>
           <h2 id="log-sheet-title" class="sheet-title">Log entry</h2>
-          <div class="date-switcher">
+          <div class="date-switcher" data-ui-name="Entry Date Switcher">
             <button id="sheet-prev-day" class="mini-nav-btn" type="button" aria-label="Previous day">‹</button>
             <span id="sheet-date-label" class="sheet-date-label">Today</span>
             <button id="sheet-next-day" class="mini-nav-btn" type="button" aria-label="Next day">›</button>
           </div>
         </div>
-        <button id="log-sheet-close" class="icon-btn" type="button" aria-label="Close">
+        <button id="log-sheet-close" class="icon-btn" type="button" aria-label="Close" data-ui-name="Close Sheet Button">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="6" y1="6" x2="18" y2="18" />
             <line x1="18" y1="6" x2="6" y2="18" />
@@ -215,14 +237,14 @@
         </button>
       </div>
 
-      <div class="seg-control seg-mode" role="tablist" data-active="0">
+      <div class="seg-control seg-mode" role="tablist" data-active="0" data-ui-name="Log Mode Switcher">
         <span class="seg-thumb" aria-hidden="true"></span>
         <button type="button" class="seg-btn" id="tab-weight" role="tab" aria-selected="true">Weight</button>
         <button type="button" class="seg-btn" id="tab-calories" role="tab" aria-selected="false">Calories</button>
       </div>
 
       <!-- Weight Entry Pane -->
-      <div id="pane-weight" class="sheet-pane">
+      <div id="pane-weight" class="sheet-pane" data-ui-name="Weight Input Pane">
         <div class="input-hero-row">
           <input
             id="weight-input"
@@ -232,10 +254,11 @@
             autocomplete="off"
             placeholder="74.0"
             aria-label="Weight value"
+            data-ui-name="Weight Numeric Input"
           />
           <span id="weight-input-unit" class="input-unit">kg</span>
         </div>
-        <div class="nudge-row">
+        <div class="nudge-row" data-ui-name="Weight Nudge Buttons">
           <button type="button" class="nudge-btn" data-weight-delta="-0.5">−0.5</button>
           <button type="button" class="nudge-btn" data-weight-delta="-0.1">−0.1</button>
           <button type="button" class="nudge-btn" data-weight-delta="0.1">+0.1</button>
@@ -244,7 +267,7 @@
       </div>
 
       <!-- Calories Entry Pane -->
-      <div id="pane-calories" class="sheet-pane" hidden>
+      <div id="pane-calories" class="sheet-pane" hidden data-ui-name="Calories Input Pane">
         <div class="input-hero-row">
           <input
             id="cal-input"
@@ -254,16 +277,17 @@
             autocomplete="off"
             placeholder="1850"
             aria-label="Calories eaten"
+            data-ui-name="Calories Numeric Input"
           />
           <span class="input-unit">kcal</span>
         </div>
-        <div class="budget-meter-wrap">
+        <div class="budget-meter-wrap" data-ui-name="Calorie Budget Meter">
           <div class="budget-meter-track">
             <div id="budget-meter-fill" class="budget-meter-fill"></div>
           </div>
           <span id="budget-meter-label" class="budget-meter-label">Target 2,000 kcal</span>
         </div>
-        <div class="nudge-row">
+        <div class="nudge-row" data-ui-name="Calorie Quick-Add Buttons">
           <button type="button" class="nudge-btn" data-cal-delta="100">+100</button>
           <button type="button" class="nudge-btn" data-cal-delta="250">+250</button>
           <button type="button" class="nudge-btn" data-cal-delta="500">+500</button>
@@ -272,8 +296,8 @@
       </div>
 
       <div class="sheet-footer">
-        <button id="sheet-clear-btn" class="secondary-btn" type="button">Clear</button>
-        <button id="sheet-save-btn" class="primary-btn" type="button">Save</button>
+        <button id="sheet-clear-btn" class="secondary-btn" type="button" data-ui-name="Clear Entry Button">Clear</button>
+        <button id="sheet-save-btn" class="primary-btn" type="button" data-ui-name="Save Entry Button">Save</button>
       </div>
     </section>
 
@@ -285,6 +309,7 @@
       aria-modal="true"
       aria-labelledby="settings-title"
       hidden
+      data-ui-name="Settings Sheet"
     >
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="sheet-top">
@@ -297,7 +322,7 @@
         </button>
       </div>
 
-      <div class="setting-row">
+      <div class="setting-row" data-ui-name="Calorie Target Setting">
         <div class="setting-label-col">
           <span class="setting-label">Daily calorie target</span>
           <span class="setting-hint">Used to judge on-target days</span>
@@ -316,7 +341,7 @@
         </div>
       </div>
 
-      <div class="setting-row">
+      <div class="setting-row" data-ui-name="Weight Unit Setting">
         <div class="setting-label-col">
           <span class="setting-label">Weight unit</span>
         </div>
@@ -327,7 +352,7 @@
         </div>
       </div>
 
-      <div class="setting-row setting-row-stack">
+      <div class="setting-row setting-row-stack" data-ui-name="Look Setting">
         <span class="setting-label">Look</span>
         <div class="seg-control seg-look" role="radiogroup" aria-label="Appearance" data-active="0">
           <span class="seg-thumb" aria-hidden="true"></span>
@@ -337,7 +362,7 @@
         </div>
       </div>
 
-      <div class="setting-row">
+      <div class="setting-row" data-ui-name="Sample Data Setting">
         <div class="setting-label-col">
           <span class="setting-label">Sample data preview</span>
           <span class="setting-hint">Does not overwrite your real log</span>
@@ -355,6 +380,29 @@
         <button id="reset-all-btn" class="danger-text-btn" type="button">Erase all logged data</button>
       </div>
     </section>
+
+    <!-- Floating Debug Mode Assistant (5 taps on Scale logo) -->
+    <div id="debug-highlight" class="debug-highlight" hidden aria-hidden="true"></div>
+    <div id="debug-callout" class="debug-callout" hidden role="status" aria-live="polite">
+      <div class="debug-callout-main">
+        <span id="debug-el-name" class="debug-el-name">Tap any element</span>
+        <span id="debug-el-meta" class="debug-el-meta"></span>
+      </div>
+      <button id="debug-copy-btn" class="debug-copy-btn" type="button">Copy</button>
+    </div>
+
+    <aside id="debug-bar" class="debug-bar" hidden aria-label="Developer debug assistant">
+      <div id="debug-drag-handle" class="debug-bar-head" title="Drag to move">
+        <span class="debug-badge">DEV</span>
+        <span id="debug-build-tag" class="debug-build">dev</span>
+        <button id="debug-close-btn" class="debug-close-btn" type="button" aria-label="Exit debug mode">×</button>
+      </div>
+      <div class="debug-bar-controls">
+        <button id="debug-elements-btn" class="debug-toggle-btn" type="button" aria-pressed="false">Elements</button>
+        <button id="debug-hitboxes-btn" class="debug-toggle-btn" type="button" aria-pressed="false">Hitboxes</button>
+        <button id="debug-update-btn" class="debug-toggle-btn" type="button">Update</button>
+      </div>
+    </aside>
 
     <script type="module" src="app.js"></script>
   </body>
