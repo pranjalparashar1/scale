@@ -69,3 +69,13 @@ test('every DOM ID referenced by app.js exists in index.html', () => {
   const missing = jsIds.filter((id) => !htmlIds.has(id));
   assert.deepEqual(missing, [], `Missing DOM IDs in index.html: ${missing.join(', ')}`);
 });
+
+test('log sheet uses equal Clear/Save columns and stacked fixed-height panes', () => {
+  const css = fs.readFileSync('styles.css', 'utf8');
+  const html = fs.readFileSync('index.html', 'utf8');
+  assert.match(css, /\.sheet-footer\s*\{[^}]*grid-template-columns:\s*1fr\s+1fr;/);
+  assert.match(css, /\.sheet-pane\s*\{[^}]*grid-area:\s*1\s*\/\s*1;/);
+  assert.doesNotMatch(html, /data-cal-delta=/);
+  assert.doesNotMatch(html, /id="export-btn"|id="import-btn"|id="toggle-demo-btn"|data-look=|data-unit=/);
+  assert.match(html, /id="budget-meter-marker"/);
+});

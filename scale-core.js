@@ -128,10 +128,50 @@ export function getCalorieStatus(calories, target) {
   return 'over';
 }
 
+export function computeBudgetMeter(calories, target = 2000) {
+  const safeTarget = Number.isFinite(target) && target > 0 ? Math.round(target) : DEFAULT_SETTINGS.calorieTarget;
+  const targetFraction = 0.8; // Target line sits at 80% of track; remaining 20% shows overshoot up to 125%
+  const trackMax = safeTarget / targetFraction;
+  const targetText = `Target ${formatCalories(safeTarget)} kcal`;
+
+  if (calories === null || calories === undefined || !Number.isFinite(calories)) {
+    return {
+      fillScale: 0,
+      targetFraction,
+      isOver: false,
+      isEmpty: true,
+      statusText: 'Enter calories',
+      targetText,
+    };
+  }
+
+  const val = Math.max(0, Math.round(calories));
+  const diff = val - safeTarget;
+  const fillScale = Math.min(1, Math.max(0, val / trackMax));
+  const isOver = diff > 0;
+  let statusText;
+  if (diff < 0) {
+    statusText = `${formatCalories(Math.abs(diff))} kcal under`;
+  } else if (diff === 0) {
+    statusText = 'Right on target';
+  } else {
+    statusText = `${formatCalories(diff)} kcal over`;
+  }
+
+  return {
+    fillScale,
+    targetFraction,
+    isOver,
+    isEmpty: false,
+    statusText,
+    targetText,
+  };
+}
+
 export function sanitizeSettings(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
-  const unit = VALID_UNITS.has(src.unit) ? src.unit : DEFAULT_SETTINGS.unit;
-  const look = VALID_LOOKS.has(src.look) ? src.look : DEFAULT_SETTINGS.look;
+  const unit = 'kg';
+  const look = 'classic';
   const rangeDays = VALID_RANGES.has(Number(src.rangeDays))
     ? Number(src.rangeDays)
     : DEFAULT_SETTINGS.rangeDays;

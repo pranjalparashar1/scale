@@ -535,7 +535,7 @@ export function mountDevMode(host) {
       : 'none';
     const gap = Math.round(window.screen.height - window.innerHeight);
     const nextText =
-      `look: ${appState.look} · entries: ${appState.entryCount} · sw: ${swState}\n` +
+      `target: ${appState.calorieTarget} kcal · entries: ${appState.entryCount} · sw: ${swState}\n` +
       `safe: T${safe.top} R${safe.right} B${safe.bottom} L${safe.left} · gap: ${gap}px\n` +
       `view: ${window.innerWidth}×${window.innerHeight} · dpr: ${window.devicePixelRatio || 1}`;
     if (readoutEl.textContent !== nextText) {
