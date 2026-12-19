@@ -22,7 +22,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -344,11 +344,14 @@ function renderWeightChart(series) {
   const svg = els.chartSvg;
   const W = 360;
   const padL = 6;
-  const padR = 38;
-  const padT = 10;
-  const plotBottom = 98;
-  const pulseY = 117;
-  const plotW = W - padL - padR;
+  const axisW = 36;
+  const projW = 20;
+  const plotRight = W - axisW - projW;
+  const gridRight = W - axisW;
+  const padT = 12;
+  const plotBottom = 136;
+  const pulseY = 158;
+  const plotW = plotRight - padL;
   const plotH = plotBottom - padT;
 
   els.axisStart.textContent = formatAxisDate(series.startKey);
@@ -364,25 +367,32 @@ function renderWeightChart(series) {
     return plotBottom - ratio * plotH;
   };
 
-  const parts = [];
+  const parts = [
+    '<defs>',
+    '  <linearGradient id="trend-area-grad" x1="0" y1="0" x2="0" y2="1">',
+    '    <stop offset="0%" stop-color="#fff200" stop-opacity="0.22" />',
+    '    <stop offset="100%" stop-color="#fff200" stop-opacity="0" />',
+    '  </linearGradient>',
+    '</defs>',
+  ];
 
   // Horizontal grid lines & right-aligned tabular labels
   const ticks = [series.maxKg, (series.maxKg + series.minKg) / 2, series.minKg];
   for (const val of ticks) {
     const y = yFor(val);
     parts.push(
-      `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" />`,
+      `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${gridRight}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-width="1" />`,
     );
     if (hasAnyWeight) {
       parts.push(
-        `<text x="${W - 2}" y="${(y + 3.2).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-variant-numeric="tabular-nums" data-part="Weight Axis Label">${formatWeightValue(val, unit)}</text>`,
+        `<text x="${W - 1}" y="${(y + 3.2).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-variant-numeric="tabular-nums" data-part="Weight Axis Label">${formatWeightValue(val, unit)}</text>`,
       );
     }
   }
 
   // Subtle divider above calorie pulse strip
   parts.push(
-    `<line x1="${padL}" y1="${(pulseY - 10).toFixed(1)}" x2="${W - padR}" y2="${(pulseY - 10).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3" />`,
+    `<line x1="${padL}" y1="${(pulseY - 12).toFixed(1)}" x2="${gridRight}" y2="${(pulseY - 12).toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="2 3" />`,
   );
 
   // Raw weight points & trend points
@@ -394,31 +404,66 @@ function renderWeightChart(series) {
     if (d.trendKg !== null) trendPts.push({ x, y: yFor(d.trendKg), i });
   });
 
-  if (rawPts.length > 1) {
-    const rawLine = rawPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  // Luminous area glow under the hero EMA trend curve
+  if (trendPts.length > 1) {
+    const trendD = buildSmoothPath(trendPts);
+    const first = trendPts[0];
+    const last = trendPts[trendPts.length - 1];
+    const areaD = `${trendD} L ${last.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${first.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`;
     parts.push(
-      `<polyline points="${rawLine}" fill="none" stroke="var(--text-muted)" stroke-opacity="0.45" stroke-width="1.1" stroke-linejoin="round" data-part="Raw Weight Line" />`,
+      `<path d="${areaD}" fill="url(#trend-area-grad)" data-part="Weight Trend Glow" />`,
     );
   }
 
-  // Trend line (smooth cubic Bezier)
+  if (rawPts.length > 1) {
+    const rawLine = rawPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    parts.push(
+      `<polyline points="${rawLine}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-linejoin="round" data-part="Raw Weight Line" />`,
+    );
+  }
+
+  // Hero EMA trend curve (Wada #240 Yellow)
   if (trendPts.length > 1) {
     const trendD = buildSmoothPath(trendPts);
     parts.push(
-      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Trend Curve" />`,
+      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Trend Curve" />`,
+    );
+  }
+
+  // Forward trajectory projection ("where you're going")
+  if (trendPts.length >= 1 && series.projectedKg !== null) {
+    const last = trendPts[trendPts.length - 1];
+    const projX = Math.min(gridRight - 4, last.x + projW);
+    const projY = yFor(series.projectedKg);
+    parts.push(
+      `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${projX.toFixed(1)}" y2="${projY.toFixed(1)}" stroke="var(--accent)" stroke-opacity="0.72" stroke-width="1.8" stroke-dasharray="3 3" stroke-linecap="round" data-part="Weight Trajectory Projection" />`,
+    );
+    parts.push(
+      `<circle cx="${projX.toFixed(1)}" cy="${projY.toFixed(1)}" r="2.8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.6" />`,
     );
   }
 
   // Raw weigh-in dots
-  const dotR = n > 45 ? 1.6 : 2.5;
+  const dotR = n > 45 ? 1.5 : 2.3;
   for (const p of rawPts) {
     parts.push(
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--surface)" stroke="var(--text-dim)" stroke-width="1.3" data-part="Daily Weigh-In Dot" />`,
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--bg)" stroke="rgba(255,255,255,0.55)" stroke-width="1.3" data-part="Daily Weigh-In Dot" />`,
+    );
+  }
+
+  // Live luminous endpoint halo on the latest trend point
+  if (trendPts.length > 0) {
+    const last = trendPts[trendPts.length - 1];
+    parts.push(
+      `<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="7.5" fill="var(--accent)" fill-opacity="0.18" />`,
+    );
+    parts.push(
+      `<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="3.6" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5" />`,
     );
   }
 
   // Aligned Calorie Pulse Strip along the foot of the graph
-  const beadR = n > 45 ? 1.6 : n > 20 ? 2.4 : 3.2;
+  const beadR = n > 45 ? 1.8 : n > 20 ? 2.6 : 3.4;
   parts.push('<g data-part="Calorie Pulse Strip">');
   series.days.forEach((d, i) => {
     const x = xFor(i);
@@ -428,11 +473,11 @@ function renderWeightChart(series) {
       );
     } else if (d.calorieStatus === 'over') {
       parts.push(
-        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.6).toFixed(1)}" fill="var(--over)" />`,
+        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.45).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.9).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="var(--over)" />`,
       );
     } else {
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1.1, beadR * 0.55).toFixed(1)}" fill="var(--text-muted)" fill-opacity="0.35" />`,
+        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1.1, beadR * 0.5).toFixed(1)}" fill="rgba(255,255,255,0.18)" />`,
       );
     }
   });
@@ -449,12 +494,12 @@ function renderWeightChart(series) {
     const d = series.days[highlightIdx];
     const x = xFor(highlightIdx);
     parts.push(
-      `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${pulseY + 7}" stroke="var(--accent)" stroke-width="1.2" stroke-opacity="0.7" />`,
+      `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${pulseY + 8}" stroke="var(--accent)" stroke-width="1.2" stroke-opacity="0.75" />`,
     );
     if (d.weightKg !== null) {
       const y = yFor(d.weightKg);
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.8" />`,
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.8" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.8" />`,
       );
     }
   }
@@ -959,7 +1004,7 @@ function indexFromPointerEvent(e) {
   if (rect.width <= 0) return null;
   const relX = (e.clientX - rect.left) / rect.width;
   const leftFrac = 6 / 360;
-  const rightFrac = (360 - 38) / 360;
+  const rightFrac = (360 - 56) / 360;
   const norm = Math.max(0, Math.min(1, (relX - leftFrac) / (rightFrac - leftFrac)));
   return Math.round(norm * (currentSeries.days.length - 1));
 }

@@ -89,6 +89,8 @@ test('time-aware EMA trend smooths daily spikes and computes 7-day delta', () =>
   assert.equal(series.latestKey, '2026-12-19');
   assert.equal(series.latestWeightKg, 74.9);
   assert.ok(series.weekDeltaKg < 0, '7-day trend delta should be negative on downward trend');
+  assert.ok(series.projectedKg !== null && series.projectedKg < series.latestTrendKg, 'projectedKg should extend downward trend');
+  assert.ok(series.projectedKg >= series.minKg && series.projectedKg <= series.maxKg, 'projectedKg must fit within chart bounds');
 });
 
 test('accountability stats evaluate completed days in morning and include today once logged', () => {

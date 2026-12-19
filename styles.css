@@ -1,40 +1,30 @@
+/* Sanzo Wada Combination #240 (#fff200 Yellow, #0093a5 Cerulian Blue, #f6917e Fresh Color)
+   paired with AMOLED Black (#000000) and Pure White (#ffffff) — 5 colors total. */
 :root {
   --bg: #000000;
-  --surface: #141416;
-  --surface-2: #1c1c1e;
-  --surface-3: #28282b;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  --surface: #0b0b0b;
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --surface-3: rgba(255, 255, 255, 0.12);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
   --text: #ffffff;
-  --text-dim: rgba(255, 255, 255, 0.62);
-  --text-muted: rgba(255, 255, 255, 0.36);
-  --accent: #ff9f0a;
+  --text-dim: rgba(255, 255, 255, 0.64);
+  --text-muted: rgba(255, 255, 255, 0.38);
+  --accent: #fff200;
   --accent-text: #000000;
-  --accent-soft: rgba(255, 159, 10, 0.14);
-  --ok: #30d158;
-  --ok-bg: rgba(48, 209, 88, 0.14);
-  --ok-border: rgba(48, 209, 88, 0.32);
-  --over: #ff453a;
-  --over-bg: rgba(255, 69, 58, 0.13);
-  --over-border: rgba(255, 69, 58, 0.38);
-  --over-stripe: rgba(255, 69, 58, 0.16);
+  --accent-soft: rgba(255, 242, 0, 0.14);
+  --ok: #0093a5;
+  --ok-bg: rgba(0, 147, 165, 0.26);
+  --ok-border: rgba(0, 147, 165, 0.72);
+  --over: #f6917e;
+  --over-bg: rgba(246, 145, 126, 0.26);
+  --over-border: rgba(246, 145, 126, 0.8);
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --radius-panel: 16px;
-  --radius-tile: 9px;
+  --radius-panel: 20px;
+  --radius-tile: 10px;
   --radius-pill: 24px;
-  --radius-seg: 10px;
-  --radius-thumb: 7px;
-}
-
-/* Display P3 Wide-Gamut Overrides */
-@supports (color: color(display-p3 1 1 1)) {
-  @media (color-gamut: p3) {
-    :root {
-      --accent: color(display-p3 1 0.62 0.04);
-      --ok: color(display-p3 0.19 0.82 0.35);
-      --over: color(display-p3 1 0.27 0.23);
-    }
-  }
+  --radius-seg: 11px;
+  --radius-thumb: 8px;
 }
 
 *,
@@ -289,11 +279,15 @@ html[data-kbd] :focus-visible {
   padding: 10px 12px 9px;
 }
 
-/* Weight Panel */
+/* Weight Panel — Borderless AMOLED Hero Stage */
 .weight-panel {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 2px 4px;
 }
 
 .weight-header {
@@ -301,7 +295,7 @@ html[data-kbd] :focus-visible {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .weight-readout {
@@ -311,16 +305,16 @@ html[data-kbd] :focus-visible {
 .weight-primary-row {
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  gap: 8px;
   flex-wrap: nowrap;
 }
 
 .hero-weight {
-  font-size: 26px;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.05;
+  line-height: 1;
 }
 
 .delta-badge {
@@ -451,7 +445,7 @@ html[data-kbd] :focus-visible {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 21vh;
+  max-height: 27vh;
   overflow: visible;
 }
 
@@ -771,12 +765,12 @@ html[data-kbd] :focus-visible {
   position: relative;
   min-height: 0;
   border-radius: var(--radius-tile);
-  background: var(--surface-2);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid transparent;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 3px 4px 4px;
+  padding: 3px 4px 5px;
   overflow: clip;
   text-align: left;
   transition: transform 160ms ease;
@@ -788,11 +782,11 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.is-outside {
-  opacity: 0.22;
+  opacity: 0.2;
 }
 
 .cal-cell.is-future {
-  opacity: 0.26;
+  opacity: 0.24;
   cursor: default;
 }
 
@@ -802,13 +796,7 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.status-over {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--over-bg),
-    var(--over-bg) 4px,
-    var(--over-stripe) 4px,
-    var(--over-stripe) 8px
-  );
+  background: var(--over-bg);
   border-color: var(--over-border);
 }
 
@@ -843,7 +831,7 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.status-on .cal-kcal {
-  color: var(--ok);
+  color: var(--text);
 }
 
 .cal-cell.status-over .cal-kcal {
@@ -864,7 +852,7 @@ html[data-kbd] :focus-visible {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 3px;
+  height: 3.5px;
   background: transparent;
 }
 
