@@ -154,10 +154,10 @@ test('sanitizeSettings normalizes legacy look and unit to classic kg while prese
   assert.equal(clean.look, 'classic');
   assert.equal(clean.calorieTarget, 2150);
   assert.equal(clean.rangeDays, 90);
-  assert.equal(clean.showTrend, false);
-  assert.equal(sanitizeSettings({ showTrend: true }).showTrend, true);
-  assert.equal(clean.showCalNumbers, false);
-  assert.equal(sanitizeSettings({ showCalNumbers: true }).showCalNumbers, true);
+  assert.equal(clean.detailLevel, 'low');
+  assert.equal(sanitizeSettings({ detailLevel: 'medium' }).detailLevel, 'medium');
+  assert.equal(sanitizeSettings({ detailLevel: 'high' }).detailLevel, 'high');
+  assert.equal(sanitizeSettings({ detailLevel: 'invalid' }).detailLevel, 'low');
 });
 
 test('computeBudgetMeter places target line at 80% and maps under, exact, and over states accurately', () => {

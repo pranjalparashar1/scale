@@ -1,5 +1,5 @@
-/* Sanzo Wada Combination #240 (#fff200 Yellow, #0093a5 Cerulian Blue, #f6917e Fresh Color)
-   paired with AMOLED Black (#000000) and Pure White (#ffffff) — 5 colors total. */
+/* Pure AMOLED 5-Color System: Black (#000000), White (#ffffff), Yellow (#fff200),
+   Vivid Green (#22c55e), Vivid Red (#ff3b30) with Display P3 OLED punch. */
 :root {
   --bg: #000000;
   --surface: #0b0b0b;
@@ -13,18 +13,27 @@
   --accent: #fff200;
   --accent-text: #000000;
   --accent-soft: rgba(255, 242, 0, 0.14);
-  --ok: #0093a5;
-  --ok-bg: rgba(0, 147, 165, 0.26);
-  --ok-border: rgba(0, 147, 165, 0.72);
-  --over: #f6917e;
-  --over-bg: rgba(246, 145, 126, 0.26);
-  --over-border: rgba(246, 145, 126, 0.8);
+  --ok: #22c55e;
+  --ok-bg: rgba(34, 197, 94, 0.22);
+  --ok-border: rgba(34, 197, 94, 0.72);
+  --over: #ff3b30;
+  --over-bg: rgba(255, 59, 48, 0.22);
+  --over-border: rgba(255, 59, 48, 0.78);
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --radius-panel: 20px;
-  --radius-tile: 10px;
+  --radius-panel: 18px;
+  --radius-tile: 8px;
   --radius-pill: 24px;
   --radius-seg: 11px;
   --radius-thumb: 8px;
+}
+
+@supports (color: color(display-p3 1 1 1)) {
+  @media (color-gamut: p3) {
+    :root {
+      --ok: color(display-p3 0.16 0.85 0.36);
+      --over: color(display-p3 1 0.22 0.18);
+    }
+  }
 }
 
 *,
@@ -279,9 +288,10 @@ html[data-kbd] :focus-visible {
   padding: 10px 12px 9px;
 }
 
-/* Weight Panel — Borderless AMOLED Hero Stage */
+/* Weight Panel — Borderless AMOLED Hero Stage (expands to dominate screen) */
 .weight-panel {
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: transparent;
@@ -359,7 +369,8 @@ html[data-kbd] :focus-visible {
   flex-shrink: 0;
 }
 
-.seg-range {
+.seg-range,
+.seg-detail {
   grid-template-columns: repeat(3, 1fr);
 }
 
@@ -379,7 +390,8 @@ html[data-kbd] :focus-visible {
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.seg-range .seg-thumb {
+.seg-range .seg-thumb,
+.seg-detail .seg-thumb {
   width: calc((100% - 6px) / 3);
 }
 
@@ -434,9 +446,11 @@ html[data-kbd] :focus-visible {
 }
 
 
-/* Weight SVG Chart */
+/* Weight SVG Chart — Fills Hero Stage */
 .chart-wrap {
   position: relative;
+  flex: 1 1 0;
+  min-height: 120px;
   width: 100%;
   touch-action: none;
 }
@@ -444,8 +458,7 @@ html[data-kbd] :focus-visible {
 .weight-chart {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 27vh;
+  height: 100%;
   overflow: visible;
 }
 
@@ -506,13 +519,12 @@ html[data-kbd] :focus-visible {
   margin-left: 5px;
 }
 
-/* Calendar Panel — Expands to Fill Exact Remaining Screen Height */
+/* Calendar Panel — Compact Squished Footer Card With Square Day Tiles */
 .calendar-panel {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  overflow: clip;
+  padding: 9px 11px 10px;
 }
 
 .section-header {
@@ -753,26 +765,24 @@ html[data-kbd] :focus-visible {
 }
 
 .calendar-grid {
-  flex: 1 1 0;
-  min-height: 0;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  grid-auto-rows: 1fr;
-  gap: 4px;
+  gap: 5px;
+  justify-items: center;
 }
 
 .cal-cell {
   position: relative;
-  min-height: 0;
+  width: 100%;
+  max-width: 38px;
+  aspect-ratio: 1 / 1;
   border-radius: var(--radius-tile);
-  background: rgba(255, 255, 255, 0.045);
+  background: rgba(255, 255, 255, 0.055);
   border: 1px solid transparent;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 4px;
+  padding: 0;
   overflow: clip;
   text-align: center;
   transition: transform 160ms ease;
@@ -821,28 +831,13 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.status-on .cal-day-num {
-  color: var(--text);
+  color: #000000;
+  font-weight: 700;
 }
 
 .cal-cell.status-over .cal-day-num {
-  color: var(--accent-text);
-}
-
-.cal-kcal {
-  font-size: 10px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--text);
-}
-
-.cal-cell.status-on .cal-kcal {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.cal-cell.status-over .cal-kcal {
-  color: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
+  font-weight: 700;
 }
 
 /* Bottom Quick-Log Dock — Clear of Bottom 20px Home-Swipe Zone */
@@ -1311,47 +1306,47 @@ html[data-kbd] :focus-visible {
 }
 
 
-.toggle-switch {
-  position: relative;
-  width: 46px;
-  height: 26px;
-  border-radius: 13px;
-  background: var(--surface-3);
-  border: 1px solid var(--border-strong);
-  flex-shrink: 0;
-  transition: background-color 180ms ease, border-color 180ms ease;
+.setting-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
-.toggle-switch::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 54px;
-  height: 44px;
-  transform: translate(-50%, -50%);
+.seg-detail {
+  width: 100%;
 }
 
-.toggle-switch[aria-checked="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
+.seg-detail .seg-btn {
+  min-height: 44px;
+  padding: 10px 10px;
+  font-size: 13px;
 }
 
-.toggle-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--text);
-  transform: translate3d(0, 0, 0);
-  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), background-color 180ms ease;
+/* Detail Level Visibility Rules (Low = Piru-minimal, Medium = balanced, High = full telemetry) */
+html[data-detail="low"] .delta-badge,
+html[data-detail="medium"] .delta-badge {
+  display: none;
 }
 
-.toggle-switch[aria-checked="true"] .toggle-thumb {
-  background: var(--accent-text);
-  transform: translate3d(20px, 0, 0);
+html[data-detail="low"] .hero-sub:not(.is-scrubbing) {
+  display: none;
+}
+
+html[data-detail="low"] .chart-foot {
+  display: none;
+}
+
+html[data-detail="low"] .section-sub {
+  display: none;
+}
+
+html[data-detail="low"] .stats-slot:not(.has-inspector),
+html[data-detail="medium"] .stats-slot:not(.has-inspector) {
+  display: none;
+}
+
+html[data-detail="medium"] .axis-center-hint {
+  display: none;
 }
 
 .setting-danger {
