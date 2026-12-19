@@ -24,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD === '__BUILD__' ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -55,7 +55,6 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   metaTheme: $('meta-theme-color'),
-  hxTrigger: $('hx-trigger'),
   toast: $('toast'),
   brandTrigger: $('brand-trigger'),
   demoPill: $('demo-pill'),
@@ -126,14 +125,12 @@ const els = {
   settingsVersion: $('settings-version'),
 };
 
-/* Single-Channel Native Haptics (iOS Taptic switch via label.click() + Android vibrate) */
+/* Lightweight Haptics (Android vibrate; iOS relies on 120Hz GPU spring without hidden input hacks) */
 function triggerHaptic() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   try {
     if (typeof navigator.vibrate === 'function') {
       navigator.vibrate(10);
-    } else if (els.hxTrigger) {
-      els.hxTrigger.click();
     }
   } catch {
     // Ignore unsupported haptic environments
@@ -1024,11 +1021,17 @@ els.brandTrigger.addEventListener('click', () => handleDevUnlockTap(els.brandTri
 els.settingsVersion?.addEventListener('click', () => handleDevUnlockTap(els.settingsVersion));
 
 try {
-  if (localStorage.getItem(DEV_STORAGE_KEY)) {
-    requestAnimationFrame(() => loadDevMode({ restored: true }));
+  const rawDev = localStorage.getItem(DEV_STORAGE_KEY);
+  if (rawDev) {
+    const parsedDev = JSON.parse(rawDev);
+    if (parsedDev && parsedDev.v === 2) {
+      requestAnimationFrame(() => loadDevMode({ restored: true }));
+    } else {
+      localStorage.removeItem(DEV_STORAGE_KEY);
+    }
   }
 } catch {
-  // Ignore
+  try { localStorage.removeItem(DEV_STORAGE_KEY); } catch {}
 }
 
 /* Lazy-Loaded ?debug Log Drawer */

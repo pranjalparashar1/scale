@@ -310,6 +310,7 @@ export function mountDevMode(host, { restored = false } = {}) {
 
   const saved = readDevState() || {};
   const state = {
+    v: 2,
     open: true,
     edge: saved.edge === 'left' ? 'left' : 'right',
     y: typeof saved.y === 'number' ? saved.y : Math.round(window.innerHeight * 0.42),

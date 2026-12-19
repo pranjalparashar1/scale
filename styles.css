@@ -170,7 +170,7 @@ body {
 
 html[data-updating="1"] .update-curtain {
   opacity: 0.92;
-  pointer-events: auto;
+  pointer-events: none;
 }
 
 /* Calm Non-Red Toast (positioned above dock, never blocking top bar) */
@@ -233,7 +233,7 @@ html[data-updating="1"] .update-curtain {
   }
 
   .app-shell {
-    padding-top: max(10px, calc(env(safe-area-inset-top) + 4px));
+    padding-top: max(58px, calc(env(safe-area-inset-top) + 6px));
   }
 }
 
@@ -264,22 +264,7 @@ html[data-kbd] :focus-visible {
   outline-offset: 2px;
 }
 
-/* Single Off-Flow Native Haptic Switch (triggered programmatically on click) */
-.hx-host {
-  position: fixed;
-  top: -100px;
-  left: -100px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
 
-.hx {
-  margin: 0;
-  padding: 0;
-}
 
 /* Top Bar */
 .top-bar {
