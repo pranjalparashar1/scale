@@ -23,7 +23,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
-| Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
+| Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
 | Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
@@ -32,8 +32,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Current displayed calendar month and year | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
-| Accountability Stats Slot | Collapsible slot revealing Day Inspector when a day is tapped | `.stats-slot` in `index.html` |
-| Day Inspector Bar | In-place selected-day readout and edit action | `#day-inspector` in `index.html` |
+| Day Inspector Bar | Zero-reflow selected-day readout and edit action swapped inside Calories Header | `#day-inspector` in `index.html` |
 | Edit Day Button | Opens Log Entry Sheet for selected day | `#inspector-edit-btn` in `index.html` |
 | Close Inspector Button | Clears selected calendar day | `#inspector-close-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |

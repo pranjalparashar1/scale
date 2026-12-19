@@ -5,6 +5,7 @@ import {
   buildCalendarMonth,
   buildWeightSeries,
   computeBudgetMeter,
+  computeCalorieBalanceBar,
   formatCalorieDelta,
   formatDateKey,
   formatWeight,
@@ -126,4 +127,24 @@ test('computeBudgetMeter places target line at 80% and maps under, exact, and ov
   const capped = computeBudgetMeter(3500, 2000);
   assert.equal(capped.isOver, true);
   assert.equal(capped.fillScale, 1);
+});
+
+test('computeCalorieBalanceBar scales surplus upward and deficit downward proportionally', () => {
+  assert.equal(computeCalorieBalanceBar(null, 2000, 600, 14).kind, 'empty');
+
+  const exact = computeCalorieBalanceBar(2000, 2000, 600, 14);
+  assert.equal(exact.kind, 'exact');
+  assert.equal(exact.direction, 0);
+
+  const smallUnder = computeCalorieBalanceBar(1900, 2000, 600, 14);
+  const bigUnder = computeCalorieBalanceBar(1400, 2000, 600, 14);
+  assert.equal(smallUnder.kind, 'on');
+  assert.equal(smallUnder.direction, -1);
+  assert.equal(bigUnder.kind, 'on');
+  assert.ok(bigUnder.height > smallUnder.height && bigUnder.height === 14);
+
+  const over = computeCalorieBalanceBar(2300, 2000, 600, 14);
+  assert.equal(over.kind, 'over');
+  assert.equal(over.direction, 1);
+  assert.equal(over.height, 7);
 });

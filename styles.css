@@ -479,13 +479,37 @@ html[data-kbd] :focus-visible {
   padding: 9px 11px 10px;
 }
 
+/* Stacked Fixed-Height Calendar Header (Zero-Reflow Swap Between Month Nav & Day Inspector) */
+.cal-header-slot {
+  display: grid;
+  height: 36px;
+  margin-bottom: 6px;
+  flex-shrink: 0;
+}
+
+.cal-header-slot > .section-header,
+.cal-header-slot > .day-inspector {
+  grid-area: 1 / 1;
+  height: 36px;
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+.cal-header-slot > .is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 4px, 0);
+  transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms;
+}
+
 .section-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
-  flex-shrink: 0;
 }
 
 .section-title-group {
@@ -546,30 +570,16 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* Fixed-height Slot for Stats Strip / Day Inspector */
-.stats-slot {
-  flex-shrink: 0;
-  min-height: 46px;
-  margin-bottom: 6px;
-  display: flex;
-  align-items: stretch;
-}
-
-/* Day Inspector Bar (replaces Stats Strip in-place) */
+/* Borderless Day Inspector Bar (swaps in-place inside .cal-header-slot) */
 .day-inspector {
   width: 100%;
-  padding: 5px 9px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
-  border: 1px solid var(--accent);
+  padding: 0;
+  background: transparent;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.day-inspector[hidden] {
-  display: none;
 }
 
 .inspector-meta {
@@ -1227,10 +1237,6 @@ html[data-kbd] :focus-visible {
   border: none;
 }
 
-
-.stats-slot:not(.has-inspector) {
-  display: none;
-}
 
 .setting-version-wrap {
   margin-top: 2px;

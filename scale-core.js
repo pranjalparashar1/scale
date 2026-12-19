@@ -279,3 +279,22 @@ export function getPromptFocus(nowDate, todayEntry) {
   }
   return hasCalories ? 'weight' : 'calories';
 }
+
+export function computeCalorieBalanceBar(calories, target = DEFAULT_SETTINGS.calorieTarget, maxAbsDelta = 400, maxHalfHeight = 14) {
+  if (typeof calories !== 'number' || !Number.isFinite(calories)) {
+    return { kind: 'empty', delta: null, height: 0, direction: 0 };
+  }
+  const delta = Math.round(calories - target);
+  if (delta === 0) {
+    return { kind: 'exact', delta: 0, height: 3, direction: 0 };
+  }
+  const safeMax = Math.max(400, Number.isFinite(maxAbsDelta) ? maxAbsDelta : 400);
+  const ratio = Math.min(1, Math.abs(delta) / safeMax);
+  const height = Math.max(3.5, roundTo(ratio * maxHalfHeight, 1));
+  return {
+    kind: delta > 0 ? 'over' : 'on',
+    delta,
+    height,
+    direction: delta > 0 ? 1 : -1,
+  };
+}

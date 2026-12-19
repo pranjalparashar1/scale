@@ -101,28 +101,28 @@
 
         <!-- Calorie Accountability Calendar Card -->
         <section class="panel calendar-panel" aria-label="Calorie accountability calendar" data-part="Calories Card">
-          <div class="section-header" data-part="Calories Header">
-            <div class="section-title-group">
-              <h2 class="section-title">Calories</h2>
+          <div class="cal-header-slot" id="cal-header-slot">
+            <div id="cal-header-default" class="section-header" data-part="Calories Header">
+              <div class="section-title-group">
+                <h2 class="section-title">Calories</h2>
+              </div>
+
+              <div class="month-nav" data-part="Month Navigation">
+                <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month" data-part="Previous Month Button">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+                <span id="month-title" class="month-title" data-part="Month Title">December 2026</span>
+                <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month" data-part="Next Month Button">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
-            <div class="month-nav" data-part="Month Navigation">
-              <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month" data-part="Previous Month Button">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-              </button>
-              <span id="month-title" class="month-title" data-part="Month Title">December 2026</span>
-              <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month" data-part="Next Month Button">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <div class="stats-slot" data-part="Accountability Stats Slot">
-            <div id="day-inspector" class="day-inspector" hidden data-part="Day Inspector Bar">
+            <div id="day-inspector" class="day-inspector is-hidden" aria-hidden="true" inert data-part="Day Inspector Bar">
               <div class="inspector-meta">
                 <span id="inspector-date" class="inspector-date"></span>
                 <span id="inspector-values" class="inspector-values"></span>
@@ -300,7 +300,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.9.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.10.0</button>
       </div>
     </section>
 

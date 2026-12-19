@@ -4,6 +4,7 @@ import {
   buildCalendarMonth,
   buildWeightSeries,
   computeBudgetMeter,
+  computeCalorieBalanceBar,
   formatAxisDate,
   formatCalorieDelta,
   formatCalories,
@@ -19,7 +20,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.10.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -54,7 +55,7 @@ const els = {
   prevMonthBtn: $('prev-month-btn'),
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
-  statsSlot: document.querySelector('.stats-slot'),
+  calHeaderDefault: $('cal-header-default'),
   calendarGrid: $('calendar-grid'),
   dayInspector: $('day-inspector'),
   inspectorDate: $('inspector-date'),
@@ -321,8 +322,9 @@ function renderWeightChart(series) {
   const padL = CHART_PAD_L;
   const padR = CHART_PAD_R;
   const padT = 28;
-  const pulseY = H - 12;
-  const plotBottom = H - 30;
+  const calHalfH = 14;
+  const calBaseY = H - 18;
+  const plotBottom = H - 40;
   const plotW = W - padL - padR;
   const plotH = Math.max(40, plotBottom - padT);
 
@@ -431,19 +433,36 @@ function renderWeightChart(series) {
     }
   }
 
-  // Aligned Calorie Pulse Strip
-  const beadR = n > 45 ? 1.6 : n > 20 ? 2.2 : 2.8;
+  // Diverging Calorie Balance Mini-Chart (aligned 1:1 with weight days above)
+  const { calorieTarget } = persisted.settings;
+  const maxAbsDelta = series.days.reduce((acc, d) => {
+    if (d.calories === null) return acc;
+    return Math.max(acc, Math.abs(d.calories - calorieTarget));
+  }, 400);
+  const barW = n > 20 ? 4.4 : 6.4;
+  const barRx = Math.min(3, barW * 0.42);
   parts.push('<g data-part="Calorie Pulse Strip">');
+  parts.push(
+    `<line x1="${padL}" y1="${calBaseY.toFixed(1)}" x2="${(W - padR).toFixed(1)}" y2="${calBaseY.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`,
+  );
   series.days.forEach((d, i) => {
     const x = xFor(i);
-    if (d.calorieStatus === 'on' || d.calorieStatus === 'over') {
-      const fill = d.calorieStatus === 'on' ? 'var(--ok)' : 'var(--over)';
+    const bar = computeCalorieBalanceBar(d.calories, calorieTarget, maxAbsDelta, calHalfH);
+    if (bar.kind === 'over') {
       parts.push(
-        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="${fill}" />`,
+        `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - bar.height).toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="var(--over)" />`,
+      );
+    } else if (bar.kind === 'on') {
+      parts.push(
+        `<rect x="${(x - barW / 2).toFixed(1)}" y="${calBaseY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="var(--ok)" />`,
+      );
+    } else if (bar.kind === 'exact') {
+      parts.push(
+        `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - 1.5).toFixed(1)}" width="${barW.toFixed(1)}" height="3" rx="1.5" fill="var(--ok)" />`,
       );
     } else {
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1, beadR * 0.45).toFixed(1)}" fill="rgba(255,255,255,0.14)" />`,
+        `<circle cx="${x.toFixed(1)}" cy="${calBaseY.toFixed(1)}" r="1.2" fill="rgba(255,255,255,0.14)" />`,
       );
     }
   });
@@ -494,11 +513,17 @@ function renderCalendar() {
   }
   els.calendarGrid.replaceChildren(frag);
 
-  // Selected day inspector reveals slot when a calendar day is tapped
-  els.statsSlot.classList.toggle('has-inspector', Boolean(selectedDateKey));
-  if (selectedDateKey) {
+  // Zero-reflow in-place swap between Month Header and Day Inspector inside .cal-header-slot
+  const hasSelection = Boolean(selectedDateKey);
+  els.calHeaderDefault.classList.toggle('is-hidden', hasSelection);
+  els.calHeaderDefault.setAttribute('aria-hidden', String(hasSelection));
+  els.calHeaderDefault.inert = hasSelection;
+  els.dayInspector.classList.toggle('is-hidden', !hasSelection);
+  els.dayInspector.setAttribute('aria-hidden', String(!hasSelection));
+  els.dayInspector.inert = !hasSelection;
+
+  if (hasSelection) {
     const entry = entries[selectedDateKey];
-    els.dayInspector.hidden = false;
     els.inspectorDate.textContent =
       selectedDateKey === todayKey
         ? 'Today'
@@ -518,8 +543,6 @@ function renderCalendar() {
     els.inspectorValues.textContent = pieces.join('  ');
     els.inspectorEditBtn.textContent = 'Edit';
     els.inspectorEditBtn.disabled = false;
-  } else {
-    els.dayInspector.hidden = true;
   }
 }
 
