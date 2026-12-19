@@ -243,8 +243,8 @@ html[data-kbd] :focus-visible {
   justify-content: center;
   border-radius: 50%;
   color: var(--text-dim);
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border: none;
   transition: transform 160ms ease;
 }
 
@@ -330,6 +330,18 @@ html[data-kbd] :focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.sub-delta {
+  font-weight: 700;
+}
+
+.sub-delta.is-ok {
+  color: var(--ok);
+}
+
+.sub-delta.is-over {
+  color: var(--over);
 }
 
 /* Segmented Controls (120Hz GPU Thumb) */
@@ -514,7 +526,7 @@ html[data-kbd] :focus-visible {
   border-radius: 50%;
   background: var(--surface-2);
   color: var(--text-dim);
-  border: 1px solid var(--border);
+  border: none;
   transition: transform 150ms ease;
 }
 
@@ -679,13 +691,19 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-.cal-cell.is-outside {
-  opacity: 0.2;
+.cal-cell.is-future {
+  opacity: 0.34;
+  cursor: default;
 }
 
-.cal-cell.is-future {
-  opacity: 0.24;
-  cursor: default;
+.cal-cell.is-outside {
+  background: transparent;
+  opacity: 0.1;
+}
+
+.cal-cell.is-outside.is-future {
+  background: transparent;
+  opacity: 0.08;
 }
 
 .cal-cell.status-on {
@@ -924,18 +942,25 @@ html[data-kbd] :focus-visible {
 
 .mini-nav-btn {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: none;
   color: var(--text);
-  font-size: 16px;
+  font-size: 17px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: transform 150ms ease;
+}
+
+.stepper-inline .mini-nav-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-tile);
+  font-size: 20px;
 }
 
 .mini-nav-btn::before {
@@ -1190,8 +1215,8 @@ html[data-kbd] :focus-visible {
 }
 
 .compact-num-input {
-  width: 72px;
-  min-height: 44px;
+  width: 76px;
+  height: 44px;
   text-align: center;
   font-size: 15px;
   font-weight: 650;
@@ -1199,7 +1224,7 @@ html[data-kbd] :focus-visible {
   padding: 6px 4px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: none;
 }
 
 

@@ -19,7 +19,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.9.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -231,7 +231,7 @@ let logSheetMode = 'weight'; // 'weight' | 'calories'
 let logSheetDateKey = todayKey;
 
 if (els.settingsVersion) {
-  els.settingsVersion.textContent = `Scale v${APP_VERSION} · ${BUILD_TAG}`;
+  els.settingsVersion.textContent = `Scale v${APP_VERSION} ${BUILD_TAG}`;
 }
 
 function getDiagnosticsState() {
@@ -266,21 +266,28 @@ function guardDomainMutation(actionLabel) {
   return true;
 }
 
+function setHeroGoalSub(calories, calorieTarget) {
+  if (typeof calories !== 'number') {
+    els.heroSub.textContent = 'No calories logged';
+    return;
+  }
+  const diff = calories - calorieTarget;
+  if (diff === 0) {
+    els.heroSub.innerHTML = '<span class="sub-delta is-ok">On goal</span>';
+  } else if (diff > 0) {
+    els.heroSub.innerHTML = `<span class="sub-delta is-over">${formatCalorieDelta(diff)}</span> over goal`;
+  } else {
+    els.heroSub.innerHTML = `<span class="sub-delta is-ok">${formatCalorieDelta(diff)}</span> under goal`;
+  }
+}
+
 function renderHeroReadout(series, activeIndex = null) {
   const { calorieTarget } = persisted.settings;
   if (activeIndex !== null && series.days[activeIndex]) {
     const day = series.days[activeIndex];
     els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg) : '—';
     els.heroSub.classList.add('is-scrubbing');
-
-    const parts = [formatShortDate(day.dateKey)];
-    if (day.calories !== null) {
-      const diff = day.calories - calorieTarget;
-      parts.push(`${formatCalories(day.calories)} kcal (${formatCalorieDelta(diff)})`);
-    } else {
-      parts.push('No calories');
-    }
-    els.heroSub.textContent = parts.join(' · ');
+    setHeroGoalSub(day.calories, calorieTarget);
     return;
   }
 
@@ -292,8 +299,9 @@ function renderHeroReadout(series, activeIndex = null) {
   }
 
   els.heroWeight.textContent = formatWeight(series.latestWeightKg);
-  const latestLabel = series.latestKey === todayKey ? 'Today' : formatShortDate(series.latestKey);
-  els.heroSub.textContent = `Last ${latestLabel}`;
+  const todayDay = series.days[series.days.length - 1];
+  const latestDay = series.days.find((d) => d.dateKey === series.latestKey) || todayDay;
+  setHeroGoalSub(latestDay?.calories ?? null, calorieTarget);
 }
 
 const CHART_PAD_L = 34;
@@ -312,7 +320,7 @@ function renderWeightChart(series) {
 
   const padL = CHART_PAD_L;
   const padR = CHART_PAD_R;
-  const padT = 18;
+  const padT = 28;
   const pulseY = H - 12;
   const plotBottom = H - 30;
   const plotW = W - padL - padR;
@@ -381,12 +389,12 @@ function renderWeightChart(series) {
       `<path d="${areaD}" fill="url(#trend-area-grad)" data-part="Weight Trend Glow" />`,
     );
     parts.push(
-      `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Line" />`,
+      `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Line" />`,
     );
   } else if (pts.length === 1) {
     const only = pts[0];
     parts.push(
-      `<line x1="${padL}" y1="${only.y.toFixed(1)}" x2="${only.x.toFixed(1)}" y2="${only.y.toFixed(1)}" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" data-part="Weight Entries Line" />`,
+      `<line x1="${padL}" y1="${only.y.toFixed(1)}" x2="${only.x.toFixed(1)}" y2="${only.y.toFixed(1)}" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" data-part="Weight Entries Line" />`,
     );
   }
 
@@ -398,14 +406,29 @@ function renderWeightChart(series) {
   }
 
   if (hasAnyWeight) {
-    const markerX = highlightIdx !== null && series.days[highlightIdx]
+    const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
+    const markerX = activeDay
       ? xFor(highlightIdx)
       : pts.length > 0
         ? pts[pts.length - 1].x
         : W - padR;
     parts.push(
-      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.8" stroke-linecap="round" data-part="Today Marker Bar" />`,
+      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />`,
     );
+
+    if (activeDay) {
+      const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
+      const pillW = Math.max(52, label.length * 6.2 + 14);
+      const pillH = 18;
+      const pillX = Math.max(padL, Math.min(W - padR - pillW, markerX - pillW / 2));
+      const pillY = 2;
+      parts.push(
+        `<g data-part="Graph Date Pill">` +
+        `<rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW.toFixed(1)}" height="${pillH}" rx="9" fill="#1e1e1e" />` +
+        `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">${label}</text>` +
+        `</g>`,
+      );
+    }
   }
 
   // Aligned Calorie Pulse Strip
@@ -481,7 +504,7 @@ function renderCalendar() {
     els.dayInspector.hidden = false;
     els.inspectorDate.textContent =
       selectedDateKey === todayKey
-        ? `Today · ${formatShortDate(selectedDateKey)}`
+        ? 'Today'
         : formatShortDate(selectedDateKey);
     const pieces = [];
     if (typeof entry?.weightKg === 'number') {
@@ -495,7 +518,7 @@ function renderCalendar() {
     } else {
       pieces.push('No calories');
     }
-    els.inspectorValues.textContent = pieces.join(' · ');
+    els.inspectorValues.textContent = pieces.join('  ');
     els.inspectorEditBtn.textContent = 'Edit';
     els.inspectorEditBtn.disabled = false;
   } else {
@@ -890,12 +913,18 @@ function indexFromPointerEvent(e) {
 }
 
 let isScrubbing = false;
+let scrubMoved = false;
+let scrubStartIdx = null;
+let scrubPrevIdx = null;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
   if (!currentSeries || currentSeries.loggedWeightCount === 0) return;
   isScrubbing = true;
+  scrubMoved = false;
+  scrubPrevIdx = scrubbedIndex;
   els.chartWrap.setPointerCapture(e.pointerId);
   const idx = indexFromPointerEvent(e);
+  scrubStartIdx = idx;
   if (idx !== null && idx !== scrubbedIndex) {
     scrubbedIndex = idx;
     renderWeightChart(currentSeries);
@@ -905,6 +934,9 @@ els.chartWrap.addEventListener('pointerdown', (e) => {
 els.chartWrap.addEventListener('pointermove', (e) => {
   if (!isScrubbing || !currentSeries) return;
   const idx = indexFromPointerEvent(e);
+  if (idx !== null && idx !== scrubStartIdx) {
+    scrubMoved = true;
+  }
   if (idx !== null && idx !== scrubbedIndex) {
     scrubbedIndex = idx;
     renderWeightChart(currentSeries);
@@ -914,8 +946,11 @@ els.chartWrap.addEventListener('pointermove', (e) => {
 function endScrub() {
   if (!isScrubbing) return;
   isScrubbing = false;
-  scrubbedIndex = null;
-  if (currentSeries) renderWeightChart(currentSeries);
+  // Tap the already-pinned day again to unpin back to default; otherwise stay pinned
+  if (!scrubMoved && scrubStartIdx !== null && scrubStartIdx === scrubPrevIdx) {
+    scrubbedIndex = null;
+    if (currentSeries) renderWeightChart(currentSeries);
+  }
 }
 
 els.chartWrap.addEventListener('pointerup', endScrub);
