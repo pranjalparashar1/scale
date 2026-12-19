@@ -4,6 +4,7 @@ import {
   buildCalendarMonth,
   buildWeightSeries,
   computeAccountabilityStats,
+  computeBudgetMeter,
   formatAxisDate,
   formatCalorieDelta,
   formatCalories,
@@ -14,17 +15,14 @@ import {
   formatWeightDelta,
   formatWeightValue,
   fromDisplayWeight,
-  generateDemoEntries,
   getPromptFocus,
-  parseImportedState,
   roundTo,
   sanitizeSettings,
-  serializeState,
   toDisplayWeight,
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -32,14 +30,7 @@ const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
 const DEV_STORAGE_KEY = 'scale.dev';
 
-const LOOK_BG = {
-  classic: '#000000',
-  night: '#000000',
-  retro: '#141414',
-};
-
 const RANGE_OPTIONS = [14, 30, 90];
-const LOOK_OPTIONS = ['classic', 'night', 'retro'];
 
 let lastError = null;
 let storageWarned = false;
@@ -54,11 +45,8 @@ let swallowClicksUntil = 0;
 const $ = (id) => document.getElementById(id);
 
 const els = {
-  metaTheme: $('meta-theme-color'),
   toast: $('toast'),
   brandTrigger: $('brand-trigger'),
-  demoPill: $('demo-pill'),
-  demoExitBtn: $('demo-exit-btn'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
   heroDelta: $('hero-delta'),
@@ -68,7 +56,6 @@ const els = {
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
-  previewDemoBtn: $('preview-demo-btn'),
   axisStart: $('axis-start'),
   axisEnd: $('axis-end'),
   accountabilityLine: $('accountability-line'),
@@ -106,6 +93,7 @@ const els = {
   calInput: $('cal-input'),
   budgetMeterFill: $('budget-meter-fill'),
   budgetMeterLabel: $('budget-meter-label'),
+  budgetMeterTarget: $('budget-meter-target'),
   sheetClearBtn: $('sheet-clear-btn'),
   sheetSaveBtn: $('sheet-save-btn'),
   settingsSheet: $('settings-sheet'),
@@ -113,14 +101,6 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
-  unitSeg: document.querySelector('.seg-unit'),
-  unitBtns: Array.from(document.querySelectorAll('.seg-unit .seg-btn')),
-  lookSeg: document.querySelector('.seg-look'),
-  lookBtns: Array.from(document.querySelectorAll('.seg-look .seg-btn')),
-  toggleDemoBtn: $('toggle-demo-btn'),
-  exportBtn: $('export-btn'),
-  importBtn: $('import-btn'),
-  importFile: $('import-file'),
   resetAllBtn: $('reset-all-btn'),
   settingsVersion: $('settings-version'),
 };
@@ -242,8 +222,6 @@ function saveState(state) {
 }
 
 const persisted = loadState();
-let demoMode = false;
-let demoEntries = null;
 
 const today = new Date();
 const todayKey = formatDateKey(today);
@@ -269,12 +247,10 @@ function getDiagnosticsState() {
   return {
     version: APP_VERSION,
     build: BUILD_TAG,
-    look: persisted.settings.look,
-    unit: persisted.settings.unit,
+    unit: 'kg',
     rangeDays: persisted.settings.rangeDays,
     calorieTarget: persisted.settings.calorieTarget,
     entryCount: Object.keys(persisted.entries).length,
-    demoMode,
     uiTestActive,
     activeSheet,
   };
@@ -290,12 +266,6 @@ window.SCALE = {
 };
 
 function getActiveEntries() {
-  if (demoMode) {
-    if (!demoEntries) {
-      demoEntries = generateDemoEntries(todayKey, persisted.settings.calorieTarget);
-    }
-    return demoEntries;
-  }
   return persisted.entries;
 }
 
@@ -303,16 +273,6 @@ function guardDomainMutation(actionLabel) {
   if (!uiTestActive) return false;
   devModeInstance?.showBlocked(actionLabel);
   return true;
-}
-
-function applyLook(look) {
-  document.documentElement.className = `look-${look}`;
-  if (els.metaTheme) {
-    els.metaTheme.setAttribute('content', LOOK_BG[look] || '#000000');
-  }
-  const idx = Math.max(0, LOOK_OPTIONS.indexOf(look));
-  els.lookSeg.dataset.active = String(idx);
-  els.lookBtns.forEach((btn, i) => btn.classList.toggle('is-active', i === idx));
 }
 
 function buildSmoothPath(points) {
@@ -606,8 +566,8 @@ function renderCalendar() {
       pieces.push('No calories');
     }
     els.inspectorValues.textContent = pieces.join(' · ');
-    els.inspectorEditBtn.textContent = demoMode ? 'Preview' : 'Edit';
-    els.inspectorEditBtn.disabled = demoMode;
+    els.inspectorEditBtn.textContent = 'Edit';
+    els.inspectorEditBtn.disabled = false;
   } else {
     els.dayInspector.hidden = true;
     els.statsStrip.hidden = false;
@@ -633,17 +593,12 @@ function renderDock() {
     els.dockCalVal.textContent = 'Log calories';
   }
 
-  els.dockWeightBtn.classList.toggle('is-primed', !demoMode && focus === 'weight');
-  els.dockCalBtn.classList.toggle('is-primed', !demoMode && focus === 'calories');
+  els.dockWeightBtn.classList.toggle('is-primed', focus === 'weight');
+  els.dockCalBtn.classList.toggle('is-primed', focus === 'calories');
 }
 
 function renderAll() {
-  const { look, rangeDays, unit, calorieTarget } = persisted.settings;
-  applyLook(look);
-
-  els.demoPill.hidden = !demoMode;
-  els.demoExitBtn.hidden = !demoMode;
-  els.toggleDemoBtn.textContent = demoMode ? 'Turn off' : 'Turn on';
+  const { rangeDays, calorieTarget } = persisted.settings;
 
   const rangeIdx = Math.max(0, RANGE_OPTIONS.indexOf(rangeDays));
   els.rangeSeg.dataset.active = String(rangeIdx);
@@ -652,9 +607,6 @@ function renderAll() {
     btn.setAttribute('aria-pressed', String(i === rangeIdx));
   });
 
-  const unitIdx = unit === 'lb' ? 1 : 0;
-  els.unitSeg.dataset.active = String(unitIdx);
-  els.unitBtns.forEach((btn, i) => btn.classList.toggle('is-active', i === unitIdx));
   els.targetInput.value = String(calorieTarget);
 
   const entries = getActiveEntries();
@@ -807,22 +759,15 @@ function getLatestLoggedWeightKg() {
 
 function updateBudgetMeter() {
   const target = persisted.settings.calorieTarget;
-  const val = Number(els.calInput.value.replace(/[^\d]/g, ''));
-  if (!Number.isFinite(val) || els.calInput.value.trim() === '') {
-    els.budgetMeterFill.style.transform = 'scaleX(0)';
-    els.budgetMeterFill.classList.remove('is-over');
-    els.budgetMeterLabel.textContent = `Target ${formatCalories(target)} kcal`;
-    return;
-  }
-  const ratio = Math.min(1, Math.max(0, val / target));
-  const diff = val - target;
-  els.budgetMeterFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
-  els.budgetMeterFill.classList.toggle('is-over', diff > 0);
-  if (diff <= 0) {
-    els.budgetMeterLabel.textContent = `${formatCalories(Math.abs(diff))} kcal under target (${formatCalories(target)})`;
-  } else {
-    els.budgetMeterLabel.textContent = `${formatCalories(diff)} kcal over target (${formatCalories(target)})`;
-  }
+  const raw = els.calInput.value.replace(/[^\d]/g, '');
+  const val = raw === '' ? null : Number(raw);
+  const meter = computeBudgetMeter(val, target);
+  els.budgetMeterFill.style.transform = `scaleX(${meter.fillScale.toFixed(3)})`;
+  els.budgetMeterFill.classList.toggle('is-over', meter.isOver);
+  els.budgetMeterLabel.textContent = meter.statusText;
+  els.budgetMeterLabel.classList.toggle('is-ok', !meter.isEmpty && !meter.isOver);
+  els.budgetMeterLabel.classList.toggle('is-over', meter.isOver);
+  els.budgetMeterTarget.textContent = meter.targetText;
 }
 
 function syncLogSheetFields() {
@@ -856,16 +801,16 @@ function setLogSheetMode(mode) {
   els.tabCalories.classList.toggle('is-active', !isWeight);
   els.tabWeight.setAttribute('aria-selected', String(isWeight));
   els.tabCalories.setAttribute('aria-selected', String(!isWeight));
-  els.paneWeight.hidden = !isWeight;
-  els.paneCalories.hidden = isWeight;
+  els.paneWeight.classList.toggle('is-hidden', !isWeight);
+  els.paneWeight.setAttribute('aria-hidden', String(!isWeight));
+  els.paneWeight.inert = !isWeight;
+  els.paneCalories.classList.toggle('is-hidden', isWeight);
+  els.paneCalories.setAttribute('aria-hidden', String(isWeight));
+  els.paneCalories.inert = isWeight;
   els.logSheetTitle.textContent = isWeight ? 'Morning weight' : 'Night calories';
 }
 
 function openLogSheet(mode, dateKey = todayKey) {
-  if (demoMode) {
-    demoMode = false;
-    selectedDateKey = null;
-  }
   logSheetDateKey = dateKey;
   setLogSheetMode(mode);
   syncLogSheetFields();
@@ -1172,7 +1117,7 @@ els.calendarGrid.addEventListener('click', (e) => {
 });
 
 els.inspectorEditBtn.addEventListener('click', () => {
-  if (!selectedDateKey || demoMode) return;
+  if (!selectedDateKey) return;
   openLogSheet('calories', selectedDateKey);
 });
 
@@ -1183,19 +1128,6 @@ els.inspectorCloseBtn.addEventListener('click', () => {
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', todayKey));
-
-els.previewDemoBtn.addEventListener('click', () => {
-  demoMode = true;
-  demoEntries = generateDemoEntries(todayKey, persisted.settings.calorieTarget);
-  selectedDateKey = null;
-  renderAll();
-});
-
-els.demoExitBtn.addEventListener('click', () => {
-  demoMode = false;
-  selectedDateKey = null;
-  renderAll();
-});
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.settingsCloseBtn.addEventListener('click', closeSheets);
@@ -1230,16 +1162,6 @@ document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
   });
 });
 
-document.querySelectorAll('[data-cal-delta]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const delta = Number(btn.dataset.calDelta);
-    const current = Number(els.calInput.value.replace(/[^\d]/g, '')) || 0;
-    const next = Math.max(0, current + delta);
-    els.calInput.value = String(next);
-    updateBudgetMeter();
-  });
-});
-
 els.calInput.addEventListener('input', updateBudgetMeter);
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
@@ -1255,9 +1177,6 @@ els.sheetClearBtn.addEventListener('click', clearLogSheetField);
 function setCalorieTarget(nextTarget) {
   const clamped = Math.max(800, Math.min(8000, Math.round(nextTarget)));
   persisted.settings.calorieTarget = clamped;
-  if (demoMode) {
-    demoEntries = generateDemoEntries(todayKey, clamped);
-  }
   saveState(persisted);
   renderAll();
 }
@@ -1273,67 +1192,6 @@ els.targetInput.addEventListener('change', () => {
   }
 });
 
-els.unitBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    persisted.settings.unit = btn.dataset.unit;
-    saveState(persisted);
-    renderAll();
-  });
-});
-
-els.lookBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    persisted.settings.look = btn.dataset.look;
-    saveState(persisted);
-    renderAll();
-  });
-});
-
-els.toggleDemoBtn.addEventListener('click', () => {
-  demoMode = !demoMode;
-  if (demoMode) {
-    demoEntries = generateDemoEntries(todayKey, persisted.settings.calorieTarget);
-  }
-  selectedDateKey = null;
-  renderAll();
-  closeSheets();
-});
-
-els.exportBtn.addEventListener('click', () => {
-  if (guardDomainMutation('Export JSON backup')) return;
-  const json = serializeState(persisted);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `scale-backup-${todayKey}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-els.importBtn.addEventListener('click', () => {
-  if (guardDomainMutation('Import JSON backup')) return;
-  els.importFile.click();
-});
-els.importFile.addEventListener('change', async () => {
-  const file = els.importFile.files?.[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const restored = parseImportedState(text);
-    persisted.settings = restored.settings;
-    persisted.entries = restored.entries;
-    demoMode = false;
-    saveState(persisted);
-    renderAll();
-    closeSheets();
-  } catch {
-    shakeElement(els.importBtn);
-  } finally {
-    els.importFile.value = '';
-  }
-});
-
 els.resetAllBtn.addEventListener('click', () => {
   if (!resetArmed) {
     resetArmed = true;
@@ -1346,7 +1204,6 @@ els.resetAllBtn.addEventListener('click', () => {
     return;
   }
   persisted.entries = {};
-  demoMode = false;
   selectedDateKey = null;
   resetArmed = false;
   els.resetAllBtn.textContent = 'Erase all logged data';

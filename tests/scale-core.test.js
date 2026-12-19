@@ -5,6 +5,7 @@ import {
   buildCalendarMonth,
   buildWeightSeries,
   computeAccountabilityStats,
+  computeBudgetMeter,
   computeTrendMap,
   diffDays,
   formatCalorieDelta,
@@ -145,13 +146,36 @@ test('time-of-day prompt focus prioritizes weight in morning and calories at nig
   assert.equal(getPromptFocus(evening, { weightKg: 74.2, calories: 1900 }), 'done');
 });
 
-test('demo dataset and JSON backup import/export round-trip safely', () => {
-  const demo = generateDemoEntries('2026-12-19', 2000);
-  assert.equal(Object.keys(demo).length, 40);
-  const raw = serializeState({ settings: sanitizeSettings({ unit: 'lb', look: 'retro', calorieTarget: 2100 }), entries: demo });
-  const restored = parseImportedState(raw);
-  assert.equal(restored.settings.unit, 'lb');
-  assert.equal(restored.settings.look, 'retro');
-  assert.equal(restored.settings.calorieTarget, 2100);
-  assert.equal(Object.keys(restored.entries).length, 40);
+test('sanitizeSettings normalizes legacy look and unit to classic kg while preserving calorie target', () => {
+  const clean = sanitizeSettings({ unit: 'lb', look: 'retro', calorieTarget: 2150, rangeDays: 90 });
+  assert.equal(clean.unit, 'kg');
+  assert.equal(clean.look, 'classic');
+  assert.equal(clean.calorieTarget, 2150);
+  assert.equal(clean.rangeDays, 90);
+});
+
+test('computeBudgetMeter places target line at 80% and maps under, exact, and over states accurately', () => {
+  const empty = computeBudgetMeter(null, 2000);
+  assert.equal(empty.isEmpty, true);
+  assert.equal(empty.fillScale, 0);
+  assert.equal(empty.targetFraction, 0.8);
+
+  const half = computeBudgetMeter(1000, 2000);
+  assert.equal(half.isOver, false);
+  assert.ok(Math.abs(half.fillScale - 0.4) < 1e-6);
+  assert.equal(half.statusText, '1,000 kcal under');
+
+  const exact = computeBudgetMeter(2000, 2000);
+  assert.equal(exact.isOver, false);
+  assert.ok(Math.abs(exact.fillScale - 0.8) < 1e-6);
+  assert.equal(exact.statusText, 'Right on target');
+
+  const over = computeBudgetMeter(2250, 2000);
+  assert.equal(over.isOver, true);
+  assert.ok(Math.abs(over.fillScale - 0.9) < 1e-6);
+  assert.equal(over.statusText, '250 kcal over');
+
+  const capped = computeBudgetMeter(3500, 2000);
+  assert.equal(capped.isOver, true);
+  assert.equal(capped.fillScale, 1);
 });

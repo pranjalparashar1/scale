@@ -9,9 +9,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | App Shell | Root single-screen container | `.app-shell` in `index.html` |
 | Top Bar | Header holding Scale logo and Settings | `.top-bar` in `index.html` |
 | Scale Logo | Brand mark and title; tap 5 times to toggle Developer Mode | `#brand-trigger` in `index.html` |
-| Preview Badge | Pill indicating sample-data preview is active | `#demo-pill` in `index.html` |
 | Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
-| Exit Preview Button | Exits sample-data preview mode | `#demo-exit-btn` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
 | Main Stage | Non-scrolling vertical container for Weight and Calories cards | `#main-stage` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
@@ -31,7 +29,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Daily Weigh-In Dot | Individual morning weigh-in point | `<circle>` in `app.js` |
 | Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
-| Preview Sample Data Button | Activates 40-day isolated demo dataset | `#preview-demo-btn` in `index.html` |
 | Graph Axis Footer | Start date, pulse legend, and end date row | `.chart-foot` in `index.html` |
 | Calorie Pulse Legend | On-target and over-target dot legend | `.axis-center-hint` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
@@ -55,7 +52,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
 | Morning Weight Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
 | Night Calories Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
-| Haptic switch | Invisible native switch for OS tactile feedback | `.hx` in `index.html` |
 
 ## Log Entry Sheet
 
@@ -73,11 +69,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Numeric Input | Direct decimal weight input field | `#weight-input` in `index.html` |
 | Weight Nudge Buttons | Quick ±0.1 / ±0.5 weight adjustment buttons | `.nudge-row` in `index.html` |
 | Weight Nudge Button | Single weight step button | `[data-weight-delta]` in `index.html` |
-| Calories Input Pane | Calorie numeric input, budget bar, and quick-adders | `#pane-calories` in `index.html` |
+| Calories Input Pane | Calorie numeric input and budget meter | `#pane-calories` in `index.html` |
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
-| Calorie Budget Meter | Live daily budget progress bar | `.budget-meter-wrap` in `index.html` |
-| Calorie Quick-Add Buttons | Quick +100/+250/+500/−100 calorie buttons | `.nudge-row` in `index.html` |
-| Calorie Quick-Add Button | Single calorie step button | `[data-cal-delta]` in `index.html` |
+| Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
+| Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
 
@@ -85,26 +80,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Settings Sheet | Bottom sheet for target, unit, look, preview, and backup | `#settings-sheet` in `index.html` |
+| Settings Sheet | Bottom sheet for daily calorie target and reset | `#settings-sheet` in `index.html` |
 | Close Settings Button | Dismisses Settings Sheet | `#settings-close-btn` in `index.html` |
 | Calorie Target Setting | Daily calorie budget row | `.setting-row` in `index.html` |
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
-| Weight Unit Setting | Weight display unit row (`kg` / `lb`) | `.setting-row` in `index.html` |
-| Weight Unit Switcher | 2-way segmented unit control | `.seg-unit` in `index.html` |
-| Unit Pill (kg) | Switches display unit to kilograms | `[data-unit="kg"]` in `index.html` |
-| Unit Pill (lb) | Switches display unit to pounds | `[data-unit="lb"]` in `index.html` |
-| Look Setting | Theme selection row | `.setting-row` in `index.html` |
-| Look Switcher | 3-way segmented theme control | `.seg-look` in `index.html` |
-| Look Pill (Classic) | Selects Classic dark theme | `[data-look="classic"]` in `index.html` |
-| Look Pill (Night) | Selects Night red OLED theme | `[data-look="night"]` in `index.html` |
-| Look Pill (Retro) | Selects Retro Swiss print theme | `[data-look="retro"]` in `index.html` |
-| Sample Data Setting | Isolated demo preview row | `.setting-row` in `index.html` |
-| Toggle Sample Data Button | Turns 40-day sample data preview on or off | `#toggle-demo-btn` in `index.html` |
-| Export JSON Button | Downloads JSON backup of logged entries | `#export-btn` in `index.html` |
-| Import JSON Button | Opens file picker to restore JSON backup | `#import-btn` in `index.html` |
-| Import JSON Input | Hidden file input for JSON import | `#import-file` in `index.html` |
 | Erase All Data Button | Two-tap destructive reset for logged entries | `#reset-all-btn` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 

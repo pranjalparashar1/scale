@@ -1,5 +1,4 @@
-:root,
-html.look-classic {
+:root {
   --bg: #000000;
   --surface: #141416;
   --surface-2: #1c1c1e;
@@ -27,78 +26,13 @@ html.look-classic {
   --radius-thumb: 7px;
 }
 
-html.look-night {
-  --bg: #000000;
-  --surface: #120707;
-  --surface-2: #1c0b0a;
-  --surface-3: #2a1110;
-  --border: rgba(255, 59, 48, 0.14);
-  --border-strong: rgba(255, 59, 48, 0.32);
-  --text: #ff3b30;
-  --text-dim: rgba(255, 59, 48, 0.68);
-  --text-muted: rgba(255, 59, 48, 0.38);
-  --accent: #ff3b30;
-  --accent-text: #000000;
-  --accent-soft: rgba(255, 59, 48, 0.16);
-  --ok: #ff6961;
-  --ok-bg: rgba(255, 59, 48, 0.14);
-  --ok-border: rgba(255, 59, 48, 0.34);
-  --over: #ff9a8b;
-  --over-bg: rgba(184, 29, 19, 0.24);
-  --over-border: rgba(255, 130, 120, 0.52);
-  --over-stripe: rgba(255, 59, 48, 0.2);
-  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-  --radius-panel: 16px;
-  --radius-tile: 9px;
-  --radius-pill: 24px;
-  --radius-seg: 10px;
-  --radius-thumb: 7px;
-}
-
-html.look-retro {
-  --bg: #141414;
-  --surface: #1b1b1b;
-  --surface-2: #242424;
-  --surface-3: #303030;
-  --border: rgba(242, 239, 233, 0.12);
-  --border-strong: rgba(242, 239, 233, 0.28);
-  --text: #f2efe9;
-  --text-dim: rgba(242, 239, 233, 0.66);
-  --text-muted: rgba(242, 239, 233, 0.38);
-  --accent: #d93829;
-  --accent-text: #f2efe9;
-  --accent-soft: rgba(217, 56, 41, 0.16);
-  --ok: #88b590;
-  --ok-bg: rgba(136, 181, 144, 0.15);
-  --ok-border: rgba(136, 181, 144, 0.38);
-  --over: #d93829;
-  --over-bg: rgba(217, 56, 41, 0.16);
-  --over-border: rgba(217, 56, 41, 0.48);
-  --over-stripe: rgba(217, 56, 41, 0.22);
-  --font-ui: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --radius-panel: 6px;
-  --radius-tile: 4px;
-  --radius-pill: 6px;
-  --radius-seg: 6px;
-  --radius-thumb: 3px;
-}
-
 /* Display P3 Wide-Gamut Overrides */
 @supports (color: color(display-p3 1 1 1)) {
   @media (color-gamut: p3) {
-    :root,
-    html.look-classic {
+    :root {
       --accent: color(display-p3 1 0.62 0.04);
       --ok: color(display-p3 0.19 0.82 0.35);
       --over: color(display-p3 1 0.27 0.23);
-    }
-    html.look-night {
-      --text: color(display-p3 1 0.23 0.19);
-      --accent: color(display-p3 1 0.23 0.19);
-    }
-    html.look-retro {
-      --accent: color(display-p3 0.85 0.22 0.16);
-      --over: color(display-p3 0.85 0.22 0.16);
     }
   }
 }
@@ -298,16 +232,6 @@ html[data-kbd] :focus-visible {
   text-wrap: balance;
 }
 
-.demo-pill {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: var(--radius-tile);
-  background: var(--accent-soft);
-  color: var(--accent);
-}
 
 .top-actions {
   display: flex;
@@ -315,15 +239,6 @@ html[data-kbd] :focus-visible {
   gap: 8px;
 }
 
-.text-action-btn {
-  min-height: 44px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-  padding: 8px 12px;
-  border-radius: var(--radius-tile);
-  background: var(--accent-soft);
-}
 
 .icon-btn {
   position: relative;
@@ -349,9 +264,6 @@ html[data-kbd] :focus-visible {
   transform: translate(-50%, -50%);
 }
 
-html.look-retro .icon-btn {
-  border-radius: 6px;
-}
 
 .icon-btn.is-pressed {
   transform: scale(0.92);
@@ -453,13 +365,11 @@ html.look-retro .icon-btn {
   flex-shrink: 0;
 }
 
-.seg-range,
-.seg-look {
+.seg-range {
   grid-template-columns: repeat(3, 1fr);
 }
 
-.seg-mode,
-.seg-unit {
+.seg-mode {
   grid-template-columns: repeat(2, 1fr);
 }
 
@@ -475,13 +385,11 @@ html.look-retro .icon-btn {
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.seg-range .seg-thumb,
-.seg-look .seg-thumb {
+.seg-range .seg-thumb {
   width: calc((100% - 6px) / 3);
 }
 
-.seg-mode .seg-thumb,
-.seg-unit .seg-thumb {
+.seg-mode .seg-thumb {
   width: calc((100% - 6px) / 2);
 }
 
@@ -531,21 +439,6 @@ html.look-retro .icon-btn {
   font-size: 14px;
 }
 
-.seg-unit .seg-btn {
-  min-height: 38px;
-  padding: 8px 16px;
-  font-size: 13px;
-}
-
-.seg-look {
-  width: 100%;
-}
-
-.seg-look .seg-btn {
-  min-height: 44px;
-  padding: 10px 10px;
-  font-size: 13px;
-}
 
 /* Weight SVG Chart */
 .chart-wrap {
@@ -699,9 +592,6 @@ html.look-retro .icon-btn {
   transform: translate(-50%, -50%);
 }
 
-html.look-retro .month-btn {
-  border-radius: 4px;
-}
 
 .month-btn:disabled {
   opacity: 0.3;
@@ -1094,9 +984,6 @@ html.look-retro .month-btn {
   transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 220ms;
 }
 
-html.look-retro .sheet {
-  border-radius: 10px 10px 0 0;
-}
 
 .sheet.is-open {
   visibility: visible;
@@ -1193,13 +1080,32 @@ html.look-retro .sheet {
   transform: translate(-50%, -50%);
 }
 
-html.look-retro .mini-nav-btn {
-  border-radius: 4px;
-}
 
 .mini-nav-btn:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+/* Stacked Log Panes — Zero Height Shift Between Weight & Calories */
+.sheet-panes {
+  display: grid;
+  margin-bottom: 16px;
+}
+
+.sheet-pane {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms ease, visibility 0s linear 0s;
+}
+
+.sheet-pane.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 120ms ease, visibility 0s linear 120ms;
 }
 
 /* Input Hero */
@@ -1209,6 +1115,13 @@ html.look-retro .mini-nav-btn {
   justify-content: center;
   gap: 8px;
   padding: 12px 0 14px;
+}
+
+.pane-aux-slot {
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .hero-input {
@@ -1243,7 +1156,6 @@ html.look-retro .mini-nav-btn {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin-bottom: 16px;
 }
 
 .nudge-btn {
@@ -1265,19 +1177,27 @@ html.look-retro .mini-nav-btn {
   transition: none;
 }
 
-/* Budget Meter inside Calorie Sheet (GPU scaleX) */
+/* Budget Meter inside Calorie Sheet (GPU scaleX + Solid Target Marker at 80%) */
 .budget-meter-wrap {
-  margin-bottom: 14px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
+  padding: 2px 0;
+}
+
+.budget-meter-track-wrap {
+  position: relative;
+  height: 16px;
+  display: flex;
+  align-items: center;
 }
 
 .budget-meter-track {
   width: 100%;
-  height: 6px;
-  border-radius: 3px;
+  height: 8px;
+  border-radius: 4px;
   background: var(--surface-2);
+  border: 1px solid var(--border);
   overflow: clip;
 }
 
@@ -1288,24 +1208,56 @@ html.look-retro .mini-nav-btn {
   background: var(--ok);
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1), background-color 180ms ease;
 }
 
 .budget-meter-fill.is-over {
   background: var(--over);
 }
 
-.budget-meter-label {
+.budget-meter-marker {
+  position: absolute;
+  left: 80%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  pointer-events: none;
+}
+
+.budget-meter-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
-  color: var(--text-dim);
-  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-/* Sheet Buttons */
+.budget-meter-label {
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.budget-meter-label.is-ok {
+  color: var(--ok);
+}
+
+.budget-meter-label.is-over {
+  color: var(--over);
+}
+
+.budget-meter-target {
+  color: var(--text-muted);
+}
+
+/* Sheet Buttons — Equal Symmetric Clear & Save */
 .sheet-footer {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
@@ -1361,11 +1313,6 @@ html.look-retro .mini-nav-btn {
   border-bottom: 1px solid var(--border);
 }
 
-.setting-row-stack {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
 
 .setting-label-col {
   display: flex;
@@ -1402,17 +1349,6 @@ html.look-retro .mini-nav-btn {
   border: 1px solid var(--border-strong);
 }
 
-.setting-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.setting-actions .secondary-btn {
-  padding: 10px 12px;
-  font-size: 13px;
-}
 
 .setting-danger {
   margin-top: 8px;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="look-classic">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -17,19 +17,6 @@
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem('scale.v1.state');
-          var look = 'classic';
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            if (parsed && parsed.settings && parsed.settings.look) {
-              look = parsed.settings.look;
-            }
-          }
-          if (look !== 'classic' && look !== 'night' && look !== 'retro') look = 'classic';
-          document.documentElement.className = 'look-' + look;
-          var bg = look === 'retro' ? '#141414' : '#000000';
-          var meta = document.getElementById('meta-theme-color');
-          if (meta) meta.setAttribute('content', bg);
           if (localStorage.getItem('scale.v1.updating') === '1') {
             document.documentElement.dataset.updating = '1';
           }
@@ -59,19 +46,9 @@
             </svg>
           </span>
           <span class="brand-title">Scale</span>
-          <span id="demo-pill" class="demo-pill" hidden data-part="Preview Badge">Preview</span>
         </button>
 
         <div class="top-actions" data-part="Top Actions">
-          <button
-            id="demo-exit-btn"
-            class="text-action-btn"
-            type="button"
-            hidden
-            data-part="Exit Preview Button"
-          >
-            Exit preview
-          </button>
           <button
             id="settings-btn"
             class="icon-btn has-hx"
@@ -126,10 +103,7 @@
               aria-label="Weight over time and daily calorie adherence"
             ></svg>
             <div id="chart-empty" class="chart-empty" hidden data-part="Empty Graph State">
-              <p class="empty-copy">Log this morning’s weight below or preview with sample data.</p>
-              <button id="preview-demo-btn" class="ghost-btn" type="button" data-part="Preview Sample Data Button">
-                Preview sample data
-              </button>
+              <p class="empty-copy">Log this morning’s weight below to start your trend.</p>
             </div>
           </div>
 
@@ -250,55 +224,62 @@
         <button type="button" class="seg-btn" id="tab-calories" role="tab" aria-selected="false" data-part="Calories Tab">Calories</button>
       </div>
 
-      <!-- Weight Entry Pane -->
-      <div id="pane-weight" class="sheet-pane" data-part="Weight Input Pane">
-        <div class="input-hero-row">
-          <input
-            id="weight-input"
-            class="hero-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="74.0"
-            aria-label="Weight value"
-            data-part="Weight Numeric Input"
-          />
-          <span id="weight-input-unit" class="input-unit">kg</span>
-        </div>
-        <div class="nudge-row" data-part="Weight Nudge Buttons">
-          <button type="button" class="nudge-btn" data-weight-delta="-0.5" data-part="Weight Nudge Button">−0.5</button>
-          <button type="button" class="nudge-btn" data-weight-delta="-0.1" data-part="Weight Nudge Button">−0.1</button>
-          <button type="button" class="nudge-btn" data-weight-delta="0.1" data-part="Weight Nudge Button">+0.1</button>
-          <button type="button" class="nudge-btn" data-weight-delta="0.5" data-part="Weight Nudge Button">+0.5</button>
-        </div>
-      </div>
-
-      <!-- Calories Entry Pane -->
-      <div id="pane-calories" class="sheet-pane" hidden data-part="Calories Input Pane">
-        <div class="input-hero-row">
-          <input
-            id="cal-input"
-            class="hero-input"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            placeholder="1850"
-            aria-label="Calories eaten"
-            data-part="Calories Numeric Input"
-          />
-          <span class="input-unit">kcal</span>
-        </div>
-        <div class="budget-meter-wrap" data-part="Calorie Budget Meter">
-          <div class="budget-meter-track">
-            <div id="budget-meter-fill" class="budget-meter-fill"></div>
+      <!-- Stacked Panes (invariant height across Weight / Calories tabs) -->
+      <div class="sheet-panes">
+        <!-- Weight Entry Pane -->
+        <div id="pane-weight" class="sheet-pane" aria-hidden="false" data-part="Weight Input Pane">
+          <div class="input-hero-row">
+            <input
+              id="weight-input"
+              class="hero-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="74.0"
+              aria-label="Weight value"
+              data-part="Weight Numeric Input"
+            />
+            <span id="weight-input-unit" class="input-unit">kg</span>
           </div>
-          <span id="budget-meter-label" class="budget-meter-label">Target 2,000 kcal</span>
+          <div class="pane-aux-slot">
+            <div class="nudge-row" data-part="Weight Nudge Buttons">
+              <button type="button" class="nudge-btn" data-weight-delta="-0.5" data-part="Weight Nudge Button">−0.5</button>
+              <button type="button" class="nudge-btn" data-weight-delta="-0.1" data-part="Weight Nudge Button">−0.1</button>
+              <button type="button" class="nudge-btn" data-weight-delta="0.1" data-part="Weight Nudge Button">+0.1</button>
+              <button type="button" class="nudge-btn" data-weight-delta="0.5" data-part="Weight Nudge Button">+0.5</button>
+            </div>
+          </div>
         </div>
-        <div class="nudge-row" data-part="Calorie Quick-Add Buttons">
-          <button type="button" class="nudge-btn" data-cal-delta="100" data-part="Calorie Quick-Add Button">+100</button>
-          <button type="button" class="nudge-btn" data-cal-delta="250" data-part="Calorie Quick-Add Button">+250</button>
-          <button type="button" class="nudge-btn" data-cal-delta="500" data-part="Calorie Quick-Add Button">+500</button>
-          <button type="button" class="nudge-btn" data-cal-delta="-100" data-part="Calorie Quick-Add Button">−100</button>
+
+        <!-- Calories Entry Pane -->
+        <div id="pane-calories" class="sheet-pane is-hidden" aria-hidden="true" inert data-part="Calories Input Pane">
+          <div class="input-hero-row">
+            <input
+              id="cal-input"
+              class="hero-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="1850"
+              aria-label="Calories eaten"
+              data-part="Calories Numeric Input"
+            />
+            <span class="input-unit">kcal</span>
+          </div>
+          <div class="pane-aux-slot">
+            <div class="budget-meter-wrap" data-part="Calorie Budget Meter">
+              <div class="budget-meter-track-wrap">
+                <div class="budget-meter-track">
+                  <div id="budget-meter-fill" class="budget-meter-fill"></div>
+                </div>
+                <span id="budget-meter-marker" class="budget-meter-marker" aria-hidden="true" data-part="Calorie Target Line"></span>
+              </div>
+              <div class="budget-meter-meta">
+                <span id="budget-meter-label" class="budget-meter-label">Enter calories</span>
+                <span id="budget-meter-target" class="budget-meter-target">Target 2,000 kcal</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -350,47 +331,12 @@
         </div>
       </div>
 
-      <div class="setting-row" data-part="Weight Unit Setting">
-        <div class="setting-label-col">
-          <span class="setting-label">Weight unit</span>
-        </div>
-        <div class="seg-control seg-unit" role="radiogroup" aria-label="Weight unit" data-active="0" data-part="Weight Unit Switcher">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn" data-unit="kg" data-part="Unit Pill (kg)">kg</button>
-          <button type="button" class="seg-btn" data-unit="lb" data-part="Unit Pill (lb)">lb</button>
-        </div>
-      </div>
-
-      <div class="setting-row setting-row-stack" data-part="Look Setting">
-        <span class="setting-label">Look</span>
-        <div class="seg-control seg-look" role="radiogroup" aria-label="Appearance" data-active="0" data-part="Look Switcher">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn" data-look="classic" data-part="Look Pill (Classic)">Classic</button>
-          <button type="button" class="seg-btn" data-look="night" data-part="Look Pill (Night)">Night</button>
-          <button type="button" class="seg-btn" data-look="retro" data-part="Look Pill (Retro)">Retro</button>
-        </div>
-      </div>
-
-      <div class="setting-row" data-part="Sample Data Setting">
-        <div class="setting-label-col">
-          <span class="setting-label">Sample data preview</span>
-          <span class="setting-hint">Does not overwrite your real log</span>
-        </div>
-        <button id="toggle-demo-btn" class="ghost-btn" type="button" data-part="Toggle Sample Data Button">Turn on</button>
-      </div>
-
-      <div class="setting-actions">
-        <button id="export-btn" class="secondary-btn" type="button" data-part="Export JSON Button">Export JSON</button>
-        <button id="import-btn" class="secondary-btn" type="button" data-part="Import JSON Button">Import JSON</button>
-        <input id="import-file" type="file" accept="application/json" hidden data-part="Import JSON Input" />
-      </div>
-
       <div class="setting-danger">
         <button id="reset-all-btn" class="danger-text-btn" type="button" data-part="Erase All Data Button">Erase all logged data</button>
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.2.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.3.0</button>
       </div>
     </section>
 
