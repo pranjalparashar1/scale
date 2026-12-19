@@ -1,4 +1,4 @@
-/* Lazy-loaded Developer Mode for Scale (zero cost when off) */
+/* Lazy-loaded Developer Mode for Scale (zero runtime cost when off, session-only) */
 
 const DEV_STORAGE_KEY = 'scale.dev';
 const COLOR_TOKENS = [
@@ -42,6 +42,64 @@ function readSafeAreas() {
   };
 }
 
+/**
+ * Pure geometry solver: anchors the floating DEV menu directly to the DEV pill
+ * while keeping it strictly inside the viewport safe bounds.
+ */
+export function computeMenuAnchor({ dockX, dockY, dockSize = 44, menuW, menuH, vw, vh, safe = { top: 0, right: 0, bottom: 0, left: 0 } }) {
+  const gap = 10;
+  const marginX = Math.max(12, safe.left || 0, safe.right || 0);
+  const minY = Math.max(12, (safe.top || 0) + 8);
+  const maxY = Math.max(minY, vh - Math.max(16, (safe.bottom || 0) + 12) - menuH);
+
+  const dockCenterX = dockX + dockSize / 2;
+  const dockCenterY = dockY + dockSize / 2;
+  const isRightSide = dockCenterX >= vw / 2;
+  const openAbove = dockCenterY > vh * 0.48 || (dockY + dockSize + gap + menuH > vh - Math.max(16, (safe.bottom || 0) + 12) && dockY - gap - menuH >= minY);
+
+  const rawLeft = isRightSide ? dockX + dockSize - menuW : dockX;
+  const left = Math.max(marginX, Math.min(vw - marginX - menuW, Math.round(rawLeft)));
+
+  const rawTop = openAbove ? dockY - gap - menuH : dockY + dockSize + gap;
+  const top = Math.max(minY, Math.min(maxY, Math.round(rawTop)));
+
+  const originX = Math.max(16, Math.min(menuW - 16, Math.round(dockCenterX - left)));
+  const originY = openAbove ? menuH : 0;
+
+  return {
+    left,
+    top,
+    origin: `${originX}px ${originY}px`,
+    openAbove,
+    isRightSide,
+  };
+}
+
+/**
+ * Shared effective touch-target measurement (respects ::before hit expansion).
+ */
+function getEffectiveHitBox(el) {
+  const r = el.getBoundingClientRect();
+  let effW = r.width;
+  let effH = r.height;
+  const before = getComputedStyle(el, '::before');
+  if (before && before.content && before.content !== 'none') {
+    const bw = parseFloat(before.width);
+    const bh = parseFloat(before.height);
+    if (Number.isFinite(bw)) effW = Math.max(effW, bw);
+    if (Number.isFinite(bh)) effH = Math.max(effH, bh);
+  }
+  const hitLeft = r.left - (effW - r.width) / 2;
+  const hitTop = r.top - (effH - r.height) / 2;
+  return {
+    rect: r,
+    hitRect: { left: hitLeft, top: hitTop, width: effW, height: effH },
+    effW,
+    effH,
+    expanded: effW > r.width + 0.5 || effH > r.height + 0.5,
+  };
+}
+
 function buildTokenColorMap() {
   const probe = document.createElement('span');
   probe.style.position = 'fixed';
@@ -75,6 +133,7 @@ function injectDevStyles() {
       color: #f8fafc;
       -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
     }
     #scale-dev-root * {
       box-sizing: border-box;
@@ -93,7 +152,7 @@ function injectDevStyles() {
       left: 0;
       pointer-events: none;
       border: 2px solid #38bdf8;
-      background: rgba(56, 189, 248, 0.16);
+      background: rgba(56, 189, 248, 0.14);
       border-radius: 6px;
     }
     #scale-dev-highlight.is-small {
@@ -102,21 +161,28 @@ function injectDevStyles() {
     }
     #scale-dev-callout {
       position: fixed;
-      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px);
       left: 12px;
       right: 12px;
       max-width: 476px;
       margin: 0 auto;
       pointer-events: auto;
-      background: rgba(12, 16, 24, 0.96);
-      border: 1px solid #38bdf8;
-      border-radius: 12px;
+      background: rgba(13, 17, 23, 0.96);
+      border: 1px solid rgba(56, 189, 248, 0.7);
+      border-radius: 13px;
       padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    }
+    #scale-dev-callout.is-bottom {
+      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px);
+      top: auto;
+    }
+    #scale-dev-callout.is-top {
+      top: max(58px, calc(env(safe-area-inset-top) + 8px));
+      bottom: auto;
     }
     #scale-dev-callout[hidden] { display: none; }
     .sd-callout-main {
@@ -143,14 +209,14 @@ function injectDevStyles() {
       text-overflow: ellipsis;
     }
     .sd-callout-copy {
-      min-width: 52px;
-      min-height: 36px;
+      min-width: 56px;
+      min-height: 40px;
       padding: 6px 10px;
-      border-radius: 8px;
-      background: rgba(56, 189, 248, 0.2);
-      border: 1px solid rgba(56, 189, 248, 0.5);
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       color: #e0f2fe;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 650;
       cursor: pointer;
       flex-shrink: 0;
@@ -167,47 +233,79 @@ function injectDevStyles() {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(13, 17, 23, 0.95);
       border: 1.5px solid rgba(56, 189, 248, 0.85);
       color: #38bdf8;
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.04em;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.58);
       cursor: grab;
-      transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     #scale-dev-dock.is-dragging {
       transition: none;
       cursor: grabbing;
     }
+    #scale-dev-dock.has-active::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #30d158;
+      box-shadow: 0 0 0 2px #0d1117;
+    }
     #scale-dev-menu {
       position: fixed;
-      right: 12px;
-      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 132px);
-      width: min(300px, calc(100vw - 24px));
-      pointer-events: auto;
-      background: rgba(15, 19, 28, 0.96);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      top: 0;
+      left: 0;
+      width: min(296px, calc(100vw - 24px));
+      pointer-events: none;
+      visibility: hidden;
+      opacity: 0;
+      background: rgba(13, 17, 23, 0.97);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 16px;
       padding: 10px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
       display: flex;
       flex-direction: column;
       gap: 8px;
+      transition:
+        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease,
+        visibility 0s linear 220ms;
     }
-    #scale-dev-menu[hidden] { display: none; }
+    #scale-dev-menu.is-open {
+      pointer-events: auto;
+      visibility: visible;
+      opacity: 1;
+      transition:
+        transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 170ms ease,
+        visibility 0s linear 0s;
+    }
+    #scale-dev-menu.is-dragging {
+      transition: none;
+    }
     .sd-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      cursor: grab;
+      touch-action: none;
+      padding: 2px 0;
     }
+    .sd-head:active { cursor: grabbing; }
     .sd-badge {
       font-size: 10px;
       font-weight: 800;
       letter-spacing: 0.08em;
-      padding: 2px 6px;
+      padding: 3px 6px;
       border-radius: 5px;
       background: #38bdf8;
       color: #020617;
@@ -215,10 +313,11 @@ function injectDevStyles() {
     .sd-ver {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px;
-      color: rgba(248, 250, 252, 0.7);
+      color: rgba(248, 250, 252, 0.72);
       margin-right: auto;
     }
     .sd-close {
+      position: relative;
       width: 32px;
       height: 32px;
       border-radius: 16px;
@@ -227,6 +326,18 @@ function injectDevStyles() {
       color: #f8fafc;
       font-size: 16px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sd-close::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
     }
     .sd-grid {
       display: grid;
@@ -234,12 +345,12 @@ function injectDevStyles() {
       gap: 6px;
     }
     .sd-btn {
-      min-height: 40px;
+      min-height: 44px;
       padding: 6px 8px;
-      border-radius: 9px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.07);
-      color: rgba(248, 250, 252, 0.88);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(248, 250, 252, 0.9);
       font-size: 12px;
       font-weight: 650;
       cursor: pointer;
@@ -261,8 +372,8 @@ function injectDevStyles() {
       justify-content: space-between;
       gap: 8px;
       padding: 6px 8px;
-      border-radius: 9px;
-      background: rgba(0, 0, 0, 0.35);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.38);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .sd-frames-row[hidden] { display: none; }
@@ -276,10 +387,10 @@ function injectDevStyles() {
       font-size: 10.5px;
       line-height: 1.45;
       color: rgba(248, 250, 252, 0.72);
-      background: rgba(0, 0, 0, 0.3);
+      background: rgba(0, 0, 0, 0.32);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 9px;
-      padding: 6px 8px;
+      border-radius: 10px;
+      padding: 7px 9px;
       white-space: pre-wrap;
     }
   `;
@@ -293,7 +404,8 @@ export function mountDevMode(host) {
   const state = {
     open: true,
     edge: 'right',
-    y: Math.round(window.innerHeight * 0.42),
+    x: Math.max(10, window.innerWidth - 54),
+    y: Math.round(window.innerHeight * 0.44),
     menuOpen: true,
     elements: false,
     hitboxes: false,
@@ -306,7 +418,7 @@ export function mountDevMode(host) {
   root.innerHTML = `
     <canvas id="scale-dev-canvas" aria-hidden="true"></canvas>
     <div id="scale-dev-highlight" hidden aria-hidden="true"></div>
-    <div id="scale-dev-callout" hidden role="status" aria-live="polite">
+    <div id="scale-dev-callout" class="is-bottom" hidden role="status" aria-live="polite">
       <div class="sd-callout-main">
         <span class="sd-callout-name" id="sd-name">Elements inspector</span>
         <span class="sd-callout-meta" id="sd-meta">Tap any element to inspect</span>
@@ -315,7 +427,7 @@ export function mountDevMode(host) {
     </div>
     <button type="button" id="scale-dev-dock" aria-label="Developer Mode menu">DEV</button>
     <aside id="scale-dev-menu" aria-label="Developer Mode tools">
-      <div class="sd-head">
+      <div class="sd-head" id="sd-drag-head" title="Drag to move">
         <span class="sd-badge">DEV</span>
         <span class="sd-ver" id="sd-ver"></span>
         <button type="button" class="sd-close" id="sd-hide-menu" aria-label="Collapse menu">−</button>
@@ -347,6 +459,7 @@ export function mountDevMode(host) {
   const copyBtn = root.querySelector('#sd-copy');
   const dock = root.querySelector('#scale-dev-dock');
   const menu = root.querySelector('#scale-dev-menu');
+  const dragHead = root.querySelector('#sd-drag-head');
   const verEl = root.querySelector('#sd-ver');
   const hideMenuBtn = root.querySelector('#sd-hide-menu');
   const elementsBtn = root.querySelector('#sd-elements');
@@ -369,19 +482,42 @@ export function mountDevMode(host) {
   const frameTimes = new Array(32).fill(16.6);
   let framePtr = 0;
 
-  function clampDockPos(edge, y) {
+  function clampDockCoords(rawX, rawY, snapEdge = null) {
     const safe = readSafeAreas();
-    const minY = Math.max(12, safe.top + 8);
-    const maxY = Math.max(minY, window.innerHeight - Math.max(24, safe.bottom + 12) - 44);
-    const clampedY = Math.max(minY, Math.min(maxY, Math.round(y)));
-    const x = edge === 'left' ? 10 : Math.max(10, window.innerWidth - 54);
-    return { x, y: clampedY };
+    const minY = Math.max(58, safe.top + 8);
+    const maxY = Math.max(minY, window.innerHeight - Math.max(24, safe.bottom + 14) - 44);
+    const y = Math.max(minY, Math.min(maxY, Math.round(rawY)));
+    const x = snapEdge
+      ? (snapEdge === 'left' ? 10 : Math.max(10, window.innerWidth - 54))
+      : Math.max(6, Math.min(window.innerWidth - 50, Math.round(rawX)));
+    return { x, y };
   }
 
-  function positionDock() {
-    const pos = clampDockPos(state.edge, state.y);
+  function positionMenuAnchored(x, y) {
+    const safe = readSafeAreas();
+    const menuW = menu.offsetWidth || Math.min(296, window.innerWidth - 24);
+    const menuH = menu.offsetHeight || 240;
+    const anchor = computeMenuAnchor({
+      dockX: x,
+      dockY: y,
+      dockSize: 44,
+      menuW,
+      menuH,
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      safe,
+    });
+    menu.style.transformOrigin = anchor.origin;
+    const scale = state.menuOpen ? 1 : 0.88;
+    menu.style.transform = `translate3d(${anchor.left}px, ${anchor.top}px, 0) scale(${scale})`;
+  }
+
+  function positionDockAndMenu({ snap = true } = {}) {
+    const pos = clampDockCoords(state.x, state.y, snap ? state.edge : null);
+    state.x = pos.x;
     state.y = pos.y;
     dock.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+    positionMenuAnchored(pos.x, pos.y);
   }
 
   function updateReadout() {
@@ -430,14 +566,17 @@ export function mountDevMode(host) {
     if (safe.left > 0) ctx.fillRect(0, 0, safe.left, h);
     if (safe.right > 0) ctx.fillRect(w - safe.right, 0, safe.right, h);
 
-    // Named containers (dashed cyan)
+    // Visible named containers (dashed cyan) — strictly skip inert/hidden sheets
     const containers = document.querySelectorAll('[data-part]');
     ctx.save();
     ctx.setLineDash([4, 3]);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
     for (const el of containers) {
       if (root.contains(el) || el.tagName === 'BUTTON' || el.tagName === 'INPUT') continue;
+      if (el.closest('[inert]')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
       ctx.strokeRect(r.left + 0.5, r.top + 0.5, r.width - 1, r.height - 1);
@@ -445,37 +584,28 @@ export function mountDevMode(host) {
     ctx.restore();
 
     // Interactive targets (yellow >=43.5pt, red <43.5pt with WxH tag)
-    const targets = document.querySelectorAll('button, input:not([type="hidden"]):not(.hx)');
+    const targets = document.querySelectorAll('button, input:not([type="hidden"])');
     ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     for (const el of targets) {
-      if (root.contains(el)) continue;
+      if (root.contains(el) || el.closest('[inert]')) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-      const r = el.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) continue;
-      let effW = r.width;
-      let effH = r.height;
-      const before = getComputedStyle(el, '::before');
-      if (before && before.content && before.content !== 'none') {
-        const bw = parseFloat(before.width);
-        const bh = parseFloat(before.height);
-        if (Number.isFinite(bw)) effW = Math.max(effW, bw);
-        if (Number.isFinite(bh)) effH = Math.max(effH, bh);
-      }
+      const { hitRect, effW, effH } = getEffectiveHitBox(el);
+      if (hitRect.width < 1 || hitRect.height < 1) continue;
       const isSmall = effW < 43.5 || effH < 43.5;
       ctx.lineWidth = isSmall ? 1.5 : 1;
       ctx.strokeStyle = isSmall ? 'rgba(239, 68, 68, 0.95)' : 'rgba(250, 204, 21, 0.85)';
       ctx.fillStyle = isSmall ? 'rgba(239, 68, 68, 0.14)' : 'rgba(250, 204, 21, 0.08)';
-      ctx.fillRect(r.left, r.top, r.width, r.height);
-      ctx.strokeRect(r.left + 0.5, r.top + 0.5, r.width - 1, r.height - 1);
+      ctx.fillRect(hitRect.left, hitRect.top, hitRect.width, hitRect.height);
+      ctx.strokeRect(hitRect.left + 0.5, hitRect.top + 0.5, hitRect.width - 1, hitRect.height - 1);
 
       if (isSmall) {
         const tag = `${Math.round(effW)}×${Math.round(effH)}`;
         const tw = ctx.measureText(tag).width + 6;
         ctx.fillStyle = 'rgba(185, 28, 28, 0.92)';
-        ctx.fillRect(r.left, Math.max(0, r.top - 12), tw, 12);
+        ctx.fillRect(hitRect.left, Math.max(0, hitRect.top - 12), tw, 12);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(tag, r.left + 3, Math.max(9, r.top - 3));
+        ctx.fillText(tag, hitRect.left + 3, Math.max(9, hitRect.top - 3));
       }
     }
   }
@@ -526,7 +656,9 @@ export function mountDevMode(host) {
 
   /* Sync UI */
   function syncUI() {
-    menu.hidden = !state.menuOpen;
+    const anyToolActive = state.elements || state.hitboxes || state.uiTest || state.frames;
+    dock.classList.toggle('has-active', anyToolActive);
+    menu.classList.toggle('is-open', state.menuOpen);
     elementsBtn.classList.toggle('is-on', state.elements);
     hitboxesBtn.classList.toggle('is-on', state.hitboxes);
     uiTestBtn.classList.toggle('is-on', state.uiTest);
@@ -535,6 +667,7 @@ export function mountDevMode(host) {
 
     host.setUiTest(state.uiTest);
     if (state.menuOpen) updateReadout();
+    positionMenuAnchored(state.x, state.y);
 
     if (state.hitboxes) {
       scheduleHitboxes();
@@ -557,6 +690,8 @@ export function mountDevMode(host) {
         nameEl.textContent = 'Elements inspector';
         nameEl.classList.remove('is-warn');
         metaEl.textContent = 'Tap any element to inspect name, size & tokens';
+        callout.classList.remove('is-top');
+        callout.classList.add('is-bottom');
         callout.hidden = false;
       }
     } else if (state.uiTest) {
@@ -564,20 +699,22 @@ export function mountDevMode(host) {
       nameEl.textContent = 'UI Testing (Dry-Run) active';
       nameEl.classList.remove('is-warn');
       metaEl.textContent = 'UI works normally · domain mutations & storage blocked';
+      callout.classList.remove('is-top');
+      callout.classList.add('is-bottom');
       callout.hidden = false;
     }
   }
 
-  /* Elements Inspector */
+  /* Elements Inspector (with effective hit-box awareness & anti-occlusion callout) */
   function inspectTarget(target) {
     const named = target.closest('[data-part]');
     const el = named || target;
     const partName = el.getAttribute('data-part') || el.tagName.toLowerCase();
-    const rect = el.getBoundingClientRect();
+    const { rect, effW, effH, expanded } = getEffectiveHitBox(el);
     const w = Math.round(rect.width);
     const h = Math.round(rect.height);
     const isInteractive = el.tagName === 'BUTTON' || el.tagName === 'INPUT';
-    const isSmall = isInteractive && (w < 44 || h < 44);
+    const isSmall = isInteractive && (effW < 43.5 || effH < 43.5);
 
     const tokenMap = buildTokenColorMap();
     const cs = getComputedStyle(el);
@@ -591,10 +728,18 @@ export function mountDevMode(host) {
     highlight.style.width = `${Math.max(4, w)}px`;
     highlight.style.height = `${Math.max(4, h)}px`;
 
-    nameEl.textContent = isSmall ? `${partName} (${w}×${h}pt < 44)` : partName;
+    const sizeText = expanded
+      ? `${w}×${h}pt (hit ${Math.round(effW)}×${Math.round(effH)})`
+      : `${w}×${h}pt`;
+    nameEl.textContent = isSmall ? `${partName} (${Math.round(effW)}×${Math.round(effH)}pt < 44)` : partName;
     nameEl.classList.toggle('is-warn', isSmall);
-    metaEl.textContent = `${w}×${h}pt${tokens ? ` · ${tokens}` : ''}`;
-    lastCopyText = `${partName} (${w}×${h}pt${tokens ? `, ${tokens}` : ''})`;
+    metaEl.textContent = `${sizeText}${tokens ? ` · ${tokens}` : ''}`;
+    lastCopyText = `${partName} (${sizeText}${tokens ? `, ${tokens}` : ''})`;
+
+    // Place callout on the opposite half of the screen from the inspected element
+    const targetInBottomHalf = rect.top + rect.height / 2 > window.innerHeight * 0.55;
+    callout.classList.toggle('is-top', targetInBottomHalf);
+    callout.classList.toggle('is-bottom', !targetInBottomHalf);
     callout.hidden = false;
   }
 
@@ -616,51 +761,62 @@ export function mountDevMode(host) {
   document.addEventListener('pointerdown', onCapturePointerDown, true);
   document.addEventListener('click', onCaptureClick, true);
 
-  /* Draggable Edge-Snapping Dock Button */
+  /* Unified Draggable Floating Unit (drag via DEV pill OR menu header; menu moves live with it) */
   let drag = null;
-  dock.addEventListener('pointerdown', (e) => {
-    const pos = clampDockPos(state.edge, state.y);
+
+  function startUnitDrag(e, handleEl, allowTapToggle) {
+    if (handleEl === dragHead && e.target.closest('button')) return;
     drag = {
       pointerId: e.pointerId,
+      handleEl,
+      allowTapToggle,
       startX: e.clientX,
       startY: e.clientY,
-      baseX: pos.x,
-      baseY: pos.y,
+      baseX: state.x,
+      baseY: state.y,
       moved: false,
-      curX: pos.x,
-      curY: pos.y,
     };
-    dock.setPointerCapture(e.pointerId);
+    handleEl.setPointerCapture(e.pointerId);
     dock.classList.add('is-dragging');
-  });
+    menu.classList.add('is-dragging');
+  }
 
-  dock.addEventListener('pointermove', (e) => {
+  function moveUnitDrag(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) drag.moved = true;
-    drag.curX = Math.max(6, Math.min(window.innerWidth - 50, drag.baseX + dx));
-    drag.curY = Math.max(12, Math.min(window.innerHeight - 56, drag.baseY + dy));
-    dock.style.transform = `translate3d(${Math.round(drag.curX)}px, ${Math.round(drag.curY)}px, 0)`;
-  });
+    const pos = clampDockCoords(drag.baseX + dx, drag.baseY + dy, null);
+    state.x = pos.x;
+    state.y = pos.y;
+    dock.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+    positionMenuAnchored(pos.x, pos.y);
+  }
 
-  function finishDrag() {
-    if (!drag) return;
+  function endUnitDrag(e) {
+    if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+    const { moved, allowTapToggle } = drag;
+    drag = null;
     dock.classList.remove('is-dragging');
-    const wasMoved = drag.moved;
-    if (wasMoved) {
-      state.edge = drag.curX + 22 < window.innerWidth / 2 ? 'left' : 'right';
-      state.y = drag.curY;
-      positionDock();
-      } else {
+    menu.classList.remove('is-dragging');
+    if (moved) {
+      state.edge = state.x + 22 < window.innerWidth / 2 ? 'left' : 'right';
+      positionDockAndMenu({ snap: true });
+    } else if (allowTapToggle) {
       state.menuOpen = !state.menuOpen;
       syncUI();
     }
-    drag = null;
   }
 
-  dock.addEventListener('pointerup', finishDrag);
-  dock.addEventListener('pointercancel', finishDrag);
+  dock.addEventListener('pointerdown', (e) => startUnitDrag(e, dock, true));
+  dock.addEventListener('pointermove', moveUnitDrag);
+  dock.addEventListener('pointerup', endUnitDrag);
+  dock.addEventListener('pointercancel', endUnitDrag);
+
+  dragHead.addEventListener('pointerdown', (e) => startUnitDrag(e, dragHead, false));
+  dragHead.addEventListener('pointermove', moveUnitDrag);
+  dragHead.addEventListener('pointerup', endUnitDrag);
+  dragHead.addEventListener('pointercancel', endUnitDrag);
 
   /* Menu Controls */
   hideMenuBtn.addEventListener('click', () => {
@@ -720,7 +876,7 @@ export function mountDevMode(host) {
   });
 
   const onResize = () => {
-    positionDock();
+    positionDockAndMenu({ snap: true });
     if (state.menuOpen) updateReadout();
     if (state.hitboxes) scheduleHitboxes();
   };
@@ -757,7 +913,7 @@ export function mountDevMode(host) {
 
   exitBtn.addEventListener('click', destroy);
 
-  positionDock();
+  positionDockAndMenu({ snap: true });
   syncUI();
 
   return {
@@ -769,6 +925,8 @@ export function mountDevMode(host) {
       nameEl.classList.remove('is-warn');
       metaEl.textContent = 'No domain state or storage was mutated';
       lastCopyText = `UI Testing blocked: ${actionLabel}`;
+      callout.classList.remove('is-top');
+      callout.classList.add('is-bottom');
       callout.hidden = false;
     },
     refresh() {

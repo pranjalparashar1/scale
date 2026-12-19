@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { computeMenuAnchor } from '../dev-mode.js';
+
+test('computeMenuAnchor opens below right-docked pill in upper half and stays inside safe bounds', () => {
+  const res = computeMenuAnchor({
+    dockX: 340,
+    dockY: 80,
+    dockSize: 44,
+    menuW: 296,
+    menuH: 240,
+    vw: 393,
+    vh: 852,
+    safe: { top: 59, right: 0, bottom: 34, left: 0 },
+  });
+  assert.equal(res.openAbove, false);
+  assert.equal(res.isRightSide, true);
+  assert.ok(res.left >= 12 && res.left + 296 <= 393 - 12);
+  assert.equal(res.top, 80 + 44 + 10);
+  assert.ok(res.origin.endsWith(' 0px'));
+});
+
+test('computeMenuAnchor opens above left-docked pill in lower half and anchors origin at bottom', () => {
+  const res = computeMenuAnchor({
+    dockX: 10,
+    dockY: 640,
+    dockSize: 44,
+    menuW: 296,
+    menuH: 240,
+    vw: 393,
+    vh: 852,
+    safe: { top: 59, right: 0, bottom: 34, left: 0 },
+  });
+  assert.equal(res.openAbove, true);
+  assert.equal(res.isRightSide, false);
+  assert.ok(res.left >= 12);
+  assert.equal(res.top, 640 - 10 - 240);
+  assert.ok(res.origin.endsWith(' 240px'));
+});
+
+test('computeMenuAnchor never overflows top or bottom safe areas on compact viewports', () => {
+  const safe = { top: 47, right: 0, bottom: 34, left: 0 };
+  for (const dockY of [50, 200, 350, 560]) {
+    for (const dockX of [10, 320]) {
+      const res = computeMenuAnchor({
+        dockX,
+        dockY,
+        dockSize: 44,
+        menuW: 296,
+        menuH: 250,
+        vw: 375,
+        vh: 667,
+        safe,
+      });
+      assert.ok(res.left >= 12, `left overflow at (${dockX},${dockY}): ${res.left}`);
+      assert.ok(res.left + 296 <= 375 - 12, `right overflow at (${dockX},${dockY})`);
+      assert.ok(res.top >= 55, `top safe-area overflow at (${dockX},${dockY}): ${res.top}`);
+      assert.ok(res.top + 250 <= 667 - 46, `bottom safe-area overflow at (${dockX},${dockY}): ${res.top}`);
+    }
+  }
+});
+
+test('every DOM ID referenced by app.js exists in index.html', () => {
+  const html = fs.readFileSync('index.html', 'utf8');
+  const js = fs.readFileSync('app.js', 'utf8');
+  const htmlIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  const jsIds = [...js.matchAll(/\$\('([^']+)'\)/g)].map((m) => m[1]);
+  const missing = jsIds.filter((id) => !htmlIds.has(id));
+  assert.deepEqual(missing, [], `Missing DOM IDs in index.html: ${missing.join(', ')}`);
+});

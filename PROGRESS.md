@@ -1,6 +1,6 @@
 # Scale — Project Progress & Handover
 
-## Current State (`v1.1.5`)
+## Current State (`v1.2.0`)
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Repository**: `https://github.com/pranjalparashar1/scale`
 - **Hosting**: GitHub Pages via GitHub Actions (`.github/workflows/pages.yml`)
@@ -21,6 +21,7 @@
 2. Iterate on any spacing or visual polish surfaced via `Hitboxes` or `Elements` on-device.
 
 ## Changelog
+- **2026-12-19 (`v1.2.0`)**: **Anchored pop-out Dev Mode, Hitboxes/Elements precision, and automated UI tests** — Rebuilt `dev-mode.js` so the DEV menu pops out directly from the floating DEV pill (dynamic `transform-origin` + safe-area clamping) and tracks live when dragged via either the DEV pill or menu header; added an active-tool indicator dot on the collapsed pill; shared `getEffectiveHitBox` between `Elements` and `Hitboxes` so `::before` hit-expanded buttons never false-flag `< 44 pt`; fixed `Hitboxes` to skip `[inert]` hidden sheets; made the `Elements` callout flip automatically to the opposite half of the screen from the inspected element; shortened empty weight subtitle so it never truncates on iPhone; added `tests/dev-mode.test.js` covering anchor geometry and `app.js` ↔ `index.html` DOM ID integrity.
 - **2026-12-19 (`v1.1.5`)**: **Session-only Developer Mode** — Removed `localStorage['scale.dev']` persistence and boot-time auto-restore, and wired `pagehide` cleanup so closing the app always exits Developer Mode and reopens clean.
 - **2026-12-19 (`v1.1.4`)**: **Instant 120 Hz bottom sheets & interactive drag-to-dismiss handle** — Replaced `hidden` (`display: none`) sheet toggling with pre-laid-out `visibility` + `inert` + `contain: layout style paint` GPU layers and snappy `260ms`/`220ms` curves so opening Settings or Log Entry starts immediately with zero layout stall; added 1:1 pointer-tracked swipe-to-dismiss with upward rubber-band resistance, live backdrop dimming, and velocity/distance release physics on the sheet handle and header.
 - **2026-12-19 (`v1.1.3`)**: **Cache-busted `?v=__BUILD__` assets & inline SW updater** — Stamped `?v=__BUILD__` onto `styles.css` and `app.js` in `index.html` and `sw.js` so GitHub Pages' 10-minute HTTP cache (`max-age=600`) can never serve a mismatched `index.html` + `app.js` pair; added an inline SW `register/update` script in `index.html` independent of `app.js`; fixed `BUILD_TAG` check in `app.js` so Settings displays the real commit SHA.
