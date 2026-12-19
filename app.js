@@ -24,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD === '__BUILD__' ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -55,6 +55,7 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   metaTheme: $('meta-theme-color'),
+  hxTrigger: $('hx-trigger'),
   toast: $('toast'),
   brandTrigger: $('brand-trigger'),
   demoPill: $('demo-pill'),
@@ -124,6 +125,33 @@ const els = {
   resetAllBtn: $('reset-all-btn'),
   settingsVersion: $('settings-version'),
 };
+
+/* Single-Channel Native Haptics (iOS Taptic switch via label.click() + Android vibrate) */
+function triggerHaptic() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    if (typeof navigator.vibrate === 'function') {
+      navigator.vibrate(10);
+    } else if (els.hxTrigger) {
+      els.hxTrigger.click();
+    }
+  } catch {
+    // Ignore unsupported haptic environments
+  }
+}
+
+/* Defensive viewport scroll reset for iOS standalone PWA */
+function resetViewportScroll() {
+  if (window.scrollX !== 0 || window.scrollY !== 0) {
+    window.scrollTo(0, 0);
+  }
+}
+window.addEventListener('pageshow', resetViewportScroll);
+window.addEventListener('focusout', () => setTimeout(resetViewportScroll, 60));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resetViewportScroll();
+});
+resetViewportScroll();
 
 /* Calm Toast */
 let toastTimer = 0;
@@ -890,8 +918,8 @@ window.addEventListener('blur', clearActivePress);
 document.addEventListener('click', (e) => {
   const btn = e.target.closest?.('.dock-btn, .primary-btn, .secondary-btn, .ghost-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
-  if (btn.classList.contains('has-hx') && typeof navigator.vibrate === 'function') {
-    navigator.vibrate(10);
+  if (btn.classList.contains('has-hx')) {
+    triggerHaptic();
   }
   if (!reduceMotion() && btn.animate) {
     btn.animate(
@@ -946,7 +974,7 @@ els.chartWrap.addEventListener('pointerup', endScrub);
 els.chartWrap.addEventListener('pointercancel', endScrub);
 
 /* Lazy-Loaded Developer Mode (5 taps on Scale Logo or Version Footer) */
-async function loadDevMode() {
+async function loadDevMode({ restored = false } = {}) {
   if (devModeInstance || devModeLoading) return;
   devModeLoading = true;
   try {
@@ -963,7 +991,7 @@ async function loadDevMode() {
         uiTestActive = false;
       },
       onShowToast: (msg) => showToast(msg),
-    });
+    }, { restored });
   } catch (err) {
     reportRuntimeError(err);
   } finally {
@@ -997,7 +1025,7 @@ els.settingsVersion?.addEventListener('click', () => handleDevUnlockTap(els.sett
 
 try {
   if (localStorage.getItem(DEV_STORAGE_KEY)) {
-    loadDevMode();
+    requestAnimationFrame(() => loadDevMode({ restored: true }));
   }
 } catch {
   // Ignore

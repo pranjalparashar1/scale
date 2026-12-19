@@ -121,7 +121,7 @@ function injectDevStyles() {
     }
     #scale-dev-callout {
       position: fixed;
-      top: max(12px, env(safe-area-inset-top));
+      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 68px);
       left: 12px;
       right: 12px;
       max-width: 476px;
@@ -203,7 +203,7 @@ function injectDevStyles() {
     #scale-dev-menu {
       position: fixed;
       right: 12px;
-      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px);
+      bottom: calc(max(20px, env(safe-area-inset-bottom)) + 132px);
       width: min(300px, calc(100vw - 24px));
       pointer-events: auto;
       background: rgba(15, 19, 28, 0.96);
@@ -305,7 +305,7 @@ function injectDevStyles() {
   document.head.appendChild(style);
 }
 
-export function mountDevMode(host) {
+export function mountDevMode(host, { restored = false } = {}) {
   injectDevStyles();
 
   const saved = readDevState() || {};
@@ -313,9 +313,9 @@ export function mountDevMode(host) {
     open: true,
     edge: saved.edge === 'left' ? 'left' : 'right',
     y: typeof saved.y === 'number' ? saved.y : Math.round(window.innerHeight * 0.42),
-    menuOpen: saved.menuOpen !== false,
-    elements: Boolean(saved.elements),
-    hitboxes: Boolean(saved.hitboxes),
+    menuOpen: restored ? false : true,
+    elements: restored ? false : Boolean(saved.elements),
+    hitboxes: restored ? false : Boolean(saved.hitboxes),
     uiTest: Boolean(saved.uiTest),
     frames: Boolean(saved.frames),
   };
@@ -418,10 +418,13 @@ export function mountDevMode(host) {
             : 'registered'
       : 'none';
     const gap = Math.round(window.screen.height - window.innerHeight);
-    readoutEl.textContent =
+    const nextText =
       `look: ${appState.look} · entries: ${appState.entryCount} · sw: ${swState}\n` +
       `safe: T${safe.top} R${safe.right} B${safe.bottom} L${safe.left} · gap: ${gap}px\n` +
       `view: ${window.innerWidth}×${window.innerHeight} · dpr: ${window.devicePixelRatio || 1}`;
+    if (readoutEl.textContent !== nextText) {
+      readoutEl.textContent = nextText;
+    }
   }
 
   /* Hitboxes Canvas Overlay */
@@ -470,7 +473,6 @@ export function mountDevMode(host) {
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) continue;
-      // Measure effective hit box including ::before expansion if present
       let effW = r.width;
       let effH = r.height;
       const before = getComputedStyle(el, '::before');
@@ -553,7 +555,7 @@ export function mountDevMode(host) {
 
     host.setUiTest(state.uiTest);
     writeDevState(state);
-    updateReadout();
+    if (state.menuOpen) updateReadout();
 
     if (state.hitboxes) {
       scheduleHitboxes();
@@ -741,21 +743,26 @@ export function mountDevMode(host) {
 
   const onResize = () => {
     positionDock();
-    updateReadout();
+    if (state.menuOpen) updateReadout();
     if (state.hitboxes) scheduleHitboxes();
   };
   window.addEventListener('resize', onResize);
 
-  const mutationObserver = new MutationObserver(() => {
+  // Observe ONLY the app shell (never #scale-dev-root) so readout updates can never self-trigger a loop
+  const appShell = document.querySelector('.app-shell');
+  const mutationObserver = new MutationObserver((mutations) => {
+    if (mutations.every((m) => root.contains(m.target))) return;
     if (state.hitboxes) scheduleHitboxes();
     if (state.menuOpen) updateReadout();
   });
-  mutationObserver.observe(document.body, {
-    subtree: true,
-    attributes: true,
-    childList: true,
-    attributeFilter: ['class', 'hidden', 'data-active'],
-  });
+  if (appShell) {
+    mutationObserver.observe(appShell, {
+      subtree: true,
+      attributes: true,
+      childList: true,
+      attributeFilter: ['class', 'hidden', 'data-active'],
+    });
+  }
 
   function destroy() {
     document.removeEventListener('pointerdown', onCapturePointerDown, true);
