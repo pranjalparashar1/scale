@@ -12,13 +12,8 @@
   --text-muted: rgba(255, 255, 255, 0.38);
   --accent: #fff200;
   --accent-text: #000000;
-  --accent-soft: rgba(255, 242, 0, 0.14);
   --ok: #22c55e;
-  --ok-bg: rgba(34, 197, 94, 0.22);
-  --ok-border: rgba(34, 197, 94, 0.72);
   --over: #ff3b30;
-  --over-bg: rgba(255, 59, 48, 0.22);
-  --over-border: rgba(255, 59, 48, 0.78);
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --radius-panel: 18px;
   --radius-tile: 8px;
@@ -374,10 +369,6 @@ html[data-kbd] :focus-visible {
 
 .seg-control[data-active="1"] .seg-thumb {
   transform: translate3d(100%, 0, 0);
-}
-
-.seg-control[data-active="2"] .seg-thumb {
-  transform: translate3d(200%, 0, 0);
 }
 
 .seg-btn {
@@ -1138,8 +1129,7 @@ html[data-kbd] :focus-visible {
 }
 
 .primary-btn,
-.secondary-btn,
-.ghost-btn {
+.secondary-btn {
   min-height: 44px;
   font-size: 14px;
   font-weight: 650;
@@ -1160,17 +1150,8 @@ html[data-kbd] :focus-visible {
   color: var(--text);
 }
 
-.ghost-btn {
-  font-size: 13px;
-  padding: 9px 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  color: var(--text);
-}
-
 .primary-btn.is-pressed,
 .secondary-btn.is-pressed,
-.ghost-btn.is-pressed,
 .month-btn.is-pressed,
 .mini-nav-btn.is-pressed,
 .inspector-edit-btn.is-pressed,
@@ -1244,7 +1225,6 @@ html[data-kbd] :focus-visible {
   .month-btn:hover:not(:disabled),
   .mini-nav-btn:hover:not(:disabled),
   .secondary-btn:hover,
-  .ghost-btn:hover,
   .nudge-btn:hover,
   .dock-btn:hover:not(.is-primed) {
     background: var(--surface-3);
