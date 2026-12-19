@@ -4,6 +4,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   look: 'classic',
   rangeDays: 30,
+  showTrend: false,
+  showCalNumbers: false,
 });
 
 const VALID_LOOKS = new Set(['classic', 'night', 'retro']);
@@ -181,7 +183,9 @@ export function sanitizeSettings(raw) {
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
 
-  return { unit, look, rangeDays, calorieTarget };
+  const showTrend = Boolean(src.showTrend);
+  const showCalNumbers = Boolean(src.showCalNumbers);
+  return { unit, look, rangeDays, calorieTarget, showTrend, showCalNumbers };
 }
 
 export function upsertEntry(entries, dateKey, patch) {

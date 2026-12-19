@@ -331,12 +331,48 @@
         </div>
       </div>
 
+      <div class="setting-row" data-part="Trend Line Setting">
+        <div class="setting-label-col">
+          <span class="setting-label">7-day trend line</span>
+          <span class="setting-hint">Overlay smoothed EMA average</span>
+        </div>
+        <button
+          type="button"
+          id="toggle-trend-btn"
+          class="toggle-switch has-hx"
+          role="switch"
+          aria-checked="false"
+          aria-label="7-day trend line"
+          data-part="Toggle Trend Line Switch"
+        >
+          <span class="toggle-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="setting-row" data-part="Calendar Calories Setting">
+        <div class="setting-label-col">
+          <span class="setting-label">Calendar calorie numbers</span>
+          <span class="setting-hint">Show kcal inside day tiles</span>
+        </div>
+        <button
+          type="button"
+          id="toggle-cal-nums-btn"
+          class="toggle-switch has-hx"
+          role="switch"
+          aria-checked="false"
+          aria-label="Calendar calorie numbers"
+          data-part="Toggle Calendar Calories Switch"
+        >
+          <span class="toggle-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+
       <div class="setting-danger">
         <button id="reset-all-btn" class="danger-text-btn" type="button" data-part="Erase All Data Button">Erase all logged data</button>
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.5.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.5.1</button>
       </div>
     </section>
 

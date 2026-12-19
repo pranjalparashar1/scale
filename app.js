@@ -22,7 +22,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -101,6 +101,8 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
+  toggleTrendBtn: $('toggle-trend-btn'),
+  toggleCalNumsBtn: $('toggle-cal-nums-btn'),
   resetAllBtn: $('reset-all-btn'),
   settingsVersion: $('settings-version'),
 };
@@ -373,46 +375,67 @@ function renderWeightChart(series) {
     '</defs>',
   ];
 
-  // Collect smooth EMA trend points (no noisy raw polyline, no gridlines, no dot clutter)
+  const showTrend = Boolean(persisted.settings.showTrend);
+  const rawPts = [];
   const trendPts = [];
   series.days.forEach((d, i) => {
     const x = xFor(i);
+    if (d.weightKg !== null) rawPts.push({ x, y: yFor(d.weightKg), i });
     if (d.trendKg !== null) trendPts.push({ x, y: yFor(d.trendKg), i });
   });
 
-  // Subtle ambient glow under the trend curve
-  if (trendPts.length > 1) {
-    const trendD = buildSmoothPath(trendPts);
-    const first = trendPts[0];
-    const last = trendPts[trendPts.length - 1];
-    const areaD = `${trendD} L ${last.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${first.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`;
+  // Primary hero curve: actual logged weight entries by default, or smoothed 7d EMA when toggled on
+  const heroPts = showTrend && trendPts.length > 0 ? trendPts : rawPts;
+
+  // Subtle ambient glow under the hero curve
+  if (heroPts.length > 1) {
+    const heroD = buildSmoothPath(heroPts);
+    const first = heroPts[0];
+    const last = heroPts[heroPts.length - 1];
+    const areaD = `${heroD} L ${last.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${first.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`;
     parts.push(
       `<path d="${areaD}" fill="url(#trend-area-grad)" data-part="Weight Trend Glow" />`,
     );
   }
 
-  // Hero EMA trend curve (Wada #240 Yellow — crisp, clean, zero dot clutter)
-  if (trendPts.length > 1) {
-    const trendD = buildSmoothPath(trendPts);
+  // When EMA trend overlay is ON, keep actual weight entries visible softly underneath
+  if (showTrend && rawPts.length > 1) {
+    const rawD = buildSmoothPath(rawPts);
     parts.push(
-      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Trend Curve" />`,
+      `<path d="${rawD}" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Curve" />`,
     );
-  } else if (trendPts.length === 1) {
-    const only = trendPts[0];
+  }
+
+  // Hero curve (Wada #240 Yellow)
+  if (heroPts.length > 1) {
+    const heroD = buildSmoothPath(heroPts);
     parts.push(
-      `<line x1="${padL}" y1="${only.y.toFixed(1)}" x2="${only.x.toFixed(1)}" y2="${only.y.toFixed(1)}" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" data-part="Weight Trend Curve" />`,
+      `<path d="${heroD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-part="${showTrend ? 'Weight Trend Curve' : 'Weight Entries Curve'}" />`,
+    );
+  } else if (heroPts.length === 1) {
+    const only = heroPts[0];
+    parts.push(
+      `<line x1="${padL}" y1="${only.y.toFixed(1)}" x2="${only.x.toFixed(1)}" y2="${only.y.toFixed(1)}" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" data-part="${showTrend ? 'Weight Trend Curve' : 'Weight Entries Curve'}" />`,
+    );
+  }
+
+  // Very minor line markers on actual logged weight entries
+  const dotR = n > 45 ? 1.3 : 1.9;
+  for (const p of rawPts) {
+    parts.push(
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="${showTrend ? 'rgba(255,255,255,0.55)' : 'var(--accent)'}" stroke="var(--bg)" stroke-width="0.9" data-part="Daily Weigh-In Dot" />`,
     );
   }
 
   // Smooth forward trajectory continuation past the Today bar ("where you're going")
-  if (trendPts.length >= 1 && series.projectedKg !== null) {
-    const last = trendPts[trendPts.length - 1];
+  if (heroPts.length >= 1 && series.projectedKg !== null) {
+    const last = heroPts[heroPts.length - 1];
     const projX = W - 8;
     const projY = yFor(series.projectedKg);
     const ctrlX = last.x + (projX - last.x) * 0.55;
     const projD = `M ${last.x.toFixed(1)} ${last.y.toFixed(1)} C ${ctrlX.toFixed(1)} ${last.y.toFixed(1)}, ${ctrlX.toFixed(1)} ${projY.toFixed(1)}, ${projX.toFixed(1)} ${projY.toFixed(1)}`;
     parts.push(
-      `<path d="${projD}" fill="none" stroke="var(--accent)" stroke-opacity="0.48" stroke-width="2.2" stroke-linecap="round" data-part="Weight Trajectory Projection" />`,
+      `<path d="${projD}" fill="none" stroke="var(--accent)" stroke-opacity="0.48" stroke-width="2.1" stroke-linecap="round" data-part="Weight Trajectory Projection" />`,
     );
   }
 
@@ -426,8 +449,8 @@ function renderWeightChart(series) {
   if (hasAnyWeight) {
     const markerX = highlightIdx !== null && series.days[highlightIdx]
       ? xFor(highlightIdx)
-      : trendPts.length > 0
-        ? trendPts[trendPts.length - 1].x
+      : heroPts.length > 0
+        ? heroPts[heroPts.length - 1].x
         : plotRight;
     parts.push(
       `<line x1="${markerX.toFixed(1)}" y1="${(padT - 2).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.8" stroke-linecap="round" data-part="Today Marker Bar" />`,
@@ -512,24 +535,11 @@ function renderCalendar() {
     daySpan.textContent = String(cell.dayNumber);
     btn.appendChild(daySpan);
 
-    if (cell.calories !== null) {
+    if (cell.calories !== null && persisted.settings.showCalNumbers) {
       const kcalSpan = document.createElement('span');
       kcalSpan.className = 'cal-kcal';
       kcalSpan.textContent = formatCompactCalories(cell.calories);
       btn.appendChild(kcalSpan);
-
-      const bar = document.createElement('span');
-      bar.className = 'cal-bar';
-      const fill = document.createElement('span');
-      fill.className = 'cal-bar-fill';
-      fill.style.transform = `scaleX(${Math.min(1, Math.max(0, cell.ratio)).toFixed(3)})`;
-      bar.appendChild(fill);
-      btn.appendChild(bar);
-    } else if (cell.inMonth && !cell.isFuture && !cell.isToday) {
-      const dot = document.createElement('span');
-      dot.className = 'cal-missed-dot';
-      dot.setAttribute('aria-hidden', 'true');
-      btn.appendChild(dot);
     }
 
     btn.setAttribute(
@@ -604,6 +614,8 @@ function renderAll() {
   });
 
   els.targetInput.value = String(calorieTarget);
+  els.toggleTrendBtn.setAttribute('aria-checked', String(Boolean(persisted.settings.showTrend)));
+  els.toggleCalNumsBtn.setAttribute('aria-checked', String(Boolean(persisted.settings.showCalNumbers)));
 
   const entries = getActiveEntries();
   const series = buildWeightSeries(entries, todayKey, rangeDays, calorieTarget);
@@ -1186,6 +1198,18 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
+});
+
+els.toggleTrendBtn.addEventListener('click', () => {
+  persisted.settings.showTrend = !persisted.settings.showTrend;
+  saveState(persisted);
+  renderAll();
+});
+
+els.toggleCalNumsBtn.addEventListener('click', () => {
+  persisted.settings.showCalNumbers = !persisted.settings.showCalNumbers;
+  saveState(persisted);
+  renderAll();
 });
 
 els.resetAllBtn.addEventListener('click', () => {
