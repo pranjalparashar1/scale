@@ -24,9 +24,9 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 const APP_BUILD = '__BUILD__';
-const BUILD_TAG = APP_BUILD === '__BUILD__' ? 'dev' : APP_BUILD;
+const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
 const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
