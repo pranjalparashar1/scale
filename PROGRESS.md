@@ -1,6 +1,6 @@
 # Scale — Project Progress & Handover
 
-## Current State (`v1.1.3`)
+## Current State (`v1.1.4`)
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Repository**: `https://github.com/pranjalparashar1/scale`
 - **Hosting**: GitHub Pages via GitHub Actions (`.github/workflows/pages.yml`)
@@ -21,6 +21,7 @@
 2. Iterate on any spacing or visual polish surfaced via `Hitboxes` or `Elements` on-device.
 
 ## Changelog
+- **2026-12-19 (`v1.1.4`)**: **Instant 120 Hz bottom sheets & interactive drag-to-dismiss handle** — Replaced `hidden` (`display: none`) sheet toggling with pre-laid-out `visibility` + `inert` + `contain: layout style paint` GPU layers and snappy `260ms`/`220ms` curves so opening Settings or Log Entry starts immediately with zero layout stall; added 1:1 pointer-tracked swipe-to-dismiss with upward rubber-band resistance, live backdrop dimming, and velocity/distance release physics on the sheet handle and header.
 - **2026-12-19 (`v1.1.3`)**: **Cache-busted `?v=__BUILD__` assets & inline SW updater** — Stamped `?v=__BUILD__` onto `styles.css` and `app.js` in `index.html` and `sw.js` so GitHub Pages' 10-minute HTTP cache (`max-age=600`) can never serve a mismatched `index.html` + `app.js` pair; added an inline SW `register/update` script in `index.html` independent of `app.js`; fixed `BUILD_TAG` check in `app.js` so Settings displays the real commit SHA.
 - **2026-12-19 (`v1.1.2`)**: **Force-refresh recovery from SW thread & removed hidden switch input hack** — Added `clients.matchAll` + `client.navigate(client.url)` in `sw.js` `activate` and switched `sw.js` back to network-first so any frozen or stale standalone PWA recovers automatically on the SW thread without reinstalling; removed the hidden `<input type="checkbox" switch>` DOM hack (which triggered iOS Safari off-screen viewport scroll jumps) in favor of clean 120 Hz GPU spring + `navigator.vibrate(10)`; set `.update-curtain` to `pointer-events: none`; auto-purged pre-v2 `scale.dev` storage entries on boot.
 - **2026-12-19 (`v1.1.1`)**: **Hotfix: reworked haptics, fixed Dev Mode freeze, moved toast off Top Bar, and locked iOS viewport** — Replaced nested `100% × 100%` `<input switch>` overlays inside `<button>` with a single off-flow `<label id="hx-trigger">` triggered on click (`navigator.vibrate(10)` on Android); fixed infinite `MutationObserver` freeze loop in `dev-mode.js` (now observes `.app-shell` only and starts collapsed on restore); moved `.toast` and `#scale-dev-callout` to bottom above the dock with `pointer-events: none` by default so the 5-tap countdown never covers the Scale logo; restored `overflow: hidden; height: 100%` on `html`/`body` with defensive `window.scrollTo(0, 0)` and tightened standalone top padding to `env(safe-area-inset-top) + 4px`.
