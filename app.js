@@ -24,8 +24,13 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
+const APP_VERSION = '1.1.0';
 const APP_BUILD = '__BUILD__';
+const BUILD_TAG = APP_BUILD === '__BUILD__' ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
+const UPDATING_KEY = 'scale.v1.updating';
+const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
+const DEV_STORAGE_KEY = 'scale.dev';
 
 const LOOK_BG = {
   classic: '#000000',
@@ -36,65 +41,21 @@ const LOOK_BG = {
 const RANGE_OPTIONS = [14, 30, 90];
 const LOOK_OPTIONS = ['classic', 'night', 'retro'];
 
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
-    const parsed = JSON.parse(raw);
-    return {
-      settings: sanitizeSettings(parsed?.settings),
-      entries: parsed?.entries && typeof parsed.entries === 'object' ? parsed.entries : {},
-    };
-  } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
-  }
-}
+let lastError = null;
+let storageWarned = false;
+let uiTestActive = false;
+let devModeInstance = null;
+let devModeLoading = false;
+let debugLogInstance = null;
+let pendingSwReload = false;
+let swallowClicksUntil = 0;
 
-function saveState(state) {
-  if (debugState.open && debugState.uiTest) return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore quota/private-mode errors gracefully
-  }
-}
-
-const persisted = loadState();
-let demoMode = false;
-let demoEntries = null;
-
-const today = new Date();
-const todayKey = formatDateKey(today);
-
-let viewYear = today.getFullYear();
-let viewMonth = today.getMonth();
-let selectedDateKey = null;
-let scrubbedIndex = null;
-let currentSeries = null;
-let swRegistration = null;
-
-// Sheet state
-let activeSheet = null; // 'log' | 'settings' | null
-let logSheetMode = 'weight'; // 'weight' | 'calories'
-let logSheetDateKey = todayKey;
-let resetArmed = false;
-
-// Debug mode state
-const debugState = {
-  open: false,
-  elements: false,
-  hitboxes: false,
-  uiTest: false,
-  lastCopyText: '',
-  dragX: 0,
-  dragY: 0,
-};
-
-// DOM refs
+/* DOM refs */
 const $ = (id) => document.getElementById(id);
 
 const els = {
   metaTheme: $('meta-theme-color'),
+  toast: $('toast'),
   brandTrigger: $('brand-trigger'),
   demoPill: $('demo-pill'),
   demoExitBtn: $('demo-exit-btn'),
@@ -161,19 +122,146 @@ const els = {
   importBtn: $('import-btn'),
   importFile: $('import-file'),
   resetAllBtn: $('reset-all-btn'),
-  debugBar: $('debug-bar'),
-  debugDragHandle: $('debug-drag-handle'),
-  debugBuildTag: $('debug-build-tag'),
-  debugCloseBtn: $('debug-close-btn'),
-  debugElementsBtn: $('debug-elements-btn'),
-  debugHitboxesBtn: $('debug-hitboxes-btn'),
-  debugUiTestBtn: $('debug-uitest-btn'),
-  debugUpdateBtn: $('debug-update-btn'),
-  debugHighlight: $('debug-highlight'),
-  debugCallout: $('debug-callout'),
-  debugElName: $('debug-el-name'),
-  debugElMeta: $('debug-el-meta'),
-  debugCopyBtn: $('debug-copy-btn'),
+  settingsVersion: $('settings-version'),
+};
+
+/* Calm Toast */
+let toastTimer = 0;
+let toastAction = null;
+
+function hideToast() {
+  if (!els.toast) return;
+  els.toast.classList.remove('is-visible');
+  toastAction = null;
+  els.toast.classList.remove('is-actionable');
+  setTimeout(() => {
+    if (!els.toast.classList.contains('is-visible')) {
+      els.toast.hidden = true;
+    }
+  }, 220);
+}
+
+function showToast(message, { duration = 2600, onClick = null } = {}) {
+  if (!els.toast) return;
+  clearTimeout(toastTimer);
+  toastAction = onClick;
+  els.toast.textContent = message;
+  els.toast.classList.toggle('is-actionable', Boolean(onClick));
+  els.toast.hidden = false;
+  requestAnimationFrame(() => els.toast.classList.add('is-visible'));
+  if (duration > 0) {
+    toastTimer = setTimeout(hideToast, duration);
+  }
+}
+
+els.toast?.addEventListener('click', () => {
+  const fn = toastAction;
+  hideToast();
+  if (fn) fn();
+});
+
+/* Global Error Net */
+function reportRuntimeError(err) {
+  lastError = String(err?.message || err || 'Unknown error');
+  showToast('Something went off. Tap to reload.', {
+    duration: 0,
+    onClick: () => window.location.reload(),
+  });
+}
+
+window.addEventListener('error', (e) => {
+  reportRuntimeError(e.error || e.message);
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+  reportRuntimeError(e.reason);
+});
+
+/* Clear opacity-only update curtain once booted */
+try {
+  if (localStorage.getItem(UPDATING_KEY) === '1') {
+    localStorage.removeItem(UPDATING_KEY);
+    requestAnimationFrame(() => {
+      delete document.documentElement.dataset.updating;
+    });
+  }
+} catch {
+  // Ignore
+}
+
+/* Persistence */
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
+    const parsed = JSON.parse(raw);
+    return {
+      settings: sanitizeSettings(parsed?.settings),
+      entries: parsed?.entries && typeof parsed.entries === 'object' ? parsed.entries : {},
+    };
+  } catch {
+    return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
+  }
+}
+
+function saveState(state) {
+  if (uiTestActive) return;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    if (!storageWarned) {
+      storageWarned = true;
+      showToast('Couldn’t save locally — check storage space.', { duration: 4000 });
+    }
+  }
+}
+
+const persisted = loadState();
+let demoMode = false;
+let demoEntries = null;
+
+const today = new Date();
+const todayKey = formatDateKey(today);
+
+let viewYear = today.getFullYear();
+let viewMonth = today.getMonth();
+let selectedDateKey = null;
+let scrubbedIndex = null;
+let currentSeries = null;
+let swRegistration = null;
+
+// Sheet state
+let activeSheet = null; // 'log' | 'settings' | null
+let logSheetMode = 'weight'; // 'weight' | 'calories'
+let logSheetDateKey = todayKey;
+let resetArmed = false;
+
+if (els.settingsVersion) {
+  els.settingsVersion.textContent = `Scale v${APP_VERSION} · ${BUILD_TAG}`;
+}
+
+function getDiagnosticsState() {
+  return {
+    version: APP_VERSION,
+    build: BUILD_TAG,
+    look: persisted.settings.look,
+    unit: persisted.settings.unit,
+    rangeDays: persisted.settings.rangeDays,
+    calorieTarget: persisted.settings.calorieTarget,
+    entryCount: Object.keys(persisted.entries).length,
+    demoMode,
+    uiTestActive,
+    activeSheet,
+  };
+}
+
+window.SCALE = {
+  version: APP_VERSION,
+  build: BUILD_TAG,
+  get lastError() {
+    return lastError;
+  },
+  getState: getDiagnosticsState,
 };
 
 function getActiveEntries() {
@@ -186,9 +274,14 @@ function getActiveEntries() {
   return persisted.entries;
 }
 
+function guardDomainMutation(actionLabel) {
+  if (!uiTestActive) return false;
+  devModeInstance?.showBlocked(actionLabel);
+  return true;
+}
+
 function applyLook(look) {
-  const keepHitboxes = document.documentElement.classList.contains('debug-hitboxes');
-  document.documentElement.className = `look-${look}${keepHitboxes ? ' debug-hitboxes' : ''}`;
+  document.documentElement.className = `look-${look}`;
   if (els.metaTheme) {
     els.metaTheme.setAttribute('content', LOOK_BG[look] || '#000000');
   }
@@ -297,7 +390,7 @@ function renderWeightChart(series) {
     );
     if (hasAnyWeight) {
       parts.push(
-        `<text x="${W - 2}" y="${(y + 3.2).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-variant-numeric="tabular-nums" data-ui-name="Weight Axis Label">${formatWeightValue(val, unit)}</text>`,
+        `<text x="${W - 2}" y="${(y + 3.2).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-variant-numeric="tabular-nums" data-part="Weight Axis Label">${formatWeightValue(val, unit)}</text>`,
       );
     }
   }
@@ -319,7 +412,7 @@ function renderWeightChart(series) {
   if (rawPts.length > 1) {
     const rawLine = rawPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     parts.push(
-      `<polyline points="${rawLine}" fill="none" stroke="var(--text-muted)" stroke-opacity="0.45" stroke-width="1.1" stroke-linejoin="round" data-ui-name="Raw Weight Line" />`,
+      `<polyline points="${rawLine}" fill="none" stroke="var(--text-muted)" stroke-opacity="0.45" stroke-width="1.1" stroke-linejoin="round" data-part="Raw Weight Line" />`,
     );
   }
 
@@ -327,7 +420,7 @@ function renderWeightChart(series) {
   if (trendPts.length > 1) {
     const trendD = buildSmoothPath(trendPts);
     parts.push(
-      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-ui-name="Weight Trend Curve" />`,
+      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Trend Curve" />`,
     );
   }
 
@@ -335,13 +428,13 @@ function renderWeightChart(series) {
   const dotR = n > 45 ? 1.6 : 2.5;
   for (const p of rawPts) {
     parts.push(
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--surface)" stroke="var(--text-dim)" stroke-width="1.3" data-ui-name="Daily Weigh-In Dot" />`,
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--surface)" stroke="var(--text-dim)" stroke-width="1.3" data-part="Daily Weigh-In Dot" />`,
     );
   }
 
   // Aligned Calorie Pulse Strip along the foot of the graph
   const beadR = n > 45 ? 1.6 : n > 20 ? 2.4 : 3.2;
-  parts.push('<g data-ui-name="Calorie Pulse Strip">');
+  parts.push('<g data-part="Calorie Pulse Strip">');
   series.days.forEach((d, i) => {
     const x = xFor(i);
     if (d.calorieStatus === 'on') {
@@ -422,7 +515,7 @@ function renderCalendar() {
     btn.type = 'button';
     btn.className = 'cal-cell';
     btn.dataset.date = cell.dateKey;
-    btn.dataset.uiName = `Calendar Day Tile (${formatAxisDate(cell.dateKey)})`;
+    btn.dataset.part = 'Calendar Day Tile';
     if (!cell.inMonth) btn.classList.add('is-outside');
     if (cell.isFuture) {
       btn.classList.add('is-future');
@@ -448,7 +541,7 @@ function renderCalendar() {
       bar.className = 'cal-bar';
       const fill = document.createElement('span');
       fill.className = 'cal-bar-fill';
-      fill.style.width = `${Math.min(100, Math.round(cell.ratio * 100))}%`;
+      fill.style.transform = `scaleX(${Math.min(1, Math.max(0, cell.ratio)).toFixed(3)})`;
       bar.appendChild(fill);
       btn.appendChild(bar);
     } else if (cell.inMonth && !cell.isFuture && !cell.isToday) {
@@ -544,6 +637,7 @@ function renderAll() {
   renderWeightChart(series);
   renderCalendar();
   renderDock();
+  devModeInstance?.refresh();
 }
 
 /* Sheet Controls */
@@ -561,8 +655,23 @@ function openSheet(which) {
   });
 }
 
+function triggerPendingReload() {
+  if (!pendingSwReload || activeSheet) return;
+  try {
+    const last = Number(sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
+    if (Date.now() - last < 10000) return;
+    sessionStorage.setItem(RELOAD_GUARD_KEY, String(Date.now()));
+    localStorage.setItem(UPDATING_KEY, '1');
+  } catch {
+    // Ignore
+  }
+  pendingSwReload = false;
+  window.location.reload();
+}
+
 function closeSheets() {
   if (!activeSheet) return;
+  swallowClicksUntil = performance.now() + 300;
   resetArmed = false;
   els.resetAllBtn.textContent = 'Erase all logged data';
   els.backdrop.classList.remove('is-open');
@@ -575,6 +684,7 @@ function closeSheets() {
     els.backdrop.hidden = true;
     if (closing === 'log') els.logSheet.hidden = true;
     if (closing === 'settings') els.settingsSheet.hidden = true;
+    if (pendingSwReload) triggerPendingReload();
   }, 320);
 }
 
@@ -589,14 +699,14 @@ function updateBudgetMeter() {
   const target = persisted.settings.calorieTarget;
   const val = Number(els.calInput.value.replace(/[^\d]/g, ''));
   if (!Number.isFinite(val) || els.calInput.value.trim() === '') {
-    els.budgetMeterFill.style.width = '0%';
+    els.budgetMeterFill.style.transform = 'scaleX(0)';
     els.budgetMeterFill.classList.remove('is-over');
     els.budgetMeterLabel.textContent = `Target ${formatCalories(target)} kcal`;
     return;
   }
-  const pct = Math.min(100, Math.round((val / target) * 100));
+  const ratio = Math.min(1, Math.max(0, val / target));
   const diff = val - target;
-  els.budgetMeterFill.style.width = `${pct}%`;
+  els.budgetMeterFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
   els.budgetMeterFill.classList.toggle('is-over', diff > 0);
   if (diff <= 0) {
     els.budgetMeterLabel.textContent = `${formatCalories(Math.abs(diff))} kcal under target (${formatCalories(target)})`;
@@ -697,8 +807,47 @@ function commitLogSheet() {
   saveState(persisted);
   selectedDateKey = logSheetDateKey;
   closeSheets();
-  
-/* Pointer-Tracked Pressed State with Drag-Exit Cancellation (Fixes Sticky :active) */
+  renderAll();
+}
+
+function clearLogSheetField() {
+  if (guardDomainMutation(logSheetMode === 'weight' ? 'Clear weight entry' : 'Clear calories entry')) {
+    closeSheets();
+    return;
+  }
+  if (logSheetMode === 'weight') {
+    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: null });
+    els.weightInput.value = '';
+  } else {
+    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: null });
+    els.calInput.value = '';
+  }
+  saveState(persisted);
+  renderAll();
+  closeSheets();
+}
+
+/* Keyboard-only focus rings */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' || e.key.startsWith('Arrow')) {
+    document.documentElement.dataset.kbd = '1';
+  }
+  if (e.key === 'Escape' && activeSheet) closeSheets();
+});
+
+document.addEventListener('pointerdown', () => {
+  delete document.documentElement.dataset.kbd;
+}, { passive: true });
+
+/* Post-dismiss click-swallow guard (~300ms) */
+document.addEventListener('click', (e) => {
+  if (performance.now() < swallowClicksUntil) {
+    e.preventDefault();
+    e.stopPropagation();
+  }
+}, true);
+
+/* Pointer-Tracked Pressed State with Drag-Exit Cancellation + Web Animations Spring */
 let activePress = null;
 const PRESS_SLOP = 8;
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -719,9 +868,8 @@ function clearActivePress() {
 }
 
 document.addEventListener('pointerdown', (e) => {
-  if (debugState.open && debugState.elements) return;
   const btn = e.target.closest?.('button:not(:disabled)');
-  if (!btn) return;
+  if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   clearActivePress();
   btn.classList.add('is-pressed');
   activePress = { el: btn, pointerId: e.pointerId };
@@ -740,34 +888,18 @@ window.addEventListener('pointercancel', clearActivePress);
 window.addEventListener('blur', clearActivePress);
 
 document.addEventListener('click', (e) => {
-  if (reduceMotion() || (debugState.open && debugState.elements)) return;
   const btn = e.target.closest?.('.dock-btn, .primary-btn, .secondary-btn, .ghost-btn, .icon-btn');
-  if (!btn || !btn.animate) return;
-  btn.animate(
-    [{ transform: 'scale(0.97)' }, { transform: 'none' }],
-    { duration: 320, easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)' },
-  );
+  if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
+  if (btn.classList.contains('has-hx') && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(10);
+  }
+  if (!reduceMotion() && btn.animate) {
+    btn.animate(
+      [{ transform: 'scale(0.97)' }, { transform: 'none' }],
+      { duration: 320, easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)' },
+    );
+  }
 }, true);
-
-renderAll();
-}
-
-function clearLogSheetField() {
-  if (guardDomainMutation(logSheetMode === 'weight' ? 'Clear weight entry' : 'Clear calories entry')) {
-    closeSheets();
-    return;
-  }
-  if (logSheetMode === 'weight') {
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: null });
-    els.weightInput.value = '';
-  } else {
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: null });
-    els.calInput.value = '';
-  }
-  saveState(persisted);
-  renderAll();
-  closeSheets();
-}
 
 /* Interactive Chart Pointer Scrubbing */
 function indexFromPointerEvent(e) {
@@ -784,7 +916,6 @@ function indexFromPointerEvent(e) {
 let isScrubbing = false;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
-  if (debugState.elements) return;
   if (!currentSeries || currentSeries.loggedWeightCount === 0) return;
   isScrubbing = true;
   els.chartWrap.setPointerCapture(e.pointerId);
@@ -814,193 +945,76 @@ function endScrub() {
 els.chartWrap.addEventListener('pointerup', endScrub);
 els.chartWrap.addEventListener('pointercancel', endScrub);
 
-/* =========================================================
-   Developer / Debug Mode (5 taps on Scale logo)
-   ========================================================= */
-els.debugBuildTag.textContent = APP_BUILD === '__BUILD__' ? 'dev' : APP_BUILD;
-
-let logoTapTimes = [];
-
-function syncDebugUI() {
-  els.debugBar.hidden = !debugState.open;
-  els.debugElementsBtn.classList.toggle('is-on', debugState.elements);
-  els.debugElementsBtn.setAttribute('aria-pressed', String(debugState.elements));
-  els.debugHitboxesBtn.classList.toggle('is-on', debugState.hitboxes);
-  els.debugHitboxesBtn.setAttribute('aria-pressed', String(debugState.hitboxes));
-  els.debugUiTestBtn.classList.toggle('is-on', debugState.uiTest);
-  els.debugUiTestBtn.setAttribute('aria-pressed', String(debugState.uiTest));
-  document.documentElement.classList.toggle('debug-hitboxes', debugState.open && debugState.hitboxes);
-
-  if (!debugState.open || (!debugState.elements && !debugState.uiTest)) {
-    els.debugHighlight.hidden = true;
-    els.debugCallout.hidden = true;
-  } else if (debugState.elements) {
-    if (els.debugCallout.hidden) {
-      els.debugElName.textContent = 'Elements inspector active';
-      els.debugElMeta.textContent = 'Tap any element on screen to identify it';
-      els.debugCallout.hidden = false;
-    }
-  } else if (debugState.uiTest) {
-    els.debugHighlight.hidden = true;
-    els.debugElName.textContent = 'UI Testing (Dry-Run) active';
-    els.debugElMeta.textContent = 'UI works normally · domain mutations are blocked';
-    els.debugCallout.hidden = false;
+/* Lazy-Loaded Developer Mode (5 taps on Scale Logo or Version Footer) */
+async function loadDevMode() {
+  if (devModeInstance || devModeLoading) return;
+  devModeLoading = true;
+  try {
+    const mod = await import('./dev-mode.js');
+    devModeInstance = mod.mountDevMode({
+      version: APP_VERSION,
+      build: BUILD_TAG,
+      getState: getDiagnosticsState,
+      getSwRegistration: () => swRegistration,
+      setUiTest: (on) => { uiTestActive = Boolean(on); },
+      getUiTest: () => uiTestActive,
+      onExit: () => {
+        devModeInstance = null;
+        uiTestActive = false;
+      },
+      onShowToast: (msg) => showToast(msg),
+    });
+  } catch (err) {
+    reportRuntimeError(err);
+  } finally {
+    devModeLoading = false;
   }
 }
 
-function guardDomainMutation(actionLabel) {
-  if (!debugState.open || !debugState.uiTest) return false;
-  els.debugHighlight.hidden = true;
-  els.debugElName.textContent = `Dry-Run · Blocked: ${actionLabel}`;
-  els.debugElMeta.textContent = 'No domain state or storage was mutated';
-  debugState.lastCopyText = `UI Testing blocked: ${actionLabel}`;
-  els.debugCallout.hidden = false;
-  shakeElement(els.debugCallout);
-  return true;
-}
+let unlockTapTimes = [];
 
-function exitDebugMode() {
-  debugState.open = false;
-  debugState.elements = false;
-  debugState.hitboxes = false;
-  debugState.uiTest = false;
-  syncDebugUI();
-}
-
-els.brandTrigger.addEventListener('click', () => {
-  if (debugState.elements) return;
+function handleDevUnlockTap(sourceEl) {
   const now = Date.now();
-  logoTapTimes = logoTapTimes.filter((t) => now - t < 2500);
-  logoTapTimes.push(now);
-  if (logoTapTimes.length >= 5) {
-    logoTapTimes = [];
-    debugState.open = !debugState.open;
-    if (!debugState.open) {
-      debugState.elements = false;
-      debugState.hitboxes = false;
-      debugState.uiTest = false;
+  unlockTapTimes = unlockTapTimes.filter((t) => now - t < 2500);
+  unlockTapTimes.push(now);
+  const remaining = 5 - unlockTapTimes.length;
+  if (remaining > 0 && remaining <= 3) {
+    showToast(`${remaining} more tap${remaining === 1 ? '' : 's'} for Developer Mode`, { duration: 1200 });
+  } else if (remaining <= 0) {
+    unlockTapTimes = [];
+    shakeElement(sourceEl);
+    if (devModeInstance) {
+      devModeInstance.destroy();
+      showToast('Developer Mode off', { duration: 1600 });
+    } else {
+      loadDevMode();
     }
-    shakeElement(els.brandTrigger);
-    syncDebugUI();
   }
-});
-
-els.debugCloseBtn.addEventListener('click', exitDebugMode);
-
-els.debugElementsBtn.addEventListener('click', () => {
-  debugState.elements = !debugState.elements;
-  syncDebugUI();
-});
-
-els.debugHitboxesBtn.addEventListener('click', () => {
-  debugState.hitboxes = !debugState.hitboxes;
-  syncDebugUI();
-});
-
-els.debugUiTestBtn.addEventListener('click', () => {
-  debugState.uiTest = !debugState.uiTest;
-  if (debugState.uiTest) debugState.elements = false;
-  syncDebugUI();
-});
-
-els.debugUpdateBtn.addEventListener('click', async () => {
-  if (!swRegistration) {
-    els.debugUpdateBtn.textContent = 'No SW';
-    setTimeout(() => { els.debugUpdateBtn.textContent = 'Update'; }, 1500);
-    return;
-  }
-  els.debugUpdateBtn.textContent = 'Checking…';
-  try {
-    await swRegistration.update();
-    els.debugUpdateBtn.textContent = swRegistration.installing || swRegistration.waiting ? 'Updating…' : 'Latest ✓';
-  } catch {
-    els.debugUpdateBtn.textContent = 'Offline';
-  }
-  setTimeout(() => { els.debugUpdateBtn.textContent = 'Update'; }, 2000);
-});
-
-els.debugCopyBtn.addEventListener('click', async () => {
-  if (!debugState.lastCopyText) return;
-  try {
-    await navigator.clipboard.writeText(debugState.lastCopyText);
-    els.debugCopyBtn.textContent = 'Copied';
-    setTimeout(() => { els.debugCopyBtn.textContent = 'Copy'; }, 1200);
-  } catch {
-    els.debugCopyBtn.textContent = 'Done';
-    setTimeout(() => { els.debugCopyBtn.textContent = 'Copy'; }, 1200);
-  }
-});
-
-function describeElement(target) {
-  const named = target.closest('[data-ui-name]');
-  const el = named || target;
-  const name = el.getAttribute('data-ui-name') || el.tagName.toLowerCase();
-  const tag = el.tagName.toLowerCase();
-  const idPart = el.id ? `#${el.id}` : '';
-  const classList = typeof el.className === 'string'
-    ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
-    : '';
-  const selector = `${tag}${idPart}${classList}`;
-  const rect = el.getBoundingClientRect();
-  const dims = `${Math.round(rect.width)}×${Math.round(rect.height)}px`;
-  return { el, name, selector, dims, rect };
 }
 
-function inspectElementAtEvent(e) {
-  if (!debugState.open || !debugState.elements) return;
-  if (e.target.closest('#debug-bar') || e.target.closest('#debug-callout')) return;
-  e.preventDefault();
-  e.stopPropagation();
+els.brandTrigger.addEventListener('click', () => handleDevUnlockTap(els.brandTrigger));
+els.settingsVersion?.addEventListener('click', () => handleDevUnlockTap(els.settingsVersion));
 
-  const info = describeElement(e.target);
-  els.debugHighlight.hidden = false;
-  els.debugHighlight.style.transform = `translate3d(${Math.round(info.rect.left)}px, ${Math.round(info.rect.top)}px, 0)`;
-  els.debugHighlight.style.width = `${Math.max(4, Math.round(info.rect.width))}px`;
-  els.debugHighlight.style.height = `${Math.max(4, Math.round(info.rect.height))}px`;
-
-  els.debugElName.textContent = info.name;
-  els.debugElMeta.textContent = `${info.selector} · ${info.dims}`;
-  debugState.lastCopyText = `${info.name} (${info.selector}, ${info.dims})`;
-  els.debugCallout.hidden = false;
+try {
+  if (localStorage.getItem(DEV_STORAGE_KEY)) {
+    loadDevMode();
+  }
+} catch {
+  // Ignore
 }
 
-// Intercept both pointerdown and click in capture phase while Elements mode is on
-document.addEventListener('pointerdown', (e) => {
-  if (!debugState.open || !debugState.elements) return;
-  if (e.target.closest('#debug-bar') || e.target.closest('#debug-callout')) return;
-  inspectElementAtEvent(e);
-}, true);
-
-document.addEventListener('click', (e) => {
-  if (!debugState.open || !debugState.elements) return;
-  if (e.target.closest('#debug-bar') || e.target.closest('#debug-callout')) return;
-  e.preventDefault();
-  e.stopPropagation();
-}, true);
-
-// Draggable Debug Bar
-let dragStart = null;
-els.debugDragHandle.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button')) return;
-  dragStart = {
-    pointerId: e.pointerId,
-    startX: e.clientX,
-    startY: e.clientY,
-    baseX: debugState.dragX,
-    baseY: debugState.dragY,
-  };
-  els.debugDragHandle.setPointerCapture(e.pointerId);
-});
-
-els.debugDragHandle.addEventListener('pointermove', (e) => {
-  if (!dragStart || e.pointerId !== dragStart.pointerId) return;
-  debugState.dragX = dragStart.baseX + (e.clientX - dragStart.startX);
-  debugState.dragY = dragStart.baseY + (e.clientY - dragStart.startY);
-  els.debugBar.style.transform = `translate3d(${Math.round(debugState.dragX)}px, ${Math.round(debugState.dragY)}px, 0)`;
-});
-
-els.debugDragHandle.addEventListener('pointerup', () => { dragStart = null; });
-els.debugDragHandle.addEventListener('pointercancel', () => { dragStart = null; });
+/* Lazy-Loaded ?debug Log Drawer */
+if (new URLSearchParams(window.location.search).has('debug')) {
+  import('./debug-log.js')
+    .then((mod) => {
+      debugLogInstance = mod.mountDebugLog({
+        version: APP_VERSION,
+        build: BUILD_TAG,
+        getState: getDiagnosticsState,
+      });
+    })
+    .catch(() => {});
+}
 
 /* Prevent iOS Double-Tap Zoom & Pinch Zoom */
 document.addEventListener('dblclick', (e) => {
@@ -1232,31 +1246,46 @@ els.resetAllBtn.addEventListener('click', () => {
   closeSheets();
 });
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && activeSheet) closeSheets();
-});
-
 /* Zero-Touch Automatic Service Worker Updates */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+
     navigator.serviceWorker
       .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
         swRegistration = reg;
         const checkUpdate = () => reg.update().catch(() => {});
-        checkUpdate();
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') checkUpdate();
+
+        if (reg.waiting || reg.installing) {
+          debugLogInstance?.log('SW update already in progress');
+        }
+        reg.addEventListener('updatefound', () => {
+          debugLogInstance?.log('SW updatefound');
         });
+
+        checkUpdate();
+
+        let resumeTimer = 0;
+        document.addEventListener('visibilitychange', () => {
+          clearTimeout(resumeTimer);
+          if (document.visibilityState === 'visible') {
+            resumeTimer = setTimeout(checkUpdate, 4000);
+          } else if (pendingSwReload) {
+            triggerPendingReload();
+          }
+        });
+
         setInterval(checkUpdate, 30 * 60 * 1000);
       })
       .catch(() => {});
 
-    let reloading = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloading || activeSheet) return;
-      reloading = true;
-      window.location.reload();
+      if (!hadController) return;
+      pendingSwReload = true;
+      if (!activeSheet) {
+        triggerPendingReload();
+      }
     });
   });
 }

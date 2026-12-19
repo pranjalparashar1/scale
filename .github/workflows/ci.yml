@@ -18,36 +18,17 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Syntax-check JavaScript modules
+        run: |
+          node --check scale-core.js
+          node --check app.js
+          node --check dev-mode.js
+          node --check debug-log.js
+          node --check sw.js
+          node --check scripts/check-parts.mjs
+
       - name: Run unit tests
         run: node --test tests/*.test.js
 
-      - name: Validate static app assets
-        run: |
-          node --input-type=module -e '
-            import fs from "node:fs";
-            const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
-            if (!manifest.name || !Array.isArray(manifest.icons) || manifest.icons.length < 2) {
-              throw new Error("Invalid manifest.webmanifest");
-            }
-            for (const icon of manifest.icons) {
-              if (!fs.existsSync(icon.src)) {
-                throw new Error("Missing icon referenced in manifest: " + icon.src);
-              }
-            }
-            const required = [
-              "index.html",
-              "styles.css",
-              "scale-core.js",
-              "app.js",
-              "sw.js",
-              "icons/apple-touch-icon.png",
-              "icons/icon.svg",
-              "icons/favicon.svg",
-            ];
-            for (const file of required) {
-              if (!fs.existsSync(file)) throw new Error("Missing required file: " + file);
-            }
-            const sw = fs.readFileSync("sw.js", "utf8");
-            if (!sw.includes("__BUILD__")) throw new Error("sw.js missing __BUILD__ placeholder");
-            console.log("Static asset validation passed.");
-          '
+      - name: Validate Glossary data-part names, manifest, and SW shell
+        run: node scripts/check-parts.mjs
