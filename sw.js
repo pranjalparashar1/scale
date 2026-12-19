@@ -3,9 +3,9 @@ const CACHE_NAME = `scale-${BUILD}`;
 const PRECACHE_URLS = [
   './',
   './index.html',
-  './styles.css',
+  `./styles.css?v=${BUILD}`,
   './scale-core.js',
-  './app.js',
+  `./app.js?v=${BUILD}`,
   './dev-mode.js',
   './debug-log.js',
   './manifest.webmanifest',

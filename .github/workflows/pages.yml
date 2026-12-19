@@ -40,7 +40,8 @@ jobs:
             fi
           done
           SHA="${GITHUB_SHA::7}"
-          sed -i "s/__BUILD__/${SHA}/g" _site/sw.js _site/app.js
+          sed -i "s/__BUILD__/${SHA}/g" _site/index.html _site/sw.js _site/app.js
+          grep -q "$SHA" _site/index.html
           grep -q "$SHA" _site/sw.js
           grep -q "$SHA" _site/app.js
 
