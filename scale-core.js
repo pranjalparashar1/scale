@@ -308,6 +308,16 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = 30, calorieTa
     }
   }
 
+  // 5-day forward trajectory projection from recent 7d EMA velocity
+  let projectedKg = null;
+  if (latestTrendKg !== null && weekDeltaKg !== null && allWeightKeys.length >= 4) {
+    const rawStep = (weekDeltaKg / 7) * 5;
+    const clampedStep = Math.max(-1.2, Math.min(1.2, rawStep));
+    projectedKg = roundTo(latestTrendKg + clampedStep, 2);
+    if (projectedKg < minKg) minKg = projectedKg;
+    if (projectedKg > maxKg) maxKg = projectedKg;
+  }
+
   if (!Number.isFinite(minKg) || !Number.isFinite(maxKg)) {
     minKg = 68;
     maxKg = 76;
@@ -333,6 +343,7 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = 30, calorieTa
     latestWeightKg,
     latestTrendKg,
     weekDeltaKg,
+    projectedKg,
   };
 }
 

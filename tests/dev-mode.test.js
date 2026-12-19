@@ -79,3 +79,12 @@ test('log sheet uses equal Clear/Save columns and stacked fixed-height panes', (
   assert.doesNotMatch(html, /id="export-btn"|id="import-btn"|id="toggle-demo-btn"|data-look=|data-unit=/);
   assert.match(html, /id="budget-meter-marker"/);
 });
+
+test('styles.css uses exact Wada #240 palette on AMOLED black with no zebra stripes', () => {
+  const css = fs.readFileSync('styles.css', 'utf8');
+  assert.match(css, /--bg:\s*#000000;/);
+  assert.match(css, /--accent:\s*#fff200;/);
+  assert.match(css, /--ok:\s*#0093a5;/);
+  assert.match(css, /--over:\s*#f6917e;/);
+  assert.doesNotMatch(css, /repeating-linear-gradient/);
+});

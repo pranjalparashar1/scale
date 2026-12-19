@@ -25,7 +25,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
 | Weight Axis Label | Right-aligned weight grid tick label | `<text>` in `app.js` |
 | Raw Weight Line | Connecting hairline across raw daily weigh-ins | `<polyline>` in `app.js` |
+| Weight Trend Glow | Luminous gradient fill under the EMA trend curve | `<path>` in `app.js` |
 | Weight Trend Curve | Smooth 7-day EMA trend curve | `<path>` in `app.js` |
+| Weight Trajectory Projection | 5-day dashed forward slope projection | `<line>` in `app.js` |
 | Daily Weigh-In Dot | Individual morning weigh-in point | `<circle>` in `app.js` |
 | Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
@@ -90,4 +92,4 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles
-`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--accent-soft`, `--ok`, `--ok-bg`, `--ok-border`, `--over`, `--over-bg`, `--over-border`, `--over-stripe`
+`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--accent-soft`, `--ok`, `--ok-bg`, `--ok-border`, `--over`, `--over-bg`, `--over-border`
