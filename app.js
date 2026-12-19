@@ -19,7 +19,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -265,10 +265,10 @@ function guardDomainMutation(actionLabel) {
 }
 
 function renderHeroReadout(series, activeIndex = null) {
-  const { unit, calorieTarget } = persisted.settings;
+  const { calorieTarget } = persisted.settings;
   if (activeIndex !== null && series.days[activeIndex]) {
     const day = series.days[activeIndex];
-    els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg, unit) : '—';
+    els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg) : '—';
     els.heroSub.classList.add('is-scrubbing');
 
     const parts = [formatShortDate(day.dateKey)];
@@ -289,7 +289,7 @@ function renderHeroReadout(series, activeIndex = null) {
     return;
   }
 
-  els.heroWeight.textContent = formatWeight(series.latestWeightKg, unit);
+  els.heroWeight.textContent = formatWeight(series.latestWeightKg);
   const latestLabel = series.latestKey === todayKey ? 'Today' : formatShortDate(series.latestKey);
   els.heroSub.textContent = `Last ${latestLabel}`;
 }
@@ -300,8 +300,6 @@ const CHART_PAD_R = 8;
 function renderWeightChart(series) {
   currentSeries = series;
   const svg = els.chartSvg;
-  const { unit } = persisted.settings;
-
   // Match SVG coordinate space to the live hero container
   const rect = els.chartWrap.getBoundingClientRect();
   const W = Math.max(280, Math.round(rect.width || 360));
@@ -353,7 +351,7 @@ function renderWeightChart(series) {
         `<line x1="${padL}" y1="${ty}" x2="${(W - padR).toFixed(1)}" y2="${ty}" stroke="rgba(255,255,255,0.055)" stroke-width="1" />`,
       );
       parts.push(
-        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg, unit)}</text>`,
+        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg)}</text>`,
       );
     }
     parts.push('</g>');
@@ -433,7 +431,7 @@ function renderWeightChart(series) {
 
 function renderCalendar() {
   const entries = getActiveEntries();
-  const { calorieTarget, unit } = persisted.settings;
+  const { calorieTarget } = persisted.settings;
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget);
 
   els.monthTitle.textContent = cal.title;
@@ -483,7 +481,7 @@ function renderCalendar() {
         : formatShortDate(selectedDateKey);
     const pieces = [];
     if (typeof entry?.weightKg === 'number') {
-      pieces.push(formatWeight(entry.weightKg, unit));
+      pieces.push(formatWeight(entry.weightKg));
     } else {
       pieces.push('No weight');
     }
@@ -504,11 +502,11 @@ function renderCalendar() {
 function renderDock() {
   const entries = getActiveEntries();
   const todayEntry = entries[todayKey];
-  const { unit, calorieTarget } = persisted.settings;
+  const { calorieTarget } = persisted.settings;
   const focus = getPromptFocus(new Date(), todayEntry);
 
   if (typeof todayEntry?.weightKg === 'number') {
-    els.dockWeightVal.textContent = formatWeight(todayEntry.weightKg, unit);
+    els.dockWeightVal.textContent = formatWeight(todayEntry.weightKg);
   } else {
     els.dockWeightVal.textContent = 'Log weight';
   }
@@ -695,7 +693,6 @@ function updateBudgetMeter() {
 }
 
 function syncLogSheetFields() {
-  const { unit } = persisted.settings;
   const entry = persisted.entries[logSheetDateKey];
   const latestKg = getLatestLoggedWeightKg();
 
@@ -707,10 +704,9 @@ function syncLogSheetFields() {
         : formatShortDate(logSheetDateKey);
   els.sheetNextDay.disabled = logSheetDateKey >= todayKey;
 
-  els.weightInputUnit.textContent = unit;
-  const placeholderWeight = latestKg !== null ? formatWeightValue(latestKg, unit) : unit === 'lb' ? '165.0' : '74.0';
-  els.weightInput.placeholder = placeholderWeight;
-  els.weightInput.value = typeof entry?.weightKg === 'number' ? formatWeightValue(entry.weightKg, unit) : '';
+  els.weightInputUnit.textContent = 'kg';
+  els.weightInput.placeholder = latestKg !== null ? formatWeightValue(latestKg) : '74.0';
+  els.weightInput.value = typeof entry?.weightKg === 'number' ? formatWeightValue(entry.weightKg) : '';
 
   els.calInput.placeholder = String(persisted.settings.calorieTarget);
   els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
@@ -752,7 +748,6 @@ function commitLogSheet() {
     closeSheets();
     return;
   }
-  const { unit } = persisted.settings;
   if (logSheetMode === 'weight') {
     const raw = els.weightInput.value.trim().replace(',', '.');
     if (raw === '') {
@@ -760,7 +755,7 @@ function commitLogSheet() {
       return;
     }
     const parsed = Number(raw);
-    const kg = fromDisplayWeight(parsed, unit);
+    const kg = fromDisplayWeight(parsed);
     if (kg === null || kg < 20 || kg > 400) {
       shakeElement(els.weightInput);
       return;
@@ -864,7 +859,7 @@ window.addEventListener('pointercancel', clearActivePress);
 window.addEventListener('blur', clearActivePress);
 
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest?.('.dock-btn, .primary-btn, .secondary-btn, .ghost-btn, .icon-btn');
+  const btn = e.target.closest?.('.dock-btn, .primary-btn, .secondary-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   if (btn.classList.contains('has-hx')) {
     triggerHaptic();
@@ -1068,11 +1063,10 @@ els.sheetNextDay.addEventListener('click', () => {
 document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const delta = Number(btn.dataset.weightDelta);
-    const { unit } = persisted.settings;
     let current = Number(els.weightInput.value.trim().replace(',', '.'));
     if (!Number.isFinite(current) || els.weightInput.value.trim() === '') {
       const latestKg = getLatestLoggedWeightKg();
-      current = latestKg !== null ? toDisplayWeight(latestKg, unit) : unit === 'lb' ? 165.0 : 74.0;
+      current = latestKg !== null ? toDisplayWeight(latestKg) : 74.0;
     }
     const next = Math.max(20, roundTo(current + delta, 1));
     els.weightInput.value = next.toFixed(1);

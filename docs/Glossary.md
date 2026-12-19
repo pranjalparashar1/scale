@@ -78,4 +78,4 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles
-`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--accent-soft`, `--ok`, `--ok-bg`, `--ok-border`, `--over`, `--over-bg`, `--over-border`
+`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`
