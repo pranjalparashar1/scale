@@ -19,7 +19,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -221,6 +221,8 @@ let viewMonth = today.getMonth();
 let selectedDateKey = null;
 let scrubbedIndex = null;
 let currentSeries = null;
+let lastChartW = 0;
+let lastChartH = 0;
 let swRegistration = null;
 
 // Sheet state
@@ -304,6 +306,8 @@ function renderWeightChart(series) {
   const rect = els.chartWrap.getBoundingClientRect();
   const W = Math.max(280, Math.round(rect.width || 360));
   const H = Math.max(150, Math.round(rect.height || 210));
+  lastChartW = W;
+  lastChartH = H;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
   const padL = CHART_PAD_L;
@@ -778,6 +782,7 @@ function commitLogSheet() {
   selectedDateKey = null;
   closeSheets();
   renderAll();
+requestAnimationFrame(syncChartSize);
 }
 
 function clearLogSheetField() {
@@ -1000,6 +1005,26 @@ document.addEventListener('gesturestart', (e) => {
 }, { passive: false });
 
 /* Event Wiring */
+function animateMonthTransition(direction) {
+  if (reduceMotion() || !direction) return;
+  const offset = direction > 0 ? 18 : -18;
+  const opts = { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+  els.calendarGrid.animate?.(
+    [
+      { opacity: 0.25, transform: `translate3d(${offset}px, 0, 0)` },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ],
+    opts,
+  );
+  els.monthTitle.animate?.(
+    [
+      { opacity: 0.35, transform: `translate3d(${Math.round(offset * 0.5)}px, 0, 0)` },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ],
+    opts,
+  );
+}
+
 els.prevMonthBtn.addEventListener('click', () => {
   viewMonth -= 1;
   if (viewMonth < 0) {
@@ -1007,6 +1032,7 @@ els.prevMonthBtn.addEventListener('click', () => {
     viewYear -= 1;
   }
   renderCalendar();
+  animateMonthTransition(-1);
 });
 
 els.nextMonthBtn.addEventListener('click', () => {
@@ -1018,6 +1044,7 @@ els.nextMonthBtn.addEventListener('click', () => {
     viewYear += 1;
   }
   renderCalendar();
+  animateMonthTransition(1);
 });
 
 els.calendarGrid.addEventListener('click', (e) => {
@@ -1103,9 +1130,21 @@ els.targetInput.addEventListener('change', () => {
   }
 });
 
-window.addEventListener('resize', () => {
-  if (currentSeries) renderWeightChart(currentSeries);
-});
+function syncChartSize() {
+  if (!currentSeries) return;
+  const rect = els.chartWrap.getBoundingClientRect();
+  const W = Math.max(280, Math.round(rect.width || 0));
+  const H = Math.max(150, Math.round(rect.height || 0));
+  if (W !== lastChartW || H !== lastChartH) {
+    renderWeightChart(currentSeries);
+  }
+}
+
+if (typeof ResizeObserver === 'function') {
+  const chartRo = new ResizeObserver(syncChartSize);
+  chartRo.observe(els.chartWrap);
+}
+window.addEventListener('resize', syncChartSize);
 
 /* Zero-Touch Automatic Service Worker Updates */
 if ('serviceWorker' in navigator) {

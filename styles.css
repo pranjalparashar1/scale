@@ -463,6 +463,7 @@ html[data-kbd] :focus-visible {
   display: flex;
   flex-direction: column;
   border: none;
+  overflow: clip;
   padding: 9px 11px 10px;
 }
 
