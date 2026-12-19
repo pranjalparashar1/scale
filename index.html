@@ -40,6 +40,9 @@
   </head>
   <body>
     <div id="safe-area-probe" aria-hidden="true"></div>
+    <label id="hx-trigger" class="hx-host" aria-hidden="true">
+      <input id="hx-switch" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic switch" />
+    </label>
     <div id="update-curtain" class="update-curtain" aria-hidden="true"></div>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
@@ -79,7 +82,6 @@
             aria-label="Settings"
             data-part="Settings Button"
           >
-            <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic switch" />
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
               <circle cx="9" cy="7" r="2" fill="var(--bg)" />
@@ -205,12 +207,10 @@
       <!-- Bottom Quick-Log Dock -->
       <footer class="log-dock" aria-label="Today's quick log" data-part="Quick-Log Dock">
         <button id="dock-weight-btn" class="dock-btn has-hx" type="button" data-part="Morning Weight Button">
-          <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic switch" />
           <span class="dock-kicker">Morning · Weight</span>
           <span id="dock-weight-val" class="dock-val">Log weight</span>
         </button>
         <button id="dock-cal-btn" class="dock-btn has-hx" type="button" data-part="Night Calories Button">
-          <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic switch" />
           <span class="dock-kicker">Night · Calories</span>
           <span id="dock-cal-val" class="dock-val">Log calories</span>
         </button>
@@ -305,14 +305,8 @@
       </div>
 
       <div class="sheet-footer">
-        <button id="sheet-clear-btn" class="secondary-btn has-hx" type="button" data-part="Clear Entry Button">
-          <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic switch" />
-          Clear
-        </button>
-        <button id="sheet-save-btn" class="primary-btn has-hx" type="button" data-part="Save Entry Button">
-          <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic switch" />
-          Save
-        </button>
+        <button id="sheet-clear-btn" class="secondary-btn has-hx" type="button" data-part="Clear Entry Button">Clear</button>
+        <button id="sheet-save-btn" class="primary-btn has-hx" type="button" data-part="Save Entry Button">Save</button>
       </div>
     </section>
 
@@ -397,7 +391,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.1.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.1.1</button>
       </div>
     </section>
 

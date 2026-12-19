@@ -1,6 +1,6 @@
 # Scale — Project Progress & Handover
 
-## Current State (`v1.1.0`)
+## Current State (`v1.1.1`)
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Repository**: `https://github.com/pranjalparashar1/scale`
 - **Hosting**: GitHub Pages via GitHub Actions (`.github/workflows/pages.yml`)
@@ -21,6 +21,7 @@
 2. Iterate on any spacing or visual polish surfaced via `Hitboxes` or `Elements` on-device.
 
 ## Changelog
+- **2026-12-19 (`v1.1.1`)**: **Hotfix: reworked haptics, fixed Dev Mode freeze, moved toast off Top Bar, and locked iOS viewport** — Replaced nested `100% × 100%` `<input switch>` overlays inside `<button>` with a single off-flow `<label id="hx-trigger">` triggered on click (`navigator.vibrate(10)` on Android); fixed infinite `MutationObserver` freeze loop in `dev-mode.js` (now observes `.app-shell` only and starts collapsed on restore); moved `.toast` and `#scale-dev-callout` to bottom above the dock with `pointer-events: none` by default so the 5-tap countdown never covers the Scale logo; restored `overflow: hidden; height: 100%` on `html`/`body` with defensive `window.scrollTo(0, 0)` and tightened standalone top padding to `env(safe-area-inset-top) + 4px`.
 - **2026-12-19 (`v1.1.0`)**: **Applied full `BEST_PRINCIPLES.md` standard** — Added `CLAUDE.md`, `AGENTS.md`, `DESIGN.md`, `docs/Glossary.md`, `docs/Learnings.md`, and `scripts/check-parts.mjs`; upgraded all touch targets to `>= 44×44 pt`; switched to `overflow: clip`, standalone `1.45×` top safe-area clearance, and `max(20px, ...)` bottom dock clearance; added Display P3 wide-gamut tokens; restricted all transitions to GPU `transform`/`opacity` and removed idle `will-change`; scoped hover to `@media (hover: hover)` and focus rings to `html[data-kbd]`; added native `.hx` haptic switches + Android `vibrate(10)`; added ~300 ms post-dismiss click-swallow guard; added global error net + calm non-red toast + storage failure toast; upgraded SW to stale-while-revalidate with `hadController`, 4 s resume delay, reload loop guard, and opacity-only update curtain; moved Developer Mode into lazy-loaded `dev-mode.js` (draggable edge-snapping dock, `<canvas>` Hitboxes with `<43.5 pt` red tags + safe-area bands, token-resolving Elements inspector, UI Testing dry-run, 96×22 Frames graph, live state readout) and added `?debug` lazy `debug-log.js`; fixed pointer-press listener placement in `app.js`.
 - **2026-12-19**: **Drag-exit press cancellation & Debug Mode UI Testing (Dry-Run)** — Replaced sticky CSS `:active` button rules with pointer-tracked `.is-pressed` hit-testing (`pointermove` bounds check with 8 px slop + `pointercancel`/`blur` cleanup) plus Web Animations spring release; added **UI Testing** toggle to Debug Mode.
 - **2026-12-19**: **Zero-scroll lock, no double-tap zoom, auto-update hardening, and 5-tap Debug Mode** — Locked viewport to a single non-scrolling screen, disabled iOS double-tap/pinch zoom, hardened SW registration with `updateViaCache: 'none'` and build SHA stamping, and added 5-tap Debug Mode.
