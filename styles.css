@@ -327,27 +327,6 @@ html[data-kbd] :focus-visible {
   line-height: 1;
 }
 
-.delta-badge {
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  padding: 2px 6px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
-  color: var(--text-dim);
-  white-space: nowrap;
-}
-
-.delta-badge.is-down {
-  color: var(--ok);
-  background: var(--ok-bg);
-}
-
-.delta-badge.is-up {
-  color: var(--over);
-  background: var(--over-bg);
-}
-
 .hero-sub {
   margin: 3px 0 0;
   font-size: 12px;
@@ -369,11 +348,7 @@ html[data-kbd] :focus-visible {
   flex-shrink: 0;
 }
 
-.seg-range,
-.seg-detail {
-  grid-template-columns: repeat(3, 1fr);
-}
-
+.seg-detail,
 .seg-mode {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -390,11 +365,7 @@ html[data-kbd] :focus-visible {
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.seg-range .seg-thumb,
-.seg-detail .seg-thumb {
-  width: calc((100% - 6px) / 3);
-}
-
+.seg-detail .seg-thumb,
 .seg-mode .seg-thumb {
   width: calc((100% - 6px) / 2);
 }
@@ -497,33 +468,12 @@ html[data-kbd] :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.axis-center-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.pulse-swatch {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.pulse-swatch.on {
-  background: var(--ok);
-}
-
-.pulse-swatch.over {
-  background: var(--over);
-  margin-left: 5px;
-}
-
-/* Calendar Panel — Compact Squished Footer Card With Square Day Tiles */
+/* Calendar Panel — Borderless Compact Card With Square Day Tiles */
 .calendar-panel {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
+  border: none;
   padding: 9px 11px 10px;
 }
 
@@ -611,50 +561,6 @@ html[data-kbd] :focus-visible {
   margin-bottom: 6px;
   display: flex;
   align-items: stretch;
-}
-
-.stats-strip {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.stats-strip[hidden] {
-  display: none;
-}
-
-.stat-item {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-tile);
-  padding: 5px 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-}
-
-.stat-label {
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.stat-value {
-  font-size: 13px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  line-height: 1.15;
-}
-
-.stat-value.is-ok {
-  color: var(--ok);
-}
-
-.stat-value.is-over {
-  color: var(--over);
 }
 
 /* Day Inspector Bar (replaces Stats Strip in-place) */
@@ -811,11 +717,11 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.is-today {
-  box-shadow: inset 0 0 0 1.5px var(--text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
 .cal-cell.is-selected {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 
 .cal-day-num {
@@ -846,10 +752,9 @@ html[data-kbd] :focus-visible {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  padding-top: 8px;
+  padding-top: 6px;
   padding-bottom: max(20px, env(safe-area-inset-bottom));
   background: var(--bg);
-  border-top: 1px solid var(--border);
 }
 
 .dock-btn {
@@ -862,7 +767,7 @@ html[data-kbd] :focus-visible {
   padding: 8px 14px;
   border-radius: var(--radius-pill);
   background: var(--surface-2);
-  border: 1px solid var(--border-strong);
+  border: none;
   text-align: left;
   transition: transform 160ms ease;
 }
@@ -874,7 +779,6 @@ html[data-kbd] :focus-visible {
 
 .dock-btn.is-primed {
   background: var(--accent);
-  border-color: var(--accent);
   color: var(--accent-text);
 }
 
@@ -1322,12 +1226,7 @@ html[data-kbd] :focus-visible {
   font-size: 13px;
 }
 
-/* Detail Level Visibility Rules (Low = Piru-minimal, Medium = balanced, High = full telemetry) */
-html[data-detail="low"] .delta-badge,
-html[data-detail="medium"] .delta-badge {
-  display: none;
-}
-
+/* Detail Level Visibility Rules (Low = Piru-minimal, High = dates, pulse strip & target summary) */
 html[data-detail="low"] .hero-sub:not(.is-scrubbing) {
   display: none;
 }
@@ -1340,12 +1239,7 @@ html[data-detail="low"] .section-sub {
   display: none;
 }
 
-html[data-detail="low"] .stats-slot:not(.has-inspector),
-html[data-detail="medium"] .stats-slot:not(.has-inspector) {
-  display: none;
-}
-
-html[data-detail="medium"] .axis-center-hint {
+.stats-slot:not(.has-inspector) {
   display: none;
 }
 

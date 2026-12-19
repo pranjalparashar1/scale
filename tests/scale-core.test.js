@@ -155,7 +155,7 @@ test('sanitizeSettings normalizes legacy look and unit to classic kg while prese
   assert.equal(clean.calorieTarget, 2150);
   assert.equal(clean.rangeDays, 90);
   assert.equal(clean.detailLevel, 'low');
-  assert.equal(sanitizeSettings({ detailLevel: 'medium' }).detailLevel, 'medium');
+  assert.equal(sanitizeSettings({ detailLevel: 'medium' }).detailLevel, 'high');
   assert.equal(sanitizeSettings({ detailLevel: 'high' }).detailLevel, 'high');
   assert.equal(sanitizeSettings({ detailLevel: 'invalid' }).detailLevel, 'low');
 });

@@ -21,7 +21,8 @@
           if (raw) {
             var parsed = JSON.parse(raw);
             var lvl = parsed && parsed.settings && parsed.settings.detailLevel;
-            if (lvl === 'low' || lvl === 'medium' || lvl === 'high') {
+            if (lvl === 'medium') lvl = 'high';
+            if (lvl === 'low' || lvl === 'high') {
               document.documentElement.dataset.detail = lvl;
             }
           }
@@ -83,22 +84,8 @@
             <div class="weight-readout" data-part="Weight Readout">
               <div class="weight-primary-row">
                 <span id="hero-weight" class="hero-weight" data-part="Current Weight Value">—</span>
-                <span id="hero-delta" class="delta-badge" hidden data-part="7-Day Weight Delta Pill"></span>
               </div>
-              <p id="hero-sub" class="hero-sub" data-part="Weight Subtitle">Log morning weight to start</p>
-            </div>
-
-            <div
-              class="seg-control seg-range"
-              role="radiogroup"
-              aria-label="Time range"
-              data-active="1"
-              data-part="Time Range Switcher"
-            >
-              <span class="seg-thumb" aria-hidden="true"></span>
-              <button type="button" class="seg-btn" data-range="14" aria-pressed="false" data-part="Range Pill (14D)">14D</button>
-              <button type="button" class="seg-btn" data-range="30" aria-pressed="true" data-part="Range Pill (30D)">30D</button>
-              <button type="button" class="seg-btn" data-range="90" aria-pressed="false" data-part="Range Pill (90D)">90D</button>
+              <p id="hero-sub" class="hero-sub" data-part="Weight Subtitle">Log weight to start</p>
             </div>
           </div>
 
@@ -117,10 +104,6 @@
 
           <div class="chart-foot" aria-hidden="true" data-part="Graph Axis Footer">
             <span id="axis-start" class="axis-label"></span>
-            <span class="axis-center-hint" data-part="Calorie Pulse Legend">
-              <span class="pulse-swatch on"></span>on target
-              <span class="pulse-swatch over"></span>over
-            </span>
             <span id="axis-end" class="axis-label"></span>
           </div>
         </section>
@@ -149,21 +132,6 @@
           </div>
 
           <div class="stats-slot" data-part="Accountability Stats Slot">
-            <div class="stats-strip" id="stats-strip" data-part="Weekly Stats Strip">
-              <div class="stat-item" data-part="7d On-Target Stat">
-                <span class="stat-label">7d on target</span>
-                <span id="stat-adherence" class="stat-value">—</span>
-              </div>
-              <div class="stat-item" data-part="7d Balance Stat">
-                <span class="stat-label">7d balance</span>
-                <span id="stat-balance" class="stat-value">—</span>
-              </div>
-              <div class="stat-item" data-part="Streak Stat">
-                <span class="stat-label">Streak</span>
-                <span id="stat-streak" class="stat-value">—</span>
-              </div>
-            </div>
-
             <div id="day-inspector" class="day-inspector" hidden data-part="Day Inspector Bar">
               <div class="inspector-meta">
                 <span id="inspector-date" class="inspector-date"></span>
@@ -185,12 +153,12 @@
 
       <!-- Bottom Quick-Log Dock -->
       <footer class="log-dock" aria-label="Today's quick log" data-part="Quick-Log Dock">
-        <button id="dock-weight-btn" class="dock-btn has-hx" type="button" data-part="Morning Weight Button">
-          <span class="dock-kicker">Morning · Weight</span>
+        <button id="dock-weight-btn" class="dock-btn has-hx" type="button" data-part="Weight Log Button">
+          <span class="dock-kicker">Weight</span>
           <span id="dock-weight-val" class="dock-val">Log weight</span>
         </button>
-        <button id="dock-cal-btn" class="dock-btn has-hx" type="button" data-part="Night Calories Button">
-          <span class="dock-kicker">Night · Calories</span>
+        <button id="dock-cal-btn" class="dock-btn has-hx" type="button" data-part="Calories Log Button">
+          <span class="dock-kicker">Calories</span>
           <span id="dock-cal-val" class="dock-val">Log calories</span>
         </button>
       </footer>
@@ -347,7 +315,6 @@
         <div class="seg-control seg-detail" role="radiogroup" aria-label="Detail level" data-active="0" data-part="Detail Level Switcher">
           <span class="seg-thumb" aria-hidden="true"></span>
           <button type="button" class="seg-btn is-active" data-detail-opt="low" aria-pressed="true" data-part="Detail Pill (Low)">Low</button>
-          <button type="button" class="seg-btn" data-detail-opt="medium" aria-pressed="false" data-part="Detail Pill (Medium)">Medium</button>
           <button type="button" class="seg-btn" data-detail-opt="high" aria-pressed="false" data-part="Detail Pill (High)">High</button>
         </div>
       </div>
@@ -357,7 +324,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.6.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.7.0</button>
       </div>
     </section>
 
