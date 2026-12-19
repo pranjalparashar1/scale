@@ -24,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.2.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -357,7 +357,7 @@ function renderHeroReadout(series, activeIndex = null) {
   if (series.latestWeightKg === null) {
     els.heroWeight.textContent = '—';
     els.heroDelta.hidden = true;
-    els.heroSub.textContent = 'Log your morning weight to start your trend';
+    els.heroSub.textContent = 'Log morning weight to start';
     return;
   }
 
@@ -870,10 +870,6 @@ function openLogSheet(mode, dateKey = todayKey) {
   setLogSheetMode(mode);
   syncLogSheetFields();
   openSheet('log');
-  setTimeout(() => {
-    const input = mode === 'weight' ? els.weightInput : els.calInput;
-    input.focus();
-  }, 160);
 }
 
 function shakeElement(el) {
