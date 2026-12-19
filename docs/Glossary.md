@@ -22,6 +22,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
+| Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
 | Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
 | Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |

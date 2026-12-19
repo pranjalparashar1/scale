@@ -99,6 +99,11 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.match(js, /Weight Y-Axis/);
   assert.match(js, /function commitLogSheet\(\)[\s\S]*?selectedDateKey = null;/);
   assert.match(js, /new ResizeObserver/);
+  assert.doesNotMatch(js + html, /·/);
+  assert.match(js, /Graph Date Pill/);
+  assert.match(css, /\.icon-btn\s*\{[^}]*border:\s*none;/);
+  assert.match(css, /\.month-btn\s*\{[^}]*border:\s*none;/);
+  assert.match(css, /\.compact-num-input\s*\{[^}]*border:\s*none;/);
 });
 
 test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {
