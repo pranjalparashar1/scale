@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { computeMenuAnchor } from '../dev-mode.js';
+import { computeMenuAnchor, scoreInspectCandidate } from '../dev-mode.js';
 
 test('computeMenuAnchor opens below right-docked pill in upper half and stays inside safe bounds', () => {
   const res = computeMenuAnchor({
@@ -87,4 +87,17 @@ test('styles.css uses exact Wada #240 palette on AMOLED black with no zebra stri
   assert.match(css, /--ok:\s*#0093a5;/);
   assert.match(css, /--over:\s*#f6917e;/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
+});
+
+test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {
+  const smallDot = { left: 296, top: 140, right: 303, bottom: 147, width: 7, height: 7 };
+  const bigGraph = { left: 16, top: 80, right: 376, bottom: 256, width: 360, height: 176 };
+  const farDot = { left: 40, top: 100, right: 47, bottom: 107, width: 7, height: 7 };
+
+  const dotScore = scoreInspectCandidate(smallDot, 308, 144);
+  const graphScore = scoreInspectCandidate(bigGraph, 308, 144);
+  const farScore = scoreInspectCandidate(farDot, 308, 144);
+
+  assert.ok(dotScore < graphScore, `expected dot (${dotScore}) < graph (${graphScore})`);
+  assert.equal(farScore, Infinity);
 });

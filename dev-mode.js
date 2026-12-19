@@ -76,6 +76,19 @@ export function computeMenuAnchor({ dockX, dockY, dockSize = 44, menuW, menuH, v
 }
 
 /**
+ * Pure proximity + specificity scorer for touch-friendly Elements inspection.
+ * Allows small SVG paths/dots within a 22px finger radius to outrank large enclosing containers.
+ */
+export function scoreInspectCandidate(rect, x, y, radius = 22) {
+  const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
+  const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
+  const dist = Math.hypot(dx, dy);
+  if (dist > radius) return Infinity;
+  const area = Math.max(1, rect.width * rect.height);
+  return dist * 3.5 + Math.log10(area) * 14;
+}
+
+/**
  * Shared effective touch-target measurement (respects ::before hit expansion).
  */
 function getEffectiveHitBox(el) {
@@ -208,11 +221,45 @@ function injectDevStyles() {
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .sd-callout-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .sd-layer-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .sd-layer-nav[hidden] { display: none; }
+    .sd-layer-btn {
+      min-width: 32px;
+      min-height: 36px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sd-layer-count {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: rgba(248, 250, 252, 0.72);
+      min-width: 24px;
+      text-align: center;
+    }
     .sd-callout-copy {
-      min-width: 56px;
-      min-height: 40px;
+      min-width: 52px;
+      min-height: 36px;
       padding: 6px 10px;
-      border-radius: 9px;
+      border-radius: 8px;
       background: rgba(56, 189, 248, 0.18);
       border: 1px solid rgba(56, 189, 248, 0.45);
       color: #e0f2fe;
@@ -421,9 +468,16 @@ export function mountDevMode(host) {
     <div id="scale-dev-callout" class="is-bottom" hidden role="status" aria-live="polite">
       <div class="sd-callout-main">
         <span class="sd-callout-name" id="sd-name">Elements inspector</span>
-        <span class="sd-callout-meta" id="sd-meta">Tap any element to inspect</span>
+        <span class="sd-callout-meta" id="sd-meta">Tap anywhere · tap again or use ‹ › to cycle layers</span>
       </div>
-      <button type="button" class="sd-callout-copy" id="sd-copy">Copy</button>
+      <div class="sd-callout-actions">
+        <div class="sd-layer-nav" id="sd-layer-nav" hidden>
+          <button type="button" class="sd-layer-btn" id="sd-layer-prev" aria-label="Previous layer">‹</button>
+          <span class="sd-layer-count" id="sd-layer-count">1/1</span>
+          <button type="button" class="sd-layer-btn" id="sd-layer-next" aria-label="Next layer">›</button>
+        </div>
+        <button type="button" class="sd-callout-copy" id="sd-copy">Copy</button>
+      </div>
     </div>
     <button type="button" id="scale-dev-dock" aria-label="Developer Mode menu">DEV</button>
     <aside id="scale-dev-menu" aria-label="Developer Mode tools">
@@ -457,6 +511,10 @@ export function mountDevMode(host) {
   const nameEl = root.querySelector('#sd-name');
   const metaEl = root.querySelector('#sd-meta');
   const copyBtn = root.querySelector('#sd-copy');
+  const layerNav = root.querySelector('#sd-layer-nav');
+  const layerPrev = root.querySelector('#sd-layer-prev');
+  const layerNext = root.querySelector('#sd-layer-next');
+  const layerCount = root.querySelector('#sd-layer-count');
   const dock = root.querySelector('#scale-dev-dock');
   const menu = root.querySelector('#scale-dev-menu');
   const dragHead = root.querySelector('#sd-drag-head');
@@ -685,6 +743,7 @@ export function mountDevMode(host) {
     if (!state.elements && !state.uiTest) {
       highlight.hidden = true;
       callout.hidden = true;
+      layerNav.hidden = true;
     } else if (state.elements) {
       if (callout.hidden) {
         nameEl.textContent = 'Elements inspector';
@@ -696,6 +755,7 @@ export function mountDevMode(host) {
       }
     } else if (state.uiTest) {
       highlight.hidden = true;
+      layerNav.hidden = true;
       nameEl.textContent = 'UI Testing (Dry-Run) active';
       nameEl.classList.remove('is-warn');
       metaEl.textContent = 'UI works normally · domain mutations & storage blocked';
@@ -705,11 +765,45 @@ export function mountDevMode(host) {
     }
   }
 
-  /* Elements Inspector (with effective hit-box awareness & anti-occlusion callout) */
-  function inspectTarget(target) {
-    const named = target.closest('[data-part]');
-    const el = named || target;
-    const partName = el.getAttribute('data-part') || el.tagName.toLowerCase();
+  /* Elements Inspector — Touch-Friendly Proximity Picker + Layer Cycler */
+  let inspectStack = [];
+  let inspectIdx = 0;
+  let lastTapPoint = null;
+
+  function buildInspectStack(x, y, rawTarget) {
+    const scored = [];
+    const parts = document.querySelectorAll('[data-part]');
+    for (const el of parts) {
+      if (root.contains(el) || el.closest('[inert]')) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) continue;
+      const score = scoreInspectCandidate(rect, x, y, 22);
+      if (Number.isFinite(score)) {
+        scored.push({ el, score, name: el.getAttribute('data-part') });
+      }
+    }
+    scored.sort((a, b) => a.score - b.score);
+
+    // Keep the closest instance per part name so cycling never gets stuck on 30 identical dots
+    const seenNames = new Set();
+    const stack = [];
+    for (const item of scored) {
+      if (seenNames.has(item.name)) continue;
+      seenNames.add(item.name);
+      stack.push(item.el);
+      if (stack.length >= 8) break;
+    }
+    if (stack.length === 0 && rawTarget && !root.contains(rawTarget)) {
+      stack.push(rawTarget.closest?.('[data-part]') || rawTarget);
+    }
+    return stack;
+  }
+
+  function renderInspectedElement(el) {
+    if (!el) return;
+    const partName = el.getAttribute?.('data-part') || el.tagName.toLowerCase();
     const { rect, effW, effH, expanded } = getEffectiveHitBox(el);
     const w = Math.round(rect.width);
     const h = Math.round(rect.height);
@@ -720,13 +814,25 @@ export function mountDevMode(host) {
     const cs = getComputedStyle(el);
     const bgTok = tokenMap.get(cs.backgroundColor);
     const fgTok = tokenMap.get(cs.color);
-    const tokens = [bgTok ? `bg:${bgTok}` : null, fgTok ? `fg:${fgTok}` : null].filter(Boolean).join(' ');
+    const strokeTok = tokenMap.get(cs.stroke);
+    const fillTok = tokenMap.get(cs.fill);
+    const tokens = [
+      bgTok ? `bg:${bgTok}` : null,
+      fgTok ? `fg:${fgTok}` : null,
+      strokeTok ? `stroke:${strokeTok}` : null,
+      fillTok ? `fill:${fillTok}` : null,
+    ].filter(Boolean).join(' ');
+
+    const hlW = Math.max(10, w);
+    const hlH = Math.max(10, h);
+    const hlLeft = Math.round(rect.left - (hlW - rect.width) / 2);
+    const hlTop = Math.round(rect.top - (hlH - rect.height) / 2);
 
     highlight.hidden = false;
     highlight.classList.toggle('is-small', isSmall);
-    highlight.style.transform = `translate3d(${Math.round(rect.left)}px, ${Math.round(rect.top)}px, 0)`;
-    highlight.style.width = `${Math.max(4, w)}px`;
-    highlight.style.height = `${Math.max(4, h)}px`;
+    highlight.style.transform = `translate3d(${hlLeft}px, ${hlTop}px, 0)`;
+    highlight.style.width = `${hlW}px`;
+    highlight.style.height = `${hlH}px`;
 
     const sizeText = expanded
       ? `${w}×${h}pt (hit ${Math.round(effW)}×${Math.round(effH)})`
@@ -736,6 +842,13 @@ export function mountDevMode(host) {
     metaEl.textContent = `${sizeText}${tokens ? ` · ${tokens}` : ''}`;
     lastCopyText = `${partName} (${sizeText}${tokens ? `, ${tokens}` : ''})`;
 
+    if (inspectStack.length > 1) {
+      layerNav.hidden = false;
+      layerCount.textContent = `${inspectIdx + 1}/${inspectStack.length}`;
+    } else {
+      layerNav.hidden = true;
+    }
+
     // Place callout on the opposite half of the screen from the inspected element
     const targetInBottomHalf = rect.top + rect.height / 2 > window.innerHeight * 0.55;
     callout.classList.toggle('is-top', targetInBottomHalf);
@@ -743,12 +856,30 @@ export function mountDevMode(host) {
     callout.hidden = false;
   }
 
+  function cycleLayer(delta) {
+    if (inspectStack.length < 2) return;
+    inspectIdx = (inspectIdx + delta + inspectStack.length) % inspectStack.length;
+    renderInspectedElement(inspectStack[inspectIdx]);
+  }
+
+  layerPrev.addEventListener('click', () => cycleLayer(-1));
+  layerNext.addEventListener('click', () => cycleLayer(1));
+
   function onCapturePointerDown(e) {
     if (!state.elements) return;
     if (root.contains(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    inspectTarget(e.target);
+
+    const sameSpot = lastTapPoint && Math.hypot(e.clientX - lastTapPoint.x, e.clientY - lastTapPoint.y) <= 24;
+    if (sameSpot && inspectStack.length > 1) {
+      cycleLayer(1);
+      return;
+    }
+    lastTapPoint = { x: e.clientX, y: e.clientY };
+    inspectStack = buildInspectStack(e.clientX, e.clientY, e.target);
+    inspectIdx = 0;
+    renderInspectedElement(inspectStack[0]);
   }
 
   function onCaptureClick(e) {

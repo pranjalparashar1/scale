@@ -22,7 +22,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -340,17 +340,14 @@ function renderHeroReadout(series, activeIndex = null) {
 
 function renderWeightChart(series) {
   currentSeries = series;
-  const { unit } = persisted.settings;
   const svg = els.chartSvg;
   const W = 360;
-  const padL = 6;
-  const axisW = 36;
-  const projW = 20;
-  const plotRight = W - axisW - projW;
-  const gridRight = W - axisW;
-  const padT = 12;
-  const plotBottom = 136;
-  const pulseY = 158;
+  const padL = 8;
+  const projW = 46;
+  const plotRight = W - 8 - projW;
+  const padT = 16;
+  const plotBottom = 138;
+  const pulseY = 160;
   const plotW = plotRight - padL;
   const plotH = plotBottom - padT;
 
@@ -370,41 +367,20 @@ function renderWeightChart(series) {
   const parts = [
     '<defs>',
     '  <linearGradient id="trend-area-grad" x1="0" y1="0" x2="0" y2="1">',
-    '    <stop offset="0%" stop-color="#fff200" stop-opacity="0.22" />',
+    '    <stop offset="0%" stop-color="#fff200" stop-opacity="0.16" />',
     '    <stop offset="100%" stop-color="#fff200" stop-opacity="0" />',
     '  </linearGradient>',
     '</defs>',
   ];
 
-  // Horizontal grid lines & right-aligned tabular labels
-  const ticks = [series.maxKg, (series.maxKg + series.minKg) / 2, series.minKg];
-  for (const val of ticks) {
-    const y = yFor(val);
-    parts.push(
-      `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${gridRight}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-width="1" />`,
-    );
-    if (hasAnyWeight) {
-      parts.push(
-        `<text x="${W - 1}" y="${(y + 3.2).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-variant-numeric="tabular-nums" data-part="Weight Axis Label">${formatWeightValue(val, unit)}</text>`,
-      );
-    }
-  }
-
-  // Subtle divider above calorie pulse strip
-  parts.push(
-    `<line x1="${padL}" y1="${(pulseY - 12).toFixed(1)}" x2="${gridRight}" y2="${(pulseY - 12).toFixed(1)}" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="2 3" />`,
-  );
-
-  // Raw weight points & trend points
-  const rawPts = [];
+  // Collect smooth EMA trend points (no noisy raw polyline, no gridlines, no dot clutter)
   const trendPts = [];
   series.days.forEach((d, i) => {
     const x = xFor(i);
-    if (d.weightKg !== null) rawPts.push({ x, y: yFor(d.weightKg), i });
     if (d.trendKg !== null) trendPts.push({ x, y: yFor(d.trendKg), i });
   });
 
-  // Luminous area glow under the hero EMA trend curve
+  // Subtle ambient glow under the trend curve
   if (trendPts.length > 1) {
     const trendD = buildSmoothPath(trendPts);
     const first = trendPts[0];
@@ -415,55 +391,51 @@ function renderWeightChart(series) {
     );
   }
 
-  if (rawPts.length > 1) {
-    const rawLine = rawPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-    parts.push(
-      `<polyline points="${rawLine}" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-linejoin="round" data-part="Raw Weight Line" />`,
-    );
-  }
-
-  // Hero EMA trend curve (Wada #240 Yellow)
+  // Hero EMA trend curve (Wada #240 Yellow — crisp, clean, zero dot clutter)
   if (trendPts.length > 1) {
     const trendD = buildSmoothPath(trendPts);
     parts.push(
-      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Trend Curve" />`,
+      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Trend Curve" />`,
+    );
+  } else if (trendPts.length === 1) {
+    const only = trendPts[0];
+    parts.push(
+      `<line x1="${padL}" y1="${only.y.toFixed(1)}" x2="${only.x.toFixed(1)}" y2="${only.y.toFixed(1)}" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" data-part="Weight Trend Curve" />`,
     );
   }
 
-  // Forward trajectory projection ("where you're going")
+  // Smooth forward trajectory continuation past the Today bar ("where you're going")
   if (trendPts.length >= 1 && series.projectedKg !== null) {
     const last = trendPts[trendPts.length - 1];
-    const projX = Math.min(gridRight - 4, last.x + projW);
+    const projX = W - 8;
     const projY = yFor(series.projectedKg);
+    const ctrlX = last.x + (projX - last.x) * 0.55;
+    const projD = `M ${last.x.toFixed(1)} ${last.y.toFixed(1)} C ${ctrlX.toFixed(1)} ${last.y.toFixed(1)}, ${ctrlX.toFixed(1)} ${projY.toFixed(1)}, ${projX.toFixed(1)} ${projY.toFixed(1)}`;
     parts.push(
-      `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${projX.toFixed(1)}" y2="${projY.toFixed(1)}" stroke="var(--accent)" stroke-opacity="0.72" stroke-width="1.8" stroke-dasharray="3 3" stroke-linecap="round" data-part="Weight Trajectory Projection" />`,
-    );
-    parts.push(
-      `<circle cx="${projX.toFixed(1)}" cy="${projY.toFixed(1)}" r="2.8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.6" />`,
-    );
-  }
-
-  // Raw weigh-in dots
-  const dotR = n > 45 ? 1.5 : 2.3;
-  for (const p of rawPts) {
-    parts.push(
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--bg)" stroke="rgba(255,255,255,0.55)" stroke-width="1.3" data-part="Daily Weigh-In Dot" />`,
+      `<path d="${projD}" fill="none" stroke="var(--accent)" stroke-opacity="0.48" stroke-width="2.2" stroke-linecap="round" data-part="Weight Trajectory Projection" />`,
     );
   }
 
-  // Live luminous endpoint halo on the latest trend point
-  if (trendPts.length > 0) {
-    const last = trendPts[trendPts.length - 1];
+  // Single crisp vertical white bar: sits at Today by default, glides smoothly while scrubbing
+  let highlightIdx = scrubbedIndex;
+  if (highlightIdx === null && selectedDateKey) {
+    const found = series.days.findIndex((d) => d.dateKey === selectedDateKey);
+    if (found !== -1) highlightIdx = found;
+  }
+
+  if (hasAnyWeight) {
+    const markerX = highlightIdx !== null && series.days[highlightIdx]
+      ? xFor(highlightIdx)
+      : trendPts.length > 0
+        ? trendPts[trendPts.length - 1].x
+        : plotRight;
     parts.push(
-      `<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="7.5" fill="var(--accent)" fill-opacity="0.18" />`,
-    );
-    parts.push(
-      `<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="3.6" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.5" />`,
+      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 2).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.8" stroke-linecap="round" data-part="Today Marker Bar" />`,
     );
   }
 
-  // Aligned Calorie Pulse Strip along the foot of the graph
-  const beadR = n > 45 ? 1.8 : n > 20 ? 2.6 : 3.4;
+  // Quiet aligned Calorie Pulse Strip tucked below the curve (zero divider line)
+  const beadR = n > 45 ? 1.6 : n > 20 ? 2.2 : 2.8;
   parts.push('<g data-part="Calorie Pulse Strip">');
   series.days.forEach((d, i) => {
     const x = xFor(i);
@@ -473,36 +445,15 @@ function renderWeightChart(series) {
       );
     } else if (d.calorieStatus === 'over') {
       parts.push(
-        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.45).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.9).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="var(--over)" />`,
+        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="var(--over)" />`,
       );
     } else {
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1.1, beadR * 0.5).toFixed(1)}" fill="rgba(255,255,255,0.18)" />`,
+        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1, beadR * 0.45).toFixed(1)}" fill="rgba(255,255,255,0.14)" />`,
       );
     }
   });
   parts.push('</g>');
-
-  // Highlight active scrubbed or selected day
-  let highlightIdx = scrubbedIndex;
-  if (highlightIdx === null && selectedDateKey) {
-    const found = series.days.findIndex((d) => d.dateKey === selectedDateKey);
-    if (found !== -1) highlightIdx = found;
-  }
-
-  if (highlightIdx !== null && series.days[highlightIdx]) {
-    const d = series.days[highlightIdx];
-    const x = xFor(highlightIdx);
-    parts.push(
-      `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${pulseY + 8}" stroke="var(--accent)" stroke-width="1.2" stroke-opacity="0.75" />`,
-    );
-    if (d.weightKg !== null) {
-      const y = yFor(d.weightKg);
-      parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.8" fill="var(--accent)" stroke="var(--bg)" stroke-width="1.8" />`,
-      );
-    }
-  }
 
   svg.innerHTML = parts.join('');
   renderHeroReadout(series, highlightIdx);
@@ -1003,8 +954,8 @@ function indexFromPointerEvent(e) {
   const rect = els.chartSvg.getBoundingClientRect();
   if (rect.width <= 0) return null;
   const relX = (e.clientX - rect.left) / rect.width;
-  const leftFrac = 6 / 360;
-  const rightFrac = (360 - 56) / 360;
+  const leftFrac = 8 / 360;
+  const rightFrac = (360 - 54) / 360;
   const norm = Math.max(0, Math.min(1, (relX - leftFrac) / (rightFrac - leftFrac)));
   return Math.round(norm * (currentSeries.days.length - 1));
 }

@@ -23,12 +23,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Range Pill (30D) | Selects 30-day weight graph window | `[data-range="30"]` in `index.html` |
 | Range Pill (90D) | Selects 90-day weight graph window | `[data-range="90"]` in `index.html` |
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
-| Weight Axis Label | Right-aligned weight grid tick label | `<text>` in `app.js` |
-| Raw Weight Line | Connecting hairline across raw daily weigh-ins | `<polyline>` in `app.js` |
 | Weight Trend Glow | Luminous gradient fill under the EMA trend curve | `<path>` in `app.js` |
 | Weight Trend Curve | Smooth 7-day EMA trend curve | `<path>` in `app.js` |
-| Weight Trajectory Projection | 5-day dashed forward slope projection | `<line>` in `app.js` |
-| Daily Weigh-In Dot | Individual morning weigh-in point | `<circle>` in `app.js` |
+| Weight Trajectory Projection | Smooth forward trend continuation past the Today marker | `<path>` in `app.js` |
+| Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
 | Graph Axis Footer | Start date, pulse legend, and end date row | `.chart-foot` in `index.html` |
