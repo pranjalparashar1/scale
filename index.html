@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" class="look-classic">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Scale" />
+    <meta name="theme-color" content="#000000" id="meta-theme-color" />
+    <title>Scale</title>
+    <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('scale.v1.state');
+          var look = 'classic';
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && parsed.settings.look) {
+              look = parsed.settings.look;
+            }
+          }
+          if (look !== 'classic' && look !== 'night' && look !== 'retro') look = 'classic';
+          document.documentElement.className = 'look-' + look;
+          var bg = look === 'retro' ? '#141414' : '#000000';
+          var meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', bg);
+        } catch (_) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="top-bar">
+        <div class="brand-group">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <rect x="2" y="6" width="20" height="3.2" rx="1.6" fill="currentColor" />
+              <path d="M12 11 L17 18.5 Q17.4 19 16.7 19 L7.3 19 Q6.6 19 7 18.5 Z" fill="currentColor" />
+            </svg>
+          </span>
+          <h1 class="brand-title">Scale</h1>
+          <span id="demo-pill" class="demo-pill" hidden>Preview</span>
+        </div>
+        <div class="top-actions">
+          <button
+            id="demo-exit-btn"
+            class="text-action-btn"
+            type="button"
+            hidden
+          >
+            Exit preview
+          </button>
+          <button
+            id="settings-btn"
+            class="icon-btn"
+            type="button"
+            aria-label="Settings"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <circle cx="9" cy="7" r="2" fill="var(--bg)" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <circle cx="15" cy="12" r="2" fill="var(--bg)" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+              <circle cx="10" cy="17" r="2" fill="var(--bg)" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="main-scroll" id="main-scroll">
+        <!-- Weight Trend Section -->
+        <section class="panel weight-panel" aria-label="Weight trend">
+          <div class="weight-header">
+            <div class="weight-readout">
+              <div class="weight-primary-row">
+                <span id="hero-weight" class="hero-weight">—</span>
+                <span id="hero-delta" class="delta-badge" hidden></span>
+              </div>
+              <p id="hero-sub" class="hero-sub">Log your morning weight to start your trend</p>
+            </div>
+
+            <div class="seg-control seg-range" role="radiogroup" aria-label="Time range" data-active="1">
+              <span class="seg-thumb" aria-hidden="true"></span>
+              <button type="button" class="seg-btn" data-range="14" aria-pressed="false">14D</button>
+              <button type="button" class="seg-btn" data-range="30" aria-pressed="true">30D</button>
+              <button type="button" class="seg-btn" data-range="90" aria-pressed="false">90D</button>
+            </div>
+          </div>
+
+          <div class="chart-wrap" id="chart-wrap">
+            <svg
+              id="weight-chart"
+              class="weight-chart"
+              viewBox="0 0 360 184"
+              role="img"
+              aria-label="Weight over time and daily calorie adherence"
+            ></svg>
+            <div id="chart-empty" class="chart-empty" hidden>
+              <p class="empty-copy">No weigh-ins yet. Log this morning’s weight below or preview how Scale looks with sample data.</p>
+              <button id="preview-demo-btn" class="ghost-btn" type="button">
+                Preview sample data
+              </button>
+            </div>
+          </div>
+
+          <div class="chart-foot" aria-hidden="true">
+            <span id="axis-start" class="axis-label"></span>
+            <span class="axis-center-hint">
+              <span class="pulse-swatch on"></span>on target
+              <span class="pulse-swatch over"></span>over
+            </span>
+            <span id="axis-end" class="axis-label"></span>
+          </div>
+        </section>
+
+        <!-- Calorie Accountability Calendar Section (Not a Graph) -->
+        <section class="panel calendar-panel" aria-label="Calorie accountability calendar">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Calories</h2>
+              <p id="accountability-line" class="section-sub">Target 2,000 kcal</p>
+            </div>
+
+            <div class="month-nav">
+              <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <span id="month-title" class="month-title">December 2026</span>
+              <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="stats-strip" id="stats-strip">
+            <div class="stat-item">
+              <span class="stat-label">7d on target</span>
+              <span id="stat-adherence" class="stat-value">—</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">7d balance</span>
+              <span id="stat-balance" class="stat-value">—</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Streak</span>
+              <span id="stat-streak" class="stat-value">—</span>
+            </div>
+          </div>
+
+          <div class="cal-weekdays" aria-hidden="true">
+            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger"></div>
+
+          <div id="day-inspector" class="day-inspector" hidden>
+            <div class="inspector-meta">
+              <span id="inspector-date" class="inspector-date"></span>
+              <span id="inspector-values" class="inspector-values"></span>
+            </div>
+            <button id="inspector-edit-btn" class="inspector-edit-btn" type="button">Edit</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Quick-Log Dock -->
+      <footer class="log-dock" aria-label="Today's quick log">
+        <button id="dock-weight-btn" class="dock-btn" type="button">
+          <span class="dock-kicker">Morning · Weight</span>
+          <span id="dock-weight-val" class="dock-val">Log weight</span>
+        </button>
+        <button id="dock-cal-btn" class="dock-btn" type="button">
+          <span class="dock-kicker">Night · Calories</span>
+          <span id="dock-cal-val" class="dock-val">Log calories</span>
+        </button>
+      </footer>
+    </div>
+
+    <!-- Quick Log Bottom Sheet -->
+    <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+    <section
+      id="log-sheet"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="log-sheet-title"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <div>
+          <h2 id="log-sheet-title" class="sheet-title">Log entry</h2>
+          <div class="date-switcher">
+            <button id="sheet-prev-day" class="mini-nav-btn" type="button" aria-label="Previous day">‹</button>
+            <span id="sheet-date-label" class="sheet-date-label">Today</span>
+            <button id="sheet-next-day" class="mini-nav-btn" type="button" aria-label="Next day">›</button>
+          </div>
+        </div>
+        <button id="log-sheet-close" class="icon-btn" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="seg-control seg-mode" role="tablist" data-active="0">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" id="tab-weight" role="tab" aria-selected="true">Weight</button>
+        <button type="button" class="seg-btn" id="tab-calories" role="tab" aria-selected="false">Calories</button>
+      </div>
+
+      <!-- Weight Entry Pane -->
+      <div id="pane-weight" class="sheet-pane">
+        <div class="input-hero-row">
+          <input
+            id="weight-input"
+            class="hero-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="74.0"
+            aria-label="Weight value"
+          />
+          <span id="weight-input-unit" class="input-unit">kg</span>
+        </div>
+        <div class="nudge-row">
+          <button type="button" class="nudge-btn" data-weight-delta="-0.5">−0.5</button>
+          <button type="button" class="nudge-btn" data-weight-delta="-0.1">−0.1</button>
+          <button type="button" class="nudge-btn" data-weight-delta="0.1">+0.1</button>
+          <button type="button" class="nudge-btn" data-weight-delta="0.5">+0.5</button>
+        </div>
+      </div>
+
+      <!-- Calories Entry Pane -->
+      <div id="pane-calories" class="sheet-pane" hidden>
+        <div class="input-hero-row">
+          <input
+            id="cal-input"
+            class="hero-input"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="1850"
+            aria-label="Calories eaten"
+          />
+          <span class="input-unit">kcal</span>
+        </div>
+        <div class="budget-meter-wrap">
+          <div class="budget-meter-track">
+            <div id="budget-meter-fill" class="budget-meter-fill"></div>
+          </div>
+          <span id="budget-meter-label" class="budget-meter-label">Target 2,000 kcal</span>
+        </div>
+        <div class="nudge-row">
+          <button type="button" class="nudge-btn" data-cal-delta="100">+100</button>
+          <button type="button" class="nudge-btn" data-cal-delta="250">+250</button>
+          <button type="button" class="nudge-btn" data-cal-delta="500">+500</button>
+          <button type="button" class="nudge-btn" data-cal-delta="-100">−100</button>
+        </div>
+      </div>
+
+      <div class="sheet-footer">
+        <button id="sheet-clear-btn" class="secondary-btn" type="button">Clear</button>
+        <button id="sheet-save-btn" class="primary-btn" type="button">Save</button>
+      </div>
+    </section>
+
+    <!-- Settings Bottom Sheet -->
+    <section
+      id="settings-sheet"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-title"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <h2 id="settings-title" class="sheet-title">Settings</h2>
+        <button id="settings-close-btn" class="icon-btn" type="button" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label-col">
+          <span class="setting-label">Daily calorie target</span>
+          <span class="setting-hint">Used to judge on-target days</span>
+        </div>
+        <div class="stepper-inline">
+          <button type="button" class="mini-nav-btn" id="target-dec" aria-label="Decrease target">−</button>
+          <input
+            id="target-input"
+            class="compact-num-input"
+            type="text"
+            inputmode="numeric"
+            value="2000"
+            aria-label="Daily calorie target"
+          />
+          <button type="button" class="mini-nav-btn" id="target-inc" aria-label="Increase target">+</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label-col">
+          <span class="setting-label">Weight unit</span>
+        </div>
+        <div class="seg-control seg-unit" role="radiogroup" aria-label="Weight unit" data-active="0">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn" data-unit="kg">kg</button>
+          <button type="button" class="seg-btn" data-unit="lb">lb</button>
+        </div>
+      </div>
+
+      <div class="setting-row setting-row-stack">
+        <span class="setting-label">Look</span>
+        <div class="seg-control seg-look" role="radiogroup" aria-label="Appearance" data-active="0">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn" data-look="classic">Classic</button>
+          <button type="button" class="seg-btn" data-look="night">Night</button>
+          <button type="button" class="seg-btn" data-look="retro">Retro</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label-col">
+          <span class="setting-label">Sample data preview</span>
+          <span class="setting-hint">Does not overwrite your real log</span>
+        </div>
+        <button id="toggle-demo-btn" class="ghost-btn" type="button">Turn on</button>
+      </div>
+
+      <div class="setting-actions">
+        <button id="export-btn" class="secondary-btn" type="button">Export JSON</button>
+        <button id="import-btn" class="secondary-btn" type="button">Import JSON</button>
+        <input id="import-file" type="file" accept="application/json" hidden />
+      </div>
+
+      <div class="setting-danger">
+        <button id="reset-all-btn" class="danger-text-btn" type="button">Erase all logged data</button>
+      </div>
+    </section>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
