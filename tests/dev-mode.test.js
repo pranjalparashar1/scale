@@ -93,8 +93,10 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.match(css, /\.dock-btn\s*\{[^}]*border:\s*none;/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
   assert.doesNotMatch(css, /\.cal-bar\b/);
-  assert.doesNotMatch(html, /seg-range|data-detail-opt="medium"|Morning · Weight|Night · Calories/);
+  assert.doesNotMatch(html, /seg-range|seg-detail|reset-all-btn|accountability-line|setting-hint|Morning · Weight|Night · Calories/);
   assert.doesNotMatch(js, /Daily Weigh-In Dot|✓/);
+  assert.match(html, /id="dock-cal-delta"/);
+  assert.match(js, /Weight Y-Axis/);
   assert.match(js, /function commitLogSheet\(\)[\s\S]*?selectedDateKey = null;/);
 });
 

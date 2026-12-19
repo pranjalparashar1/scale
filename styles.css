@@ -348,7 +348,6 @@ html[data-kbd] :focus-visible {
   flex-shrink: 0;
 }
 
-.seg-detail,
 .seg-mode {
   grid-template-columns: repeat(2, 1fr);
 }
@@ -365,7 +364,6 @@ html[data-kbd] :focus-visible {
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.seg-detail .seg-thumb,
 .seg-mode .seg-thumb {
   width: calc((100% - 6px) / 2);
 }
@@ -496,16 +494,6 @@ html[data-kbd] :focus-visible {
   font-weight: 650;
   letter-spacing: -0.01em;
   text-wrap: balance;
-}
-
-.section-sub {
-  margin: 1px 0 0;
-  font-size: 11px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .month-nav {
@@ -794,11 +782,39 @@ html[data-kbd] :focus-visible {
   color: var(--text-dim);
 }
 
+.dock-val-row {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .dock-val {
   font-size: 14px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
+}
+
+.dock-delta {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.dock-delta.is-ok {
+  color: var(--ok);
+}
+
+.dock-delta.is-over {
+  color: var(--over);
+}
+
+.dock-delta[hidden] {
+  display: none;
 }
 
 /* Bottom Sheets — Pre-Laid-Out GPU Layer for Zero-Lag 120Hz Open & Interactive Drag */
@@ -1185,11 +1201,6 @@ html[data-kbd] :focus-visible {
   font-weight: 600;
 }
 
-.setting-hint {
-  font-size: 12px;
-  color: var(--text-dim);
-}
-
 .stepper-inline {
   display: inline-flex;
   align-items: center;
@@ -1210,50 +1221,8 @@ html[data-kbd] :focus-visible {
 }
 
 
-.setting-row-stack {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.seg-detail {
-  width: 100%;
-}
-
-.seg-detail .seg-btn {
-  min-height: 44px;
-  padding: 10px 10px;
-  font-size: 13px;
-}
-
-/* Detail Level Visibility Rules (Low = Piru-minimal, High = dates, pulse strip & target summary) */
-html[data-detail="low"] .hero-sub:not(.is-scrubbing) {
-  display: none;
-}
-
-html[data-detail="low"] .chart-foot {
-  display: none;
-}
-
-html[data-detail="low"] .section-sub {
-  display: none;
-}
-
 .stats-slot:not(.has-inspector) {
   display: none;
-}
-
-.setting-danger {
-  margin-top: 8px;
-  text-align: center;
-}
-
-.danger-text-btn {
-  min-height: 44px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--over);
-  padding: 8px 14px;
 }
 
 .setting-version-wrap {

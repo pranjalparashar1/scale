@@ -18,6 +18,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Weight Subtitle | 7-day trend or scrubbed day summary line | `#hero-sub` in `index.html` |
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
+| Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
@@ -26,7 +27,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
 | Calories Header | Title, target summary, and month navigation | `.section-header` in `index.html` |
-| Calorie Target Summary | Target kcal and monthly on-target summary | `#accountability-line` in `index.html` |
 | Month Navigation | Previous/next month arrows and month title | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Current displayed calendar month and year | `#month-title` in `index.html` |
@@ -75,11 +75,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
-| Detail Level Setting | Row selecting Low or High on-screen detail density | `.setting-row` in `index.html` |
-| Detail Level Switcher | 2-way segmented control (`Low`, `High`) | `.seg-detail` in `index.html` |
-| Detail Pill (Low) | Minimal Piru-style screen with maximum graph space | `[data-detail-opt="low"]` in `index.html` |
-| Detail Pill (High) | Adds dates, calorie pulse strip, and target summary | `[data-detail-opt="high"]` in `index.html` |
-| Erase All Data Button | Two-tap destructive reset for logged entries | `#reset-all-btn` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles

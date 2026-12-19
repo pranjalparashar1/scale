@@ -19,7 +19,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -27,7 +27,6 @@ const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
 const DEV_STORAGE_KEY = 'scale.dev';
 
-const DETAIL_OPTIONS = ['low', 'high'];
 
 let lastError = null;
 let storageWarned = false;
@@ -52,7 +51,6 @@ const els = {
   chartEmpty: $('chart-empty'),
   axisStart: $('axis-start'),
   axisEnd: $('axis-end'),
-  accountabilityLine: $('accountability-line'),
   prevMonthBtn: $('prev-month-btn'),
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
@@ -67,6 +65,7 @@ const els = {
   dockWeightVal: $('dock-weight-val'),
   dockCalBtn: $('dock-cal-btn'),
   dockCalVal: $('dock-cal-val'),
+  dockCalDelta: $('dock-cal-delta'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
   logSheetTitle: $('log-sheet-title'),
@@ -92,9 +91,7 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
-  detailSeg: document.querySelector('.seg-detail'),
-  detailBtns: Array.from(document.querySelectorAll('.seg-detail .seg-btn')),
-  resetAllBtn: $('reset-all-btn'),
+
   settingsVersion: $('settings-version'),
 };
 
@@ -230,7 +227,6 @@ let swRegistration = null;
 let activeSheet = null; // 'log' | 'settings' | null
 let logSheetMode = 'weight'; // 'weight' | 'calories'
 let logSheetDateKey = todayKey;
-let resetArmed = false;
 
 if (els.settingsVersion) {
   els.settingsVersion.textContent = `Scale v${APP_VERSION} · ${BUILD_TAG}`;
@@ -298,23 +294,25 @@ function renderHeroReadout(series, activeIndex = null) {
   els.heroSub.textContent = `Last ${latestLabel}`;
 }
 
+const CHART_PAD_L = 34;
+const CHART_PAD_R = 8;
+
 function renderWeightChart(series) {
   currentSeries = series;
   const svg = els.chartSvg;
-  const detail = persisted.settings.detailLevel || 'low';
-  const showPulse = detail === 'high';
+  const { unit } = persisted.settings;
 
-  // Match SVG coordinate space to the live hero container so dots stay perfectly circular
+  // Match SVG coordinate space to the live hero container
   const rect = els.chartWrap.getBoundingClientRect();
   const W = Math.max(280, Math.round(rect.width || 360));
   const H = Math.max(150, Math.round(rect.height || 210));
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
 
-  const padL = 8;
-  const padR = 8;
+  const padL = CHART_PAD_L;
+  const padR = CHART_PAD_R;
   const padT = 18;
   const pulseY = H - 12;
-  const plotBottom = showPulse ? H - 30 : H - 14;
+  const plotBottom = H - 30;
   const plotW = W - padL - padR;
   const plotH = Math.max(40, plotBottom - padT);
 
@@ -339,6 +337,27 @@ function renderWeightChart(series) {
     '  </linearGradient>',
     '</defs>',
   ];
+
+  // Subtle horizontal gridlines + faint left Y-axis weight labels
+  if (hasAnyWeight) {
+    const midKg = (series.minKg + series.maxKg) / 2;
+    const ticks = [
+      { kg: series.maxKg, y: padT },
+      { kg: midKg, y: padT + plotH / 2 },
+      { kg: series.minKg, y: plotBottom },
+    ];
+    parts.push('<g data-part="Weight Y-Axis">');
+    for (const t of ticks) {
+      const ty = t.y.toFixed(1);
+      parts.push(
+        `<line x1="${padL}" y1="${ty}" x2="${(W - padR).toFixed(1)}" y2="${ty}" stroke="rgba(255,255,255,0.055)" stroke-width="1" />`,
+      );
+      parts.push(
+        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg, unit)}</text>`,
+      );
+    }
+    parts.push('</g>');
+  }
 
   // Collect actual logged weight points (straight line segments, no smoothing, no forecast)
   const pts = [];
@@ -387,28 +406,26 @@ function renderWeightChart(series) {
     );
   }
 
-  // Aligned Calorie Pulse Strip (shown in Medium & High detail levels)
-  if (showPulse) {
-    const beadR = n > 45 ? 1.6 : n > 20 ? 2.2 : 2.8;
-    parts.push('<g data-part="Calorie Pulse Strip">');
-    series.days.forEach((d, i) => {
-      const x = xFor(i);
-      if (d.calorieStatus === 'on') {
-        parts.push(
-          `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${beadR}" fill="var(--ok)" />`,
-        );
-      } else if (d.calorieStatus === 'over') {
-        parts.push(
-          `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="var(--over)" />`,
-        );
-      } else {
-        parts.push(
-          `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1, beadR * 0.45).toFixed(1)}" fill="rgba(255,255,255,0.14)" />`,
-        );
-      }
-    });
-    parts.push('</g>');
-  }
+  // Aligned Calorie Pulse Strip
+  const beadR = n > 45 ? 1.6 : n > 20 ? 2.2 : 2.8;
+  parts.push('<g data-part="Calorie Pulse Strip">');
+  series.days.forEach((d, i) => {
+    const x = xFor(i);
+    if (d.calorieStatus === 'on') {
+      parts.push(
+        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${beadR}" fill="var(--ok)" />`,
+      );
+    } else if (d.calorieStatus === 'over') {
+      parts.push(
+        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="var(--over)" />`,
+      );
+    } else {
+      parts.push(
+        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1, beadR * 0.45).toFixed(1)}" fill="rgba(255,255,255,0.14)" />`,
+      );
+    }
+  });
+  parts.push('</g>');
 
   svg.innerHTML = parts.join('');
   renderHeroReadout(series, highlightIdx);
@@ -423,7 +440,6 @@ function renderCalendar() {
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
 
-  els.accountabilityLine.textContent = `Target ${formatCalories(calorieTarget)} · ${cal.summary.onTargetDays}/${cal.summary.loggedDays} on target`;
 
   // Render grid cells
   const frag = document.createDocumentFragment();
@@ -499,9 +515,14 @@ function renderDock() {
 
   if (typeof todayEntry?.calories === 'number') {
     const diff = todayEntry.calories - calorieTarget;
-    els.dockCalVal.textContent = `${formatCalories(todayEntry.calories)} (${formatCalorieDelta(diff)})`;
+    els.dockCalVal.textContent = formatCalories(todayEntry.calories);
+    els.dockCalDelta.hidden = false;
+    els.dockCalDelta.textContent = formatCalorieDelta(diff);
+    els.dockCalDelta.className = `dock-delta ${diff <= 0 ? 'is-ok' : 'is-over'}`;
   } else {
     els.dockCalVal.textContent = 'Log calories';
+    els.dockCalDelta.hidden = true;
+    els.dockCalDelta.textContent = '';
   }
 
   els.dockWeightBtn.classList.toggle('is-primed', focus === 'weight');
@@ -511,14 +532,6 @@ function renderDock() {
 function renderAll() {
   const { rangeDays, calorieTarget } = persisted.settings;
 
-  const detailLevel = persisted.settings.detailLevel || 'low';
-  document.documentElement.dataset.detail = detailLevel;
-  const detailIdx = Math.max(0, DETAIL_OPTIONS.indexOf(detailLevel));
-  els.detailSeg.dataset.active = String(detailIdx);
-  els.detailBtns.forEach((btn, i) => {
-    btn.classList.toggle('is-active', i === detailIdx);
-    btn.setAttribute('aria-pressed', String(i === detailIdx));
-  });
   els.targetInput.value = String(calorieTarget);
 
   const entries = getActiveEntries();
@@ -572,8 +585,7 @@ function triggerPendingReload() {
 function closeSheets() {
   if (!activeSheet) return;
   swallowClicksUntil = performance.now() + 280;
-  resetArmed = false;
-  els.resetAllBtn.textContent = 'Erase all logged data';
+
   clearSheetDragInline(els.logSheet);
   clearSheetDragInline(els.settingsSheet);
   els.backdrop.classList.remove('is-open');
@@ -870,9 +882,10 @@ function indexFromPointerEvent(e) {
   if (!currentSeries || currentSeries.days.length === 0) return null;
   const rect = els.chartSvg.getBoundingClientRect();
   if (rect.width <= 0) return null;
-  const pad = 8 / rect.width;
+  const padLeft = CHART_PAD_L / rect.width;
+  const padRight = CHART_PAD_R / rect.width;
   const relX = (e.clientX - rect.left) / rect.width;
-  const norm = Math.max(0, Math.min(1, (relX - pad) / Math.max(0.01, 1 - 2 * pad)));
+  const norm = Math.max(0, Math.min(1, (relX - padLeft) / Math.max(0.01, 1 - padLeft - padRight)));
   return Math.round(norm * (currentSeries.days.length - 1));
 }
 
@@ -1096,36 +1109,8 @@ els.targetInput.addEventListener('change', () => {
   }
 });
 
-els.detailBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    persisted.settings.detailLevel = btn.dataset.detailOpt;
-    saveState(persisted);
-    renderAll();
-  });
-});
-
 window.addEventListener('resize', () => {
   if (currentSeries) renderWeightChart(currentSeries);
-});
-
-els.resetAllBtn.addEventListener('click', () => {
-  if (!resetArmed) {
-    resetArmed = true;
-    els.resetAllBtn.textContent = 'Tap again to confirm erase';
-    return;
-  }
-  if (guardDomainMutation('Erase all logged data')) {
-    resetArmed = false;
-    els.resetAllBtn.textContent = 'Erase all logged data';
-    return;
-  }
-  persisted.entries = {};
-  selectedDateKey = null;
-  resetArmed = false;
-  els.resetAllBtn.textContent = 'Erase all logged data';
-  saveState(persisted);
-  renderAll();
-  closeSheets();
 });
 
 /* Zero-Touch Automatic Service Worker Updates */
