@@ -22,25 +22,6 @@ const COLOR_TOKENS = [
   '--over-border',
 ];
 
-function readDevState() {
-  try {
-    const raw = localStorage.getItem(DEV_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeDevState(state) {
-  try {
-    localStorage.setItem(DEV_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
 function clearDevState() {
   try {
     localStorage.removeItem(DEV_STORAGE_KEY);
@@ -305,22 +286,20 @@ function injectDevStyles() {
   document.head.appendChild(style);
 }
 
-export function mountDevMode(host, { restored = false } = {}) {
+export function mountDevMode(host) {
   injectDevStyles();
+  clearDevState();
 
-  const saved = readDevState() || {};
   const state = {
-    v: 2,
     open: true,
-    edge: saved.edge === 'left' ? 'left' : 'right',
-    y: typeof saved.y === 'number' ? saved.y : Math.round(window.innerHeight * 0.42),
-    menuOpen: restored ? false : true,
-    elements: restored ? false : Boolean(saved.elements),
-    hitboxes: restored ? false : Boolean(saved.hitboxes),
-    uiTest: Boolean(saved.uiTest),
-    frames: Boolean(saved.frames),
+    edge: 'right',
+    y: Math.round(window.innerHeight * 0.42),
+    menuOpen: true,
+    elements: false,
+    hitboxes: false,
+    uiTest: false,
+    frames: false,
   };
-  writeDevState(state);
 
   const root = document.createElement('div');
   root.id = 'scale-dev-root';
@@ -555,7 +534,6 @@ export function mountDevMode(host, { restored = false } = {}) {
     framesRow.hidden = !state.frames;
 
     host.setUiTest(state.uiTest);
-    writeDevState(state);
     if (state.menuOpen) updateReadout();
 
     if (state.hitboxes) {
@@ -674,8 +652,7 @@ export function mountDevMode(host, { restored = false } = {}) {
       state.edge = drag.curX + 22 < window.innerWidth / 2 ? 'left' : 'right';
       state.y = drag.curY;
       positionDock();
-      writeDevState(state);
-    } else {
+      } else {
       state.menuOpen = !state.menuOpen;
       syncUI();
     }
