@@ -24,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -665,19 +665,30 @@ function renderAll() {
   devModeInstance?.refresh();
 }
 
-/* Sheet Controls */
+/* Sheet Controls (Pre-Laid-Out Instant Open + Interactive Drag-to-Dismiss) */
+function clearSheetDragInline(sheetEl) {
+  sheetEl.classList.remove('is-dragging');
+  sheetEl.style.transform = '';
+  els.backdrop.classList.remove('is-dragging');
+  els.backdrop.style.opacity = '';
+}
+
 function openSheet(which) {
   activeSheet = which;
-  els.backdrop.hidden = false;
   const sheetEl = which === 'log' ? els.logSheet : els.settingsSheet;
   const otherEl = which === 'log' ? els.settingsSheet : els.logSheet;
-  otherEl.hidden = true;
+
+  clearSheetDragInline(otherEl);
   otherEl.classList.remove('is-open');
-  sheetEl.hidden = false;
-  requestAnimationFrame(() => {
-    els.backdrop.classList.add('is-open');
-    sheetEl.classList.add('is-open');
-  });
+  otherEl.setAttribute('aria-hidden', 'true');
+  otherEl.inert = true;
+
+  clearSheetDragInline(sheetEl);
+  sheetEl.inert = false;
+  sheetEl.setAttribute('aria-hidden', 'false');
+  els.backdrop.setAttribute('aria-hidden', 'false');
+  els.backdrop.classList.add('is-open');
+  sheetEl.classList.add('is-open');
 }
 
 function triggerPendingReload() {
@@ -696,22 +707,96 @@ function triggerPendingReload() {
 
 function closeSheets() {
   if (!activeSheet) return;
-  swallowClicksUntil = performance.now() + 300;
+  swallowClicksUntil = performance.now() + 280;
   resetArmed = false;
   els.resetAllBtn.textContent = 'Erase all logged data';
+  clearSheetDragInline(els.logSheet);
+  clearSheetDragInline(els.settingsSheet);
   els.backdrop.classList.remove('is-open');
+  els.backdrop.setAttribute('aria-hidden', 'true');
   els.logSheet.classList.remove('is-open');
+  els.logSheet.setAttribute('aria-hidden', 'true');
+  els.logSheet.inert = true;
   els.settingsSheet.classList.remove('is-open');
-  const closing = activeSheet;
+  els.settingsSheet.setAttribute('aria-hidden', 'true');
+  els.settingsSheet.inert = true;
+  if (document.activeElement && (els.logSheet.contains(document.activeElement) || els.settingsSheet.contains(document.activeElement))) {
+    document.activeElement.blur();
+  }
   activeSheet = null;
-  setTimeout(() => {
-    if (activeSheet) return;
-    els.backdrop.hidden = true;
-    if (closing === 'log') els.logSheet.hidden = true;
-    if (closing === 'settings') els.settingsSheet.hidden = true;
-    if (pendingSwReload) triggerPendingReload();
-  }, 320);
+  if (pendingSwReload) {
+    setTimeout(triggerPendingReload, 240);
+  }
 }
+
+/* Interactive Swipe-to-Dismiss on Sheet Handle & Header */
+function attachSheetDrag(sheetEl) {
+  let drag = null;
+
+  sheetEl.addEventListener('pointerdown', (e) => {
+    if (!sheetEl.classList.contains('is-open')) return;
+    const inGrabZone = e.target.closest('.sheet-handle') || e.target.closest('.sheet-top');
+    if (!inGrabZone) return;
+    if (e.target.closest('button, input, a')) return;
+
+    const height = sheetEl.getBoundingClientRect().height || 360;
+    drag = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      lastY: e.clientY,
+      lastT: performance.now(),
+      vy: 0,
+      dy: 0,
+      height,
+      started: false,
+    };
+    sheetEl.setPointerCapture(e.pointerId);
+  });
+
+  sheetEl.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const rawDy = e.clientY - drag.startY;
+    if (!drag.started && Math.abs(rawDy) < 4) return;
+    if (!drag.started) {
+      drag.started = true;
+      sheetEl.classList.add('is-dragging');
+      els.backdrop.classList.add('is-dragging');
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastT);
+    drag.vy = (e.clientY - drag.lastY) / dt;
+    drag.lastY = e.clientY;
+    drag.lastT = now;
+
+    // 1:1 downward tracking; tactile rubber-band resistance upward
+    const dy = rawDy >= 0 ? rawDy : -Math.min(18, Math.pow(Math.abs(rawDy), 0.72));
+    drag.dy = dy;
+    sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+
+    const progress = Math.max(0, Math.min(1, dy / drag.height));
+    els.backdrop.style.opacity = String((1 - progress * 0.85).toFixed(3));
+  });
+
+  function endDrag(e) {
+    if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
+    const { started, dy, vy, height } = drag;
+    drag = null;
+    if (!started) return;
+
+    const shouldDismiss = dy > Math.min(110, height * 0.28) || (dy > 24 && vy > 0.45);
+    clearSheetDragInline(sheetEl);
+    if (shouldDismiss) {
+      closeSheets();
+    }
+  }
+
+  sheetEl.addEventListener('pointerup', endDrag);
+  sheetEl.addEventListener('pointercancel', endDrag);
+}
+
+attachSheetDrag(els.logSheet);
+attachSheetDrag(els.settingsSheet);
 
 function getLatestLoggedWeightKg() {
   const keys = Object.keys(persisted.entries)

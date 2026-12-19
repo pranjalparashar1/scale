@@ -215,14 +215,15 @@
     </div>
 
     <!-- Quick Log Bottom Sheet -->
-    <div id="sheet-backdrop" class="sheet-backdrop" hidden></div>
+    <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div>
     <section
       id="log-sheet"
       class="sheet"
       role="dialog"
       aria-modal="true"
       aria-labelledby="log-sheet-title"
-      hidden
+      aria-hidden="true"
+      inert
       data-part="Log Entry Sheet"
     >
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -314,7 +315,8 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-title"
-      hidden
+      aria-hidden="true"
+      inert
       data-part="Settings Sheet"
     >
       <div class="sheet-handle" aria-hidden="true"></div>
@@ -388,7 +390,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.1.3</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.1.4</button>
       </div>
     </section>
 

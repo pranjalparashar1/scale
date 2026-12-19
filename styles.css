@@ -1051,18 +1051,27 @@ html.look-retro .month-btn {
   line-height: 1.15;
 }
 
-/* Bottom Sheets */
+/* Bottom Sheets — Pre-Laid-Out GPU Layer for Zero-Lag 120Hz Open & Interactive Drag */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.62);
   z-index: 40;
   opacity: 0;
-  transition: opacity 280ms ease;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 210ms ease, visibility 0s linear 210ms;
 }
 
 .sheet-backdrop.is-open {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 210ms ease, visibility 0s linear 0s;
+}
+
+.sheet-backdrop.is-dragging {
+  transition: none;
 }
 
 .sheet {
@@ -1078,8 +1087,11 @@ html.look-retro .month-btn {
   border-top: 1px solid var(--border-strong);
   border-radius: 22px 22px 0 0;
   padding: 10px 18px max(22px, env(safe-area-inset-bottom));
-  transform: translate3d(0, 100%, 0);
-  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  contain: layout style paint;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 104%, 0);
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 220ms;
 }
 
 html.look-retro .sheet {
@@ -1087,15 +1099,41 @@ html.look-retro .sheet {
 }
 
 .sheet.is-open {
+  visibility: visible;
+  pointer-events: auto;
   transform: translate3d(0, 0, 0);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+.sheet.is-dragging {
+  transition: none;
+  will-change: transform;
 }
 
 .sheet-handle {
-  width: 36px;
-  height: 4px;
-  border-radius: 2px;
+  position: relative;
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
   background: var(--border-strong);
   margin: 0 auto 12px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet-handle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.sheet.is-dragging .sheet-handle {
+  background: var(--text-dim);
+  cursor: grabbing;
 }
 
 .sheet-top {
@@ -1103,6 +1141,7 @@ html.look-retro .sheet {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 14px;
+  touch-action: none;
 }
 
 .sheet-title {
