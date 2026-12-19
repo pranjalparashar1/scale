@@ -77,7 +77,9 @@ test('calendar month builder produces Monday-first grid with status flags', () =
   };
   const cal = buildCalendarMonth(entries, 2026, 11, '2026-12-19', 2000);
   assert.equal(cal.title, 'December 2026');
-  assert.ok(cal.cells.length === 35 || cal.cells.length === 42);
+  assert.equal(cal.cells.length, 42);
+  const nov = buildCalendarMonth(entries, 2026, 10, '2026-12-19', 2000);
+  assert.equal(nov.cells.length, 42);
   assert.equal(cal.cells[0].dateKey, '2026-11-30');
   assert.equal(cal.cells[1].dateKey, '2026-12-01');
   assert.equal(cal.cells[1].status, 'on');
@@ -96,8 +98,8 @@ test('time-of-day prompt focus prioritizes weight in morning and calories at nig
 
 test('sanitizeSettings preserves valid calorieTarget and drops legacy fields', () => {
   const clean = sanitizeSettings({ unit: 'lb', look: 'retro', detailLevel: 'low', calorieTarget: 2150, rangeDays: 90 });
-  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 30 });
-  assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), { calorieTarget: 2000, rangeDays: 30 });
+  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 14 });
+  assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), { calorieTarget: 2000, rangeDays: 14 });
 });
 
 test('computeBudgetMeter places target line at 80% and maps under, exact, and over states accurately', () => {

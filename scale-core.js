@@ -1,6 +1,6 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
-  rangeDays: 30,
+  rangeDays: 14,
 });
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -233,7 +233,7 @@ export function buildCalendarMonth(entries, year, monthIndex, todayKey, calorieT
   const firstOfMonth = new Date(year, monthIndex, 1, 12, 0, 0, 0);
   const daysInMonth = new Date(year, monthIndex + 1, 0, 12, 0, 0, 0).getDate();
   const startOffset = (firstOfMonth.getDay() + 6) % 7;
-  const totalCells = startOffset + daysInMonth <= 35 ? 35 : 42;
+  const totalCells = 42; // Always 6 rows so switching months never resizes the calendar or graph
 
   const firstKey = formatDateKey(firstOfMonth);
   const gridStartKey = addDays(firstKey, -startOffset);

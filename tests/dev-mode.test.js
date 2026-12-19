@@ -98,6 +98,7 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.match(html, /id="dock-cal-delta"/);
   assert.match(js, /Weight Y-Axis/);
   assert.match(js, /function commitLogSheet\(\)[\s\S]*?selectedDateKey = null;/);
+  assert.match(js, /new ResizeObserver/);
 });
 
 test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {
