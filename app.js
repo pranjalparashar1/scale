@@ -24,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1056,7 +1056,7 @@ els.chartWrap.addEventListener('pointerup', endScrub);
 els.chartWrap.addEventListener('pointercancel', endScrub);
 
 /* Lazy-Loaded Developer Mode (5 taps on Scale Logo or Version Footer) */
-async function loadDevMode({ restored = false } = {}) {
+async function loadDevMode() {
   if (devModeInstance || devModeLoading) return;
   devModeLoading = true;
   try {
@@ -1073,7 +1073,7 @@ async function loadDevMode({ restored = false } = {}) {
         uiTestActive = false;
       },
       onShowToast: (msg) => showToast(msg),
-    }, { restored });
+    });
   } catch (err) {
     reportRuntimeError(err);
   } finally {
@@ -1105,19 +1105,16 @@ function handleDevUnlockTap(sourceEl) {
 els.brandTrigger.addEventListener('click', () => handleDevUnlockTap(els.brandTrigger));
 els.settingsVersion?.addEventListener('click', () => handleDevUnlockTap(els.settingsVersion));
 
+// Dev Mode is session-only: clear any legacy persisted flag and close on app exit
 try {
-  const rawDev = localStorage.getItem(DEV_STORAGE_KEY);
-  if (rawDev) {
-    const parsedDev = JSON.parse(rawDev);
-    if (parsedDev && parsedDev.v === 2) {
-      requestAnimationFrame(() => loadDevMode({ restored: true }));
-    } else {
-      localStorage.removeItem(DEV_STORAGE_KEY);
-    }
-  }
+  localStorage.removeItem(DEV_STORAGE_KEY);
 } catch {
-  try { localStorage.removeItem(DEV_STORAGE_KEY); } catch {}
+  // Ignore
 }
+
+window.addEventListener('pagehide', () => {
+  if (devModeInstance) devModeInstance.destroy();
+});
 
 /* Lazy-Loaded ?debug Log Drawer */
 if (new URLSearchParams(window.location.search).has('debug')) {
