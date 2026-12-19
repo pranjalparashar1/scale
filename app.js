@@ -51,6 +51,7 @@ function loadState() {
 }
 
 function saveState(state) {
+  if (debugState.open && debugState.uiTest) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -83,6 +84,7 @@ const debugState = {
   open: false,
   elements: false,
   hitboxes: false,
+  uiTest: false,
   lastCopyText: '',
   dragX: 0,
   dragY: 0,
@@ -165,6 +167,7 @@ const els = {
   debugCloseBtn: $('debug-close-btn'),
   debugElementsBtn: $('debug-elements-btn'),
   debugHitboxesBtn: $('debug-hitboxes-btn'),
+  debugUiTestBtn: $('debug-uitest-btn'),
   debugUpdateBtn: $('debug-update-btn'),
   debugHighlight: $('debug-highlight'),
   debugCallout: $('debug-callout'),
@@ -660,6 +663,10 @@ function shakeElement(el) {
 }
 
 function commitLogSheet() {
+  if (guardDomainMutation(logSheetMode === 'weight' ? 'Save morning weight' : 'Save night calories')) {
+    closeSheets();
+    return;
+  }
   const { unit } = persisted.settings;
   if (logSheetMode === 'weight') {
     const raw = els.weightInput.value.trim().replace(',', '.');
@@ -690,10 +697,66 @@ function commitLogSheet() {
   saveState(persisted);
   selectedDateKey = logSheetDateKey;
   closeSheets();
-  renderAll();
+  
+/* Pointer-Tracked Pressed State with Drag-Exit Cancellation (Fixes Sticky :active) */
+let activePress = null;
+const PRESS_SLOP = 8;
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+function isInsideWithSlop(rect, x, y) {
+  return (
+    x >= rect.left - PRESS_SLOP &&
+    x <= rect.right + PRESS_SLOP &&
+    y >= rect.top - PRESS_SLOP &&
+    y <= rect.bottom + PRESS_SLOP
+  );
+}
+
+function clearActivePress() {
+  if (!activePress) return;
+  activePress.el.classList.remove('is-pressed');
+  activePress = null;
+}
+
+document.addEventListener('pointerdown', (e) => {
+  if (debugState.open && debugState.elements) return;
+  const btn = e.target.closest?.('button:not(:disabled)');
+  if (!btn) return;
+  clearActivePress();
+  btn.classList.add('is-pressed');
+  activePress = { el: btn, pointerId: e.pointerId };
+});
+
+window.addEventListener('pointermove', (e) => {
+  if (!activePress || e.pointerId !== activePress.pointerId) return;
+  const inside = isInsideWithSlop(activePress.el.getBoundingClientRect(), e.clientX, e.clientY);
+  activePress.el.classList.toggle('is-pressed', inside);
+}, { passive: true });
+
+window.addEventListener('pointerup', (e) => {
+  if (activePress && e.pointerId === activePress.pointerId) clearActivePress();
+});
+window.addEventListener('pointercancel', clearActivePress);
+window.addEventListener('blur', clearActivePress);
+
+document.addEventListener('click', (e) => {
+  if (reduceMotion() || (debugState.open && debugState.elements)) return;
+  const btn = e.target.closest?.('.dock-btn, .primary-btn, .secondary-btn, .ghost-btn, .icon-btn');
+  if (!btn || !btn.animate) return;
+  btn.animate(
+    [{ transform: 'scale(0.97)' }, { transform: 'none' }],
+    { duration: 320, easing: 'cubic-bezier(0.3, 1.6, 0.5, 1)' },
+  );
+}, true);
+
+renderAll();
 }
 
 function clearLogSheetField() {
+  if (guardDomainMutation(logSheetMode === 'weight' ? 'Clear weight entry' : 'Clear calories entry')) {
+    closeSheets();
+    return;
+  }
   if (logSheetMode === 'weight') {
     persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: null });
     els.weightInput.value = '';
@@ -764,22 +827,43 @@ function syncDebugUI() {
   els.debugElementsBtn.setAttribute('aria-pressed', String(debugState.elements));
   els.debugHitboxesBtn.classList.toggle('is-on', debugState.hitboxes);
   els.debugHitboxesBtn.setAttribute('aria-pressed', String(debugState.hitboxes));
+  els.debugUiTestBtn.classList.toggle('is-on', debugState.uiTest);
+  els.debugUiTestBtn.setAttribute('aria-pressed', String(debugState.uiTest));
   document.documentElement.classList.toggle('debug-hitboxes', debugState.open && debugState.hitboxes);
 
-  if (!debugState.open || !debugState.elements) {
+  if (!debugState.open || (!debugState.elements && !debugState.uiTest)) {
     els.debugHighlight.hidden = true;
     els.debugCallout.hidden = true;
-  } else if (els.debugCallout.hidden) {
-    els.debugElName.textContent = 'Elements inspector active';
-    els.debugElMeta.textContent = 'Tap any element on screen to identify it';
+  } else if (debugState.elements) {
+    if (els.debugCallout.hidden) {
+      els.debugElName.textContent = 'Elements inspector active';
+      els.debugElMeta.textContent = 'Tap any element on screen to identify it';
+      els.debugCallout.hidden = false;
+    }
+  } else if (debugState.uiTest) {
+    els.debugHighlight.hidden = true;
+    els.debugElName.textContent = 'UI Testing (Dry-Run) active';
+    els.debugElMeta.textContent = 'UI works normally · domain mutations are blocked';
     els.debugCallout.hidden = false;
   }
+}
+
+function guardDomainMutation(actionLabel) {
+  if (!debugState.open || !debugState.uiTest) return false;
+  els.debugHighlight.hidden = true;
+  els.debugElName.textContent = `Dry-Run · Blocked: ${actionLabel}`;
+  els.debugElMeta.textContent = 'No domain state or storage was mutated';
+  debugState.lastCopyText = `UI Testing blocked: ${actionLabel}`;
+  els.debugCallout.hidden = false;
+  shakeElement(els.debugCallout);
+  return true;
 }
 
 function exitDebugMode() {
   debugState.open = false;
   debugState.elements = false;
   debugState.hitboxes = false;
+  debugState.uiTest = false;
   syncDebugUI();
 }
 
@@ -794,6 +878,7 @@ els.brandTrigger.addEventListener('click', () => {
     if (!debugState.open) {
       debugState.elements = false;
       debugState.hitboxes = false;
+      debugState.uiTest = false;
     }
     shakeElement(els.brandTrigger);
     syncDebugUI();
@@ -809,6 +894,12 @@ els.debugElementsBtn.addEventListener('click', () => {
 
 els.debugHitboxesBtn.addEventListener('click', () => {
   debugState.hitboxes = !debugState.hitboxes;
+  syncDebugUI();
+});
+
+els.debugUiTestBtn.addEventListener('click', () => {
+  debugState.uiTest = !debugState.uiTest;
+  if (debugState.uiTest) debugState.elements = false;
   syncDebugUI();
 });
 
@@ -1086,6 +1177,7 @@ els.toggleDemoBtn.addEventListener('click', () => {
 });
 
 els.exportBtn.addEventListener('click', () => {
+  if (guardDomainMutation('Export JSON backup')) return;
   const json = serializeState(persisted);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -1096,7 +1188,10 @@ els.exportBtn.addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
-els.importBtn.addEventListener('click', () => els.importFile.click());
+els.importBtn.addEventListener('click', () => {
+  if (guardDomainMutation('Import JSON backup')) return;
+  els.importFile.click();
+});
 els.importFile.addEventListener('change', async () => {
   const file = els.importFile.files?.[0];
   if (!file) return;
@@ -1120,6 +1215,11 @@ els.resetAllBtn.addEventListener('click', () => {
   if (!resetArmed) {
     resetArmed = true;
     els.resetAllBtn.textContent = 'Tap again to confirm erase';
+    return;
+  }
+  if (guardDomainMutation('Erase all logged data')) {
+    resetArmed = false;
+    els.resetAllBtn.textContent = 'Erase all logged data';
     return;
   }
   persisted.entries = {};

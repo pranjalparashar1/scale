@@ -237,8 +237,9 @@ html.look-retro .icon-btn {
   border-radius: 6px;
 }
 
-.icon-btn:active {
-  transform: scale(0.94);
+.icon-btn.is-pressed {
+  transform: scale(0.92);
+  transition: none;
 }
 
 /* Main Stage — Strict Zero-Scroll Flex Layout */
@@ -739,8 +740,9 @@ html.look-retro .month-btn {
     background-color 320ms ease;
 }
 
-.cal-cell:active:not(:disabled) {
+.cal-cell.is-pressed {
   transform: scale(0.95);
+  transition: none;
 }
 
 .cal-cell.is-outside {
@@ -868,8 +870,9 @@ html.look-retro .month-btn {
     border-radius 420ms cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-.dock-btn:active {
+.dock-btn.is-pressed {
   transform: scale(0.97);
+  transition: none;
 }
 
 .dock-btn.is-primed {
@@ -1053,8 +1056,10 @@ html.look-retro .mini-nav-btn {
   color: var(--text);
 }
 
-.nudge-btn:active {
+.nudge-btn.is-pressed {
   background: var(--surface-3);
+  transform: scale(0.96);
+  transition: none;
 }
 
 /* Budget Meter inside Calorie Sheet */
@@ -1129,10 +1134,15 @@ html.look-retro .mini-nav-btn {
   color: var(--text);
 }
 
-.primary-btn:active,
-.secondary-btn:active,
-.ghost-btn:active {
-  transform: scale(0.97);
+.primary-btn.is-pressed,
+.secondary-btn.is-pressed,
+.ghost-btn.is-pressed,
+.month-btn.is-pressed,
+.mini-nav-btn.is-pressed,
+.inspector-edit-btn.is-pressed,
+.inspector-close-btn.is-pressed {
+  transform: scale(0.96);
+  transition: none;
 }
 
 /* Settings Rows */
@@ -1276,7 +1286,7 @@ html.look-retro .mini-nav-btn {
 
 .debug-bar-controls {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 5px;
 }
 
