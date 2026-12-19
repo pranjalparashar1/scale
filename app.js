@@ -19,7 +19,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -275,9 +275,9 @@ function setHeroGoalSub(calories, calorieTarget) {
   if (diff === 0) {
     els.heroSub.innerHTML = '<span class="sub-delta is-ok">On goal</span>';
   } else if (diff > 0) {
-    els.heroSub.innerHTML = `<span class="sub-delta is-over">${formatCalorieDelta(diff)}</span> over goal`;
+    els.heroSub.innerHTML = `<span class="sub-delta is-over">${formatCalories(diff)}</span> over goal`;
   } else {
-    els.heroSub.innerHTML = `<span class="sub-delta is-ok">${formatCalorieDelta(diff)}</span> under goal`;
+    els.heroSub.innerHTML = `<span class="sub-delta is-ok">${formatCalories(Math.abs(diff))}</span> under goal`;
   }
 }
 
@@ -436,13 +436,10 @@ function renderWeightChart(series) {
   parts.push('<g data-part="Calorie Pulse Strip">');
   series.days.forEach((d, i) => {
     const x = xFor(i);
-    if (d.calorieStatus === 'on') {
+    if (d.calorieStatus === 'on' || d.calorieStatus === 'over') {
+      const fill = d.calorieStatus === 'on' ? 'var(--ok)' : 'var(--over)';
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${beadR}" fill="var(--ok)" />`,
-      );
-    } else if (d.calorieStatus === 'over') {
-      parts.push(
-        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="var(--over)" />`,
+        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.7).toFixed(1)}" fill="${fill}" />`,
       );
     } else {
       parts.push(
