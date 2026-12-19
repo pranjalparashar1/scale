@@ -8,8 +8,8 @@
 
 ## Architecture
 - `scale-core.js` — Pure zero-dependency ES module for date keys, time-aware 7-day EMA weight trend math, calorie adherence/weekly net balance, streaks, Monday-first monthly calendar grid generation, unit conversions (`kg`/`lb`), deterministic 40-day demo dataset, and JSON import/export validation.
-- `app.js` — Lightweight DOM controller, interactive SVG weight curve with touch/pointer scrubbing, aligned calorie pulse strip, monthly accountability calendar with day inspector, time-of-day quick-log dock & bottom sheet, and automatic service worker update handling.
-- `styles.css` — Three-look token matrix (`Classic`, `Night`, `Retro`), 120Hz GPU-composited transitions, standalone iOS PWA `100vh` safe-area layout, and reduced-motion support.
+- `app.js` — Lightweight DOM controller, interactive SVG weight curve with touch/pointer scrubbing, aligned calorie pulse strip, monthly accountability calendar with in-place day inspector, time-of-day quick-log dock & bottom sheet, 5-tap floating Debug Mode (`Elements` inspector + `Hitboxes` overlay + manual `Update` check), and hardened `updateViaCache: 'none'` service worker auto-updates.
+- `styles.css` — Zero-scroll fixed-viewport flex layout, double-tap zoom lock, three-look token matrix (`Classic`, `Night`, `Retro`), 120Hz GPU-composited transitions, standalone iOS PWA `100vh` safe-area layout, and Debug Mode overlays.
 - `sw.js` — Network-first runtime + `reload` precache with `__BUILD__` commit SHA stamping in CI.
 - `tests/scale-core.test.js` — Node built-in test runner (`node --test`) suite.
 
@@ -18,9 +18,10 @@
 - Update this Changelog in every PR (newest first).
 
 ## Ordered Next Steps
-1. Verify on-device feel on iPhone 17 Pro standalone Home Screen PWA (safe areas, touch scrubbing on weight curve, keypad ergonomics, and three visual looks).
-2. Gather feedback on calorie accountability calendar density, target-adjustments, or optional weekly summary refinements.
+1. Verify on-device feel on iPhone 17 Pro standalone Home Screen PWA: zero-scroll single-viewport fit, disabled double-tap zoom, automatic update pickup, and 5-tap Debug Mode (`Elements` + `Hitboxes`).
+2. Iterate on specific visual elements identified via Debug Mode.
 
 ## Changelog
+- **2026-12-19**: **Zero-scroll lock, no double-tap zoom, auto-update hardening, and 5-tap Debug Mode** — Locked viewport to a single non-scrolling screen (dynamic `1fr` calendar rows + in-place Day Inspector replacing the Stats Strip), disabled iOS double-tap/pinch zoom and blank-section scrolling, hardened SW registration with `updateViaCache: 'none'` and build SHA stamping in `app.js`, and added a draggable floating Debug Assistant triggered by 5 taps on the Scale logo (`Elements` tap-to-name inspector with Copy, `Hitboxes` visual bounds overlay, and `Update` check).
 - **2026-12-19**: Shipped **Scale v1** — interactive SVG weight trend curve with aligned calorie pulse strip, tactile monthly calorie accountability calendar (on-target ink fill, hatched over-target tiles, missed-day dots, 7-day balance & streak strip), time-of-day morning weight / night calories quick-log dock and bottom sheet, three visual looks (`Classic`, `Night`, `Retro`), 40-day sample data preview mode, JSON backup import/export, hand-crafted two-color SVG/PNG PWA icons, and unit tests.
 - **2026-12-19**: Bootstrapped repository structure, CI workflow (`ci.yml`), GitHub Pages deploy workflow (`pages.yml`), and `PROGRESS.md`.

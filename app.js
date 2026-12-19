@@ -16,7 +16,6 @@ import {
   fromDisplayWeight,
   generateDemoEntries,
   getPromptFocus,
-  parseDateKey,
   parseImportedState,
   roundTo,
   sanitizeSettings,
@@ -25,6 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
+const APP_BUILD = '__BUILD__';
 const STORAGE_KEY = 'scale.v1.state';
 
 const LOOK_BG = {
@@ -70,6 +70,7 @@ let viewMonth = today.getMonth();
 let selectedDateKey = null;
 let scrubbedIndex = null;
 let currentSeries = null;
+let swRegistration = null;
 
 // Sheet state
 let activeSheet = null; // 'log' | 'settings' | null
@@ -77,11 +78,22 @@ let logSheetMode = 'weight'; // 'weight' | 'calories'
 let logSheetDateKey = todayKey;
 let resetArmed = false;
 
+// Debug mode state
+const debugState = {
+  open: false,
+  elements: false,
+  hitboxes: false,
+  lastCopyText: '',
+  dragX: 0,
+  dragY: 0,
+};
+
 // DOM refs
 const $ = (id) => document.getElementById(id);
 
 const els = {
   metaTheme: $('meta-theme-color'),
+  brandTrigger: $('brand-trigger'),
   demoPill: $('demo-pill'),
   demoExitBtn: $('demo-exit-btn'),
   settingsBtn: $('settings-btn'),
@@ -100,6 +112,7 @@ const els = {
   prevMonthBtn: $('prev-month-btn'),
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
+  statsStrip: $('stats-strip'),
   statAdherence: $('stat-adherence'),
   statBalance: $('stat-balance'),
   statStreak: $('stat-streak'),
@@ -108,6 +121,7 @@ const els = {
   inspectorDate: $('inspector-date'),
   inspectorValues: $('inspector-values'),
   inspectorEditBtn: $('inspector-edit-btn'),
+  inspectorCloseBtn: $('inspector-close-btn'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightVal: $('dock-weight-val'),
   dockCalBtn: $('dock-cal-btn'),
@@ -145,6 +159,18 @@ const els = {
   importBtn: $('import-btn'),
   importFile: $('import-file'),
   resetAllBtn: $('reset-all-btn'),
+  debugBar: $('debug-bar'),
+  debugDragHandle: $('debug-drag-handle'),
+  debugBuildTag: $('debug-build-tag'),
+  debugCloseBtn: $('debug-close-btn'),
+  debugElementsBtn: $('debug-elements-btn'),
+  debugHitboxesBtn: $('debug-hitboxes-btn'),
+  debugUpdateBtn: $('debug-update-btn'),
+  debugHighlight: $('debug-highlight'),
+  debugCallout: $('debug-callout'),
+  debugElName: $('debug-el-name'),
+  debugElMeta: $('debug-el-meta'),
+  debugCopyBtn: $('debug-copy-btn'),
 };
 
 function getActiveEntries() {
@@ -158,7 +184,8 @@ function getActiveEntries() {
 }
 
 function applyLook(look) {
-  document.documentElement.className = `look-${look}`;
+  const keepHitboxes = document.documentElement.classList.contains('debug-hitboxes');
+  document.documentElement.className = `look-${look}${keepHitboxes ? ' debug-hitboxes' : ''}`;
   if (els.metaTheme) {
     els.metaTheme.setAttribute('content', LOOK_BG[look] || '#000000');
   }
@@ -235,12 +262,11 @@ function renderWeightChart(series) {
   const { unit } = persisted.settings;
   const svg = els.chartSvg;
   const W = 360;
-  const H = 184;
-  const padL = 8;
-  const padR = 40;
-  const padT = 14;
-  const plotBottom = 144;
-  const pulseY = 166;
+  const padL = 6;
+  const padR = 38;
+  const padT = 10;
+  const plotBottom = 98;
+  const pulseY = 117;
   const plotW = W - padL - padR;
   const plotH = plotBottom - padT;
 
@@ -268,14 +294,14 @@ function renderWeightChart(series) {
     );
     if (hasAnyWeight) {
       parts.push(
-        `<text x="${W - 2}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="10" font-variant-numeric="tabular-nums">${formatWeightValue(val, unit)}</text>`,
+        `<text x="${W - 2}" y="${(y + 3.2).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-size="9.5" font-variant-numeric="tabular-nums" data-ui-name="Weight Axis Label">${formatWeightValue(val, unit)}</text>`,
       );
     }
   }
 
   // Subtle divider above calorie pulse strip
   parts.push(
-    `<line x1="${padL}" y1="${(pulseY - 12).toFixed(1)}" x2="${W - padR}" y2="${(pulseY - 12).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3" />`,
+    `<line x1="${padL}" y1="${(pulseY - 10).toFixed(1)}" x2="${W - padR}" y2="${(pulseY - 10).toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="2 3" />`,
   );
 
   // Raw weight points & trend points
@@ -290,7 +316,7 @@ function renderWeightChart(series) {
   if (rawPts.length > 1) {
     const rawLine = rawPts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     parts.push(
-      `<polyline points="${rawLine}" fill="none" stroke="var(--text-muted)" stroke-opacity="0.45" stroke-width="1.2" stroke-linejoin="round" />`,
+      `<polyline points="${rawLine}" fill="none" stroke="var(--text-muted)" stroke-opacity="0.45" stroke-width="1.1" stroke-linejoin="round" data-ui-name="Raw Weight Line" />`,
     );
   }
 
@@ -298,20 +324,21 @@ function renderWeightChart(series) {
   if (trendPts.length > 1) {
     const trendD = buildSmoothPath(trendPts);
     parts.push(
-      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`,
+      `<path d="${trendD}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" data-ui-name="Weight Trend Curve" />`,
     );
   }
 
   // Raw weigh-in dots
-  const dotR = n > 45 ? 1.8 : 2.8;
+  const dotR = n > 45 ? 1.6 : 2.5;
   for (const p of rawPts) {
     parts.push(
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--surface)" stroke="var(--text-dim)" stroke-width="1.4" />`,
+      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--surface)" stroke="var(--text-dim)" stroke-width="1.3" data-ui-name="Daily Weigh-In Dot" />`,
     );
   }
 
   // Aligned Calorie Pulse Strip along the foot of the graph
-  const beadR = n > 45 ? 1.7 : n > 20 ? 2.6 : 3.6;
+  const beadR = n > 45 ? 1.6 : n > 20 ? 2.4 : 3.2;
+  parts.push('<g data-ui-name="Calorie Pulse Strip">');
   series.days.forEach((d, i) => {
     const x = xFor(i);
     if (d.calorieStatus === 'on') {
@@ -320,14 +347,15 @@ function renderWeightChart(series) {
       );
     } else if (d.calorieStatus === 'over') {
       parts.push(
-        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.45).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.9).toFixed(1)}" rx="${(beadR * 0.6).toFixed(1)}" fill="var(--over)" />`,
+        `<rect x="${(x - beadR).toFixed(1)}" y="${(pulseY - beadR * 1.4).toFixed(1)}" width="${(beadR * 2).toFixed(1)}" height="${(beadR * 2.8).toFixed(1)}" rx="${(beadR * 0.6).toFixed(1)}" fill="var(--over)" />`,
       );
     } else {
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1.2, beadR * 0.55).toFixed(1)}" fill="var(--text-muted)" fill-opacity="0.35" />`,
+        `<circle cx="${x.toFixed(1)}" cy="${pulseY}" r="${Math.max(1.1, beadR * 0.55).toFixed(1)}" fill="var(--text-muted)" fill-opacity="0.35" />`,
       );
     }
   });
+  parts.push('</g>');
 
   // Highlight active scrubbed or selected day
   let highlightIdx = scrubbedIndex;
@@ -340,12 +368,12 @@ function renderWeightChart(series) {
     const d = series.days[highlightIdx];
     const x = xFor(highlightIdx);
     parts.push(
-      `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${pulseY + 8}" stroke="var(--accent)" stroke-width="1.2" stroke-opacity="0.7" />`,
+      `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${pulseY + 7}" stroke="var(--accent)" stroke-width="1.2" stroke-opacity="0.7" />`,
     );
     if (d.weightKg !== null) {
       const y = yFor(d.weightKg);
       parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" />`,
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="1.8" />`,
       );
     }
   }
@@ -364,7 +392,7 @@ function renderCalendar() {
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
 
-  els.accountabilityLine.textContent = `Target ${formatCalories(calorieTarget)} kcal · ${cal.summary.onTargetDays}/${cal.summary.loggedDays} on target in ${cal.title.split(' ')[0]}`;
+  els.accountabilityLine.textContent = `Target ${formatCalories(calorieTarget)} · ${cal.summary.onTargetDays}/${cal.summary.loggedDays} on target`;
 
   // 7-day accountability strip
   els.statAdherence.textContent = stats.loggedCount > 0 ? `${stats.onTargetCount}/${stats.loggedCount}` : '—';
@@ -391,6 +419,7 @@ function renderCalendar() {
     btn.type = 'button';
     btn.className = 'cal-cell';
     btn.dataset.date = cell.dateKey;
+    btn.dataset.uiName = `Calendar Day Tile (${formatAxisDate(cell.dateKey)})`;
     if (!cell.inMonth) btn.classList.add('is-outside');
     if (cell.isFuture) {
       btn.classList.add('is-future');
@@ -434,11 +463,15 @@ function renderCalendar() {
   }
   els.calendarGrid.replaceChildren(frag);
 
-  // Selected day inspector
+  // Selected day inspector swaps in-place with Stats Strip (zero layout shift)
   if (selectedDateKey) {
     const entry = entries[selectedDateKey];
+    els.statsStrip.hidden = true;
     els.dayInspector.hidden = false;
-    els.inspectorDate.textContent = selectedDateKey === todayKey ? `Today · ${formatShortDate(selectedDateKey)}` : formatShortDate(selectedDateKey);
+    els.inspectorDate.textContent =
+      selectedDateKey === todayKey
+        ? `Today · ${formatShortDate(selectedDateKey)}`
+        : formatShortDate(selectedDateKey);
     const pieces = [];
     if (typeof entry?.weightKg === 'number') {
       pieces.push(formatWeight(entry.weightKg, unit));
@@ -456,6 +489,7 @@ function renderCalendar() {
     els.inspectorEditBtn.disabled = demoMode;
   } else {
     els.dayInspector.hidden = true;
+    els.statsStrip.hidden = false;
   }
 }
 
@@ -678,9 +712,8 @@ function indexFromPointerEvent(e) {
   const rect = els.chartSvg.getBoundingClientRect();
   if (rect.width <= 0) return null;
   const relX = (e.clientX - rect.left) / rect.width;
-  // Map SVG viewBox padding (8 .. 320 out of 360)
-  const leftFrac = 8 / 360;
-  const rightFrac = (360 - 40) / 360;
+  const leftFrac = 6 / 360;
+  const rightFrac = (360 - 38) / 360;
   const norm = Math.max(0, Math.min(1, (relX - leftFrac) / (rightFrac - leftFrac)));
   return Math.round(norm * (currentSeries.days.length - 1));
 }
@@ -688,6 +721,7 @@ function indexFromPointerEvent(e) {
 let isScrubbing = false;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
+  if (debugState.elements) return;
   if (!currentSeries || currentSeries.loggedWeightCount === 0) return;
   isScrubbing = true;
   els.chartWrap.setPointerCapture(e.pointerId);
@@ -716,6 +750,175 @@ function endScrub() {
 
 els.chartWrap.addEventListener('pointerup', endScrub);
 els.chartWrap.addEventListener('pointercancel', endScrub);
+
+/* =========================================================
+   Developer / Debug Mode (5 taps on Scale logo)
+   ========================================================= */
+els.debugBuildTag.textContent = APP_BUILD === '__BUILD__' ? 'dev' : APP_BUILD;
+
+let logoTapTimes = [];
+
+function syncDebugUI() {
+  els.debugBar.hidden = !debugState.open;
+  els.debugElementsBtn.classList.toggle('is-on', debugState.elements);
+  els.debugElementsBtn.setAttribute('aria-pressed', String(debugState.elements));
+  els.debugHitboxesBtn.classList.toggle('is-on', debugState.hitboxes);
+  els.debugHitboxesBtn.setAttribute('aria-pressed', String(debugState.hitboxes));
+  document.documentElement.classList.toggle('debug-hitboxes', debugState.open && debugState.hitboxes);
+
+  if (!debugState.open || !debugState.elements) {
+    els.debugHighlight.hidden = true;
+    els.debugCallout.hidden = true;
+  } else if (els.debugCallout.hidden) {
+    els.debugElName.textContent = 'Elements inspector active';
+    els.debugElMeta.textContent = 'Tap any element on screen to identify it';
+    els.debugCallout.hidden = false;
+  }
+}
+
+function exitDebugMode() {
+  debugState.open = false;
+  debugState.elements = false;
+  debugState.hitboxes = false;
+  syncDebugUI();
+}
+
+els.brandTrigger.addEventListener('click', () => {
+  if (debugState.elements) return;
+  const now = Date.now();
+  logoTapTimes = logoTapTimes.filter((t) => now - t < 2500);
+  logoTapTimes.push(now);
+  if (logoTapTimes.length >= 5) {
+    logoTapTimes = [];
+    debugState.open = !debugState.open;
+    if (!debugState.open) {
+      debugState.elements = false;
+      debugState.hitboxes = false;
+    }
+    shakeElement(els.brandTrigger);
+    syncDebugUI();
+  }
+});
+
+els.debugCloseBtn.addEventListener('click', exitDebugMode);
+
+els.debugElementsBtn.addEventListener('click', () => {
+  debugState.elements = !debugState.elements;
+  syncDebugUI();
+});
+
+els.debugHitboxesBtn.addEventListener('click', () => {
+  debugState.hitboxes = !debugState.hitboxes;
+  syncDebugUI();
+});
+
+els.debugUpdateBtn.addEventListener('click', async () => {
+  if (!swRegistration) {
+    els.debugUpdateBtn.textContent = 'No SW';
+    setTimeout(() => { els.debugUpdateBtn.textContent = 'Update'; }, 1500);
+    return;
+  }
+  els.debugUpdateBtn.textContent = 'Checking…';
+  try {
+    await swRegistration.update();
+    els.debugUpdateBtn.textContent = swRegistration.installing || swRegistration.waiting ? 'Updating…' : 'Latest ✓';
+  } catch {
+    els.debugUpdateBtn.textContent = 'Offline';
+  }
+  setTimeout(() => { els.debugUpdateBtn.textContent = 'Update'; }, 2000);
+});
+
+els.debugCopyBtn.addEventListener('click', async () => {
+  if (!debugState.lastCopyText) return;
+  try {
+    await navigator.clipboard.writeText(debugState.lastCopyText);
+    els.debugCopyBtn.textContent = 'Copied';
+    setTimeout(() => { els.debugCopyBtn.textContent = 'Copy'; }, 1200);
+  } catch {
+    els.debugCopyBtn.textContent = 'Done';
+    setTimeout(() => { els.debugCopyBtn.textContent = 'Copy'; }, 1200);
+  }
+});
+
+function describeElement(target) {
+  const named = target.closest('[data-ui-name]');
+  const el = named || target;
+  const name = el.getAttribute('data-ui-name') || el.tagName.toLowerCase();
+  const tag = el.tagName.toLowerCase();
+  const idPart = el.id ? `#${el.id}` : '';
+  const classList = typeof el.className === 'string'
+    ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((c) => `.${c}`).join('')
+    : '';
+  const selector = `${tag}${idPart}${classList}`;
+  const rect = el.getBoundingClientRect();
+  const dims = `${Math.round(rect.width)}×${Math.round(rect.height)}px`;
+  return { el, name, selector, dims, rect };
+}
+
+function inspectElementAtEvent(e) {
+  if (!debugState.open || !debugState.elements) return;
+  if (e.target.closest('#debug-bar') || e.target.closest('#debug-callout')) return;
+  e.preventDefault();
+  e.stopPropagation();
+
+  const info = describeElement(e.target);
+  els.debugHighlight.hidden = false;
+  els.debugHighlight.style.transform = `translate3d(${Math.round(info.rect.left)}px, ${Math.round(info.rect.top)}px, 0)`;
+  els.debugHighlight.style.width = `${Math.max(4, Math.round(info.rect.width))}px`;
+  els.debugHighlight.style.height = `${Math.max(4, Math.round(info.rect.height))}px`;
+
+  els.debugElName.textContent = info.name;
+  els.debugElMeta.textContent = `${info.selector} · ${info.dims}`;
+  debugState.lastCopyText = `${info.name} (${info.selector}, ${info.dims})`;
+  els.debugCallout.hidden = false;
+}
+
+// Intercept both pointerdown and click in capture phase while Elements mode is on
+document.addEventListener('pointerdown', (e) => {
+  if (!debugState.open || !debugState.elements) return;
+  if (e.target.closest('#debug-bar') || e.target.closest('#debug-callout')) return;
+  inspectElementAtEvent(e);
+}, true);
+
+document.addEventListener('click', (e) => {
+  if (!debugState.open || !debugState.elements) return;
+  if (e.target.closest('#debug-bar') || e.target.closest('#debug-callout')) return;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+
+// Draggable Debug Bar
+let dragStart = null;
+els.debugDragHandle.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button')) return;
+  dragStart = {
+    pointerId: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    baseX: debugState.dragX,
+    baseY: debugState.dragY,
+  };
+  els.debugDragHandle.setPointerCapture(e.pointerId);
+});
+
+els.debugDragHandle.addEventListener('pointermove', (e) => {
+  if (!dragStart || e.pointerId !== dragStart.pointerId) return;
+  debugState.dragX = dragStart.baseX + (e.clientX - dragStart.startX);
+  debugState.dragY = dragStart.baseY + (e.clientY - dragStart.startY);
+  els.debugBar.style.transform = `translate3d(${Math.round(debugState.dragX)}px, ${Math.round(debugState.dragY)}px, 0)`;
+});
+
+els.debugDragHandle.addEventListener('pointerup', () => { dragStart = null; });
+els.debugDragHandle.addEventListener('pointercancel', () => { dragStart = null; });
+
+/* Prevent iOS Double-Tap Zoom & Pinch Zoom */
+document.addEventListener('dblclick', (e) => {
+  if (!e.target.closest('input')) e.preventDefault();
+}, { passive: false });
+
+document.addEventListener('gesturestart', (e) => {
+  e.preventDefault();
+}, { passive: false });
 
 /* Event Wiring */
 els.rangeBtns.forEach((btn) => {
@@ -757,6 +960,11 @@ els.calendarGrid.addEventListener('click', (e) => {
 els.inspectorEditBtn.addEventListener('click', () => {
   if (!selectedDateKey || demoMode) return;
   openLogSheet('calories', selectedDateKey);
+});
+
+els.inspectorCloseBtn.addEventListener('click', () => {
+  selectedDateKey = null;
+  renderAll();
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', todayKey));
@@ -932,8 +1140,9 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
-      .register('./sw.js')
+      .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
+        swRegistration = reg;
         const checkUpdate = () => reg.update().catch(() => {});
         checkUpdate();
         document.addEventListener('visibilitychange', () => {
