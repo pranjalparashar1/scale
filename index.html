@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-detail="low">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -17,15 +17,6 @@
     <script>
       (function () {
         try {
-          var raw = localStorage.getItem('scale.v1.state');
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            var lvl = parsed && parsed.settings && parsed.settings.detailLevel;
-            if (lvl === 'medium') lvl = 'high';
-            if (lvl === 'low' || lvl === 'high') {
-              document.documentElement.dataset.detail = lvl;
-            }
-          }
           if (localStorage.getItem('scale.v1.updating') === '1') {
             document.documentElement.dataset.updating = '1';
           }
@@ -113,7 +104,6 @@
           <div class="section-header" data-part="Calories Header">
             <div class="section-title-group">
               <h2 class="section-title">Calories</h2>
-              <p id="accountability-line" class="section-sub" data-part="Calorie Target Summary">Target 2,000 kcal</p>
             </div>
 
             <div class="month-nav" data-part="Month Navigation">
@@ -159,7 +149,10 @@
         </button>
         <button id="dock-cal-btn" class="dock-btn has-hx" type="button" data-part="Calories Log Button">
           <span class="dock-kicker">Calories</span>
-          <span id="dock-cal-val" class="dock-val">Log calories</span>
+          <span class="dock-val-row">
+            <span id="dock-cal-val" class="dock-val">Log calories</span>
+            <span id="dock-cal-delta" class="dock-delta" hidden></span>
+          </span>
         </button>
       </footer>
     </div>
@@ -290,7 +283,6 @@
       <div class="setting-row" data-part="Calorie Target Setting">
         <div class="setting-label-col">
           <span class="setting-label">Daily calorie target</span>
-          <span class="setting-hint">Used to judge on-target days</span>
         </div>
         <div class="stepper-inline">
           <button type="button" class="mini-nav-btn" id="target-dec" aria-label="Decrease target" data-part="Decrease Target Button">−</button>
@@ -307,24 +299,8 @@
         </div>
       </div>
 
-      <div class="setting-row setting-row-stack" data-part="Detail Level Setting">
-        <div class="setting-label-col">
-          <span class="setting-label">Detail level</span>
-          <span class="setting-hint">Control how much stats clutter appears on screen</span>
-        </div>
-        <div class="seg-control seg-detail" role="radiogroup" aria-label="Detail level" data-active="0" data-part="Detail Level Switcher">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn is-active" data-detail-opt="low" aria-pressed="true" data-part="Detail Pill (Low)">Low</button>
-          <button type="button" class="seg-btn" data-detail-opt="high" aria-pressed="false" data-part="Detail Pill (High)">High</button>
-        </div>
-      </div>
-
-      <div class="setting-danger">
-        <button id="reset-all-btn" class="danger-text-btn" type="button" data-part="Erase All Data Button">Erase all logged data</button>
-      </div>
-
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.7.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.8.0</button>
       </div>
     </section>
 
