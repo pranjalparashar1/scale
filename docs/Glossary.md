@@ -24,7 +24,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Range Pill (90D) | Selects 90-day weight graph window | `[data-range="90"]` in `index.html` |
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
 | Weight Trend Glow | Luminous gradient fill under the EMA trend curve | `<path>` in `app.js` |
-| Weight Trend Curve | Smooth 7-day EMA trend curve | `<path>` in `app.js` |
+| Weight Entries Curve | Smooth curve through actual logged daily weigh-ins | `<path>` in `app.js` |
+| Weight Trend Curve | Optional 7-day EMA smoothed trend overlay | `<path>` in `app.js` |
+| Daily Weigh-In Dot | Minor line marker on each logged weight entry | `<circle>` in `app.js` |
 | Weight Trajectory Projection | Smooth forward trend continuation past the Today marker | `<path>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
@@ -86,6 +88,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
+| Trend Line Setting | Row controlling optional 7-day EMA trend overlay | `.setting-row` in `index.html` |
+| Toggle Trend Line Switch | Toggles 7-day EMA trend line on or off | `#toggle-trend-btn` in `index.html` |
+| Calendar Calories Setting | Row controlling optional calorie numbers inside calendar tiles | `.setting-row` in `index.html` |
+| Toggle Calendar Calories Switch | Toggles calorie numbers inside day tiles on or off | `#toggle-cal-nums-btn` in `index.html` |
 | Erase All Data Button | Two-tap destructive reset for logged entries | `#reset-all-btn` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 

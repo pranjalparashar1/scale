@@ -87,6 +87,7 @@ test('styles.css uses exact Wada #240 palette on AMOLED black with no zebra stri
   assert.match(css, /--ok:\s*#0093a5;/);
   assert.match(css, /--over:\s*#f6917e;/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
+  assert.doesNotMatch(css, /\.cal-bar\b/);
 });
 
 test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {
