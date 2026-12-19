@@ -39,7 +39,17 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
       )
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      .then((clients) =>
+        Promise.all(
+          clients.map((client) =>
+            typeof client.navigate === 'function'
+              ? client.navigate(client.url).catch(() => null)
+              : null,
+          ),
+        ),
+      ),
   );
 });
 
@@ -48,28 +58,22 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Stale-while-revalidate: instant offline-first launch with silent background refresh
+  // Network-first with offline cache fallback so fresh deploys load immediately
   event.respondWith(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.match(event.request).then((cached) => {
-        const networkPromise = fetch(event.request, { cache: 'no-cache' })
-          .then((response) => {
-            if (response && response.ok) {
-              cache.put(event.request, response.clone());
-            }
-            return response;
-          })
-          .catch(() => null);
-
-        if (cached) {
-          event.waitUntil(networkPromise);
-          return cached;
+    fetch(event.request, { cache: 'no-cache' })
+      .then((response) => {
+        if (response && response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
-
-        return networkPromise.then(
-          (res) => res || (event.request.mode === 'navigate' ? cache.match('./index.html') : Response.error()),
-        );
-      }),
-    ),
+        return response;
+      })
+      .catch(() =>
+        caches.match(event.request).then((cached) => {
+          if (cached) return cached;
+          if (event.request.mode === 'navigate') return caches.match('./index.html');
+          return Response.error();
+        }),
+      ),
   );
 });
