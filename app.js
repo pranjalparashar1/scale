@@ -3,7 +3,6 @@ import {
   addDays,
   buildCalendarMonth,
   buildWeightSeries,
-  computeAccountabilityStats,
   computeBudgetMeter,
   formatAxisDate,
   formatCalorieDelta,
@@ -11,7 +10,6 @@ import {
   formatDateKey,
   formatShortDate,
   formatWeight,
-  formatWeightDelta,
   formatWeightValue,
   fromDisplayWeight,
   getPromptFocus,
@@ -21,7 +19,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -29,8 +27,7 @@ const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
 const DEV_STORAGE_KEY = 'scale.dev';
 
-const RANGE_OPTIONS = [14, 30, 90];
-const DETAIL_OPTIONS = ['low', 'medium', 'high'];
+const DETAIL_OPTIONS = ['low', 'high'];
 
 let lastError = null;
 let storageWarned = false;
@@ -49,10 +46,7 @@ const els = {
   brandTrigger: $('brand-trigger'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
-  heroDelta: $('hero-delta'),
   heroSub: $('hero-sub'),
-  rangeSeg: document.querySelector('.seg-range'),
-  rangeBtns: Array.from(document.querySelectorAll('.seg-range .seg-btn')),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -63,10 +57,6 @@ const els = {
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
   statsSlot: document.querySelector('.stats-slot'),
-  statsStrip: $('stats-strip'),
-  statAdherence: $('stat-adherence'),
-  statBalance: $('stat-balance'),
-  statStreak: $('stat-streak'),
   calendarGrid: $('calendar-grid'),
   dayInspector: $('day-inspector'),
   inspectorDate: $('inspector-date'),
@@ -283,7 +273,6 @@ function renderHeroReadout(series, activeIndex = null) {
   if (activeIndex !== null && series.days[activeIndex]) {
     const day = series.days[activeIndex];
     els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg, unit) : '—';
-    els.heroDelta.hidden = true;
     els.heroSub.classList.add('is-scrubbing');
 
     const parts = [formatShortDate(day.dateKey)];
@@ -300,21 +289,11 @@ function renderHeroReadout(series, activeIndex = null) {
   els.heroSub.classList.remove('is-scrubbing');
   if (series.latestWeightKg === null) {
     els.heroWeight.textContent = '—';
-    els.heroDelta.hidden = true;
-    els.heroSub.textContent = 'Log morning weight to start';
+    els.heroSub.textContent = 'Log weight to start';
     return;
   }
 
   els.heroWeight.textContent = formatWeight(series.latestWeightKg, unit);
-  if (series.weekDeltaKg !== null) {
-    els.heroDelta.hidden = false;
-    els.heroDelta.textContent = `${formatWeightDelta(series.weekDeltaKg, unit)} · 7d`;
-    els.heroDelta.classList.toggle('is-down', series.weekDeltaKg < -0.05);
-    els.heroDelta.classList.toggle('is-up', series.weekDeltaKg > 0.05);
-  } else {
-    els.heroDelta.hidden = true;
-  }
-
   const latestLabel = series.latestKey === todayKey ? 'Today' : formatShortDate(series.latestKey);
   els.heroSub.textContent = `Last ${latestLabel}`;
 }
@@ -323,7 +302,7 @@ function renderWeightChart(series) {
   currentSeries = series;
   const svg = els.chartSvg;
   const detail = persisted.settings.detailLevel || 'low';
-  const showPulse = detail !== 'low';
+  const showPulse = detail === 'high';
 
   // Match SVG coordinate space to the live hero container so dots stay perfectly circular
   const rect = els.chartWrap.getBoundingClientRect();
@@ -390,14 +369,6 @@ function renderWeightChart(series) {
     );
   }
 
-  // Very minor point markers on each logged weigh-in
-  const dotR = n > 45 ? 1.4 : 2.0;
-  for (const p of pts) {
-    parts.push(
-      `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${dotR}" fill="var(--accent)" stroke="var(--bg)" stroke-width="0.9" data-part="Daily Weigh-In Dot" />`,
-    );
-  }
-
   // Single crisp vertical white bar: sits at Today by default, glides live while scrubbing
   let highlightIdx = scrubbedIndex;
   if (highlightIdx === null && selectedDateKey) {
@@ -446,7 +417,6 @@ function renderWeightChart(series) {
 function renderCalendar() {
   const entries = getActiveEntries();
   const { calorieTarget, unit } = persisted.settings;
-  const stats = computeAccountabilityStats(entries, todayKey, calorieTarget);
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget);
 
   els.monthTitle.textContent = cal.title;
@@ -454,24 +424,6 @@ function renderCalendar() {
   els.nextMonthBtn.disabled = isCurrentMonth;
 
   els.accountabilityLine.textContent = `Target ${formatCalories(calorieTarget)} · ${cal.summary.onTargetDays}/${cal.summary.loggedDays} on target`;
-
-  // 7-day accountability strip
-  els.statAdherence.textContent = stats.loggedCount > 0 ? `${stats.onTargetCount}/${stats.loggedCount}` : '—';
-  els.statAdherence.className = 'stat-value';
-  if (stats.loggedCount > 0) {
-    els.statAdherence.classList.add(stats.onTargetCount / stats.loggedCount >= 0.7 ? 'is-ok' : 'is-over');
-  }
-
-  if (stats.loggedCount > 0) {
-    els.statBalance.textContent = `${formatCalorieDelta(stats.netBalance)} kcal`;
-    els.statBalance.className = `stat-value ${stats.netBalance <= 0 ? 'is-ok' : 'is-over'}`;
-  } else {
-    els.statBalance.textContent = '—';
-    els.statBalance.className = 'stat-value';
-  }
-
-  els.statStreak.textContent = stats.loggingStreak > 0 ? `${stats.loggingStreak}d` : '0d';
-  els.statStreak.className = `stat-value ${stats.loggingStreak >= 3 ? 'is-ok' : ''}`;
 
   // Render grid cells
   const frag = document.createDocumentFragment();
@@ -504,11 +456,10 @@ function renderCalendar() {
   }
   els.calendarGrid.replaceChildren(frag);
 
-  // Selected day inspector swaps in-place with Stats Strip (and reveals slot in Low/Medium detail modes)
+  // Selected day inspector reveals slot when a calendar day is tapped
   els.statsSlot.classList.toggle('has-inspector', Boolean(selectedDateKey));
   if (selectedDateKey) {
     const entry = entries[selectedDateKey];
-    els.statsStrip.hidden = true;
     els.dayInspector.hidden = false;
     els.inspectorDate.textContent =
       selectedDateKey === todayKey
@@ -531,7 +482,6 @@ function renderCalendar() {
     els.inspectorEditBtn.disabled = false;
   } else {
     els.dayInspector.hidden = true;
-    els.statsStrip.hidden = false;
   }
 }
 
@@ -542,7 +492,7 @@ function renderDock() {
   const focus = getPromptFocus(new Date(), todayEntry);
 
   if (typeof todayEntry?.weightKg === 'number') {
-    els.dockWeightVal.textContent = `${formatWeight(todayEntry.weightKg, unit)} ✓`;
+    els.dockWeightVal.textContent = formatWeight(todayEntry.weightKg, unit);
   } else {
     els.dockWeightVal.textContent = 'Log weight';
   }
@@ -560,13 +510,6 @@ function renderDock() {
 
 function renderAll() {
   const { rangeDays, calorieTarget } = persisted.settings;
-
-  const rangeIdx = Math.max(0, RANGE_OPTIONS.indexOf(rangeDays));
-  els.rangeSeg.dataset.active = String(rangeIdx);
-  els.rangeBtns.forEach((btn, i) => {
-    btn.classList.toggle('is-active', i === rangeIdx);
-    btn.setAttribute('aria-pressed', String(i === rangeIdx));
-  });
 
   const detailLevel = persisted.settings.detailLevel || 'low';
   document.documentElement.dataset.detail = detailLevel;
@@ -776,7 +719,7 @@ function setLogSheetMode(mode) {
   els.paneCalories.classList.toggle('is-hidden', isWeight);
   els.paneCalories.setAttribute('aria-hidden', String(isWeight));
   els.paneCalories.inert = isWeight;
-  els.logSheetTitle.textContent = isWeight ? 'Morning weight' : 'Night calories';
+  els.logSheetTitle.textContent = isWeight ? 'Weight' : 'Calories';
 }
 
 function openLogSheet(mode, dateKey = todayKey) {
@@ -793,7 +736,7 @@ function shakeElement(el) {
 }
 
 function commitLogSheet() {
-  if (guardDomainMutation(logSheetMode === 'weight' ? 'Save morning weight' : 'Save night calories')) {
+  if (guardDomainMutation(logSheetMode === 'weight' ? 'Save weight' : 'Save calories')) {
     closeSheets();
     return;
   }
@@ -825,7 +768,7 @@ function commitLogSheet() {
     persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: kcal });
   }
   saveState(persisted);
-  selectedDateKey = logSheetDateKey;
+  selectedDateKey = null;
   closeSheets();
   renderAll();
 }
@@ -843,8 +786,9 @@ function clearLogSheetField() {
     els.calInput.value = '';
   }
   saveState(persisted);
-  renderAll();
+  selectedDateKey = null;
   closeSheets();
+  renderAll();
 }
 
 /* Keyboard-only focus rings */
@@ -1048,14 +992,6 @@ document.addEventListener('gesturestart', (e) => {
 }, { passive: false });
 
 /* Event Wiring */
-els.rangeBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    persisted.settings.rangeDays = Number(btn.dataset.range);
-    saveState(persisted);
-    renderAll();
-  });
-});
-
 els.prevMonthBtn.addEventListener('click', () => {
   viewMonth -= 1;
   if (viewMonth < 0) {

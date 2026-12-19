@@ -14,23 +14,16 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Main Stage | Non-scrolling vertical container for Weight and Calories cards | `#main-stage` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
-| Weight Readout | Hero weight value, 7d delta pill, and subtitle | `.weight-readout` in `index.html` |
+| Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
-| 7-Day Weight Delta Pill | 7-day trend delta badge | `#hero-delta` in `index.html` |
 | Weight Subtitle | 7-day trend or scrubbed day summary line | `#hero-sub` in `index.html` |
-| Time Range Switcher | 3-way segmented control (`14D`, `30D`, `90D`) | `.seg-range` in `index.html` |
-| Range Pill (14D) | Selects 14-day weight graph window | `[data-range="14"]` in `index.html` |
-| Range Pill (30D) | Selects 30-day weight graph window | `[data-range="30"]` in `index.html` |
-| Range Pill (90D) | Selects 90-day weight graph window | `[data-range="90"]` in `index.html` |
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
-| Weight Trend Glow | Luminous gradient fill under the EMA trend curve | `<path>` in `app.js` |
+| Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
-| Daily Weigh-In Dot | Minor line marker on each logged weight entry | `<circle>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Calorie Pulse Strip | Daily calorie adherence beads aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
-| Graph Axis Footer | Start date, pulse legend, and end date row | `.chart-foot` in `index.html` |
-| Calorie Pulse Legend | On-target and over-target dot legend | `.axis-center-hint` in `index.html` |
+| Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
 | Calories Header | Title, target summary, and month navigation | `.section-header` in `index.html` |
 | Calorie Target Summary | Target kcal and monthly on-target summary | `#accountability-line` in `index.html` |
@@ -38,11 +31,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Current displayed calendar month and year | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
-| Accountability Stats Slot | Fixed-height slot swapping Weekly Stats and Day Inspector | `.stats-slot` in `index.html` |
-| Weekly Stats Strip | 3-column 7d accountability strip | `#stats-strip` in `index.html` |
-| 7d On-Target Stat | Rolling 7-day on-target ratio | `.stat-item` in `index.html` |
-| 7d Balance Stat | Rolling 7-day net calorie balance | `.stat-item` in `index.html` |
-| Streak Stat | Consecutive logging streak in days | `.stat-item` in `index.html` |
+| Accountability Stats Slot | Collapsible slot revealing Day Inspector when a day is tapped | `.stats-slot` in `index.html` |
 | Day Inspector Bar | In-place selected-day readout and edit action | `#day-inspector` in `index.html` |
 | Edit Day Button | Opens Log Entry Sheet for selected day | `#inspector-edit-btn` in `index.html` |
 | Close Inspector Button | Clears selected calendar day | `#inspector-close-btn` in `index.html` |
@@ -50,8 +39,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Calendar Grid | Monthly 7-column accountability ledger | `#calendar-grid` in `index.html` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
-| Morning Weight Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
-| Night Calories Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
+| Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
+| Calories Log Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
 
 ## Log Entry Sheet
 
@@ -86,11 +75,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
-| Detail Level Setting | Row selecting Low, Medium, or High on-screen detail density | `.setting-row` in `index.html` |
-| Detail Level Switcher | 3-way segmented control (`Low`, `Medium`, `High`) | `.seg-detail` in `index.html` |
+| Detail Level Setting | Row selecting Low or High on-screen detail density | `.setting-row` in `index.html` |
+| Detail Level Switcher | 2-way segmented control (`Low`, `High`) | `.seg-detail` in `index.html` |
 | Detail Pill (Low) | Minimal Piru-style screen with maximum graph space | `[data-detail-opt="low"]` in `index.html` |
-| Detail Pill (Medium) | Balanced view with dates, pulse strip, and target summary | `[data-detail-opt="medium"]` in `index.html` |
-| Detail Pill (High) | Full telemetry including 7d delta pill and weekly stats strip | `[data-detail-opt="high"]` in `index.html` |
+| Detail Pill (High) | Adds dates, calorie pulse strip, and target summary | `[data-detail-opt="high"]` in `index.html` |
 | Erase All Data Button | Two-tap destructive reset for logged entries | `#reset-all-btn` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 

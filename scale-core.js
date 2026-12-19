@@ -8,7 +8,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 });
 
 const VALID_RANGES = new Set([14, 30, 90]);
-const VALID_DETAILS = new Set(['low', 'medium', 'high']);
+const VALID_DETAILS = new Set(['low', 'high']);
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function formatDateKey(date) {
@@ -181,8 +181,9 @@ export function sanitizeSettings(raw) {
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
 
-  const detailLevel = VALID_DETAILS.has(src.detailLevel)
-    ? src.detailLevel
+  const rawDetail = src.detailLevel === 'medium' ? 'high' : src.detailLevel;
+  const detailLevel = VALID_DETAILS.has(rawDetail)
+    ? rawDetail
     : DEFAULT_SETTINGS.detailLevel;
   return { unit, look, rangeDays, calorieTarget, detailLevel };
 }

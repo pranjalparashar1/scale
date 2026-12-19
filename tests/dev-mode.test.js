@@ -80,15 +80,22 @@ test('log sheet uses equal Clear/Save columns and stacked fixed-height panes', (
   assert.match(html, /id="budget-meter-marker"/);
 });
 
-test('styles.css uses vivid AMOLED green/red/yellow palette, square calendar tiles, and no zebra stripes or bottom bars', () => {
+test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar/dock, square tiles, and no zebra stripes or bottom bars', () => {
   const css = fs.readFileSync('styles.css', 'utf8');
+  const html = fs.readFileSync('index.html', 'utf8');
+  const js = fs.readFileSync('app.js', 'utf8');
   assert.match(css, /--bg:\s*#000000;/);
   assert.match(css, /--accent:\s*#fff200;/);
   assert.match(css, /--ok:\s*#22c55e;/);
   assert.match(css, /--over:\s*#ff3b30;/);
   assert.match(css, /aspect-ratio:\s*1\s*\/\s*1;/);
+  assert.match(css, /\.calendar-panel\s*\{[^}]*border:\s*none;/);
+  assert.match(css, /\.dock-btn\s*\{[^}]*border:\s*none;/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
   assert.doesNotMatch(css, /\.cal-bar\b/);
+  assert.doesNotMatch(html, /seg-range|data-detail-opt="medium"|Morning · Weight|Night · Calories/);
+  assert.doesNotMatch(js, /Daily Weigh-In Dot|✓/);
+  assert.match(js, /function commitLogSheet\(\)[\s\S]*?selectedDateKey = null;/);
 });
 
 test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {
