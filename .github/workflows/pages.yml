@@ -26,18 +26,23 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Run unit tests
-        run: node --test tests/*.test.js
+      - name: Run unit tests & part checks
+        run: |
+          node --test tests/*.test.js
+          node scripts/check-parts.mjs
 
       - name: Stage Pages artifact and stamp build SHA
         run: |
           mkdir -p _site
-          for item in index.html styles.css scale-core.js app.js sw.js manifest.webmanifest icons; do
+          for item in index.html styles.css scale-core.js app.js dev-mode.js debug-log.js sw.js manifest.webmanifest icons; do
             if [ -e "$item" ]; then
               cp -r "$item" _site/
             fi
           done
-          sed -i "s/__BUILD__/${GITHUB_SHA::7}/g" _site/sw.js _site/app.js
+          SHA="${GITHUB_SHA::7}"
+          sed -i "s/__BUILD__/${SHA}/g" _site/sw.js _site/app.js
+          grep -q "$SHA" _site/sw.js
+          grep -q "$SHA" _site/app.js
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
