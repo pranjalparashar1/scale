@@ -80,12 +80,13 @@ test('log sheet uses equal Clear/Save columns and stacked fixed-height panes', (
   assert.match(html, /id="budget-meter-marker"/);
 });
 
-test('styles.css uses exact Wada #240 palette on AMOLED black with no zebra stripes', () => {
+test('styles.css uses vivid AMOLED green/red/yellow palette, square calendar tiles, and no zebra stripes or bottom bars', () => {
   const css = fs.readFileSync('styles.css', 'utf8');
   assert.match(css, /--bg:\s*#000000;/);
   assert.match(css, /--accent:\s*#fff200;/);
-  assert.match(css, /--ok:\s*#0093a5;/);
-  assert.match(css, /--over:\s*#f6917e;/);
+  assert.match(css, /--ok:\s*#22c55e;/);
+  assert.match(css, /--over:\s*#ff3b30;/);
+  assert.match(css, /aspect-ratio:\s*1\s*\/\s*1;/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
   assert.doesNotMatch(css, /\.cal-bar\b/);
 });

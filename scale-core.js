@@ -4,13 +4,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   look: 'classic',
   rangeDays: 30,
-  showTrend: false,
-  showCalNumbers: false,
+  detailLevel: 'low',
 });
 
-const VALID_LOOKS = new Set(['classic', 'night', 'retro']);
-const VALID_UNITS = new Set(['kg', 'lb']);
 const VALID_RANGES = new Set([14, 30, 90]);
+const VALID_DETAILS = new Set(['low', 'medium', 'high']);
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function formatDateKey(date) {
@@ -183,9 +181,10 @@ export function sanitizeSettings(raw) {
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
 
-  const showTrend = Boolean(src.showTrend);
-  const showCalNumbers = Boolean(src.showCalNumbers);
-  return { unit, look, rangeDays, calorieTarget, showTrend, showCalNumbers };
+  const detailLevel = VALID_DETAILS.has(src.detailLevel)
+    ? src.detailLevel
+    : DEFAULT_SETTINGS.detailLevel;
+  return { unit, look, rangeDays, calorieTarget, detailLevel };
 }
 
 export function upsertEntry(entries, dateKey, patch) {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-detail="low">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -17,6 +17,14 @@
     <script>
       (function () {
         try {
+          var raw = localStorage.getItem('scale.v1.state');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var lvl = parsed && parsed.settings && parsed.settings.detailLevel;
+            if (lvl === 'low' || lvl === 'medium' || lvl === 'high') {
+              document.documentElement.dataset.detail = lvl;
+            }
+          }
           if (localStorage.getItem('scale.v1.updating') === '1') {
             document.documentElement.dataset.updating = '1';
           }
@@ -331,40 +339,17 @@
         </div>
       </div>
 
-      <div class="setting-row" data-part="Trend Line Setting">
+      <div class="setting-row setting-row-stack" data-part="Detail Level Setting">
         <div class="setting-label-col">
-          <span class="setting-label">7-day trend line</span>
-          <span class="setting-hint">Overlay smoothed EMA average</span>
+          <span class="setting-label">Detail level</span>
+          <span class="setting-hint">Control how much stats clutter appears on screen</span>
         </div>
-        <button
-          type="button"
-          id="toggle-trend-btn"
-          class="toggle-switch has-hx"
-          role="switch"
-          aria-checked="false"
-          aria-label="7-day trend line"
-          data-part="Toggle Trend Line Switch"
-        >
-          <span class="toggle-thumb" aria-hidden="true"></span>
-        </button>
-      </div>
-
-      <div class="setting-row" data-part="Calendar Calories Setting">
-        <div class="setting-label-col">
-          <span class="setting-label">Calendar calorie numbers</span>
-          <span class="setting-hint">Show kcal inside day tiles</span>
+        <div class="seg-control seg-detail" role="radiogroup" aria-label="Detail level" data-active="0" data-part="Detail Level Switcher">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn is-active" data-detail-opt="low" aria-pressed="true" data-part="Detail Pill (Low)">Low</button>
+          <button type="button" class="seg-btn" data-detail-opt="medium" aria-pressed="false" data-part="Detail Pill (Medium)">Medium</button>
+          <button type="button" class="seg-btn" data-detail-opt="high" aria-pressed="false" data-part="Detail Pill (High)">High</button>
         </div>
-        <button
-          type="button"
-          id="toggle-cal-nums-btn"
-          class="toggle-switch has-hx"
-          role="switch"
-          aria-checked="false"
-          aria-label="Calendar calorie numbers"
-          data-part="Toggle Calendar Calories Switch"
-        >
-          <span class="toggle-thumb" aria-hidden="true"></span>
-        </button>
       </div>
 
       <div class="setting-danger">
@@ -372,7 +357,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.5.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.6.0</button>
       </div>
     </section>
 
