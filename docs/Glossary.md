@@ -16,7 +16,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
-| Weight Subtitle | 7-day trend or scrubbed day summary line | `#hero-sub` in `index.html` |
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
@@ -32,9 +31,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Current displayed calendar month and year | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
-| Day Inspector Bar | Zero-reflow selected-day readout and edit action swapped inside Calories Header | `#day-inspector` in `index.html` |
+| Day Inspector Bar | Right-aligned Edit button revealed in calendar header when a day is selected | `#day-inspector` in `index.html` |
 | Edit Day Button | Opens Log Entry Sheet for selected day | `#inspector-edit-btn` in `index.html` |
-| Close Inspector Button | Clears selected calendar day | `#inspector-close-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column accountability ledger | `#calendar-grid` in `index.html` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |

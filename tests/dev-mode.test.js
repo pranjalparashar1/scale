@@ -104,8 +104,9 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.match(css, /\.icon-btn\s*\{[^}]*border:\s*none;/);
   assert.match(css, /\.month-btn\s*\{[^}]*border:\s*none;/);
   assert.match(css, /\.compact-num-input\s*\{[^}]*border:\s*none;/);
-  assert.match(css, /\.cal-header-slot\s*\{[^}]*display:\s*grid;/);
-  assert.doesNotMatch(html, /class="stats-slot"/);
+  assert.match(css, /\.cal-header-slot\s*\{[^}]*height:\s*36px;/);
+  assert.doesNotMatch(html, /class="stats-slot"|id="hero-sub"|id="inspector-close-btn"|class="section-title"/);
+  assert.match(js, /scheduleMarkerFade/);
 });
 
 test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {

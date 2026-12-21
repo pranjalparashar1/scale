@@ -56,13 +56,9 @@
             aria-label="Settings"
             data-part="Settings Button"
           >
-            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-              <line x1="4" y1="7" x2="20" y2="7" />
-              <circle cx="9" cy="7" r="2" fill="var(--bg)" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <circle cx="15" cy="12" r="2" fill="var(--bg)" />
-              <line x1="4" y1="17" x2="20" y2="17" />
-              <circle cx="10" cy="17" r="2" fill="var(--bg)" />
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
             </svg>
           </button>
         </div>
@@ -76,7 +72,6 @@
               <div class="weight-primary-row">
                 <span id="hero-weight" class="hero-weight" data-part="Current Weight Value">—</span>
               </div>
-              <p id="hero-sub" class="hero-sub" data-part="Weight Subtitle">Log weight to start</p>
             </div>
           </div>
 
@@ -101,36 +96,23 @@
 
         <!-- Calorie Accountability Calendar Card -->
         <section class="panel calendar-panel" aria-label="Calorie accountability calendar" data-part="Calories Card">
-          <div class="cal-header-slot" id="cal-header-slot">
-            <div id="cal-header-default" class="section-header" data-part="Calories Header">
-              <div class="section-title-group">
-                <h2 class="section-title">Calories</h2>
-              </div>
-
-              <div class="month-nav" data-part="Month Navigation">
-                <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month" data-part="Previous Month Button">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="15 18 9 12 15 6" />
-                  </svg>
-                </button>
-                <span id="month-title" class="month-title" data-part="Month Title">December 2026</span>
-                <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month" data-part="Next Month Button">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="9 18 15 12 9 6" />
-                  </svg>
-                </button>
-              </div>
+          <div class="cal-header-slot" id="cal-header-slot" data-part="Calories Header">
+            <div class="month-nav" data-part="Month Navigation">
+              <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month" data-part="Previous Month Button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <span id="month-title" class="month-title" data-part="Month Title">December 2026</span>
+              <button id="next-month-btn" class="month-btn" type="button" aria-label="Next month" data-part="Next Month Button">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
             </div>
 
             <div id="day-inspector" class="day-inspector is-hidden" aria-hidden="true" inert data-part="Day Inspector Bar">
-              <div class="inspector-meta">
-                <span id="inspector-date" class="inspector-date"></span>
-                <span id="inspector-values" class="inspector-values"></span>
-              </div>
-              <div class="inspector-actions">
-                <button id="inspector-edit-btn" class="inspector-edit-btn" type="button" data-part="Edit Day Button">Edit</button>
-                <button id="inspector-close-btn" class="inspector-close-btn" type="button" aria-label="Clear selection" data-part="Close Inspector Button">×</button>
-              </div>
+              <button id="inspector-edit-btn" class="inspector-edit-btn" type="button" data-part="Edit Day Button">Edit</button>
             </div>
           </div>
 
@@ -300,7 +282,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.10.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.11.0</button>
       </div>
     </section>
 
