@@ -20,7 +20,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.11.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -46,7 +46,6 @@ const els = {
   brandTrigger: $('brand-trigger'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
-  heroSub: $('hero-sub'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -55,13 +54,9 @@ const els = {
   prevMonthBtn: $('prev-month-btn'),
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
-  calHeaderDefault: $('cal-header-default'),
   calendarGrid: $('calendar-grid'),
   dayInspector: $('day-inspector'),
-  inspectorDate: $('inspector-date'),
-  inspectorValues: $('inspector-values'),
   inspectorEditBtn: $('inspector-edit-btn'),
-  inspectorCloseBtn: $('inspector-close-btn'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightVal: $('dock-weight-val'),
   dockCalBtn: $('dock-cal-btn'),
@@ -221,6 +216,8 @@ let viewYear = today.getFullYear();
 let viewMonth = today.getMonth();
 let selectedDateKey = null;
 let scrubbedIndex = null;
+let markerFadeTimer = 0;
+let markerClearTimer = 0;
 let currentSeries = null;
 let lastChartW = 0;
 let lastChartH = 0;
@@ -267,42 +264,34 @@ function guardDomainMutation(actionLabel) {
   return true;
 }
 
-function setHeroGoalSub(calories, calorieTarget) {
-  if (typeof calories !== 'number') {
-    els.heroSub.textContent = 'No calories logged';
-    return;
-  }
-  const diff = calories - calorieTarget;
-  if (diff === 0) {
-    els.heroSub.innerHTML = '<span class="sub-delta is-ok">On goal</span>';
-  } else if (diff > 0) {
-    els.heroSub.innerHTML = `<span class="sub-delta is-over">${formatCalories(diff)}</span> over goal`;
-  } else {
-    els.heroSub.innerHTML = `<span class="sub-delta is-ok">${formatCalories(Math.abs(diff))}</span> under goal`;
-  }
+function clearMarkerTimers() {
+  clearTimeout(markerFadeTimer);
+  clearTimeout(markerClearTimer);
+  markerFadeTimer = 0;
+  markerClearTimer = 0;
+}
+
+function scheduleMarkerFade() {
+  clearMarkerTimers();
+  if (scrubbedIndex === null) return;
+  markerFadeTimer = setTimeout(() => {
+    const markerGroup = els.chartSvg.querySelector('#chart-marker-group');
+    if (markerGroup) markerGroup.classList.add('is-fading');
+    markerClearTimer = setTimeout(() => {
+      scrubbedIndex = null;
+      if (currentSeries) renderWeightChart(currentSeries);
+    }, 420);
+  }, 3000);
 }
 
 function renderHeroReadout(series, activeIndex = null) {
-  const { calorieTarget } = persisted.settings;
   if (activeIndex !== null && series.days[activeIndex]) {
     const day = series.days[activeIndex];
     els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg) : '—';
-    els.heroSub.classList.add('is-scrubbing');
-    setHeroGoalSub(day.calories, calorieTarget);
     return;
   }
 
-  els.heroSub.classList.remove('is-scrubbing');
-  if (series.latestWeightKg === null) {
-    els.heroWeight.textContent = '—';
-    els.heroSub.textContent = 'Log weight to start';
-    return;
-  }
-
-  els.heroWeight.textContent = formatWeight(series.latestWeightKg);
-  const todayDay = series.days[series.days.length - 1];
-  const latestDay = series.days.find((d) => d.dateKey === series.latestKey) || todayDay;
-  setHeroGoalSub(latestDay?.calories ?? null, calorieTarget);
+  els.heroWeight.textContent = series.latestWeightKg === null ? '—' : formatWeight(series.latestWeightKg);
 }
 
 const CHART_PAD_L = 34;
@@ -400,37 +389,26 @@ function renderWeightChart(series) {
     );
   }
 
-  // Single crisp vertical white bar: sits at Today by default, glides live while scrubbing
-  let highlightIdx = scrubbedIndex;
-  if (highlightIdx === null && selectedDateKey) {
-    const found = series.days.findIndex((d) => d.dateKey === selectedDateKey);
-    if (found !== -1) highlightIdx = found;
-  }
+  // Vertical white bar + date pill: hidden at rest, appears on interaction and fades after 3s idle
+  const highlightIdx = scrubbedIndex;
+  const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
 
-  if (hasAnyWeight) {
-    const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
-    const markerX = activeDay
-      ? xFor(highlightIdx)
-      : pts.length > 0
-        ? pts[pts.length - 1].x
-        : W - padR;
+  if (hasAnyWeight && activeDay) {
+    const markerX = xFor(highlightIdx);
+    const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
+    const pillW = Math.max(52, label.length * 6.2 + 14);
+    const pillH = 18;
+    const pillX = Math.max(padL, Math.min(W - padR - pillW, markerX - pillW / 2));
+    const pillY = 2;
     parts.push(
-      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />`,
+      `<g id="chart-marker-group" class="chart-marker-group">` +
+      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />` +
+      `<g data-part="Graph Date Pill">` +
+      `<rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW.toFixed(1)}" height="${pillH}" rx="9" fill="#1e1e1e" />` +
+      `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">${label}</text>` +
+      `</g>` +
+      `</g>`,
     );
-
-    if (activeDay) {
-      const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
-      const pillW = Math.max(52, label.length * 6.2 + 14);
-      const pillH = 18;
-      const pillX = Math.max(padL, Math.min(W - padR - pillW, markerX - pillW / 2));
-      const pillY = 2;
-      parts.push(
-        `<g data-part="Graph Date Pill">` +
-        `<rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW.toFixed(1)}" height="${pillH}" rx="9" fill="#1e1e1e" />` +
-        `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">${label}</text>` +
-        `</g>`,
-      );
-    }
   }
 
   // Diverging Calorie Balance Mini-Chart (aligned 1:1 with weight days above)
@@ -513,54 +491,30 @@ function renderCalendar() {
   }
   els.calendarGrid.replaceChildren(frag);
 
-  // Zero-reflow in-place swap between Month Header and Day Inspector inside .cal-header-slot
+  // Zero-reflow right-aligned Edit button in calendar header when a day is selected
   const hasSelection = Boolean(selectedDateKey);
-  els.calHeaderDefault.classList.toggle('is-hidden', hasSelection);
-  els.calHeaderDefault.setAttribute('aria-hidden', String(hasSelection));
-  els.calHeaderDefault.inert = hasSelection;
   els.dayInspector.classList.toggle('is-hidden', !hasSelection);
   els.dayInspector.setAttribute('aria-hidden', String(!hasSelection));
   els.dayInspector.inert = !hasSelection;
-
-  if (hasSelection) {
-    const entry = entries[selectedDateKey];
-    els.inspectorDate.textContent =
-      selectedDateKey === todayKey
-        ? 'Today'
-        : formatShortDate(selectedDateKey);
-    const pieces = [];
-    if (typeof entry?.weightKg === 'number') {
-      pieces.push(formatWeight(entry.weightKg));
-    } else {
-      pieces.push('No weight');
-    }
-    if (typeof entry?.calories === 'number') {
-      const diff = entry.calories - calorieTarget;
-      pieces.push(`${formatCalories(entry.calories)} kcal (${formatCalorieDelta(diff)})`);
-    } else {
-      pieces.push('No calories');
-    }
-    els.inspectorValues.textContent = pieces.join('  ');
-    els.inspectorEditBtn.textContent = 'Edit';
-    els.inspectorEditBtn.disabled = false;
-  }
 }
 
 function renderDock() {
   const entries = getActiveEntries();
-  const todayEntry = entries[todayKey];
+  const activeKey = selectedDateKey || todayKey;
+  const activeEntry = entries[activeKey];
   const { calorieTarget } = persisted.settings;
-  const focus = getPromptFocus(new Date(), todayEntry);
+  const isToday = activeKey === todayKey;
+  const focus = isToday ? getPromptFocus(new Date(), activeEntry) : null;
 
-  if (typeof todayEntry?.weightKg === 'number') {
-    els.dockWeightVal.textContent = formatWeight(todayEntry.weightKg);
+  if (typeof activeEntry?.weightKg === 'number') {
+    els.dockWeightVal.textContent = formatWeight(activeEntry.weightKg);
   } else {
     els.dockWeightVal.textContent = 'Log weight';
   }
 
-  if (typeof todayEntry?.calories === 'number') {
-    const diff = todayEntry.calories - calorieTarget;
-    els.dockCalVal.textContent = formatCalories(todayEntry.calories);
+  if (typeof activeEntry?.calories === 'number') {
+    const diff = activeEntry.calories - calorieTarget;
+    els.dockCalVal.textContent = formatCalories(activeEntry.calories);
     els.dockCalDelta.hidden = false;
     els.dockCalDelta.textContent = formatCalorieDelta(diff);
     els.dockCalDelta.className = `dock-delta ${diff <= 0 ? 'is-ok' : 'is-over'}`;
@@ -939,13 +893,14 @@ let scrubPrevIdx = null;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
   if (!currentSeries || currentSeries.loggedWeightCount === 0) return;
+  clearMarkerTimers();
   isScrubbing = true;
   scrubMoved = false;
   scrubPrevIdx = scrubbedIndex;
   els.chartWrap.setPointerCapture(e.pointerId);
   const idx = indexFromPointerEvent(e);
   scrubStartIdx = idx;
-  if (idx !== null && idx !== scrubbedIndex) {
+  if (idx !== null) {
     scrubbedIndex = idx;
     renderWeightChart(currentSeries);
   }
@@ -966,11 +921,13 @@ els.chartWrap.addEventListener('pointermove', (e) => {
 function endScrub() {
   if (!isScrubbing) return;
   isScrubbing = false;
-  // Tap the already-pinned day again to unpin back to default; otherwise stay pinned
   if (!scrubMoved && scrubStartIdx !== null && scrubStartIdx === scrubPrevIdx) {
+    clearMarkerTimers();
     scrubbedIndex = null;
     if (currentSeries) renderWeightChart(currentSeries);
+    return;
   }
+  scheduleMarkerFade();
 }
 
 els.chartWrap.addEventListener('pointerup', endScrub);
@@ -1086,7 +1043,9 @@ els.prevMonthBtn.addEventListener('click', () => {
     viewMonth = 11;
     viewYear -= 1;
   }
+  selectedDateKey = null;
   renderCalendar();
+  renderDock();
   animateMonthTransition(-1);
 });
 
@@ -1098,7 +1057,9 @@ els.nextMonthBtn.addEventListener('click', () => {
     viewMonth = 0;
     viewYear += 1;
   }
+  selectedDateKey = null;
   renderCalendar();
+  renderDock();
   animateMonthTransition(1);
 });
 
@@ -1107,6 +1068,17 @@ els.calendarGrid.addEventListener('click', (e) => {
   if (!cell || cell.disabled) return;
   const dateKey = cell.dataset.date;
   selectedDateKey = selectedDateKey === dateKey ? null : dateKey;
+  if (selectedDateKey && currentSeries) {
+    const found = currentSeries.days.findIndex((d) => d.dateKey === selectedDateKey);
+    if (found !== -1) {
+      clearMarkerTimers();
+      scrubbedIndex = found;
+      scheduleMarkerFade();
+    }
+  } else {
+    clearMarkerTimers();
+    scrubbedIndex = null;
+  }
   renderAll();
 });
 
@@ -1115,13 +1087,8 @@ els.inspectorEditBtn.addEventListener('click', () => {
   openLogSheet('calories', selectedDateKey);
 });
 
-els.inspectorCloseBtn.addEventListener('click', () => {
-  selectedDateKey = null;
-  renderAll();
-});
-
-els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', todayKey));
-els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', todayKey));
+els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', selectedDateKey || todayKey));
+els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', selectedDateKey || todayKey));
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.settingsCloseBtn.addEventListener('click', closeSheets);
