@@ -429,3 +429,21 @@ export function buildWeightScale(lowKg, highKg) {
   }
   return result;
 }
+
+export function formatRelativeDay(dateKey, todayKey) {
+  if (dateKey === todayKey) return 'Today';
+  if (dateKey === addDays(todayKey, -1)) return 'Yesterday';
+  return formatShortDate(dateKey);
+}
+
+// The latest day with a weigh-in between two dates, or the latest night if there is no weigh-in
+export function getLatestReading(entries, startKey, endKey) {
+  const keys = Object.keys(entries || {})
+    .filter((k) => (startKey === null || k >= startKey) && k <= endKey)
+    .sort()
+    .reverse();
+  const dateKey =
+    keys.find((k) => typeof entries[k].weightKg === 'number') ??
+    keys.find((k) => typeof entries[k].sleepHours === 'number');
+  return dateKey ? { dateKey, ...entries[dateKey] } : null;
+}
