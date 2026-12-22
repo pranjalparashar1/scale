@@ -6,11 +6,11 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.13.1`
+- **Version**: `v1.14.0`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
-- **Screen**: hero weight, straight-line weight graph with calorie balance bars (optional blue sleep line), monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
-- **Settings**: daily calorie target, show sleep on graph, version label
+- **Screen**: hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
+- **Settings**: daily calorie target, version label
 
 ## Architecture
 - `scale-core.js`: pure rules with no DOM, storage or clock. Date keys, reading and checking saved data, reading typed values, graph series, calendar month, calorie balance.
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.14.0`)**: Sleep left the weight scale, where its height meant nothing, and became blue bars from zero under the weight line, with a line at 8 hours. A night not logged is a gap. Sleep appears once logged, so its switch in Settings is gone. Calorie bars are as wide as the sleep bars.
 - **2026-12-22**: Every version on `main` now gets its own tag, and the way to undo one is written under "Working rules". The owner approved the UI audit, to be shipped one fix per pull request. No change to the app.
 - **2026-12-22 (`v1.13.1`)**: Removed the sideways swipe on the calendar at the owner's request. The arrows still change month. Tests: 26.
 - **2026-12-22**: Wrote down the version rule for every assistant and added `tests/version.test.js` so the number cannot drift. `package.json` had stayed at 1.0.0. No change to the app.

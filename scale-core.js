@@ -1,7 +1,6 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   rangeDays: 14,
-  showSleepOnGraph: false,
 });
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -145,8 +144,7 @@ export function sanitizeSettings(raw) {
     Number.isFinite(parsedTarget) && parsedTarget >= 800 && parsedTarget <= 8000
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
-  const showSleepOnGraph = Boolean(src.showSleepOnGraph);
-  return { calorieTarget, rangeDays: DEFAULT_SETTINGS.rangeDays, showSleepOnGraph };
+  return { calorieTarget, rangeDays: DEFAULT_SETTINGS.rangeDays };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -256,8 +254,6 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
   let minKg = Infinity;
   let maxKg = -Infinity;
   let loggedWeightCount = 0;
-  let minSleep = Infinity;
-  let maxSleep = -Infinity;
   let loggedSleepCount = 0;
 
   for (let i = 0; i < rangeDays; i += 1) {
@@ -275,8 +271,6 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
     }
     if (sleepHours !== null) {
       loggedSleepCount += 1;
-      if (sleepHours < minSleep) minSleep = sleepHours;
-      if (sleepHours > maxSleep) maxSleep = sleepHours;
     }
 
     days.push({
@@ -309,19 +303,6 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
     maxKg = roundTo(maxKg + pad, 2);
   }
 
-  if (!Number.isFinite(minSleep) || !Number.isFinite(maxSleep)) {
-    minSleep = 4;
-    maxSleep = 10;
-  } else if (maxSleep - minSleep < 1.5) {
-    const mid = (minSleep + maxSleep) / 2;
-    minSleep = Math.max(0, roundTo(mid - 1.0, 2));
-    maxSleep = Math.min(24, roundTo(mid + 1.0, 2));
-  } else {
-    const pad = (maxSleep - minSleep) * 0.16;
-    minSleep = Math.max(0, roundTo(minSleep - pad, 2));
-    maxSleep = Math.min(24, roundTo(maxSleep + pad, 2));
-  }
-
   return {
     startKey,
     endDateKey,
@@ -329,8 +310,6 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
     days,
     minKg,
     maxKg,
-    minSleep,
-    maxSleep,
     loggedWeightCount,
     loggedSleepCount,
     latestKey,
@@ -406,4 +385,12 @@ export function computeCalorieBalanceBar(calories, target = DEFAULT_SETTINGS.cal
     height,
     direction: delta > 0 ? 1 : -1,
   };
+}
+
+// Sleep bars always use the same scale, so a height means the same hours in every month
+export const SLEEP_LANE_HOURS = 12;
+
+export function computeSleepBarHeight(hours, laneHeight) {
+  if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) return 0;
+  return roundTo((Math.min(hours, SLEEP_LANE_HOURS) / SLEEP_LANE_HOURS) * laneHeight, 1);
 }

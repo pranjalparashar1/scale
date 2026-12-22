@@ -5,6 +5,7 @@ import {
   buildWeightSeries,
   computeBudgetMeter,
   computeCalorieBalanceBar,
+  computeSleepBarHeight,
   formatAxisDate,
   formatCalorieDelta,
   formatCalories,
@@ -24,7 +25,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.13.1';
+const APP_VERSION = '1.14.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -100,7 +101,6 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
-  sleepGraphToggle: $('sleep-graph-toggle'),
   settingsVersion: $('settings-version'),
 };
 
@@ -275,7 +275,6 @@ function getDiagnosticsState() {
     unit: 'kg',
     rangeDays: persisted.settings.rangeDays,
     calorieTarget: persisted.settings.calorieTarget,
-    showSleepOnGraph: persisted.settings.showSleepOnGraph,
     entryCount: Object.keys(persisted.entries).length,
     uiTestActive,
     activeSheet,
@@ -322,11 +321,10 @@ function scheduleMarkerFade() {
 }
 
 function renderHeroReadout(series, activeIndex = null) {
-  const showSleep = Boolean(persisted.settings.showSleepOnGraph);
   if (activeIndex !== null && series.days[activeIndex]) {
     const day = series.days[activeIndex];
     els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg) : '—';
-    if (showSleep && day.sleepHours !== null) {
+    if (day.sleepHours !== null) {
       els.heroSleep.textContent = formatSleep(day.sleepHours);
       els.heroSleep.hidden = false;
     } else {
@@ -346,7 +344,7 @@ function renderHeroReadout(series, activeIndex = null) {
       break;
     }
   }
-  if (showSleep && latestSleep !== null) {
+  if (latestSleep !== null) {
     els.heroSleep.textContent = formatSleep(latestSleep);
     els.heroSleep.hidden = false;
   } else {
@@ -371,19 +369,24 @@ function renderWeightChart(series) {
 
   const padL = CHART_PAD_L;
   const padR = CHART_PAD_R;
-  const padT = 28;
-  const calHalfH = 14;
-  const calBaseY = H - 18;
-  const plotBottom = H - 40;
+  // Three lanes share the same days: weight on top, sleep under it once logged, calories last
+  const hasAnyWeight = series.loggedWeightCount > 0;
+  const hasAnySleep = series.loggedSleepCount > 0;
+  const compact = H < 170;
+  const padT = compact ? 24 : 28;
+  const calHalfH = compact ? 10 : 14;
+  const calBaseY = H - calHalfH - 4;
+  const sleepBaseY = calBaseY - calHalfH - (compact ? 3 : 10);
+  const sleepLaneH = compact ? 24 : 54;
+  const plotBottom = hasAnySleep
+    ? sleepBaseY - sleepLaneH * 0.75 - (compact ? 6 : 14)
+    : calBaseY - calHalfH - 8;
   const plotW = W - padL - padR;
   const plotH = Math.max(20, plotBottom - padT);
 
   els.axisStart.textContent = formatAxisDate(series.startKey);
   els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
 
-  const hasAnyWeight = series.loggedWeightCount > 0;
-  const showSleep = Boolean(persisted.settings.showSleepOnGraph);
-  const hasAnySleep = showSleep && series.loggedSleepCount > 0;
   const hasAnyData = hasAnyWeight || hasAnySleep;
   els.chartEmpty.hidden = hasAnyData;
   if (!hasAnyData) {
@@ -397,25 +400,18 @@ function renderWeightChart(series) {
   }
 
   const n = series.days.length;
+  const barW = n > 20 ? 5 : 9;
+  const barRx = Math.min(3, barW * 0.42);
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
   const yFor = (kg) => {
     const ratio = (kg - series.minKg) / (series.maxKg - series.minKg || 1);
     return plotBottom - ratio * plotH;
   };
-  const ySleepFor = (hrs) => {
-    const ratio = (hrs - series.minSleep) / (series.maxSleep - series.minSleep || 1);
-    return plotBottom - ratio * plotH;
-  };
-
   const parts = [
     '<defs>',
     '  <linearGradient id="trend-area-grad" x1="0" y1="0" x2="0" y2="1">',
     '    <stop offset="0%" stop-color="#fff200" stop-opacity="0.16" />',
     '    <stop offset="100%" stop-color="#fff200" stop-opacity="0" />',
-    '  </linearGradient>',
-    '  <linearGradient id="sleep-area-grad" x1="0" y1="0" x2="0" y2="1">',
-    '    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16" />',
-    '    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />',
     '  </linearGradient>',
     '</defs>',
   ];
@@ -441,33 +437,24 @@ function renderWeightChart(series) {
     parts.push('</g>');
   }
 
-  // Optional blue sleep overlay line when enabled in Settings
+  // Sleep bars rise from zero, with a line at 8 hours. A night not logged stays empty.
   if (hasAnySleep) {
-    const sleepPts = [];
+    const eightY = (sleepBaseY - computeSleepBarHeight(8, sleepLaneH)).toFixed(1);
+    parts.push('<g data-part="Sleep Bars">');
+    parts.push(
+      `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
+    );
+    parts.push(
+      `<text x="2" y="${(Number(eightY) + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500">8 h</text>`,
+    );
     series.days.forEach((d, i) => {
-      if (d.sleepHours !== null) {
-        sleepPts.push({ x: xFor(i), y: ySleepFor(d.sleepHours), i });
-      }
+      const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
+      if (barH === 0) return;
+      parts.push(
+        `<rect x="${(xFor(i) - barW / 2).toFixed(1)}" y="${(sleepBaseY - barH).toFixed(1)}" width="${barW}" height="${barH}" rx="${barRx.toFixed(1)}" fill="var(--sleep)" />`,
+      );
     });
-    if (sleepPts.length > 1) {
-      const sleepLineD = sleepPts
-        .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-        .join(' ');
-      const sFirst = sleepPts[0];
-      const sLast = sleepPts[sleepPts.length - 1];
-      const sleepAreaD = `${sleepLineD} L ${sLast.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${sFirst.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`;
-      parts.push(
-        `<path d="${sleepAreaD}" fill="url(#sleep-area-grad)" data-part="Sleep Graph Glow" />`,
-      );
-      parts.push(
-        `<path d="${sleepLineD}" fill="none" stroke="var(--sleep)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Sleep Entries Line" />`,
-      );
-    } else if (sleepPts.length === 1) {
-      const sOnly = sleepPts[0];
-      parts.push(
-        `<line x1="${padL}" y1="${sOnly.y.toFixed(1)}" x2="${sOnly.x.toFixed(1)}" y2="${sOnly.y.toFixed(1)}" stroke="var(--sleep)" stroke-width="1.6" stroke-linecap="round" data-part="Sleep Entries Line" />`,
-      );
-    }
+    parts.push('</g>');
   }
 
   // Collect actual logged weight points (straight line segments, no smoothing, no forecast)
@@ -512,7 +499,7 @@ function renderWeightChart(series) {
     const pillY = 2;
     parts.push(
       `<g id="chart-marker-group" class="chart-marker-group">` +
-      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />` +
+      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(hasAnySleep ? sleepBaseY : plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />` +
       `<g data-part="Graph Date Pill">` +
       `<rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW.toFixed(1)}" height="${pillH}" rx="9" fill="#1e1e1e" />` +
       `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">${label}</text>` +
@@ -527,9 +514,10 @@ function renderWeightChart(series) {
     if (d.calories === null) return acc;
     return Math.max(acc, Math.abs(d.calories - calorieTarget));
   }, 400);
-  const barW = n > 20 ? 4.4 : 6.4;
-  const barRx = Math.min(3, barW * 0.42);
   parts.push('<g data-part="Calorie Pulse Strip">');
+  parts.push(
+    `<text x="2" y="${(calBaseY + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500">kcal</text>`,
+  );
   parts.push(
     `<line x1="${padL}" y1="${calBaseY.toFixed(1)}" x2="${(W - padR).toFixed(1)}" y2="${calBaseY.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`,
   );
@@ -645,11 +633,9 @@ function renderDock() {
 }
 
 function renderAll() {
-  const { rangeDays, calorieTarget, showSleepOnGraph } = persisted.settings;
+  const { rangeDays, calorieTarget } = persisted.settings;
 
   els.targetInput.value = String(calorieTarget);
-  els.sleepGraphToggle.setAttribute('aria-checked', String(Boolean(showSleepOnGraph)));
-  els.sleepGraphToggle.classList.toggle('is-on', Boolean(showSleepOnGraph));
 
   const entries = getActiveEntries();
   const graphWindow = getGraphWindow({
@@ -1093,7 +1079,7 @@ let scrubStartIdx = null;
 let scrubPrevIdx = null;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
-  const hasChartPoints = currentSeries && (currentSeries.loggedWeightCount > 0 || (persisted.settings.showSleepOnGraph && currentSeries.loggedSleepCount > 0));
+  const hasChartPoints = currentSeries && (currentSeries.loggedWeightCount > 0 || currentSeries.loggedSleepCount > 0);
   if (!hasChartPoints) return;
   clearMarkerTimers();
   isScrubbing = true;
@@ -1365,12 +1351,6 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
-});
-
-els.sleepGraphToggle.addEventListener('click', () => {
-  persisted.settings.showSleepOnGraph = !persisted.settings.showSleepOnGraph;
-  saveState(persisted);
-  renderAll();
 });
 
 function syncChartSize() {
