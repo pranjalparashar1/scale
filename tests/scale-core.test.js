@@ -16,6 +16,7 @@ import {
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
+  getFirstMissing,
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
@@ -279,4 +280,11 @@ test('1.15.2: the top reading comes from one day and says which', () => {
   assert.equal(formatRelativeDay('2026-12-22', '2026-12-22'), 'Today');
   assert.equal(formatRelativeDay('2026-12-21', '2026-12-22'), 'Yesterday');
   assert.equal(formatRelativeDay('2026-12-13', '2026-12-22'), 'Sun, 13 Dec');
+});
+
+test('1.15.4: Edit opens on the first thing not logged', () => {
+  assert.equal(getFirstMissing(undefined), 'weight');
+  assert.equal(getFirstMissing({ weightKg: 74 }), 'calories');
+  assert.equal(getFirstMissing({ weightKg: 74, calories: 0 }), 'sleep');
+  assert.equal(getFirstMissing({ weightKg: 74, calories: 1900, sleepHours: 7 }), 'calories');
 });
