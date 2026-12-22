@@ -23,8 +23,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 `scale.v1.state` (settings and entries), `scale.v1.backup` (last good copy, refreshed at each launch), `scale.v1.damaged` (unreadable data set aside), `scale.v1.updating` and `scale.v1.reloadedAt` (update reload). StandBy shares the `github.io` origin, so every key and cache must start with `scale`.
 
 ## Next steps
-1. **Owner:** try the items under "Needs the iPhone" in pull request #26.
-2. **Claude:** StandBy's `sw.js` deletes every cache on the shared origin, Scale's included. Scale refills itself when online; the fix belongs in StandBy and has its own thread.
+1. **Owner:** on the iPhone, check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
 
 ## Open decisions
 - **Backup file.** Export and import were removed from Settings in v1.3.0. The copy kept since v1.12.1 covers damaged data, not a lost phone or a deleted app.
@@ -38,13 +37,14 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
   - Docs, tests or CI only: no new number.
   - One change, one version. Start the commit and pull request title with it (`v1.13.1: ...`).
   - Write it in five places: `APP_VERSION` in `app.js`, the version label in `index.html`, `package.json`, "Current state" here, and a new Changelog line. `tests/version.test.js` fails if they differ. The build code beside the version is stamped by the deploy.
-- Undoing a version: one change is one pull request, so revert that pull request's commit on a new branch and give the result the next number. Never reset `main`. The version lines and Changelog will conflict: keep the newest and add a line saying what was undone. Every version has a tag (`v1.13.1`), added by `.github/workflows/tag.yml`.
+- Undoing a version: one change is one pull request, so revert that pull request's commit on a new branch and give the result the next number. Never reset `main`. The version lines and Changelog will conflict: keep the newest and add a line saying what was undone. Undoing an older version can also conflict in `app.js` or `scale-core.js` where a later one touched the same lines: keep the later change and take out only the undone one. Every version has a tag (`v1.13.1`), added by `.github/workflows/tag.yml`.
 - Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, calendar swipe, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
 - Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
 Newest first.
 
+- **2026-12-22**: The UI audit is finished: 1.14.0 to 1.18.6, pull requests 29 to 53, one change each. Tried reverting every one from 1.18.6: about half come out cleanly and the rest overlap a later change in a few lines. Updated "Next steps"; StandBy no longer deletes Scale's offline files. No change to the app.
 - **2026-12-22 (`v1.18.6`)**: On narrow screens the calories at the top could run under the settings button while a day was selected, and the Close button in the entry sheet was squeezed. "Calories, 13 Dec" in the dock was also cut short on 375 px phones. The reading is now slightly smaller below 380 px, the dock text fits and the round buttons keep their shape. On a 320 px screen the dock still shortens "Calories, 13 Dec".
 - **2026-12-22 (`v1.18.5`)**: On the shortest phones the "8h" label was drawn over the lowest number on the weight scale. It now sits just under its own line there, so both can be read. Taller phones are unchanged.
 - **2026-12-22 (`v1.18.4`)**: Tapping a day changes that tile instead of rebuilding all 42, so the pressed tile eases back.
