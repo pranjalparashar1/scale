@@ -394,3 +394,24 @@ export function computeSleepBarHeight(hours, laneHeight) {
   if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) return 0;
   return roundTo((Math.min(hours, SLEEP_LANE_HOURS) / SLEEP_LANE_HOURS) * laneHeight, 1);
 }
+
+// Splits weigh-ins (each with a day index `i`) into runs of days in a row, the gaps
+// between those runs, and weigh-ins that touch no neighbour
+export function splitWeightRuns(points) {
+  const runs = [];
+  const gaps = [];
+  points.forEach((point, idx) => {
+    const prev = points[idx - 1];
+    if (prev && point.i - prev.i === 1) {
+      runs[runs.length - 1].push(point);
+    } else {
+      if (prev) gaps.push([prev, point]);
+      runs.push([point]);
+    }
+  });
+  return {
+    solid: runs.filter((run) => run.length > 1),
+    gaps,
+    alone: runs.filter((run) => run.length === 1).map((run) => run[0]),
+  };
+}

@@ -21,11 +21,12 @@ import {
   parseSavedState,
   roundTo,
   sanitizeSettings,
+  splitWeightRuns,
   toDisplayWeight,
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.14.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -476,9 +477,25 @@ function renderWeightChart(series) {
     parts.push(
       `<path d="${areaD}" fill="url(#trend-area-grad)" data-part="Weight Trend Glow" />`,
     );
-    parts.push(
-      `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Line" />`,
-    );
+    // Solid between days in a row, dotted across days with no weigh-in
+    const { solid, gaps, alone } = splitWeightRuns(pts);
+    const toPath = (runs) =>
+      runs.map((run) => run.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')).join(' ');
+    if (gaps.length > 0) {
+      parts.push(
+        `<path d="${toPath(gaps)}" fill="none" stroke="var(--accent)" stroke-opacity="0.6" stroke-width="1.6" stroke-dasharray="0.1 5" stroke-linecap="round" data-part="Weight Gap Line" />`,
+      );
+    }
+    if (solid.length > 0) {
+      parts.push(
+        `<path d="${toPath(solid)}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Line" />`,
+      );
+    }
+    for (const p of alone) {
+      parts.push(
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
+      );
+    }
   } else if (pts.length === 1) {
     parts.push(
       `<circle cx="${pts[0].x.toFixed(1)}" cy="${pts[0].y.toFixed(1)}" r="3" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
