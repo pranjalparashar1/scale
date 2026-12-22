@@ -36,10 +36,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar; tap it to return to this month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
-| Calendar View Switcher | Calories or Sleep, on the right of the calendar header; chooses what the tiles show | `#cal-view` in `index.html` |
-| Calories View Button | Tiles show calories: green within target, red over | `#view-calories-btn` in `index.html` |
-| Sleep View Button | Tiles show sleep: blue when the night reached the sleep target, red under it | `#view-sleep-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
+| Calendar View Button | One yellow button on the right of the calendar header. It names the view shown, Calories or Sleep, and a tap swaps to the other | `#cal-view-btn` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |

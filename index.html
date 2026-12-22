@@ -113,11 +113,13 @@
               </button>
             </div>
 
-            <div id="cal-view" class="cal-view" role="group" aria-label="Calendar shows" data-active="0" data-part="Calendar View Switcher">
-              <span class="cal-view-thumb" aria-hidden="true"></span>
-              <button id="view-calories-btn" class="cal-view-btn is-active" type="button" aria-pressed="true" data-part="Calories View Button">Calories</button>
-              <button id="view-sleep-btn" class="cal-view-btn" type="button" aria-pressed="false" data-part="Sleep View Button">Sleep</button>
-            </div>
+            <button id="cal-view-btn" class="cal-view-btn" type="button" aria-label="Calendar shows calories. Tap to show sleep." data-part="Calendar View Button">
+              <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2.5 5.5h10M10 3l2.5 2.5L10 8" />
+                <path d="M13.5 10.5h-10M6 8l-2.5 2.5L6 13" />
+              </svg>
+              <span id="cal-view-label" class="cal-view-label">Calories</span>
+            </button>
           </div>
 
           <div class="cal-weekdays" aria-hidden="true" data-part="Calendar Weekday Row">
@@ -374,7 +376,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.23.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.24.0</button>
       </div>
     </section>
 
