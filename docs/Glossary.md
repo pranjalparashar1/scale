@@ -16,13 +16,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
-| Hero Sleep Value | Optional blue sleep readout shown beside weight when sleep graph overlay is enabled | `#hero-sleep` in `index.html` |
+| Hero Sleep Value | Blue sleep readout shown beside weight once sleep is logged | `#hero-sleep` in `index.html` |
 | Weight Trend Graph | Scrubbable graph and calorie bars for the month on the calendar (last two weeks for the current month) | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
-| Sleep Graph Glow | Subtle blue gradient fill under the sleep overlay line | `<path>` in `app.js` |
-| Sleep Entries Line | Blue straight-segment overlay line through logged daily sleep hours | `<path>` in `app.js` |
+| Sleep Bars | One blue bar per logged night, from zero, with a line at 8 hours | `<g>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
 | Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
@@ -82,8 +81,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
-| Sleep Graph Setting | Setting row toggling sleep overlay on the weight graph | `.setting-row` in `index.html` |
-| Show Sleep Toggle | Blue iOS switch to show or hide sleep on the graph | `#sleep-graph-toggle` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles

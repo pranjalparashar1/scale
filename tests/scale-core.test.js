@@ -6,6 +6,7 @@ import {
   buildWeightSeries,
   computeBudgetMeter,
   computeCalorieBalanceBar,
+  computeSleepBarHeight,
   formatCalorieDelta,
   formatDateKey,
   formatSleep,
@@ -103,7 +104,7 @@ test('time-of-day prompt focus prioritizes weight in morning and calories at nig
   assert.equal(getPromptFocus(evening, { weightKg: 74.2, calories: 1900 }), 'done');
 });
 
-test('sanitizeSettings preserves valid calorieTarget and showSleepOnGraph while dropping legacy fields', () => {
+test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fields', () => {
   const clean = sanitizeSettings({
     unit: 'lb',
     look: 'retro',
@@ -112,15 +113,14 @@ test('sanitizeSettings preserves valid calorieTarget and showSleepOnGraph while 
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 14, showSleepOnGraph: true });
+  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 14 });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     rangeDays: 14,
-    showSleepOnGraph: false,
   });
 });
 
-test('sleep formatting, upsertEntry sleepHours, and buildWeightSeries sleep bounds work cleanly', () => {
+test('sleep formatting, upsertEntry sleepHours, and sleep counts work cleanly', () => {
   assert.equal(formatSleep(7.5), '7.5 h');
   assert.equal(formatSleep(8.0), '8.0 h');
   assert.equal(formatSleep(null), '—');
@@ -135,7 +135,6 @@ test('sleep formatting, upsertEntry sleepHours, and buildWeightSeries sleep boun
 
   const series = buildWeightSeries(entries, '2026-12-19', 14, 2000);
   assert.equal(series.loggedSleepCount, 2);
-  assert.ok(series.minSleep < 6.5 && series.maxSleep > 8.0);
 
   entries = upsertEntry(entries, '2026-12-18', { sleepHours: null });
   assert.equal(entries['2026-12-18'], undefined);
@@ -235,4 +234,11 @@ test('1.13.0: the graph follows the calendar month and always includes the selec
   // Early in a month the two weeks reach back into the previous one
   const early = getGraphWindow({ todayKey: '2027-01-02', viewYear: 2027, viewMonth: 0 });
   assert.deepEqual([early.startKey, early.endKey, early.days], ['2026-12-20', '2027-01-02', 14]);
+});
+
+test('1.14.0: sleep bars start at zero and use one fixed scale', () => {
+  assert.equal(computeSleepBarHeight(null, 48), 0);
+  assert.equal(computeSleepBarHeight(8, 48), 32);
+  assert.equal(computeSleepBarHeight(4, 48), 16);
+  assert.equal(computeSleepBarHeight(15, 48), 48);
 });
