@@ -692,7 +692,7 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.is-selected {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--surface);
 }
 
 .cal-day-num {
