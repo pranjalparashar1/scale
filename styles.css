@@ -197,6 +197,57 @@ html[data-kbd] :focus-visible {
 
 
 
+/* Top Bar */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.brand-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 2px 8px 2px 2px;
+  border-radius: var(--radius-tile);
+}
+
+.brand-group::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.brand-title {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
 .icon-btn {
   position: relative;
   flex: none;
@@ -261,8 +312,7 @@ html[data-kbd] :focus-visible {
 
 .weight-header {
   display: flex;
-  min-height: 44px;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
@@ -1240,7 +1290,7 @@ html[data-kbd] :focus-visible {
 
   .cal-cell {
     max-width: none;
-    height: clamp(22px, calc((100dvh - 366px) / 6), 38px);
+    height: clamp(22px, calc((100dvh - 398px) / 6), 38px);
     aspect-ratio: auto;
   }
 }
