@@ -199,6 +199,7 @@ html[data-kbd] :focus-visible {
 
 .icon-btn {
   position: relative;
+  flex: none;
   width: 38px;
   height: 38px;
   display: inline-flex;
@@ -321,6 +322,30 @@ html[data-kbd] :focus-visible {
 .hero-date[hidden],
 .hero-sleep[hidden] {
   display: none;
+}
+
+/* Weight, sleep and calories share one row with the settings button */
+@media (max-width: 380px) {
+  .weight-primary-row {
+    gap: 6px;
+  }
+
+  .hero-sleep,
+  .hero-cal {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  .hero-weight {
+    font-size: 27px;
+  }
+
+  .hero-sleep,
+  .hero-cal,
+  .hero-date {
+    font-size: 12px;
+  }
 }
 
 /* Segmented Controls (120Hz GPU Thumb) */
@@ -727,6 +752,16 @@ html[data-kbd] :focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .dock-btn {
+    padding-inline: 10px;
+  }
+
+  .dock-kicker {
+    letter-spacing: 0;
+  }
 }
 
 .dock-val-row {
