@@ -25,7 +25,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.14.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -480,9 +480,8 @@ function renderWeightChart(series) {
       `<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Line" />`,
     );
   } else if (pts.length === 1) {
-    const only = pts[0];
     parts.push(
-      `<line x1="${padL}" y1="${only.y.toFixed(1)}" x2="${only.x.toFixed(1)}" y2="${only.y.toFixed(1)}" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" data-part="Weight Entries Line" />`,
+      `<circle cx="${pts[0].x.toFixed(1)}" cy="${pts[0].y.toFixed(1)}" r="3" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
     );
   }
 
