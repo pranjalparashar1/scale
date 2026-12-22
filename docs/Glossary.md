@@ -86,6 +86,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photo Viewer | Full-screen photo that grows out of its tile; drag down to put it back | `#photo-viewer` in `index.html` |
 | Close Photo Button | Puts the photo back into its tile | `#photo-viewer-close` in `index.html` |
 | Retake Photo Button | Replaces the open photo with a new one | `#photo-retake-btn` in `index.html` |
+| Flip Photo Button | Turns the open photo left to right and saves it that way; tap again to turn it back | `#photo-flip-btn` in `index.html` |
 | Delete Photo Button | Deletes the open photo, with an undo | `#photo-delete-btn` in `index.html` |
 
 ## Settings Sheet

@@ -64,6 +64,32 @@ export function photoUrl(record) {
   return URL.createObjectURL(new Blob([record.bytes], { type: record.type || 'image/jpeg' }));
 }
 
+// Turns a saved photo left to right, for a selfie that is the other way round from how it should look
+export async function flipPhoto(record) {
+  const url = photoUrl(record);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0);
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Photo could not be encoded'))), 'image/jpeg', PHOTO_QUALITY);
+    });
+    const { width, height } = canvas;
+    canvas.width = 0;
+    canvas.height = 0;
+    return { ...record, bytes: await blob.arrayBuffer(), type: 'image/jpeg', width, height };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 // Shrinks a picked photo to 1080 px on its long side as a JPEG at 80%.
 // mirror turns it left to right, for a selfie that came back the other way round from its preview.
 // Drawing through an <img> keeps the camera's rotation and drops its hidden details, location included.
