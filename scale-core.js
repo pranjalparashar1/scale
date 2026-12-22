@@ -479,3 +479,16 @@ export function getStartingValue(entries, field, dateKey) {
   const key = keys.filter((k) => k <= dateKey).pop() ?? keys[0];
   return key ? entries[key][field] : null;
 }
+
+// Daily check-in photos are stored under one key per day and kind, such as 2026-12-22/body
+export const PHOTO_KINDS = Object.freeze(['body', 'face']);
+
+export function photoKey(dateKey, kind) {
+  return `${dateKey}/${kind}`;
+}
+
+// Shrinks a picture to fit within maxEdge on its long side, keeping its shape; never enlarges
+export function fitWithin(width, height, maxEdge) {
+  const k = Math.min(1, maxEdge / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) };
+}

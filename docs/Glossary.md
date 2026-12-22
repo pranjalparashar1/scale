@@ -55,10 +55,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Previous Day Button | Moves entry date back one day | `#sheet-prev-day` in `index.html` |
 | Next Day Button | Moves entry date forward one day | `#sheet-next-day` in `index.html` |
 | Close Sheet Button | Dismisses Log Entry Sheet | `#log-sheet-close` in `index.html` |
-| Log Mode Switcher | 3-way Weight / Calories / Sleep tab switcher | `.seg-mode` in `index.html` |
+| Log Mode Switcher | 4-way Weight / Calories / Sleep / Photos tab switcher | `.seg-mode` in `index.html` |
 | Weight Tab | Switches Log Entry Sheet to Weight pane | `#tab-weight` in `index.html` |
 | Calories Tab | Switches Log Entry Sheet to Calories pane | `#tab-calories` in `index.html` |
 | Sleep Tab | Switches Log Entry Sheet to Sleep pane | `#tab-sleep` in `index.html` |
+| Photos Tab | Switches Log Entry Sheet to the daily check-in photos | `#tab-photos` in `index.html` |
 | Weight Input Pane | Weight numeric input and nudge controls | `#pane-weight` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field | `#weight-input` in `index.html` |
 | Weight Nudge Buttons | Quick ±0.1 / ±0.5 weight adjustment buttons | `.nudge-row` in `index.html` |
@@ -72,8 +73,21 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Sleep Minutes Input | Minutes slept | `#sleep-min-input` in `index.html` |
 | Sleep Nudge Buttons | Quick ±15 / ±30 minute sleep adjustment buttons | `.nudge-row` in `index.html` |
 | Sleep Nudge Button | Single sleep step button | `[data-sleep-step]` in `index.html` |
+| Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
+| Body Photo Tile | Takes the body photo, or shows a tick and opens it once taken | `#photo-slot-body` in `index.html` |
+| Face Photo Tile | Takes the face photo, or shows a tick and opens it once taken | `#photo-slot-face` in `index.html` |
+| Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu | `#photo-input` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
+
+## Photo Viewer
+
+| Plain name | What it is | In code |
+| :--- | :--- | :--- |
+| Photo Viewer | Full-screen photo that grows out of its tile; drag down to put it back | `#photo-viewer` in `index.html` |
+| Close Photo Button | Puts the photo back into its tile | `#photo-viewer-close` in `index.html` |
+| Retake Photo Button | Replaces the open photo with a new one | `#photo-retake-btn` in `index.html` |
+| Delete Photo Button | Deletes the open photo, with an undo | `#photo-delete-btn` in `index.html` |
 
 ## Settings Sheet
 

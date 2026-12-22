@@ -12,6 +12,7 @@ Taken from the code. Where this file and the code disagree, the code wins. Updat
 | **Accent** | Yellow `#fff200` |
 | **State colours** | Within target `#22c55e`, over target `#ff3b30`, each with a Display P3 version |
 | **Sleep** | Blue `#38bdf8`, used only for sleep |
+| **Photo tick** | The within-target green, on a 26 px circle |
 | **Interface Font** | `system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif` |
 | **Icon Idea** | Balance beam over a solid triangular fulcrum |
 
@@ -51,6 +52,7 @@ Components use the custom properties on `:root` in `styles.css`:
 - Animate `transform` and `opacity` only; zero `border-radius`, `width`, `height`, `box-shadow`, `clip-path`, or `filter` animations.
 - Pointer-tracked `.is-pressed` state with 8 px drag-exit cancellation (`touchDragExit`) and Web Animations spring release (`320ms cubic-bezier(0.3, 1.6, 0.5, 1)`).
 - Segmented thumb: `380ms cubic-bezier(0.32, 0.72, 0, 1)`. Sheets: open `260ms cubic-bezier(0.22, 1, 0.36, 1)`; close `280ms ease`, with the dim on the same timing; a flick down closes on `cubic-bezier(0.32, 0.72, 0, 1)` at the finger's speed, 140 to 280 ms.
+- Photo viewer: the photo grows out of its tile in `420ms cubic-bezier(0.32, 0.72, 0, 1)` over a black layer fading in `300ms`; it follows a dragging finger, shrinking to 70% at most, and closes past 110 px or a flick, settling back into its tile in `340ms`. Only `transform` and `opacity` move.
 - Month change: graph, calendar and title slide 18 px and fade, `220ms cubic-bezier(0.22, 1, 0.36, 1)`.
 - Tap targets are at least 44×44 pt, except calendar tiles (38 px, lower on short screens), which trade size for a full month on one screen.
 - `navigator.vibrate(10)` on Android. The iOS switch haptic was removed in v1.1.2 because it made the page jump.

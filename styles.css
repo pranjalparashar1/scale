@@ -398,7 +398,7 @@ html[data-kbd] :focus-visible {
 }
 
 .seg-mode {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .seg-thumb {
@@ -414,7 +414,7 @@ html[data-kbd] :focus-visible {
 }
 
 .seg-mode .seg-thumb {
-  width: calc((100% - 6px) / 3);
+  width: calc((100% - 6px) / 4);
 }
 
 .seg-control[data-active="0"] .seg-thumb {
@@ -427,6 +427,10 @@ html[data-kbd] :focus-visible {
 
 .seg-control[data-active="2"] .seg-thumb {
   transform: translate3d(200%, 0, 0);
+}
+
+.seg-control[data-active="3"] .seg-thumb {
+  transform: translate3d(300%, 0, 0);
 }
 
 .seg-btn {
@@ -459,7 +463,7 @@ html[data-kbd] :focus-visible {
 
 .seg-mode .seg-btn {
   min-height: 44px;
-  padding: 10px 12px;
+  padding: 10px 4px;
   font-size: 14px;
 }
 
@@ -1327,6 +1331,218 @@ html[data-kbd] :focus-visible {
     height: 100%;
     aspect-ratio: auto;
   }
+}
+
+/* Photos Pane: two tiles that show a tick once taken; the photo itself opens only on tap */
+.photo-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.photo-slot {
+  position: relative;
+  height: 96px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-dim);
+  transition: transform 150ms ease;
+}
+
+.photo-slot.is-pressed {
+  transform: scale(0.96);
+  transition: none;
+}
+
+.photo-glyph {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-tick {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-slot.is-new .photo-tick {
+  animation: photo-tick-in 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes photo-tick-in {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.photo-slot-label {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.photo-slot-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* The note wraps on the narrowest phones; shorter tiles keep the sheet the same height on every tab */
+@media (max-width: 359px) {
+  .photo-slot {
+    height: 86px;
+  }
+}
+
+.photo-note {
+  margin: 10px 2px 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* Off screen but still clickable from script; display: none can stop iOS opening the picker */
+.photo-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Photo Viewer: one image over black, moved only by transform and opacity */
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  visibility: hidden;
+  touch-action: none;
+}
+
+.photo-viewer.is-open {
+  visibility: visible;
+}
+
+.photo-viewer-bg {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+}
+
+.photo-viewer-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  opacity: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  pointer-events: none;
+}
+
+.photo-viewer-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 max(14px, env(safe-area-inset-left));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.photo-viewer-bar.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.photo-viewer-top {
+  top: max(12px, env(safe-area-inset-top));
+}
+
+.photo-viewer-bottom {
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: 0 max(22px, env(safe-area-inset-left));
+}
+
+.photo-viewer-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 650;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+.photo-viewer-day {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+.photo-round-btn,
+.photo-round-spacer {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+
+.photo-round-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  transition: transform 150ms ease;
+}
+
+.photo-round-btn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.photo-text-btn {
+  min-width: 60px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  transition: transform 150ms ease;
+}
+
+.photo-text-btn.is-delete {
+  color: var(--over);
+}
+
+.photo-round-btn.is-pressed,
+.photo-text-btn.is-pressed {
+  transform: scale(0.94);
+  transition: none;
 }
 
 /* Hover States Scoped Strictly to Pointer-Fine Hover Devices */

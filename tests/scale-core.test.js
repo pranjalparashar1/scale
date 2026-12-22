@@ -29,6 +29,9 @@ import {
   splitWeightRuns,
   toDisplayWeight,
   upsertEntry,
+  PHOTO_KINDS,
+  fitWithin,
+  photoKey,
 } from '../scale-core.js';
 
 test('date key math handles month and year boundaries cleanly', () => {
@@ -318,4 +321,13 @@ test('1.17.0: sleep is typed as hours and minutes and keeps every minute', () =>
     const { sleepHours } = parseLogInput('sleep', `7:${m}`).patch;
     assert.deepEqual(splitSleep(sleepHours), { h: 7, m });
   }
+});
+
+test('1.21.0: photos are keyed by day and kind, and shrink to 1080 px without enlarging', () => {
+  assert.deepEqual([...PHOTO_KINDS], ['body', 'face']);
+  assert.equal(photoKey('2026-12-22', 'face'), '2026-12-22/face');
+  assert.deepEqual(fitWithin(3024, 4032, 1080), { width: 810, height: 1080 });
+  assert.deepEqual(fitWithin(4032, 3024, 1080), { width: 1080, height: 810 });
+  assert.deepEqual(fitWithin(640, 480, 1080), { width: 640, height: 480 });
+  assert.deepEqual(fitWithin(10000, 5, 1080), { width: 1080, height: 1 });
 });
