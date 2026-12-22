@@ -739,6 +739,10 @@ html[data-kbd] :focus-visible {
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--text-dim);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dock-val-row {

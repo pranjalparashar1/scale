@@ -26,7 +26,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -68,11 +68,14 @@ const els = {
   dayInspector: $('day-inspector'),
   inspectorEditBtn: $('inspector-edit-btn'),
   dockWeightBtn: $('dock-weight-btn'),
+  dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
   dockCalBtn: $('dock-cal-btn'),
+  dockCalKicker: $('dock-cal-kicker'),
   dockCalVal: $('dock-cal-val'),
   dockCalDelta: $('dock-cal-delta'),
   dockSleepBtn: $('dock-sleep-btn'),
+  dockSleepKicker: $('dock-sleep-kicker'),
   dockSleepVal: $('dock-sleep-val'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
@@ -648,6 +651,13 @@ function renderDock() {
   const { calorieTarget } = persisted.settings;
   const isToday = activeKey === todayKey;
   const focus = isToday ? getPromptFocus(new Date(), activeEntry) : null;
+
+  // Name the day whenever it could be mistaken: a past day, or today while looking at another month
+  const viewingToday = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+  const dayLabel = isToday ? (viewingToday ? '' : ', today') : `, ${formatAxisDate(activeKey)}`;
+  els.dockWeightKicker.textContent = `Weight${dayLabel}`;
+  els.dockCalKicker.textContent = `Calories${dayLabel}`;
+  els.dockSleepKicker.textContent = `Sleep${dayLabel}`;
 
   if (typeof activeEntry?.weightKg === 'number') {
     els.dockWeightVal.textContent = formatWeight(activeEntry.weightKg);
