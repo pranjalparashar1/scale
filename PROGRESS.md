@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.17.3`
+- **Version**: `v1.18.0`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -16,7 +16,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 - `scale-core.js`: pure rules with no DOM, storage or clock. Date keys, reading and checking saved data, reading typed values, graph series, calendar month, calorie balance.
 - `app.js`: rendering, sheets, gestures, saving, day rollover, safe-moment update reloads.
 - `sw.js`: cache-first worker. Installs a complete build or nothing, deletes only `scale-` caches, reloads a page itself only when that page is visible and does not answer a ping.
-- `dev-mode.js`, `debug-log.js`: loaded only when asked for (5 taps on the logo or version label; `?debug`). Developer Mode lasts one session.
+- `dev-mode.js`, `debug-log.js`: loaded only when asked for (5 taps on the version label in Settings; `?debug`). Developer Mode lasts one session.
 - `scripts/check-parts.mjs`: CI check that every control is named in `docs/Glossary.md` and the worker's file list is complete.
 
 ### Storage keys
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.18.0`)**: The app name left the main screen, and the weight sits at the top, level with Settings. The graph gained the height. Developer Mode opens from the version label.
 - **2026-12-22 (`v1.17.3`)**: The number box in the entry sheet is as wide as the number, so kg, kcal, h and m read as part of it.
 - **2026-12-22 (`v1.17.2`)**: Clear is a small text button beside Close and shows only when that day has a saved value. Save has the full width of the sheet.
 - **2026-12-22 (`v1.17.1`)**: The entry sheet is headed by the day it saves to. The title that repeated the selected tab is gone.

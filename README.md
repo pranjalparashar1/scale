@@ -8,7 +8,7 @@ A single-screen, offline web app for logging morning weight, daily calories and 
 - **Calorie calendar**: green within target, red over. Tap a day to see or edit it.
 - **Your data stays on the phone**: no account and no server, with a last good copy kept in case saved data is ever damaged.
 - **Offline first**: opens from the phone without waiting for a signal, and updates itself between entries.
-- **Developer Mode**: tap the Scale logo or the version label 5 times. Add `?debug` to the address for a log drawer.
+- **Developer Mode**: tap the version label in Settings 5 times. Add `?debug` to the address for a log drawer.
 
 ## Development & Verification
 ```bash

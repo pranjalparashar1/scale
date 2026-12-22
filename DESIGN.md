@@ -36,7 +36,6 @@ Components use the custom properties on `:root` in `styles.css`:
 | Sheet numeric input | `40px` / `650` (`tabular-nums`) |
 | Hero weight readout | `32px` / `700` (`tabular-nums`) |
 | Sheet title and entry day | `18px` / `650` |
-| Brand title | `17px` / `650` |
 | Section heading / primary button | `14px` / `650` |
 | Stat value / segment label | `13px` / `650` |
 | Body / supporting text | `12px` / `500` |

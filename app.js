@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.17.3';
+const APP_VERSION = '1.18.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -54,7 +54,6 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   toast: $('toast'),
-  brandTrigger: $('brand-trigger'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
   heroSleep: $('hero-sleep'),
@@ -1208,7 +1207,7 @@ function endScrub() {
 els.chartWrap.addEventListener('pointerup', endScrub);
 els.chartWrap.addEventListener('pointercancel', endScrub);
 
-/* Lazy-Loaded Developer Mode (5 taps on Scale Logo or Version Footer) */
+/* Lazy-Loaded Developer Mode (5 taps on the version label in Settings) */
 async function loadDevMode() {
   if (devModeInstance || devModeLoading) return;
   devModeLoading = true;
@@ -1255,7 +1254,6 @@ function handleDevUnlockTap(sourceEl) {
   }
 }
 
-els.brandTrigger.addEventListener('click', () => handleDevUnlockTap(els.brandTrigger));
 els.settingsVersion?.addEventListener('click', () => handleDevUnlockTap(els.settingsVersion));
 
 // Dev Mode is session-only: clear any legacy persisted flag and close on app exit

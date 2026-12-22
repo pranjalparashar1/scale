@@ -7,13 +7,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | App Shell | Root single-screen container | `.app-shell` in `index.html` |
-| Top Bar | Header holding Scale logo and Settings | `.top-bar` in `index.html` |
-| Scale Logo | Brand mark and title; tap 5 times to toggle Developer Mode | `#brand-trigger` in `index.html` |
-| Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
 | Main Stage | Non-scrolling vertical container for Weight and Calories cards | `#main-stage` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
-| Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
+| Weight Header | Top row of the screen, with the reading and Settings | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Hero Sleep Value | Blue sleep readout shown beside weight once sleep is logged | `#hero-sleep` in `index.html` |
@@ -86,7 +83,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
-| Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
+| Version Footer | App version label inside Settings; tap it 5 times for Developer Mode | `#settings-version` in `index.html` |
 
 ## Colour roles
 `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`, `--sleep`
