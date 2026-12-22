@@ -997,7 +997,7 @@ html[data-kbd] :focus-visible {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   padding: 12px 0 14px;
 }
 
@@ -1009,7 +1009,8 @@ html[data-kbd] :focus-visible {
 }
 
 .hero-input {
-  width: 170px;
+  min-width: 0;
+  max-width: 220px;
   min-height: 48px;
   background: transparent;
   border: none;
@@ -1024,10 +1025,6 @@ html[data-kbd] :focus-visible {
 
 .hero-input:focus {
   border-bottom-color: var(--accent);
-}
-
-.sleep-hero-input {
-  width: 72px;
 }
 
 .sleep-hero-input:focus {
