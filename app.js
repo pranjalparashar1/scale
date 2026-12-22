@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -444,7 +444,7 @@ function renderWeightChart(series) {
         `<line x1="${padL}" y1="${ty}" x2="${(W - padR).toFixed(1)}" y2="${ty}" stroke="rgba(255,255,255,0.055)" stroke-width="1" />`,
       );
       parts.push(
-        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg)}</text>`,
+        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg)}</text>`,
       );
     }
     parts.push('</g>');
@@ -458,7 +458,7 @@ function renderWeightChart(series) {
       `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
     );
     parts.push(
-      `<text x="2" y="${(Number(eightY) + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500">8h</text>`,
+      `<text x="2" y="${(Number(eightY) + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">8h</text>`,
     );
     series.days.forEach((d, i) => {
       const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
@@ -523,7 +523,7 @@ function renderWeightChart(series) {
   if (hasAnyDay && activeDay) {
     const markerX = xFor(highlightIdx);
     const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
-    const pillW = Math.max(52, label.length * 6.2 + 14);
+    const pillW = Math.max(52, label.length * 6.6 + 14);
     const pillH = 18;
     const pillX = Math.max(padL, Math.min(W - padR - pillW, markerX - pillW / 2));
     const pillY = 2;
@@ -532,7 +532,7 @@ function renderWeightChart(series) {
       `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(hasAnySleep ? sleepBaseY : plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />` +
       `<g data-part="Graph Date Pill">` +
       `<rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW.toFixed(1)}" height="${pillH}" rx="9" fill="#1e1e1e" />` +
-      `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="600">${label}</text>` +
+      `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">${label}</text>` +
       `</g>` +
       `</g>`,
     );
@@ -546,7 +546,7 @@ function renderWeightChart(series) {
   }, 400);
   parts.push('<g data-part="Calorie Pulse Strip">');
   parts.push(
-    `<text x="2" y="${(calBaseY + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500">kcal</text>`,
+    `<text x="2" y="${(calBaseY + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">kcal</text>`,
   );
   parts.push(
     `<line x1="${padL}" y1="${calBaseY.toFixed(1)}" x2="${(W - padR).toFixed(1)}" y2="${calBaseY.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`,

@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.18.0`
+- **Version**: `v1.18.1`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.18.1`)**: Weight scale labels, weekday letters, dock labels and the date pill went from 10 to 11 px, in the same greys.
 - **2026-12-22 (`v1.18.0`)**: The app name left the main screen, and the weight sits at the top, level with Settings. The graph gained the height. Developer Mode opens from the version label.
 - **2026-12-22 (`v1.17.3`)**: The number box in the entry sheet is as wide as the number, so kg, kcal, h and m read as part of it.
 - **2026-12-22 (`v1.17.2`)**: Clear is a small text button beside Close and shows only when that day has a saved value. Save has the full width of the sheet.
