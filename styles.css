@@ -922,6 +922,64 @@ html[data-kbd] :focus-visible {
   will-change: transform;
 }
 
+/* Settings rides in a full-screen scroller with two resting points: open (scrolled to the end)
+   and closed (scrolled to the top). Dragging it down is native scrolling, which Safari runs at
+   the display's full rate; touch events, which used to drive the drag, arrive only 60 times a
+   second. Opening and closing move the whole scroller on the same timings as other sheets. */
+.sheet-scroller {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, var(--sheet-travel, 100vh), 0);
+  transition: transform 280ms ease, visibility 0s linear 280ms;
+}
+
+.sheet-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.sheet-scroller.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, calc(-1 * var(--keyboard-lift, 0px)), 0);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+/* After a drag has already taken it off the screen, it hides at once */
+.sheet-scroller.is-settled {
+  transition: none;
+}
+
+.sheet-scroller-gap {
+  height: 100%;
+  scroll-snap-align: start;
+  touch-action: none;
+}
+
+.sheet-scroller > .sheet {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  visibility: inherit;
+  pointer-events: auto;
+  transform: none;
+  transition: none;
+  scroll-snap-align: end;
+}
+
+.sheet-scroller .sheet-handle,
+.sheet-scroller .sheet-top {
+  touch-action: auto;
+}
+
 .sheet-handle {
   position: relative;
   width: 40px;

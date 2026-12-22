@@ -306,7 +306,9 @@
       </div>
     </section>
 
-    <!-- Settings Bottom Sheet -->
+    <!-- Settings Bottom Sheet: it sits in its own scroller, so dragging it down is native scrolling -->
+    <div id="settings-scroller" class="sheet-scroller">
+    <div class="sheet-scroller-gap" aria-hidden="true"></div>
     <section
       id="settings-sheet"
       class="sheet"
@@ -376,9 +378,10 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.25.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.25.1</button>
       </div>
     </section>
+    </div>
 
     <!-- Photo Viewer: the photo grows out of its tile; drag it down to put it back -->
     <div id="photo-viewer" class="photo-viewer" role="dialog" aria-modal="true" aria-label="Photo" aria-hidden="true" inert data-part="Photo Viewer">
