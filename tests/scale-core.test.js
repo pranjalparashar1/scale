@@ -10,12 +10,14 @@ import {
   computeSleepBarHeight,
   formatCalorieDelta,
   formatDateKey,
+  formatRelativeDay,
   formatSleep,
   formatSleepValue,
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
   getGraphWindow,
+  getLatestReading,
   getPromptFocus,
   parseLogInput,
   parseSavedState,
@@ -263,4 +265,18 @@ test('1.14.3: the weight scale uses round, even steps', () => {
     assert.ok(ticks.length >= 3 && ticks.length <= 10, `${low} to ${high}: ${ticks}`);
     if (Number.isFinite(low)) assert.ok(minKg <= low && maxKg >= high, `${low} to ${high}: ${ticks}`);
   }
+});
+
+test('1.15.2: the top reading comes from one day and says which', () => {
+  const entries = {
+    '2026-12-01': { weightKg: 75, sleepHours: 7 },
+    '2026-12-20': { weightKg: 74 },
+    '2026-12-21': { sleepHours: 6 },
+  };
+  assert.deepEqual(getLatestReading(entries, null, '2026-12-22'), { dateKey: '2026-12-20', weightKg: 74 });
+  assert.equal(getLatestReading(entries, '2026-11-01', '2026-11-30'), null);
+  assert.equal(getLatestReading({ '2026-12-21': { sleepHours: 6 } }, null, '2026-12-22').dateKey, '2026-12-21');
+  assert.equal(formatRelativeDay('2026-12-22', '2026-12-22'), 'Today');
+  assert.equal(formatRelativeDay('2026-12-21', '2026-12-22'), 'Yesterday');
+  assert.equal(formatRelativeDay('2026-12-13', '2026-12-22'), 'Sun, 13 Dec');
 });

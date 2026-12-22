@@ -10,12 +10,14 @@ import {
   formatCalorieDelta,
   formatCalories,
   formatDateKey,
+  formatRelativeDay,
   formatShortDate,
   formatSleep,
   formatSleepValue,
   formatWeight,
   formatWeightValue,
   getGraphWindow,
+  getLatestReading,
   getPromptFocus,
   parseLogInput,
   parseSavedState,
@@ -26,7 +28,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.15.1';
+const APP_VERSION = '1.15.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -55,6 +57,7 @@ const els = {
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
   heroSleep: $('hero-sleep'),
+  heroDate: $('hero-date'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -338,36 +341,21 @@ function scheduleMarkerFade() {
 }
 
 function renderHeroReadout(series, activeIndex = null) {
-  if (activeIndex !== null && series.days[activeIndex]) {
-    const day = series.days[activeIndex];
-    els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg) : '—';
-    if (day.sleepHours !== null) {
-      els.heroSleep.textContent = formatSleep(day.sleepHours);
-      els.heroSleep.hidden = false;
-    } else {
-      els.heroSleep.textContent = '';
-      els.heroSleep.hidden = true;
-    }
-    return;
-  }
+  // One day at a time: the active day, else the latest day with a weigh-in, else the latest night
+  const day =
+    activeIndex !== null
+      ? series.days[activeIndex]
+      : getLatestReading(getActiveEntries(), series.isCurrent ? null : series.startKey, series.endDateKey);
 
-  // A past month shows its own last weigh-in, never one carried over from an earlier month
-  const showLatest = series.latestWeightKg !== null && (series.isCurrent || series.latestKey >= series.startKey);
-  els.heroWeight.textContent = showLatest ? formatWeight(series.latestWeightKg) : '—';
-  let latestSleep = null;
-  for (let i = series.days.length - 1; i >= 0; i -= 1) {
-    if (series.days[i].sleepHours !== null) {
-      latestSleep = series.days[i].sleepHours;
-      break;
-    }
-  }
-  if (latestSleep !== null) {
-    els.heroSleep.textContent = formatSleep(latestSleep);
-    els.heroSleep.hidden = false;
-  } else {
-    els.heroSleep.textContent = '';
-    els.heroSleep.hidden = true;
-  }
+  els.heroWeight.textContent = formatWeight(day?.weightKg);
+  const hasSleep = typeof day?.sleepHours === 'number';
+  els.heroSleep.textContent = hasSleep ? formatSleep(day.sleepHours) : '';
+  els.heroSleep.hidden = !hasSleep;
+
+  // The marker already names an active day, and today needs no date
+  const showDate = activeIndex === null && day !== null && day.dateKey !== todayKey;
+  els.heroDate.textContent = showDate ? formatRelativeDay(day.dateKey, todayKey) : '';
+  els.heroDate.hidden = !showDate;
 }
 
 const CHART_PAD_L = 34;
@@ -898,12 +886,7 @@ function syncLogSheetFields() {
   const entry = persisted.entries[logSheetDateKey];
   const latestKg = getLatestLoggedWeightKg();
 
-  els.sheetDateLabel.textContent =
-    logSheetDateKey === todayKey
-      ? 'Today'
-      : logSheetDateKey === addDays(todayKey, -1)
-        ? 'Yesterday'
-        : formatShortDate(logSheetDateKey);
+  els.sheetDateLabel.textContent = formatRelativeDay(logSheetDateKey, todayKey);
   els.sheetNextDay.disabled = logSheetDateKey >= todayKey;
 
   els.weightInputUnit.textContent = 'kg';

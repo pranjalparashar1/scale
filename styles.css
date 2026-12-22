@@ -344,6 +344,15 @@ html[data-kbd] :focus-visible {
   line-height: 1;
 }
 
+.hero-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hero-date[hidden],
 .hero-sleep[hidden] {
   display: none;
 }
