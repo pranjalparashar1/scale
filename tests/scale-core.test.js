@@ -20,6 +20,7 @@ import {
   parseSavedState,
   sanitizeEntries,
   sanitizeSettings,
+  splitWeightRuns,
   toDisplayWeight,
   upsertEntry,
 } from '../scale-core.js';
@@ -241,4 +242,13 @@ test('1.14.0: sleep bars start at zero and use one fixed scale', () => {
   assert.equal(computeSleepBarHeight(8, 48), 32);
   assert.equal(computeSleepBarHeight(4, 48), 16);
   assert.equal(computeSleepBarHeight(15, 48), 48);
+});
+
+test('1.14.2: weigh-ins are split into runs of days in a row and the gaps between them', () => {
+  const at = (...days) => days.map((i) => ({ i }));
+  const { solid, gaps, alone } = splitWeightRuns(at(0, 1, 2, 4, 7, 8));
+  assert.deepEqual(solid.map((run) => run.map((p) => p.i)), [[0, 1, 2], [7, 8]]);
+  assert.deepEqual(gaps.map((run) => run.map((p) => p.i)), [[2, 4], [4, 7]]);
+  assert.deepEqual(alone.map((p) => p.i), [4]);
+  assert.deepEqual(splitWeightRuns([]), { solid: [], gaps: [], alone: [] });
 });
