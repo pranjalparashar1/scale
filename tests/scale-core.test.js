@@ -20,6 +20,7 @@ import {
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
+  getStartingValue,
   parseLogInput,
   parseSavedState,
   sanitizeEntries,
@@ -287,4 +288,12 @@ test('1.15.4: Edit opens on the first thing not logged', () => {
   assert.equal(getFirstMissing({ weightKg: 74 }), 'calories');
   assert.equal(getFirstMissing({ weightKg: 74, calories: 0 }), 'sleep');
   assert.equal(getFirstMissing({ weightKg: 74, calories: 1900, sleepHours: 7 }), 'calories');
+});
+
+test('1.16.0: an empty day starts from the last value before it', () => {
+  const entries = { '2026-12-10': { weightKg: 75 }, '2026-12-15': { weightKg: 74 }, '2026-12-16': { calories: 1900 } };
+  assert.equal(getStartingValue(entries, 'weightKg', '2026-12-22'), 74);
+  assert.equal(getStartingValue(entries, 'weightKg', '2026-12-12'), 75);
+  assert.equal(getStartingValue(entries, 'weightKg', '2026-12-01'), 75);
+  assert.equal(getStartingValue(entries, 'sleepHours', '2026-12-22'), null);
 });
