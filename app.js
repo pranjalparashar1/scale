@@ -16,6 +16,7 @@ import {
   formatSleepValue,
   formatWeight,
   formatWeightValue,
+  getFirstMissing,
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
@@ -28,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.15.3';
+const APP_VERSION = '1.15.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1302,7 +1303,7 @@ els.calendarGrid.addEventListener('click', (e) => {
 els.inspectorEditBtn.addEventListener('click', () => {
   const dateKey = getActiveDateKey();
   if (!dateKey) return;
-  openLogSheet('calories', dateKey);
+  openLogSheet(getFirstMissing(persisted.entries[dateKey]), dateKey);
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));

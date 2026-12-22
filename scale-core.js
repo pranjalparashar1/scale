@@ -447,3 +447,10 @@ export function getLatestReading(entries, startKey, endKey) {
     keys.find((k) => typeof entries[k].sleepHours === 'number');
   return dateKey ? { dateKey, ...entries[dateKey] } : null;
 }
+
+// The tab Edit opens on: the first thing not logged that day, or calories when all are there
+export function getFirstMissing(entry) {
+  if (typeof entry?.weightKg !== 'number') return 'weight';
+  if (typeof entry.calories !== 'number') return 'calories';
+  return typeof entry.sleepHours === 'number' ? 'calories' : 'sleep';
+}
