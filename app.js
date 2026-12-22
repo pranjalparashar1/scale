@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.19.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -729,10 +729,18 @@ function clearSheetDragInline(sheetEl) {
   els.backdrop.style.opacity = '';
 }
 
+// A flicked sheet leaves on its own timing; every other open and close uses the stylesheet's
+function clearFlingTiming() {
+  els.logSheet.style.transition = '';
+  els.settingsSheet.style.transition = '';
+  els.backdrop.style.transition = '';
+}
+
 function openSheet(which) {
   activeSheet = which;
   const sheetEl = which === 'log' ? els.logSheet : els.settingsSheet;
   const otherEl = which === 'log' ? els.settingsSheet : els.logSheet;
+  clearFlingTiming();
 
   clearSheetDragInline(otherEl);
   otherEl.classList.remove('is-open');
@@ -789,7 +797,7 @@ function closeSheets() {
   }
   activeSheet = null;
   if (pendingSwReload) {
-    setTimeout(triggerPendingReload, 240);
+    setTimeout(triggerPendingReload, 300);
   }
 }
 
@@ -867,6 +875,13 @@ function attachSheetDrag(sheetEl) {
     if (!started) return;
 
     const shouldDismiss = dy > Math.min(110, height * 0.28) || (dy > 24 && vy > 0.45);
+    if (shouldDismiss && vy > 0.3) {
+      // Carry on at the finger's speed: this curve starts at 2.25 times its average speed
+      const remaining = Math.max(0, height * 1.04 - dy + keyboardLift);
+      const ms = Math.round(Math.max(140, Math.min(280, (2.25 * remaining) / vy)));
+      sheetEl.style.transition = `transform ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
+      els.backdrop.style.transition = `opacity ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
+    }
     clearSheetDragInline(sheetEl);
     if (shouldDismiss) {
       closeSheets();

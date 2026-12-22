@@ -50,7 +50,7 @@ Components use the custom properties on `:root` in `styles.css`:
 ## 5. Motion & Interaction Laws
 - Animate `transform` and `opacity` only; zero `border-radius`, `width`, `height`, `box-shadow`, `clip-path`, or `filter` animations.
 - Pointer-tracked `.is-pressed` state with 8 px drag-exit cancellation (`touchDragExit`) and Web Animations spring release (`320ms cubic-bezier(0.3, 1.6, 0.5, 1)`).
-- Segmented thumb: `380ms cubic-bezier(0.32, 0.72, 0, 1)`. Sheets: open `260ms cubic-bezier(0.22, 1, 0.36, 1)`, close `220ms cubic-bezier(0.32, 0.72, 0, 1)`.
+- Segmented thumb: `380ms cubic-bezier(0.32, 0.72, 0, 1)`. Sheets: open `260ms cubic-bezier(0.22, 1, 0.36, 1)`; close `280ms ease`, with the dim on the same timing; a flick down closes on `cubic-bezier(0.32, 0.72, 0, 1)` at the finger's speed, 140 to 280 ms.
 - Month change: graph, calendar and title slide 18 px and fade, `220ms cubic-bezier(0.22, 1, 0.36, 1)`.
 - Tap targets are at least 44×44 pt, except calendar tiles (38 px, lower on short screens), which trade size for a full month on one screen.
 - `navigator.vibrate(10)` on Android. The iOS switch haptic was removed in v1.1.2 because it made the page jump.
