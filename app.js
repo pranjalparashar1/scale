@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -84,7 +84,6 @@ const els = {
   dockSleepVal: $('dock-sleep-val'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
-  logSheetTitle: $('log-sheet-title'),
   logSheetClose: $('log-sheet-close'),
   sheetPrevDay: $('sheet-prev-day'),
   sheetNextDay: $('sheet-next-day'),
@@ -934,7 +933,6 @@ function setLogSheetMode(mode) {
   els.paneSleep.classList.toggle('is-hidden', !isSleep);
   els.paneSleep.setAttribute('aria-hidden', String(!isSleep));
   els.paneSleep.inert = !isSleep;
-  els.logSheetTitle.textContent = isWeight ? 'Weight' : isCalories ? 'Calories' : 'Sleep';
 }
 
 function openLogSheet(mode, dateKey = todayKey) {
