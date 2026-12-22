@@ -21,6 +21,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
+| Lone Weigh-In Point | A weigh-in with no neighbour to join, drawn as a point | `<circle>` in `app.js` |
 | Sleep Bars | One blue bar per logged night, from zero, with a line at 8 hours | `<g>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
