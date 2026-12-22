@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.13.0`
+- **Version**: `v1.13.1`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: hero weight, straight-line weight graph with calorie balance bars (optional blue sleep line), monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -38,12 +38,13 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
   - Docs, tests or CI only: no new number.
   - One change, one version. Start the commit and pull request title with it (`v1.13.1: ...`).
   - Write it in five places: `APP_VERSION` in `app.js`, the version label in `index.html`, `package.json`, "Current state" here, and a new Changelog line. `tests/version.test.js` fails if they differ. The build code beside the version is stamped by the deploy.
-- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
+- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, calendar swipe, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
 - Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.13.1`)**: Removed the sideways swipe on the calendar at the owner's request. The arrows still change month. Tests: 26.
 - **2026-12-22**: Wrote down the version rule for every assistant and added `tests/version.test.js` so the number cannot drift. `package.json` had stayed at 1.0.0. No change to the app.
 - **2026-12-22**: Recorded the owner's standing merge authority. #26 (`v1.12.1` to `v1.13.0`) merged under it.
 - **2026-12-22 (`v1.13.0`)**: **The graph follows the calendar.** Going to an earlier month draws that month in the graph, so weigh-ins older than two weeks can be seen again. Tapping an older day in the current month stretches the graph back to include it. Swiping the calendar sideways changes month, like the arrows. A month with no weigh-ins says so. `DESIGN.md`, `README.md` and this file were brought up to date with the app. Checked in Chromium with touch input. Tests: 25.
