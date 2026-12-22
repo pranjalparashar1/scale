@@ -35,7 +35,7 @@ import {
 } from './scale-core.js';
 import { listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -77,9 +77,8 @@ const els = {
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
   calendarGrid: $('calendar-grid'),
-  calView: $('cal-view'),
-  viewCaloriesBtn: $('view-calories-btn'),
-  viewSleepBtn: $('view-sleep-btn'),
+  calViewBtn: $('cal-view-btn'),
+  calViewLabel: $('cal-view-label'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
@@ -672,11 +671,11 @@ function renderCalendar() {
   const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
   const isSleep = calendarView === 'sleep';
-  els.calView.dataset.active = isSleep ? '1' : '0';
-  els.viewCaloriesBtn.classList.toggle('is-active', !isSleep);
-  els.viewCaloriesBtn.setAttribute('aria-pressed', String(!isSleep));
-  els.viewSleepBtn.classList.toggle('is-active', isSleep);
-  els.viewSleepBtn.setAttribute('aria-pressed', String(isSleep));
+  els.calViewLabel.textContent = isSleep ? 'Sleep' : 'Calories';
+  els.calViewBtn.setAttribute(
+    'aria-label',
+    isSleep ? 'Calendar shows sleep. Tap to show calories.' : 'Calendar shows calories. Tap to show sleep.',
+  );
   els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
 
   // The short name is shown only where the header has to make room for Calories and Sleep
@@ -1933,15 +1932,21 @@ els.mainStage.addEventListener('click', (e) => {
   renderAll();
 });
 
-function setCalendarView(view) {
-  if (persisted.settings.calendarView === view) return;
-  persisted.settings.calendarView = view;
+// One button swaps the calendar between calories and sleep; it names the view shown
+els.calViewBtn.addEventListener('click', () => {
+  persisted.settings.calendarView = persisted.settings.calendarView === 'sleep' ? 'calories' : 'sleep';
   saveState(persisted);
   renderCalendar();
-}
-
-els.viewCaloriesBtn.addEventListener('click', () => setCalendarView('calories'));
-els.viewSleepBtn.addEventListener('click', () => setCalendarView('sleep'));
+  if (!reduceMotion()) {
+    els.calViewLabel.animate?.(
+      [
+        { opacity: 0, transform: 'translate3d(0, 4px, 0)' },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+  }
+});
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));

@@ -613,50 +613,24 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* Calories or Sleep: the calendar's one switch, on the right of its header. Yellow marks the
-   view shown, as the Edit button it replaced did. */
-.cal-view {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-left: auto;
-  padding: 3px;
-  border-radius: var(--radius-seg);
-  background: var(--surface-2);
-  flex-shrink: 0;
-}
-
-.cal-view-thumb {
-  position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / 2);
-  border-radius: var(--radius-thumb);
-  background: var(--accent);
-  backface-visibility: hidden;
-  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.cal-view[data-active="1"] .cal-view-thumb {
-  transform: translate3d(100%, 0, 0);
-}
-
+/* Calories or Sleep: one yellow button on the right of the calendar header, the look of the
+   Edit button it replaced. It names the view shown; a tap swaps to the other. */
 .cal-view-btn {
   position: relative;
-  z-index: 1;
-  height: 24px;
-  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 92px;
+  margin-left: auto;
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 650;
-  color: var(--text-dim);
-  text-align: center;
-  /* The labels swap colour when the yellow is halfway across, about 70 ms into its slide */
-  transition: color 0s linear 70ms;
-}
-
-.cal-view-btn.is-active {
+  padding: 7px 12px;
+  border-radius: var(--radius-tile);
+  background: var(--accent);
   color: var(--accent-text);
+  transition: transform 150ms ease;
 }
 
 .cal-view-btn::before {
@@ -664,17 +638,17 @@ html[data-kbd] :focus-visible {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 100%;
+  width: max(100%, 44px);
   height: 44px;
   transform: translate(-50%, -50%);
 }
 
-/* Narrow calendars (320 px phones, landscape): a shorter month name makes room for the switch */
+/* Narrow calendars (320 px phones): a shorter month name makes room for the Calories or Sleep button */
 .month-short {
   display: none;
 }
 
-@container (max-width: 316px) {
+@container (max-width: 280px) {
   .month-nav {
     gap: 4px;
   }
@@ -690,10 +664,6 @@ html[data-kbd] :focus-visible {
 
   .month-short {
     display: inline;
-  }
-
-  .cal-view-btn {
-    padding: 0 6px;
   }
 }
 
@@ -1654,9 +1624,6 @@ html[data-kbd] :focus-visible {
 
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  .cal-view-btn {
-    transition-delay: 0s;
-  }
 
   *,
   *::before,
