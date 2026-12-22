@@ -595,7 +595,7 @@ html[data-kbd] :focus-visible {
   gap: 4px;
   margin-bottom: 4px;
   text-align: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -725,7 +725,7 @@ html[data-kbd] :focus-visible {
 }
 
 .dock-kicker {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--text-dim);
