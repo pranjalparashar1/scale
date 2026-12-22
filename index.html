@@ -180,6 +180,7 @@
         <button type="button" class="seg-btn" id="tab-weight" role="tab" aria-selected="true" data-part="Weight Tab">Weight</button>
         <button type="button" class="seg-btn" id="tab-calories" role="tab" aria-selected="false" data-part="Calories Tab">Calories</button>
         <button type="button" class="seg-btn" id="tab-sleep" role="tab" aria-selected="false" data-part="Sleep Tab">Sleep</button>
+        <button type="button" class="seg-btn" id="tab-photos" role="tab" aria-selected="false" data-part="Photos Tab">Photos</button>
       </div>
 
       <!-- Stacked Panes (invariant height across Weight / Calories tabs) -->
@@ -277,6 +278,23 @@
             </div>
           </div>
         </div>
+
+        <div id="pane-photos" class="sheet-pane is-hidden" aria-hidden="true" inert data-part="Photos Input Pane">
+          <div class="photo-slots">
+            <button type="button" class="photo-slot" id="photo-slot-body" data-kind="body" data-part="Body Photo Tile">
+              <span class="photo-glyph" aria-hidden="true"></span>
+              <span class="photo-slot-label">Body</span>
+              <span class="photo-slot-sub">Tap to take</span>
+            </button>
+            <button type="button" class="photo-slot" id="photo-slot-face" data-kind="face" data-part="Face Photo Tile">
+              <span class="photo-glyph" aria-hidden="true"></span>
+              <span class="photo-slot-label">Face</span>
+              <span class="photo-slot-sub">Tap to take</span>
+            </button>
+          </div>
+          <p class="photo-note">Both photos are optional. They stay on this phone.</p>
+          <input id="photo-input" class="photo-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true" data-part="Photo Picker" />
+        </div>
       </div>
 
       <div class="sheet-footer">
@@ -337,9 +355,32 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.20.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.21.0</button>
       </div>
     </section>
+
+    <!-- Photo Viewer: the photo grows out of its tile; drag it down to put it back -->
+    <div id="photo-viewer" class="photo-viewer" role="dialog" aria-modal="true" aria-label="Photo" aria-hidden="true" inert data-part="Photo Viewer">
+      <div id="photo-viewer-bg" class="photo-viewer-bg"></div>
+      <img id="photo-viewer-img" class="photo-viewer-img" alt="" />
+      <div id="photo-viewer-top" class="photo-viewer-bar photo-viewer-top">
+        <button id="photo-viewer-close" class="photo-round-btn" type="button" aria-label="Close photo" data-part="Close Photo Button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+        <div class="photo-viewer-title">
+          <span id="photo-viewer-kind">Body</span>
+          <span id="photo-viewer-day" class="photo-viewer-day">Today</span>
+        </div>
+        <span class="photo-round-spacer" aria-hidden="true"></span>
+      </div>
+      <div id="photo-viewer-bottom" class="photo-viewer-bar photo-viewer-bottom">
+        <button id="photo-retake-btn" class="photo-text-btn" type="button" data-part="Retake Photo Button">Retake</button>
+        <button id="photo-delete-btn" class="photo-text-btn is-delete" type="button" data-part="Delete Photo Button">Delete</button>
+      </div>
+    </div>
 
     <script>
       if ('serviceWorker' in navigator) {

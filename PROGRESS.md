@@ -6,27 +6,30 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.20.0`
+- **Version**: `v1.21.0`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
-- **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
+- **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The entry sheet has four tabs: Weight, Calories, Sleep and Photos (optional daily body and face photos, a tick once taken, opened in a full-screen viewer). The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
 - **Settings**: daily calorie target, daily sleep target (`sleepTargetHours`, quarter hours from 4 to 12, default 8), version label
 
 ## Architecture
 - `scale-core.js`: pure rules with no DOM, storage or clock. Date keys, reading and checking saved data, reading typed values, graph series, calendar month, calorie balance.
-- `app.js`: rendering, sheets, gestures, saving, day rollover, safe-moment update reloads.
+- `app.js`: rendering, sheets, gestures, saving, day rollover, safe-moment update reloads, the Photos tab and photo viewer.
+- `photos.js`: check-in photo storage. Shrinks a picked photo to 1080 px on the long side as JPEG at 80% (about 100 to 150 KB), and keeps it in IndexedDB as bytes, not a Blob.
 - `sw.js`: cache-first worker. Installs a complete build or nothing, deletes only `scale-` caches, reloads a page itself only when that page is visible and does not answer a ping.
 - `dev-mode.js`, `debug-log.js`: loaded only when asked for (5 taps on the logo or version label; `?debug`). Developer Mode lasts one session.
 - `scripts/check-parts.mjs`: CI check that every control is named in `docs/Glossary.md` and the worker's file list is complete.
 
 ### Storage keys
-`scale.v1.state` (settings and entries), `scale.v1.backup` (last good copy, refreshed at each launch), `scale.v1.damaged` (unreadable data set aside), `scale.v1.updating` and `scale.v1.reloadedAt` (update reload). StandBy shares the `github.io` origin, so every key and cache must start with `scale`.
+`scale.v1.state` (settings and entries), `scale.v1.backup` (last good copy, refreshed at each launch), `scale.v1.damaged` (unreadable data set aside), `scale.v1.updating` and `scale.v1.reloadedAt` (update reload). Photos are in the IndexedDB database `scale-photos`, store `photos`, one record per key such as `2026-12-22/body` with `{ bytes, type, width, height, savedAt }`. StandBy shares the `github.io` origin, so every key, cache and database must start with `scale`.
 
 ## Next steps
-1. **Owner:** on the iPhone, check that Settings now closes smoothly, both with the cross and with a flick down, and that tapping beside the calendar lets go of a picked day. Try the sleep target in Settings. Also check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
+1. **Owner:** on the iPhone, try the Photos tab: Take Photo and Photo Library, the tick, opening a photo and dragging it down, Retake, Delete and its undo. Developer Mode now shows whether iOS agreed to keep Scale's data (`storageKept`).
+2. **Assistant:** build Save a backup and Restore from backup in Settings (the owner chose this on 2026-12-22): one file with every photo and number, saved through the share sheet, readable by any later Scale.
+3. **Owner:** on the iPhone, check that Settings now closes smoothly, both with the cross and with a flick down, and that tapping beside the calendar lets go of a picked day. Try the sleep target in Settings. Also check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
 
 ## Open decisions
-- **Backup file.** Export and import were removed from Settings in v1.3.0. The copy kept since v1.12.1 covers damaged data, not a lost phone or a deleted app.
+- **Backup file.** Decided on 2026-12-22: the owner wants a manual backup file (see Next steps). Until it ships, photos and numbers are lost with the phone or if Scale is deleted from the Home Screen.
 
 ## Working rules
 - Merging: standing authority for the assistant, given by the owner on 2026-12-22: "you have the authority to merge all PRs". CI must be green first, and the live site checked after.
@@ -45,6 +48,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.21.0`)**: **Daily check-in photos.** The entry sheet has a fourth tab, Photos, with a Body tile and a Face tile. Both are optional. Tapping one opens the iPhone's own menu (Take Photo or Photo Library); the photo saves at once and the tile shows a green tick and "Tap to view", never the photo itself. Tapping it again opens a full-screen viewer: the photo grows out of its tile, a tap hides or shows the buttons, and dragging it down puts it back. Retake and Delete sit at the bottom, and Delete can be undone. On the Photos tab the yellow button reads Done and still saves anything typed on the other tabs. Photos are shrunk to 1080 px, re-encoded (which drops location and other hidden details) and kept in IndexedDB. The sheet keeps its height on every phone width. Checked in Chromium (taking, rotation, viewer, drag, Retake, Delete and undo, reload, offline) and in WebKitGTK (taking, storing, viewer, drag). Not checked on an iPhone. Tests: 35.
 - **2026-12-22 (`v1.20.0`)**: Settings has a daily sleep target, set with − and + in 15 minute steps from 4h to 12h. It starts at 8h. The dotted line across the sleep bars now sits at the target and is labelled with it (7h30 in that narrow column). At the owner's request; the calendar's sleep view comes next and will colour each night by it.
 - **2026-12-22 (`v1.19.3`)**: Tapping a part of the screen that does nothing else, such as the space around the calendar, its weekday letters or the space beside the weight, lets go of the picked day, as tapping the day again already did. Tiles, arrows, the dock and the graph keep their own actions. At the owner's request.
 - **2026-12-22 (`v1.19.2`)**: Closing a sheet is smoother. It used to cover three quarters of its way in the first 50 ms and then creep off the bottom while the dim lagged behind. It now takes 280 ms on an even ease, and the dim lifts at the same pace. A flick down carries on at the finger's speed. The owner had found Settings janky going down; the entry sheet closes the same way. Opening is unchanged.

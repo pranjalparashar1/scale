@@ -21,6 +21,8 @@ import {
   getPromptFocus,
   getStartingValue,
   parseLogInput,
+  PHOTO_KINDS,
+  photoKey,
   parseSavedState,
   roundTo,
   sanitizeSettings,
@@ -31,8 +33,9 @@ import {
   splitWeightRuns,
   upsertEntry,
 } from './scale-core.js';
+import { listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.21.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -95,9 +98,23 @@ const els = {
   tabWeight: $('tab-weight'),
   tabCalories: $('tab-calories'),
   tabSleep: $('tab-sleep'),
+  tabPhotos: $('tab-photos'),
   paneWeight: $('pane-weight'),
   paneCalories: $('pane-calories'),
   paneSleep: $('pane-sleep'),
+  panePhotos: $('pane-photos'),
+  photoSlots: { body: $('photo-slot-body'), face: $('photo-slot-face') },
+  photoInput: $('photo-input'),
+  photoViewer: $('photo-viewer'),
+  photoViewerBg: $('photo-viewer-bg'),
+  photoViewerImg: $('photo-viewer-img'),
+  photoViewerTop: $('photo-viewer-top'),
+  photoViewerBottom: $('photo-viewer-bottom'),
+  photoViewerKind: $('photo-viewer-kind'),
+  photoViewerDay: $('photo-viewer-day'),
+  photoViewerClose: $('photo-viewer-close'),
+  photoRetakeBtn: $('photo-retake-btn'),
+  photoDeleteBtn: $('photo-delete-btn'),
   weightInput: $('weight-input'),
   weightInputUnit: $('weight-input-unit'),
   calInput: $('cal-input'),
@@ -236,12 +253,17 @@ function loadState() {
 }
 
 let persistRequested = false;
+let storagePersisted = null; // whether the browser agreed to keep Scale's data; shown in Developer Mode
+let photoIndex = new Set(); // keys of saved check-in photos, such as 2026-12-22/body
 
 // Asks the browser not to evict saved entries when the device runs low on space
 function requestDurableStorage() {
   if (persistRequested) return;
   persistRequested = true;
-  navigator.storage?.persist?.().catch(() => {});
+  navigator.storage
+    ?.persist?.()
+    .then((kept) => { storagePersisted = kept; })
+    .catch(() => {});
 }
 
 function saveState(state) {
@@ -275,7 +297,7 @@ let swRegistration = null;
 
 // Sheet state
 let activeSheet = null; // 'log' | 'settings' | null
-let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep'
+let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep' | 'photos'
 let logSheetDateKey = todayKey;
 const draftModes = new Set(); // fields typed in but not saved yet
 const suggestedInputs = new Set(); // inputs showing a starting value; the first key typed replaces it
@@ -292,6 +314,8 @@ function getDiagnosticsState() {
     rangeDays: persisted.settings.rangeDays,
     calorieTarget: persisted.settings.calorieTarget,
     entryCount: Object.keys(persisted.entries).length,
+    photoCount: photoIndex.size,
+    storageKept: storagePersisted,
     uiTestActive,
     activeSheet,
   };
@@ -951,6 +975,7 @@ function syncLogSheetFields() {
     setSleepInputs(logged ? entry.sleepHours : getStartingValue(persisted.entries, 'sleepHours', logSheetDateKey));
   }
   syncClearButton();
+  renderPhotoSlots();
   fitInputs();
 }
 
@@ -962,27 +987,26 @@ function syncClearButton() {
   els.sheetClearBtn.disabled = !canClear;
 }
 
+const LOG_MODES = ['weight', 'calories', 'sleep', 'photos'];
+
 function setLogSheetMode(mode) {
   logSheetMode = mode;
-  const isWeight = mode === 'weight';
-  const isCalories = mode === 'calories';
-  const isSleep = mode === 'sleep';
-  els.modeSeg.dataset.active = isWeight ? '0' : isCalories ? '1' : '2';
-  els.tabWeight.classList.toggle('is-active', isWeight);
-  els.tabCalories.classList.toggle('is-active', isCalories);
-  els.tabSleep.classList.toggle('is-active', isSleep);
-  els.tabWeight.setAttribute('aria-selected', String(isWeight));
-  els.tabCalories.setAttribute('aria-selected', String(isCalories));
-  els.tabSleep.setAttribute('aria-selected', String(isSleep));
-  els.paneWeight.classList.toggle('is-hidden', !isWeight);
-  els.paneWeight.setAttribute('aria-hidden', String(!isWeight));
-  els.paneWeight.inert = !isWeight;
-  els.paneCalories.classList.toggle('is-hidden', !isCalories);
-  els.paneCalories.setAttribute('aria-hidden', String(!isCalories));
-  els.paneCalories.inert = !isCalories;
-  els.paneSleep.classList.toggle('is-hidden', !isSleep);
-  els.paneSleep.setAttribute('aria-hidden', String(!isSleep));
-  els.paneSleep.inert = !isSleep;
+  const tabs = [els.tabWeight, els.tabCalories, els.tabSleep, els.tabPhotos];
+  const panes = [els.paneWeight, els.paneCalories, els.paneSleep, els.panePhotos];
+  const index = LOG_MODES.indexOf(mode);
+  els.modeSeg.dataset.active = String(index);
+  tabs.forEach((tab, i) => {
+    tab.classList.toggle('is-active', i === index);
+    tab.setAttribute('aria-selected', String(i === index));
+  });
+  panes.forEach((pane, i) => {
+    pane.classList.toggle('is-hidden', i !== index);
+    pane.setAttribute('aria-hidden', String(i !== index));
+    pane.inert = i !== index;
+  });
+  // Photos save as soon as they are taken, so there is nothing left to save on that tab
+  els.sheetSaveBtn.textContent = mode === 'photos' ? 'Done' : 'Save';
+  if (mode === 'photos' && els.logSheet.contains(document.activeElement)) document.activeElement.blur();
   syncClearButton();
 }
 
@@ -1045,6 +1069,11 @@ els.sleepInput.addEventListener('input', () => {
 });
 
 function commitLogSheet() {
+  // Done on the Photos tab still saves anything typed on the other tabs
+  if (logSheetMode === 'photos' && draftModes.size === 0) {
+    closeSheets();
+    return;
+  }
   const saveAction = logSheetMode === 'weight' ? 'Save weight' : logSheetMode === 'calories' ? 'Save calories' : 'Save sleep';
   if (guardDomainMutation(saveAction)) {
     closeSheets();
@@ -1052,7 +1081,8 @@ function commitLogSheet() {
   }
 
   // Save everything typed for this day, not only the tab in view
-  const modes = [logSheetMode, ...[...draftModes].filter((mode) => mode !== logSheetMode)];
+  const typedModes = [...draftModes].filter((mode) => mode !== logSheetMode);
+  const modes = logSheetMode === 'photos' ? typedModes : [logSheetMode, ...typedModes];
   let patch = {};
   for (const mode of modes) {
     const result = parseLogInput(mode, readLogInput(mode));
@@ -1065,7 +1095,8 @@ function commitLogSheet() {
     }
   }
   if (Object.keys(patch).length === 0) {
-    shakeElement(logInputs[logSheetMode]);
+    if (logSheetMode === 'photos') closeSheets();
+    else shakeElement(logInputs[logSheetMode]);
     return;
   }
   persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, patch);
@@ -1114,12 +1145,349 @@ function clearLogSheetField() {
   });
 }
 
+/* Daily check-in photos: a tick on the tile once taken; the photo opens only when tapped */
+const PHOTO_NAMES = { body: 'Body', face: 'Face' };
+const PHOTO_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const CAMERA_ICON =
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
+const TICK_ICON =
+  '<span class="photo-tick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+
+const photoSaving = new Set(); // keys being shrunk and stored
+let photoPick = null; // { kind, dateKey } waiting for the picker
+
+function renderPhotoSlots(freshKind = null) {
+  for (const kind of PHOTO_KINDS) {
+    const slot = els.photoSlots[kind];
+    const key = photoKey(logSheetDateKey, kind);
+    const state = photoSaving.has(key) ? 'saving' : photoIndex.has(key) ? 'done' : 'empty';
+    if (slot.dataset.state !== state || kind === freshKind) {
+      slot.dataset.state = state;
+      slot.querySelector('.photo-glyph').innerHTML = state === 'done' ? TICK_ICON : CAMERA_ICON;
+      slot.querySelector('.photo-slot-sub').textContent =
+        state === 'saving' ? 'Saving…' : state === 'done' ? 'Tap to view' : 'Tap to take';
+    }
+    slot.classList.toggle('is-new', kind === freshKind);
+    slot.setAttribute(
+      'aria-label',
+      `${PHOTO_NAMES[kind]} photo. ${state === 'done' ? 'Taken. Tap to view.' : state === 'saving' ? 'Saving.' : 'Not taken. Tap to take.'}`,
+    );
+  }
+}
+
+function pickPhoto(kind) {
+  if (guardDomainMutation(`Save ${kind} photo`)) return;
+  photoPick = { kind, dateKey: logSheetDateKey };
+  els.photoInput.value = '';
+  els.photoInput.click();
+}
+
+els.photoInput.addEventListener('change', async () => {
+  const file = els.photoInput.files?.[0];
+  const pick = photoPick;
+  photoPick = null;
+  els.photoInput.value = '';
+  if (!file || !pick) return;
+  const key = photoKey(pick.dateKey, pick.kind);
+  photoSaving.add(key);
+  renderPhotoSlots();
+  try {
+    const record = await shrinkPhoto(file);
+    await writePhoto(key, record);
+    photoIndex.add(key);
+    requestDurableStorage();
+    if (viewerKey === key) await showViewerRecord(record);
+    photoSaving.delete(key);
+    renderPhotoSlots(pick.dateKey === logSheetDateKey ? pick.kind : null);
+    triggerHaptic();
+  } catch (err) {
+    photoSaving.delete(key);
+    renderPhotoSlots();
+    const full = err?.name === 'QuotaExceededError';
+    showToast(full ? 'Couldn’t save the photo. Check storage space.' : 'That photo couldn’t be opened. Try another one.', {
+      duration: 4000,
+    });
+  }
+});
+
+for (const kind of PHOTO_KINDS) {
+  els.photoSlots[kind].addEventListener('click', () => {
+    const key = photoKey(logSheetDateKey, kind);
+    if (photoSaving.has(key)) return;
+    if (photoIndex.has(key)) openPhotoViewer(kind);
+    else pickPhoto(kind);
+  });
+}
+
+listPhotoKeys()
+  .then((keys) => {
+    photoIndex = new Set(keys);
+    renderPhotoSlots();
+  })
+  .catch(() => {});
+navigator.storage
+  ?.persisted?.()
+  .then((kept) => { storagePersisted = kept; })
+  .catch(() => {});
+
+/* Photo Viewer: grows out of its tile, follows the finger down, and settles back into the tile */
+let viewerKind = null;
+let viewerKey = null;
+let viewerUrl = null;
+let viewerSize = null;
+let viewerFit = null;
+let viewerDrag = null;
+
+function placeViewerImage() {
+  const vw = document.documentElement.clientWidth;
+  const vh = document.documentElement.clientHeight;
+  const k = Math.min(vw / viewerSize.width, vh / viewerSize.height);
+  const w = viewerSize.width * k;
+  const h = viewerSize.height * k;
+  viewerFit = { x: (vw - w) / 2, y: (vh - h) / 2, w, h };
+  Object.assign(els.photoViewerImg.style, { width: `${w}px`, height: `${h}px`, left: `${viewerFit.x}px`, top: `${viewerFit.y}px` });
+}
+
+async function showViewerRecord(record) {
+  const url = photoUrl(record);
+  els.photoViewerImg.src = url;
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = url;
+  viewerSize = { width: record.width, height: record.height };
+  placeViewerImage();
+  await els.photoViewerImg.decode().catch(() => {});
+}
+
+// Where the photo sits when shrunk into its tile, as a transform from its full-screen place
+function tileTransform(kind) {
+  const t = els.photoSlots[kind].getBoundingClientRect();
+  const s = Math.min(t.width / viewerFit.w, t.height / viewerFit.h);
+  const dx = t.left + t.width / 2 - (viewerFit.x + (viewerFit.w * s) / 2);
+  const dy = t.top + t.height / 2 - (viewerFit.y + (viewerFit.h * s) / 2);
+  return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+}
+
+function setViewerBars(visible) {
+  els.photoViewerTop.classList.toggle('is-visible', visible);
+  els.photoViewerBottom.classList.toggle('is-visible', visible);
+}
+
+// Keeps where an animation left off as inline style, then stops it, so a finger can take over
+function holdViewerAnimations() {
+  for (const el of [els.photoViewerImg, els.photoViewerBg]) {
+    for (const anim of el.getAnimations()) {
+      try {
+        anim.commitStyles();
+      } catch {
+        // Ignore: the element is hidden
+      }
+      anim.cancel();
+    }
+  }
+}
+
+async function openPhotoViewer(kind) {
+  if (viewerKind) return;
+  const key = photoKey(logSheetDateKey, kind);
+  viewerKind = kind;
+  viewerKey = key;
+  let record = null;
+  try {
+    record = await readPhoto(key);
+  } catch {
+    record = null;
+  }
+  if (viewerKey !== key) return;
+  if (!record) {
+    viewerKind = null;
+    viewerKey = null;
+    photoIndex.delete(key);
+    renderPhotoSlots();
+    return;
+  }
+  els.photoViewerKind.textContent = PHOTO_NAMES[kind];
+  els.photoViewerDay.textContent = formatRelativeDay(logSheetDateKey, todayKey);
+  holdViewerAnimations();
+  els.photoViewerImg.style.transform = '';
+  els.photoViewerImg.style.opacity = '';
+  els.photoViewerBg.style.opacity = '';
+  await showViewerRecord(record);
+  if (viewerKey !== key) return;
+
+  els.photoViewer.inert = false;
+  els.photoViewer.setAttribute('aria-hidden', 'false');
+  els.photoViewer.classList.add('is-open');
+  const quick = reduceMotion();
+  const from = tileTransform(kind);
+  els.photoViewerImg.animate(
+    [
+      { transform: from, opacity: 0 },
+      { transform: from, opacity: 1, offset: 0.15 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: quick ? 1 : 420, easing: PHOTO_EASE, fill: 'forwards' },
+  );
+  els.photoViewerBg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: quick ? 1 : 300, easing: 'ease', fill: 'forwards' });
+  setTimeout(() => {
+    if (viewerKey === key && !viewerDrag) setViewerBars(true);
+  }, quick ? 0 : 220);
+}
+
+function closePhotoViewer(from = null) {
+  if (!viewerKind) return;
+  const kind = viewerKind;
+  const key = viewerKey;
+  viewerKind = null;
+  viewerKey = null;
+  viewerDrag = null;
+  swallowClicksUntil = performance.now() + 280;
+  setViewerBars(false);
+  holdViewerAnimations();
+  const start = from?.transform || 'none';
+  const startBg = from?.bg ?? 1;
+  const quick = reduceMotion();
+  const duration = quick ? 1 : 340;
+  const tileShowing = activeSheet === 'log' && logSheetMode === 'photos' && photoIndex.has(key);
+  if (tileShowing) {
+    const to = tileTransform(kind);
+    els.photoViewerImg.animate(
+      [
+        { transform: start, opacity: 1 },
+        { transform: to, opacity: 1, offset: 0.8 },
+        { transform: to, opacity: 0 },
+      ],
+      { duration, easing: PHOTO_EASE, fill: 'forwards' },
+    );
+  } else {
+    // Deleted: there is no tile to return to, so it fades where it is
+    els.photoViewerImg.animate(
+      [
+        { transform: start, opacity: 1 },
+        { transform: start, opacity: 0 },
+      ],
+      { duration: quick ? 1 : 220, easing: 'ease', fill: 'forwards' },
+    );
+  }
+  const fade = els.photoViewerBg.animate([{ opacity: startBg }, { opacity: 0 }], { duration, easing: 'ease', fill: 'forwards' });
+  fade.onfinish = () => {
+    if (viewerKind) return;
+    els.photoViewer.classList.remove('is-open');
+    els.photoViewer.setAttribute('aria-hidden', 'true');
+    els.photoViewer.inert = true;
+    holdViewerAnimations();
+    els.photoViewerImg.style.transform = '';
+    els.photoViewerImg.style.opacity = '';
+    els.photoViewerBg.style.opacity = '';
+    els.photoViewerImg.removeAttribute('src');
+    if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+    viewerUrl = null;
+  };
+}
+
+els.photoViewer.addEventListener('pointerdown', (e) => {
+  if (!viewerKind || e.target.closest('button')) return;
+  holdViewerAnimations();
+  viewerDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), vy: 0, dx: 0, dy: 0, moved: false };
+  els.photoViewer.setPointerCapture(e.pointerId);
+});
+
+els.photoViewer.addEventListener('pointermove', (e) => {
+  const drag = viewerDrag;
+  if (!drag || e.pointerId !== drag.id) return;
+  const now = performance.now();
+  const dx = e.clientX - drag.x;
+  const dy = e.clientY - drag.y;
+  drag.vy = (dy - drag.dy) / Math.max(1, now - drag.t);
+  drag.t = now;
+  drag.dx = dx;
+  drag.dy = dy;
+  if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    setViewerBars(false);
+  }
+  // Follows the finger and shrinks a little on the way down, like Photos
+  const down = Math.max(0, dy);
+  const s = Math.max(0.7, 1 - down / 900);
+  const cx = (viewerFit.w * (1 - s)) / 2;
+  const cy = (viewerFit.h * (1 - s)) / 2;
+  els.photoViewerImg.style.transform = `translate3d(${(dx + cx).toFixed(1)}px, ${(dy + cy).toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+  els.photoViewerImg.style.opacity = '1';
+  els.photoViewerBg.style.opacity = String(Math.max(0, 1 - down / 380).toFixed(3));
+});
+
+function endViewerDrag(e) {
+  const drag = viewerDrag;
+  if (!drag || e.pointerId !== drag.id) return;
+  viewerDrag = null;
+  if (!drag.moved) {
+    // A tap shows or hides the buttons
+    setViewerBars(!els.photoViewerTop.classList.contains('is-visible'));
+    return;
+  }
+  const transform = els.photoViewerImg.style.transform || 'none';
+  const bg = Number(els.photoViewerBg.style.opacity || 1);
+  if (e.type === 'pointerup' && (drag.dy > 110 || (drag.dy > 20 && drag.vy > 0.5))) {
+    closePhotoViewer({ transform, bg });
+    return;
+  }
+  els.photoViewerImg.style.transform = 'none';
+  els.photoViewerBg.style.opacity = '1';
+  const quick = reduceMotion();
+  els.photoViewerImg.animate([{ transform }, { transform: 'none' }], { duration: quick ? 1 : 320, easing: PHOTO_EASE });
+  els.photoViewerBg.animate([{ opacity: bg }, { opacity: 1 }], { duration: quick ? 1 : 320, easing: 'ease' });
+  setViewerBars(true);
+}
+
+els.photoViewer.addEventListener('pointerup', endViewerDrag);
+els.photoViewer.addEventListener('pointercancel', endViewerDrag);
+window.addEventListener('resize', () => {
+  if (viewerKind && viewerSize && !viewerDrag) placeViewerImage();
+});
+
+els.photoViewerClose.addEventListener('click', () => closePhotoViewer());
+els.photoRetakeBtn.addEventListener('click', () => {
+  if (viewerKind) pickPhoto(viewerKind);
+});
+
+els.photoDeleteBtn.addEventListener('click', async () => {
+  const kind = viewerKind;
+  const key = viewerKey;
+  if (!kind || guardDomainMutation(`Delete ${kind} photo`)) return;
+  let record = null;
+  try {
+    record = await readPhoto(key);
+    await removePhoto(key);
+  } catch {
+    showToast('Couldn’t delete the photo. Try again.', { duration: 3000 });
+    return;
+  }
+  photoIndex.delete(key);
+  renderPhotoSlots();
+  closePhotoViewer();
+  if (!record) return;
+  undoUntil = performance.now() + 6000;
+  showToast(`${PHOTO_NAMES[kind]} photo deleted. Tap to undo.`, {
+    duration: 6000,
+    onClick: async () => {
+      try {
+        await writePhoto(key, record);
+        photoIndex.add(key);
+        renderPhotoSlots();
+      } catch {
+        showToast('Couldn’t bring the photo back.', { duration: 3000 });
+      }
+    },
+  });
+});
+
 /* Keyboard-only focus rings */
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Tab' || e.key.startsWith('Arrow')) {
     document.documentElement.dataset.kbd = '1';
   }
-  if (e.key === 'Escape' && activeSheet) closeSheets();
+  if (e.key === 'Escape' && viewerKind) closePhotoViewer();
+  else if (e.key === 'Escape' && activeSheet) closeSheets();
 });
 
 document.addEventListener('pointerdown', () => {
@@ -1416,6 +1784,7 @@ els.backdrop.addEventListener('click', closeSheets);
 els.tabWeight.addEventListener('click', () => setLogSheetMode('weight'));
 els.tabCalories.addEventListener('click', () => setLogSheetMode('calories'));
 els.tabSleep.addEventListener('click', () => setLogSheetMode('sleep'));
+els.tabPhotos.addEventListener('click', () => setLogSheetMode('photos'));
 
 els.sheetPrevDay.addEventListener('click', () => {
   logSheetDateKey = addDays(logSheetDateKey, -1);

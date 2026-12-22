@@ -21,6 +21,7 @@ jobs:
       - name: Syntax-check JavaScript modules
         run: |
           node --check scale-core.js
+          node --check photos.js
           node --check app.js
           node --check dev-mode.js
           node --check debug-log.js
