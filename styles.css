@@ -480,6 +480,8 @@ html[data-kbd] :focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* Lines the dates up with the first and last bars: CHART_PAD_L and CHART_PAD_R in app.js, less half a bar */
+  padding: 0 4px 0 30px;
   margin-top: 2px;
   font-size: 11px;
   color: var(--text-muted);
