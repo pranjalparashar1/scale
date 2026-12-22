@@ -13,6 +13,7 @@ import {
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
+  getGraphWindow,
   getPromptFocus,
   parseLogInput,
   parseSavedState,
@@ -217,4 +218,21 @@ test('1.12.1: typed log values are read the same way for every tab', () => {
   for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000'], ['sleep', '25'], ['sleep', '-1']]) {
     assert.equal(parseLogInput(mode, text).status, 'invalid', `${mode} ${text}`);
   }
+});
+
+test('1.13.0: the graph follows the calendar month and always includes the selected day', () => {
+  const at = (viewYear, viewMonth, selectedKey) => {
+    const w = getGraphWindow({ todayKey: '2026-12-22', viewYear, viewMonth, selectedKey });
+    return [w.startKey, w.endKey, w.days, w.isCurrent];
+  };
+  assert.deepEqual(at(2026, 11), ['2026-12-09', '2026-12-22', 14, true]);
+  assert.deepEqual(at(2026, 11, '2026-12-15'), ['2026-12-09', '2026-12-22', 14, true]);
+  assert.deepEqual(at(2026, 11, '2026-12-03'), ['2026-12-01', '2026-12-22', 22, true]);
+  assert.deepEqual(at(2026, 11, '2026-11-30'), ['2026-11-30', '2026-12-22', 23, true]);
+  assert.deepEqual(at(2026, 10), ['2026-11-01', '2026-11-30', 30, false]);
+  assert.deepEqual(at(2026, 10, '2026-12-02'), ['2026-11-01', '2026-12-02', 32, false]);
+  assert.deepEqual(at(2024, 1), ['2024-02-01', '2024-02-29', 29, false]);
+  // Early in a month the two weeks reach back into the previous one
+  const early = getGraphWindow({ todayKey: '2027-01-02', viewYear: 2027, viewMonth: 0 });
+  assert.deepEqual([early.startKey, early.endKey, early.days], ['2026-12-20', '2027-01-02', 14]);
 });

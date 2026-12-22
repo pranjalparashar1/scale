@@ -14,6 +14,7 @@ import {
   formatSleepValue,
   formatWeight,
   formatWeightValue,
+  getGraphWindow,
   getPromptFocus,
   parseLogInput,
   parseSavedState,
@@ -23,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.12.2';
+const APP_VERSION = '1.13.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -55,6 +56,7 @@ const els = {
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
+  emptyCopy: $('chart-empty-copy'),
   axisStart: $('axis-start'),
   axisEnd: $('axis-end'),
   prevMonthBtn: $('prev-month-btn'),
@@ -334,7 +336,9 @@ function renderHeroReadout(series, activeIndex = null) {
     return;
   }
 
-  els.heroWeight.textContent = series.latestWeightKg === null ? '—' : formatWeight(series.latestWeightKg);
+  // A past month shows its own last weigh-in, never one carried over from an earlier month
+  const showLatest = series.latestWeightKg !== null && (series.isCurrent || series.latestKey >= series.startKey);
+  els.heroWeight.textContent = showLatest ? formatWeight(series.latestWeightKg) : '—';
   let latestSleep = null;
   for (let i = series.days.length - 1; i >= 0; i -= 1) {
     if (series.days[i].sleepHours !== null) {
@@ -382,6 +386,15 @@ function renderWeightChart(series) {
   const hasAnySleep = showSleep && series.loggedSleepCount > 0;
   const hasAnyData = hasAnyWeight || hasAnySleep;
   els.chartEmpty.hidden = hasAnyData;
+  if (!hasAnyData) {
+    if (!series.isCurrent) {
+      els.emptyCopy.textContent = 'No weigh-ins this month.';
+    } else if (series.latestWeightKg !== null) {
+      els.emptyCopy.textContent = 'No weigh-ins in the last two weeks. Log one below to pick up again.';
+    } else {
+      els.emptyCopy.textContent = 'Log this morning’s weight below to start your trend.';
+    }
+  }
 
   const n = series.days.length;
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
@@ -639,7 +652,18 @@ function renderAll() {
   els.sleepGraphToggle.classList.toggle('is-on', Boolean(showSleepOnGraph));
 
   const entries = getActiveEntries();
-  const series = buildWeightSeries(entries, todayKey, rangeDays, calorieTarget);
+  const graphWindow = getGraphWindow({
+    todayKey,
+    viewYear,
+    viewMonth,
+    selectedKey: selectedDateKey,
+    rangeDays,
+  });
+  const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
+  series.isCurrent = graphWindow.isCurrent;
+  if (selectedDateKey && scrubbedIndex !== null) {
+    scrubbedIndex = series.days.findIndex((d) => d.dateKey === selectedDateKey);
+  }
   renderWeightChart(series);
   renderCalendar();
   renderDock();
@@ -673,10 +697,11 @@ function openSheet(which) {
 }
 
 let reloadRetryTimer = 0;
+let undoUntil = 0;
 
 function triggerPendingReload() {
   if (!pendingSwReload) return;
-  const undoShowing = els.toast.classList.contains('is-actionable');
+  const undoShowing = performance.now() < undoUntil;
   if (activeSheet || selectedDateKey || isScrubbing || undoShowing) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
@@ -931,6 +956,11 @@ function commitLogSheet() {
     return;
   }
   persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, patch);
+  if (performance.now() < undoUntil) {
+    // A new save makes the pending undo out of date
+    undoUntil = 0;
+    hideToast();
+  }
   saveState(persisted);
   selectedDateKey = null;
   closeSheets();
@@ -960,6 +990,7 @@ function clearLogSheetField() {
   renderAll();
 
   if (previous === undefined) return;
+  undoUntil = performance.now() + 6000;
   showToast(`${label} cleared. Tap to undo.`, {
     duration: 6000,
     onClick: () => {
@@ -1199,6 +1230,13 @@ function animateMonthTransition(direction) {
     ],
     opts,
   );
+  els.chartSvg.animate?.(
+    [
+      { opacity: 0.25, transform: `translate3d(${offset}px, 0, 0)` },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ],
+    opts,
+  );
   els.monthTitle.animate?.(
     [
       { opacity: 0.35, transform: `translate3d(${Math.round(offset * 0.5)}px, 0, 0)` },
@@ -1208,30 +1246,41 @@ function animateMonthTransition(direction) {
   );
 }
 
-els.prevMonthBtn.addEventListener('click', () => {
-  viewMonth -= 1;
-  if (viewMonth < 0) {
-    viewMonth = 11;
-    viewYear -= 1;
-  }
+function showMonth(direction) {
+  const isCurrent = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+  if (direction > 0 && isCurrent) return;
+  const next = new Date(viewYear, viewMonth + direction, 1, 12);
+  viewYear = next.getFullYear();
+  viewMonth = next.getMonth();
   selectedDateKey = null;
-  renderCalendar();
-  renderDock();
-  animateMonthTransition(-1);
+  scrubbedIndex = null;
+  clearMarkerTimers();
+  renderAll();
+  animateMonthTransition(direction);
+}
+
+els.prevMonthBtn.addEventListener('click', () => showMonth(-1));
+els.nextMonthBtn.addEventListener('click', () => showMonth(1));
+
+/* Swipe the calendar sideways to change month */
+let monthSwipe = null;
+
+els.calendarGrid.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary) return;
+  monthSwipe = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
 });
 
-els.nextMonthBtn.addEventListener('click', () => {
-  const isCurrent = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-  if (isCurrent) return;
-  viewMonth += 1;
-  if (viewMonth > 11) {
-    viewMonth = 0;
-    viewYear += 1;
-  }
-  selectedDateKey = null;
-  renderCalendar();
-  renderDock();
-  animateMonthTransition(1);
+window.addEventListener('pointerup', (e) => {
+  if (!monthSwipe || e.pointerId !== monthSwipe.pointerId) return;
+  const dx = e.clientX - monthSwipe.x;
+  const dy = e.clientY - monthSwipe.y;
+  monthSwipe = null;
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  showMonth(dx > 0 ? -1 : 1);
+});
+
+window.addEventListener('pointercancel', () => {
+  monthSwipe = null;
 });
 
 els.calendarGrid.addEventListener('click', (e) => {
@@ -1239,15 +1288,11 @@ els.calendarGrid.addEventListener('click', (e) => {
   if (!cell || cell.disabled) return;
   const dateKey = cell.dataset.date;
   selectedDateKey = selectedDateKey === dateKey ? null : dateKey;
-  if (selectedDateKey && currentSeries) {
-    const found = currentSeries.days.findIndex((d) => d.dateKey === selectedDateKey);
-    if (found !== -1) {
-      clearMarkerTimers();
-      scrubbedIndex = found;
-      scheduleMarkerFade();
-    }
+  clearMarkerTimers();
+  if (selectedDateKey) {
+    scrubbedIndex = 0; // renderAll points this at the selected day
+    scheduleMarkerFade();
   } else {
-    clearMarkerTimers();
     scrubbedIndex = null;
   }
   renderAll();

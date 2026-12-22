@@ -613,12 +613,14 @@ html[data-kbd] :focus-visible {
   grid-template-columns: repeat(7, 1fr);
   gap: 5px;
   justify-items: center;
+  touch-action: none;
 }
 
 .cal-cell {
   position: relative;
   width: 100%;
   max-width: 38px;
+  touch-action: none;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-tile);
   background: rgba(255, 255, 255, 0.055);

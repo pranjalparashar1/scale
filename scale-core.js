@@ -186,6 +186,23 @@ export function upsertEntry(entries, dateKey, patch) {
   return next;
 }
 
+// The days the graph shows for the month on the calendar: the last two weeks for the current
+// month, the whole month for a past one. It stretches just enough to include a selected day.
+export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null, rangeDays = DEFAULT_SETTINGS.rangeDays }) {
+  const monthStart = formatDateKey(new Date(viewYear, viewMonth, 1, 12));
+  const monthEnd = formatDateKey(new Date(viewYear, viewMonth + 1, 0, 12));
+  const isCurrent = monthEnd >= todayKey;
+
+  let endKey = isCurrent ? todayKey : monthEnd;
+  let startKey = isCurrent ? addDays(todayKey, -(rangeDays - 1)) : monthStart;
+  if (selectedKey && selectedKey <= todayKey) {
+    if (selectedKey < startKey) startKey = selectedKey < monthStart ? selectedKey : monthStart;
+    if (selectedKey > endKey) endKey = selectedKey;
+  }
+  const days = Math.round((parseDateKey(endKey) - parseDateKey(startKey)) / 86400000) + 1;
+  return { startKey, endKey, days, isCurrent };
+}
+
 // Keeps only well-formed days and in-range values, so one bad record can never break the app
 export function sanitizeEntries(raw) {
   const clean = {};

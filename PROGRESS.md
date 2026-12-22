@@ -6,10 +6,10 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.12.2`
+- **Version**: `v1.13.0`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
-- **Screen**: hero weight, straight-line weight graph with calorie balance bars (optional blue sleep line), monthly calorie calendar, three-button log dock
+- **Screen**: hero weight, straight-line weight graph with calorie balance bars (optional blue sleep line), monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
 - **Settings**: daily calorie target, show sleep on graph, version label
 
 ## Architecture
@@ -37,6 +37,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.13.0`)**: **The graph follows the calendar.** Going to an earlier month draws that month in the graph, so weigh-ins older than two weeks can be seen again. Tapping an older day in the current month stretches the graph back to include it. Swiping the calendar sideways changes month, like the arrows. A month with no weigh-ins says so. `DESIGN.md`, `README.md` and this file were brought up to date with the app. Checked in Chromium with touch input. Tests: 25.
 - **2026-12-22 (`v1.12.2`)**: **Every phone shape fits, and Save stays above the keyboard.** On short portrait screens the calendar was drawn over the graph, and in landscape the screen was unreadable. Short screens now use lower calendar tiles, and landscape places graph and calendar side by side. The entry sheet rises by the height the keyboard covers. Checked in Chromium at 11 sizes from 320×454 to 1280×800; only 320×454 still overlaps slightly. The keyboard was simulated, so it needs the iPhone.
 - **2026-12-22 (`v1.12.1`)**: **Entries stay safe and updates stop interrupting.** "Today" now follows the clock, so an app left open overnight no longer saves to yesterday. Save stores everything typed for the day across all three tabs, and typed values survive switching day. Clear offers an undo. Unreadable saved data is set aside and the last good copy restored, where before the next save replaced it. Two open copies no longer overwrite each other. `sw.js` is cache-first with all-or-nothing installs, and an update waits for open sheets. Checked in Chromium: overnight and New Year rollover, update while typing, interrupted update, offline and dead-signal launch, upgrade from v1.12.0. Tests: 24.
 - **2026-12-22 (`v1.12.0`, #25)**: Sleep log, third dock button and tab, optional blue sleep line on the graph.

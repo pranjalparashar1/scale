@@ -17,7 +17,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Hero Sleep Value | Optional blue sleep readout shown beside weight when sleep graph overlay is enabled | `#hero-sleep` in `index.html` |
-| Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
+| Weight Trend Graph | Scrubbable graph and calorie bars for the month on the calendar (last two weeks for the current month) | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
@@ -26,7 +26,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
 | Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
-| Empty Graph State | First-run prompt inside empty graph | `#chart-empty` in `index.html` |
+| Empty Graph State | One line shown when the graph has no weigh-ins to draw | `#chart-empty` in `index.html` |
 | Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
 | Calories Header | Title, target summary, and month navigation | `.section-header` in `index.html` |
@@ -37,7 +37,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Inspector Bar | Right-aligned Edit button revealed in calendar header when a day is selected | `#day-inspector` in `index.html` |
 | Edit Day Button | Opens Log Entry Sheet for selected day | `#inspector-edit-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calorie Calendar Grid | Monthly 7-column accountability ledger | `#calendar-grid` in `index.html` |
+| Calorie Calendar Grid | Monthly 7-column ledger; swipe sideways to change month | `#calendar-grid` in `index.html` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
