@@ -16,10 +16,13 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
+| Hero Sleep Value | Optional blue sleep readout shown beside weight when sleep graph overlay is enabled | `#hero-sleep` in `index.html` |
 | Weight Trend Graph | Interactive scrubbable SVG chart + calorie pulse strip | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
+| Sleep Graph Glow | Subtle blue gradient fill under the sleep overlay line | `<path>` in `app.js` |
+| Sleep Entries Line | Blue straight-segment overlay line through logged daily sleep hours | `<path>` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
 | Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
@@ -39,6 +42,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
 | Calories Log Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
+| Sleep Log Button | Opens Log Entry Sheet on Sleep tab | `#dock-sleep-btn` in `index.html` |
 
 ## Log Entry Sheet
 
@@ -49,9 +53,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Previous Day Button | Moves entry date back one day | `#sheet-prev-day` in `index.html` |
 | Next Day Button | Moves entry date forward one day | `#sheet-next-day` in `index.html` |
 | Close Sheet Button | Dismisses Log Entry Sheet | `#log-sheet-close` in `index.html` |
-| Log Mode Switcher | 2-way Weight / Calories tab switcher | `.seg-mode` in `index.html` |
+| Log Mode Switcher | 3-way Weight / Calories / Sleep tab switcher | `.seg-mode` in `index.html` |
 | Weight Tab | Switches Log Entry Sheet to Weight pane | `#tab-weight` in `index.html` |
 | Calories Tab | Switches Log Entry Sheet to Calories pane | `#tab-calories` in `index.html` |
+| Sleep Tab | Switches Log Entry Sheet to Sleep pane | `#tab-sleep` in `index.html` |
 | Weight Input Pane | Weight numeric input and nudge controls | `#pane-weight` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field | `#weight-input` in `index.html` |
 | Weight Nudge Buttons | Quick ±0.1 / ±0.5 weight adjustment buttons | `.nudge-row` in `index.html` |
@@ -60,6 +65,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
 | Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
 | Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
+| Sleep Input Pane | Sleep hours numeric input and nudge controls | `#pane-sleep` in `index.html` |
+| Sleep Numeric Input | Direct decimal sleep hours input field | `#sleep-input` in `index.html` |
+| Sleep Nudge Buttons | Quick ±0.5 / ±1.0 hour sleep adjustment buttons | `.nudge-row` in `index.html` |
+| Sleep Nudge Button | Single sleep hour step button | `[data-sleep-delta]` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
 
@@ -73,7 +82,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
+| Sleep Graph Setting | Setting row toggling sleep overlay on the weight graph | `.setting-row` in `index.html` |
+| Show Sleep Toggle | Blue iOS switch to show or hide sleep on the graph | `#sleep-graph-toggle` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles
-`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`
+`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`, `--sleep`

@@ -8,6 +8,8 @@ import {
   computeCalorieBalanceBar,
   formatCalorieDelta,
   formatDateKey,
+  formatSleep,
+  formatSleepValue,
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
@@ -97,10 +99,42 @@ test('time-of-day prompt focus prioritizes weight in morning and calories at nig
   assert.equal(getPromptFocus(evening, { weightKg: 74.2, calories: 1900 }), 'done');
 });
 
-test('sanitizeSettings preserves valid calorieTarget and drops legacy fields', () => {
-  const clean = sanitizeSettings({ unit: 'lb', look: 'retro', detailLevel: 'low', calorieTarget: 2150, rangeDays: 90 });
-  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 14 });
-  assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), { calorieTarget: 2000, rangeDays: 14 });
+test('sanitizeSettings preserves valid calorieTarget and showSleepOnGraph while dropping legacy fields', () => {
+  const clean = sanitizeSettings({
+    unit: 'lb',
+    look: 'retro',
+    detailLevel: 'low',
+    calorieTarget: 2150,
+    rangeDays: 90,
+    showSleepOnGraph: true,
+  });
+  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 14, showSleepOnGraph: true });
+  assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
+    calorieTarget: 2000,
+    rangeDays: 14,
+    showSleepOnGraph: false,
+  });
+});
+
+test('sleep formatting, upsertEntry sleepHours, and buildWeightSeries sleep bounds work cleanly', () => {
+  assert.equal(formatSleep(7.5), '7.5 h');
+  assert.equal(formatSleep(8.0), '8.0 h');
+  assert.equal(formatSleep(null), '—');
+  assert.equal(formatSleepValue(7.0), '7.0');
+  assert.equal(formatSleepValue(7.5), '7.5');
+
+  let entries = {};
+  entries = upsertEntry(entries, '2026-12-18', { sleepHours: 6.5 });
+  entries = upsertEntry(entries, '2026-12-19', { weightKg: 74.5, sleepHours: 8.0 });
+  assert.deepEqual(entries['2026-12-18'], { sleepHours: 6.5 });
+  assert.deepEqual(entries['2026-12-19'], { weightKg: 74.5, sleepHours: 8 });
+
+  const series = buildWeightSeries(entries, '2026-12-19', 14, 2000);
+  assert.equal(series.loggedSleepCount, 2);
+  assert.ok(series.minSleep < 6.5 && series.maxSleep > 8.0);
+
+  entries = upsertEntry(entries, '2026-12-18', { sleepHours: null });
+  assert.equal(entries['2026-12-18'], undefined);
 });
 
 test('computeBudgetMeter places target line at 80% and maps under, exact, and over states accurately', () => {

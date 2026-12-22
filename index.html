@@ -71,6 +71,7 @@
             <div class="weight-readout" data-part="Weight Readout">
               <div class="weight-primary-row">
                 <span id="hero-weight" class="hero-weight" data-part="Current Weight Value">—</span>
+                <span id="hero-sleep" class="hero-sleep" hidden data-part="Hero Sleep Value"></span>
               </div>
             </div>
           </div>
@@ -136,6 +137,10 @@
             <span id="dock-cal-delta" class="dock-delta" hidden></span>
           </span>
         </button>
+        <button id="dock-sleep-btn" class="dock-btn has-hx" type="button" data-part="Sleep Log Button">
+          <span class="dock-kicker">Sleep</span>
+          <span id="dock-sleep-val" class="dock-val">Log sleep</span>
+        </button>
       </footer>
     </div>
 
@@ -173,6 +178,7 @@
         <span class="seg-thumb" aria-hidden="true"></span>
         <button type="button" class="seg-btn" id="tab-weight" role="tab" aria-selected="true" data-part="Weight Tab">Weight</button>
         <button type="button" class="seg-btn" id="tab-calories" role="tab" aria-selected="false" data-part="Calories Tab">Calories</button>
+        <button type="button" class="seg-btn" id="tab-sleep" role="tab" aria-selected="false" data-part="Sleep Tab">Sleep</button>
       </div>
 
       <!-- Stacked Panes (invariant height across Weight / Calories tabs) -->
@@ -232,6 +238,31 @@
             </div>
           </div>
         </div>
+
+        <!-- Sleep Entry Pane -->
+        <div id="pane-sleep" class="sheet-pane is-hidden" aria-hidden="true" inert data-part="Sleep Input Pane">
+          <div class="input-hero-row">
+            <input
+              id="sleep-input"
+              class="hero-input sleep-hero-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="7.5"
+              aria-label="Sleep hours"
+              data-part="Sleep Numeric Input"
+            />
+            <span class="input-unit">hrs</span>
+          </div>
+          <div class="pane-aux-slot">
+            <div class="nudge-row" data-part="Sleep Nudge Buttons">
+              <button type="button" class="nudge-btn" data-sleep-delta="-1" data-part="Sleep Nudge Button">−1.0</button>
+              <button type="button" class="nudge-btn" data-sleep-delta="-0.5" data-part="Sleep Nudge Button">−0.5</button>
+              <button type="button" class="nudge-btn" data-sleep-delta="0.5" data-part="Sleep Nudge Button">+0.5</button>
+              <button type="button" class="nudge-btn" data-sleep-delta="1" data-part="Sleep Nudge Button">+1.0</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="sheet-footer">
@@ -281,8 +312,25 @@
         </div>
       </div>
 
+      <div class="setting-row" data-part="Sleep Graph Setting">
+        <div class="setting-label-col">
+          <span class="setting-label">Show sleep on graph</span>
+        </div>
+        <button
+          id="sleep-graph-toggle"
+          class="toggle-switch"
+          type="button"
+          role="switch"
+          aria-checked="false"
+          aria-label="Show sleep on graph"
+          data-part="Show Sleep Toggle"
+        >
+          <span class="toggle-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.11.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.12.0</button>
       </div>
     </section>
 

@@ -10,6 +10,8 @@ import {
   formatCalories,
   formatDateKey,
   formatShortDate,
+  formatSleep,
+  formatSleepValue,
   formatWeight,
   formatWeightValue,
   fromDisplayWeight,
@@ -20,7 +22,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.11.1';
+const APP_VERSION = '1.12.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -46,6 +48,7 @@ const els = {
   brandTrigger: $('brand-trigger'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
+  heroSleep: $('hero-sleep'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -62,6 +65,8 @@ const els = {
   dockCalBtn: $('dock-cal-btn'),
   dockCalVal: $('dock-cal-val'),
   dockCalDelta: $('dock-cal-delta'),
+  dockSleepBtn: $('dock-sleep-btn'),
+  dockSleepVal: $('dock-sleep-val'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
   logSheetTitle: $('log-sheet-title'),
@@ -72,11 +77,14 @@ const els = {
   modeSeg: document.querySelector('.seg-mode'),
   tabWeight: $('tab-weight'),
   tabCalories: $('tab-calories'),
+  tabSleep: $('tab-sleep'),
   paneWeight: $('pane-weight'),
   paneCalories: $('pane-calories'),
+  paneSleep: $('pane-sleep'),
   weightInput: $('weight-input'),
   weightInputUnit: $('weight-input-unit'),
   calInput: $('cal-input'),
+  sleepInput: $('sleep-input'),
   budgetMeterFill: $('budget-meter-fill'),
   budgetMeterLabel: $('budget-meter-label'),
   budgetMeterTarget: $('budget-meter-target'),
@@ -87,7 +95,7 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
-
+  sleepGraphToggle: $('sleep-graph-toggle'),
   settingsVersion: $('settings-version'),
 };
 
@@ -225,7 +233,7 @@ let swRegistration = null;
 
 // Sheet state
 let activeSheet = null; // 'log' | 'settings' | null
-let logSheetMode = 'weight'; // 'weight' | 'calories'
+let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep'
 let logSheetDateKey = todayKey;
 
 if (els.settingsVersion) {
@@ -239,6 +247,7 @@ function getDiagnosticsState() {
     unit: 'kg',
     rangeDays: persisted.settings.rangeDays,
     calorieTarget: persisted.settings.calorieTarget,
+    showSleepOnGraph: persisted.settings.showSleepOnGraph,
     entryCount: Object.keys(persisted.entries).length,
     uiTestActive,
     activeSheet,
@@ -285,13 +294,35 @@ function scheduleMarkerFade() {
 }
 
 function renderHeroReadout(series, activeIndex = null) {
+  const showSleep = Boolean(persisted.settings.showSleepOnGraph);
   if (activeIndex !== null && series.days[activeIndex]) {
     const day = series.days[activeIndex];
     els.heroWeight.textContent = day.weightKg !== null ? formatWeight(day.weightKg) : '—';
+    if (showSleep && day.sleepHours !== null) {
+      els.heroSleep.textContent = formatSleep(day.sleepHours);
+      els.heroSleep.hidden = false;
+    } else {
+      els.heroSleep.textContent = '';
+      els.heroSleep.hidden = true;
+    }
     return;
   }
 
   els.heroWeight.textContent = series.latestWeightKg === null ? '—' : formatWeight(series.latestWeightKg);
+  let latestSleep = null;
+  for (let i = series.days.length - 1; i >= 0; i -= 1) {
+    if (series.days[i].sleepHours !== null) {
+      latestSleep = series.days[i].sleepHours;
+      break;
+    }
+  }
+  if (showSleep && latestSleep !== null) {
+    els.heroSleep.textContent = formatSleep(latestSleep);
+    els.heroSleep.hidden = false;
+  } else {
+    els.heroSleep.textContent = '';
+    els.heroSleep.hidden = true;
+  }
 }
 
 const CHART_PAD_L = 34;
@@ -321,12 +352,19 @@ function renderWeightChart(series) {
   els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
 
   const hasAnyWeight = series.loggedWeightCount > 0;
-  els.chartEmpty.hidden = hasAnyWeight;
+  const showSleep = Boolean(persisted.settings.showSleepOnGraph);
+  const hasAnySleep = showSleep && series.loggedSleepCount > 0;
+  const hasAnyData = hasAnyWeight || hasAnySleep;
+  els.chartEmpty.hidden = hasAnyData;
 
   const n = series.days.length;
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
   const yFor = (kg) => {
     const ratio = (kg - series.minKg) / (series.maxKg - series.minKg || 1);
+    return plotBottom - ratio * plotH;
+  };
+  const ySleepFor = (hrs) => {
+    const ratio = (hrs - series.minSleep) / (series.maxSleep - series.minSleep || 1);
     return plotBottom - ratio * plotH;
   };
 
@@ -335,6 +373,10 @@ function renderWeightChart(series) {
     '  <linearGradient id="trend-area-grad" x1="0" y1="0" x2="0" y2="1">',
     '    <stop offset="0%" stop-color="#fff200" stop-opacity="0.16" />',
     '    <stop offset="100%" stop-color="#fff200" stop-opacity="0" />',
+    '  </linearGradient>',
+    '  <linearGradient id="sleep-area-grad" x1="0" y1="0" x2="0" y2="1">',
+    '    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16" />',
+    '    <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />',
     '  </linearGradient>',
     '</defs>',
   ];
@@ -358,6 +400,35 @@ function renderWeightChart(series) {
       );
     }
     parts.push('</g>');
+  }
+
+  // Optional blue sleep overlay line when enabled in Settings
+  if (hasAnySleep) {
+    const sleepPts = [];
+    series.days.forEach((d, i) => {
+      if (d.sleepHours !== null) {
+        sleepPts.push({ x: xFor(i), y: ySleepFor(d.sleepHours), i });
+      }
+    });
+    if (sleepPts.length > 1) {
+      const sleepLineD = sleepPts
+        .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+        .join(' ');
+      const sFirst = sleepPts[0];
+      const sLast = sleepPts[sleepPts.length - 1];
+      const sleepAreaD = `${sleepLineD} L ${sLast.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${sFirst.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`;
+      parts.push(
+        `<path d="${sleepAreaD}" fill="url(#sleep-area-grad)" data-part="Sleep Graph Glow" />`,
+      );
+      parts.push(
+        `<path d="${sleepLineD}" fill="none" stroke="var(--sleep)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Sleep Entries Line" />`,
+      );
+    } else if (sleepPts.length === 1) {
+      const sOnly = sleepPts[0];
+      parts.push(
+        `<line x1="${padL}" y1="${sOnly.y.toFixed(1)}" x2="${sOnly.x.toFixed(1)}" y2="${sOnly.y.toFixed(1)}" stroke="var(--sleep)" stroke-width="1.6" stroke-linecap="round" data-part="Sleep Entries Line" />`,
+      );
+    }
   }
 
   // Collect actual logged weight points (straight line segments, no smoothing, no forecast)
@@ -393,7 +464,7 @@ function renderWeightChart(series) {
   const highlightIdx = scrubbedIndex;
   const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
 
-  if (hasAnyWeight && activeDay) {
+  if (hasAnyData && activeDay) {
     const markerX = xFor(highlightIdx);
     const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
     const pillW = Math.max(52, label.length * 6.2 + 14);
@@ -524,14 +595,22 @@ function renderDock() {
     els.dockCalDelta.textContent = '';
   }
 
+  if (typeof activeEntry?.sleepHours === 'number') {
+    els.dockSleepVal.textContent = formatSleep(activeEntry.sleepHours);
+  } else {
+    els.dockSleepVal.textContent = 'Log sleep';
+  }
+
   els.dockWeightBtn.classList.toggle('is-primed', focus === 'weight');
   els.dockCalBtn.classList.toggle('is-primed', focus === 'calories');
 }
 
 function renderAll() {
-  const { rangeDays, calorieTarget } = persisted.settings;
+  const { rangeDays, calorieTarget, showSleepOnGraph } = persisted.settings;
 
   els.targetInput.value = String(calorieTarget);
+  els.sleepGraphToggle.setAttribute('aria-checked', String(Boolean(showSleepOnGraph)));
+  els.sleepGraphToggle.classList.toggle('is-on', Boolean(showSleepOnGraph));
 
   const entries = getActiveEntries();
   const series = buildWeightSeries(entries, todayKey, rangeDays, calorieTarget);
@@ -680,6 +759,13 @@ function getLatestLoggedWeightKg() {
   return keys.length > 0 ? persisted.entries[keys[keys.length - 1]].weightKg : null;
 }
 
+function getLatestLoggedSleepHours() {
+  const keys = Object.keys(persisted.entries)
+    .filter((k) => typeof persisted.entries[k]?.sleepHours === 'number')
+    .sort();
+  return keys.length > 0 ? persisted.entries[keys[keys.length - 1]].sleepHours : null;
+}
+
 function updateBudgetMeter() {
   const target = persisted.settings.calorieTarget;
   const raw = els.calInput.value.replace(/[^\d]/g, '');
@@ -712,23 +798,34 @@ function syncLogSheetFields() {
   els.calInput.placeholder = String(persisted.settings.calorieTarget);
   els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
   updateBudgetMeter();
+
+  const latestSleep = getLatestLoggedSleepHours();
+  els.sleepInput.placeholder = latestSleep !== null ? formatSleepValue(latestSleep) : '7.5';
+  els.sleepInput.value = typeof entry?.sleepHours === 'number' ? formatSleepValue(entry.sleepHours) : '';
 }
 
 function setLogSheetMode(mode) {
   logSheetMode = mode;
   const isWeight = mode === 'weight';
-  els.modeSeg.dataset.active = isWeight ? '0' : '1';
+  const isCalories = mode === 'calories';
+  const isSleep = mode === 'sleep';
+  els.modeSeg.dataset.active = isWeight ? '0' : isCalories ? '1' : '2';
   els.tabWeight.classList.toggle('is-active', isWeight);
-  els.tabCalories.classList.toggle('is-active', !isWeight);
+  els.tabCalories.classList.toggle('is-active', isCalories);
+  els.tabSleep.classList.toggle('is-active', isSleep);
   els.tabWeight.setAttribute('aria-selected', String(isWeight));
-  els.tabCalories.setAttribute('aria-selected', String(!isWeight));
+  els.tabCalories.setAttribute('aria-selected', String(isCalories));
+  els.tabSleep.setAttribute('aria-selected', String(isSleep));
   els.paneWeight.classList.toggle('is-hidden', !isWeight);
   els.paneWeight.setAttribute('aria-hidden', String(!isWeight));
   els.paneWeight.inert = !isWeight;
-  els.paneCalories.classList.toggle('is-hidden', isWeight);
-  els.paneCalories.setAttribute('aria-hidden', String(isWeight));
-  els.paneCalories.inert = isWeight;
-  els.logSheetTitle.textContent = isWeight ? 'Weight' : 'Calories';
+  els.paneCalories.classList.toggle('is-hidden', !isCalories);
+  els.paneCalories.setAttribute('aria-hidden', String(!isCalories));
+  els.paneCalories.inert = !isCalories;
+  els.paneSleep.classList.toggle('is-hidden', !isSleep);
+  els.paneSleep.setAttribute('aria-hidden', String(!isSleep));
+  els.paneSleep.inert = !isSleep;
+  els.logSheetTitle.textContent = isWeight ? 'Weight' : isCalories ? 'Calories' : 'Sleep';
 }
 
 function openLogSheet(mode, dateKey = todayKey) {
@@ -745,7 +842,8 @@ function shakeElement(el) {
 }
 
 function commitLogSheet() {
-  if (guardDomainMutation(logSheetMode === 'weight' ? 'Save weight' : 'Save calories')) {
+  const saveAction = logSheetMode === 'weight' ? 'Save weight' : logSheetMode === 'calories' ? 'Save calories' : 'Save sleep';
+  if (guardDomainMutation(saveAction)) {
     closeSheets();
     return;
   }
@@ -762,7 +860,7 @@ function commitLogSheet() {
       return;
     }
     persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: kg });
-  } else {
+  } else if (logSheetMode === 'calories') {
     const raw = els.calInput.value.trim().replace(/[^\d]/g, '');
     if (raw === '') {
       shakeElement(els.calInput);
@@ -774,25 +872,42 @@ function commitLogSheet() {
       return;
     }
     persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: kcal });
+  } else {
+    const raw = els.sleepInput.value.trim().replace(',', '.');
+    if (raw === '') {
+      shakeElement(els.sleepInput);
+      return;
+    }
+    const hrs = Number(raw);
+    if (!Number.isFinite(hrs) || hrs < 0 || hrs > 24) {
+      shakeElement(els.sleepInput);
+      return;
+    }
+    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { sleepHours: roundTo(hrs, 1) });
   }
   saveState(persisted);
   selectedDateKey = null;
   closeSheets();
   renderAll();
-requestAnimationFrame(syncChartSize);
+  requestAnimationFrame(syncChartSize);
 }
 
 function clearLogSheetField() {
-  if (guardDomainMutation(logSheetMode === 'weight' ? 'Clear weight entry' : 'Clear calories entry')) {
+  const clearAction =
+    logSheetMode === 'weight' ? 'Clear weight entry' : logSheetMode === 'calories' ? 'Clear calories entry' : 'Clear sleep entry';
+  if (guardDomainMutation(clearAction)) {
     closeSheets();
     return;
   }
   if (logSheetMode === 'weight') {
     persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: null });
     els.weightInput.value = '';
-  } else {
+  } else if (logSheetMode === 'calories') {
     persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: null });
     els.calInput.value = '';
+  } else {
+    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { sleepHours: null });
+    els.sleepInput.value = '';
   }
   saveState(persisted);
   selectedDateKey = null;
@@ -892,7 +1007,8 @@ let scrubStartIdx = null;
 let scrubPrevIdx = null;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
-  if (!currentSeries || currentSeries.loggedWeightCount === 0) return;
+  const hasChartPoints = currentSeries && (currentSeries.loggedWeightCount > 0 || (persisted.settings.showSleepOnGraph && currentSeries.loggedSleepCount > 0));
+  if (!hasChartPoints) return;
   clearMarkerTimers();
   isScrubbing = true;
   scrubMoved = false;
@@ -1089,6 +1205,7 @@ els.inspectorEditBtn.addEventListener('click', () => {
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', selectedDateKey || todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', selectedDateKey || todayKey));
+els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', selectedDateKey || todayKey));
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.settingsCloseBtn.addEventListener('click', closeSheets);
@@ -1097,6 +1214,7 @@ els.backdrop.addEventListener('click', closeSheets);
 
 els.tabWeight.addEventListener('click', () => setLogSheetMode('weight'));
 els.tabCalories.addEventListener('click', () => setLogSheetMode('calories'));
+els.tabSleep.addEventListener('click', () => setLogSheetMode('sleep'));
 
 els.sheetPrevDay.addEventListener('click', () => {
   logSheetDateKey = addDays(logSheetDateKey, -1);
@@ -1126,7 +1244,23 @@ els.calInput.addEventListener('input', updateBudgetMeter);
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
+document.querySelectorAll('[data-sleep-delta]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const delta = Number(btn.dataset.sleepDelta);
+    let current = Number(els.sleepInput.value.trim().replace(',', '.'));
+    if (!Number.isFinite(current) || els.sleepInput.value.trim() === '') {
+      const latestSleep = getLatestLoggedSleepHours();
+      current = latestSleep !== null ? latestSleep : 7.5;
+    }
+    const next = Math.max(0, Math.min(24, roundTo(current + delta, 1)));
+    els.sleepInput.value = formatSleepValue(next);
+  });
+});
+
 els.calInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') commitLogSheet();
+});
+els.sleepInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
 
@@ -1150,6 +1284,12 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
+});
+
+els.sleepGraphToggle.addEventListener('click', () => {
+  persisted.settings.showSleepOnGraph = !persisted.settings.showSleepOnGraph;
+  saveState(persisted);
+  renderAll();
 });
 
 function syncChartSize() {

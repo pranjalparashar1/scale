@@ -107,6 +107,9 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.match(css, /\.cal-header-slot\s*\{[^}]*height:\s*36px;/);
   assert.doesNotMatch(html, /class="stats-slot"|id="hero-sub"|id="inspector-close-btn"|class="section-title"/);
   assert.match(js, /scheduleMarkerFade/);
+  assert.match(css, /--sleep:\s*#38bdf8;/);
+  assert.match(html, /id="dock-sleep-btn"/);
+  assert.match(html, /id="sleep-graph-toggle"/);
 });
 
 test('scoreInspectCandidate lets small nearby SVG markers outrank large enclosing graph containers', () => {
