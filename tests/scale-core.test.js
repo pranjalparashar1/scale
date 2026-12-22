@@ -277,7 +277,7 @@ test('1.15.2: the top reading comes from one day and says which', () => {
   };
   assert.deepEqual(getLatestReading(entries, null, '2026-12-22'), { dateKey: '2026-12-20', weightKg: 74 });
   assert.equal(getLatestReading(entries, '2026-11-01', '2026-11-30'), null);
-  assert.equal(getLatestReading({ '2026-12-21': { sleepHours: 6 } }, null, '2026-12-22').dateKey, '2026-12-21');
+  assert.equal(getLatestReading({ '2026-12-21': { sleepHours: 6 } }, null, '2026-12-22'), null);
   assert.equal(formatRelativeDay('2026-12-22', '2026-12-22'), 'Today');
   assert.equal(formatRelativeDay('2026-12-21', '2026-12-22'), 'Yesterday');
   assert.equal(formatRelativeDay('2026-12-13', '2026-12-22'), 'Sun, 13 Dec');

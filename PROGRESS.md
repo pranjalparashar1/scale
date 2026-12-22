@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.19.0`
+- **Version**: `v1.19.1`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -38,13 +38,14 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
   - One change, one version. Start the commit and pull request title with it (`v1.13.1: ...`).
   - Write it in five places: `APP_VERSION` in `app.js`, the version label in `index.html`, `package.json`, "Current state" here, and a new Changelog line. `tests/version.test.js` fails if they differ. The build code beside the version is stamped by the deploy.
 - Undoing a version: one change is one pull request, so revert that pull request's commit on a new branch and give the result the next number. Never reset `main`. The version lines and Changelog will conflict: keep the newest and add a line saying what was undone. Undoing an older version can also conflict in `app.js` or `scale-core.js` where a later one touched the same lines: keep the later change and take out only the undone one. Every version has a tag (`v1.13.1`), added by `.github/workflows/tag.yml`.
-- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, calendar swipe, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
+- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, calendar swipe, EMA trend and forecast, stats strip, hero subtitle, sleep beside the weight, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
 - Keep the app name and logo at the top of the screen. v1.18.0 took them out and the owner asked for them back.
 - Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.19.1`)**: The hours of sleep no longer sit next to the weight, at the owner's request. Sleep still shows as bars in the graph and in the Sleep button, which also names the hours for a day you tap or drag to.
 - **2026-12-22 (`v1.19.0`)**: The Scale logo and name are back at the top of the screen, beside Settings, at the owner's request. This undoes v1.18.0. Tapping the logo 5 times opens Developer Mode again.
 - **2026-12-22**: The UI audit is finished: 1.14.0 to 1.18.6, pull requests 29 to 53, one change each. Tried reverting every one from 1.18.6: about half come out cleanly and the rest overlap a later change in a few lines. Updated "Next steps"; StandBy no longer deletes Scale's offline files. No change to the app.
 - **2026-12-22 (`v1.18.6`)**: On narrow screens the calories at the top could run under the settings button while a day was selected, and the Close button in the entry sheet was squeezed. "Calories, 13 Dec" in the dock was also cut short on 375 px phones. The reading is now slightly smaller below 380 px, the dock text fits and the round buttons keep their shape. On a 320 px screen the dock still shortens "Calories, 13 Dec".

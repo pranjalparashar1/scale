@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.19.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -57,7 +57,6 @@ const els = {
   brandTrigger: $('brand-trigger'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
-  heroSleep: $('hero-sleep'),
   heroCal: $('hero-cal'),
   heroDate: $('hero-date'),
   chartWrap: $('chart-wrap'),
@@ -343,17 +342,13 @@ function scheduleMarkerFade() {
 }
 
 function renderHeroReadout(series, activeIndex = null) {
-  // One day at a time: the active day, else the latest day with a weigh-in, else the latest night
+  // One day at a time: the active day, else the latest day with a weigh-in
   const day =
     activeIndex !== null
       ? series.days[activeIndex]
       : getLatestReading(getActiveEntries(), series.isCurrent ? null : series.startKey, series.endDateKey);
 
   els.heroWeight.textContent = formatWeight(day?.weightKg);
-  const hasSleep = typeof day?.sleepHours === 'number';
-  els.heroSleep.textContent = hasSleep ? formatSleep(day.sleepHours) : '';
-  els.heroSleep.hidden = !hasSleep;
-
   // Calories join only while a day is active, coloured like that day's bar
   const showCal = activeIndex !== null && typeof day?.calories === 'number';
   els.heroCal.textContent = showCal ? `${formatCalories(day.calories)} kcal` : '';

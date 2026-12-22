@@ -16,7 +16,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
-| Hero Sleep Value | Blue sleep readout shown beside weight once sleep is logged | `#hero-sleep` in `index.html` |
 | Hero Calories Value | Calories of the active day, green within target and red over | `#hero-cal` in `index.html` |
 | Reading Date | Day of the reading at the top when it is not today's | `#hero-date` in `index.html` |
 | Weight Trend Graph | Scrubbable graph and calorie bars for the month on the calendar (last two weeks for the current month) | `#chart-wrap` in `index.html` |
