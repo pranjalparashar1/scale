@@ -23,20 +23,21 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 `scale.v1.state` (settings and entries), `scale.v1.backup` (last good copy, refreshed at each launch), `scale.v1.damaged` (unreadable data set aside), `scale.v1.updating` and `scale.v1.reloadedAt` (update reload). StandBy shares the `github.io` origin, so every key and cache must start with `scale`.
 
 ## Next steps
-1. **Owner:** try the items under "Needs the iPhone" in the latest pull request.
-2. **Claude:** StandBy's `sw.js` deletes every cache on the shared origin, Scale's included. Scale refills itself when online; the fix belongs in StandBy.
+1. **Owner:** try the items under "Needs the iPhone" in pull request #26.
+2. **Claude:** StandBy's `sw.js` deletes every cache on the shared origin, Scale's included. Scale refills itself when online; the fix belongs in StandBy and has its own thread.
 
 ## Open decisions
 - **Backup file.** Export and import were removed from Settings in v1.3.0. The copy kept since v1.12.1 covers damaged data, not a lost phone or a deleted app.
 
 ## Working rules
-- Merging: only on the owner's word, given for each pull request.
+- Merging: standing authority for the assistant, given by the owner on 2026-12-22: "you have the authority to merge all PRs". CI must be green first, and the live site checked after.
 - Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
 - Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
 Newest first.
 
+- **2026-12-22**: Recorded the owner's standing merge authority. #26 (`v1.12.1` to `v1.13.0`) merged under it.
 - **2026-12-22 (`v1.13.0`)**: **The graph follows the calendar.** Going to an earlier month draws that month in the graph, so weigh-ins older than two weeks can be seen again. Tapping an older day in the current month stretches the graph back to include it. Swiping the calendar sideways changes month, like the arrows. A month with no weigh-ins says so. `DESIGN.md`, `README.md` and this file were brought up to date with the app. Checked in Chromium with touch input. Tests: 25.
 - **2026-12-22 (`v1.12.2`)**: **Every phone shape fits, and Save stays above the keyboard.** On short portrait screens the calendar was drawn over the graph, and in landscape the screen was unreadable. Short screens now use lower calendar tiles, and landscape places graph and calendar side by side. The entry sheet rises by the height the keyboard covers. Checked in Chromium at 11 sizes from 320×454 to 1280×800; only 320×454 still overlaps slightly. The keyboard was simulated, so it needs the iPhone.
 - **2026-12-22 (`v1.12.1`)**: **Entries stay safe and updates stop interrupting.** "Today" now follows the clock, so an app left open overnight no longer saves to yesterday. Save stores everything typed for the day across all three tabs, and typed values survive switching day. Clear offers an undo. Unreadable saved data is set aside and the last good copy restored, where before the next save replaced it. Two open copies no longer overwrite each other. `sw.js` is cache-first with all-or-nothing installs, and an update waits for open sheets. Checked in Chromium: overnight and New Year rollover, update while typing, interrupted update, offline and dead-signal launch, upgrade from v1.12.0. Tests: 24.
