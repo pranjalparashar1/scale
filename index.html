@@ -248,20 +248,33 @@
               id="sleep-input"
               class="hero-input sleep-hero-input"
               type="text"
-              inputmode="decimal"
+              inputmode="numeric"
+              maxlength="2"
               autocomplete="off"
-              placeholder="7.5"
+              placeholder="0"
               aria-label="Sleep hours"
-              data-part="Sleep Numeric Input"
+              data-part="Sleep Hours Input"
             />
-            <span class="input-unit">hrs</span>
+            <span class="input-unit">h</span>
+            <input
+              id="sleep-min-input"
+              class="hero-input sleep-hero-input"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              autocomplete="off"
+              placeholder="00"
+              aria-label="Sleep minutes"
+              data-part="Sleep Minutes Input"
+            />
+            <span class="input-unit">m</span>
           </div>
           <div class="pane-aux-slot">
             <div class="nudge-row" data-part="Sleep Nudge Buttons">
-              <button type="button" class="nudge-btn" data-sleep-delta="-1" data-part="Sleep Nudge Button">−1.0</button>
-              <button type="button" class="nudge-btn" data-sleep-delta="-0.5" data-part="Sleep Nudge Button">−0.5</button>
-              <button type="button" class="nudge-btn" data-sleep-delta="0.5" data-part="Sleep Nudge Button">+0.5</button>
-              <button type="button" class="nudge-btn" data-sleep-delta="1" data-part="Sleep Nudge Button">+1.0</button>
+              <button type="button" class="nudge-btn" data-sleep-step="-30" data-part="Sleep Nudge Button">−30m</button>
+              <button type="button" class="nudge-btn" data-sleep-step="-15" data-part="Sleep Nudge Button">−15m</button>
+              <button type="button" class="nudge-btn" data-sleep-step="15" data-part="Sleep Nudge Button">+15m</button>
+              <button type="button" class="nudge-btn" data-sleep-step="30" data-part="Sleep Nudge Button">+30m</button>
             </div>
           </div>
         </div>
@@ -315,7 +328,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.16.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.17.0</button>
       </div>
     </section>
 

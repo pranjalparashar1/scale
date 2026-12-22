@@ -12,7 +12,6 @@ import {
   formatDateKey,
   formatRelativeDay,
   formatSleep,
-  formatSleepValue,
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
@@ -25,6 +24,7 @@ import {
   parseSavedState,
   sanitizeEntries,
   sanitizeSettings,
+  splitSleep,
   splitWeightRuns,
   toDisplayWeight,
   upsertEntry,
@@ -127,11 +127,11 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
 });
 
 test('sleep formatting, upsertEntry sleepHours, and sleep counts work cleanly', () => {
-  assert.equal(formatSleep(7.5), '7.5 h');
-  assert.equal(formatSleep(8.0), '8.0 h');
+  assert.equal(formatSleep(7.5), '7h 30m');
+  assert.equal(formatSleep(8.0), '8h');
   assert.equal(formatSleep(null), '—');
-  assert.equal(formatSleepValue(7.0), '7.0');
-  assert.equal(formatSleepValue(7.5), '7.5');
+  assert.equal(formatSleep(7.17), '7h 10m');
+  assert.equal(formatSleep(6.999), '7h');
 
   let entries = {};
   entries = upsertEntry(entries, '2026-12-18', { sleepHours: 6.5 });
@@ -218,9 +218,9 @@ test('1.12.1: typed log values are read the same way for every tab', () => {
   assert.deepEqual(parseLogInput('weight', ' 73,5 '), { status: 'ok', patch: { weightKg: 73.5 } });
   assert.deepEqual(parseLogInput('calories', '1,900'), { status: 'ok', patch: { calories: 1900 } });
   assert.deepEqual(parseLogInput('calories', '0'), { status: 'ok', patch: { calories: 0 } });
-  assert.deepEqual(parseLogInput('sleep', '7.25'), { status: 'ok', patch: { sleepHours: 7.3 } });
+  assert.deepEqual(parseLogInput('sleep', '7:15'), { status: 'ok', patch: { sleepHours: 7.25 } });
   for (const mode of ['weight', 'calories', 'sleep']) assert.equal(parseLogInput(mode, '  ').status, 'empty');
-  for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000'], ['sleep', '25'], ['sleep', '-1']]) {
+  for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000'], ['sleep', '25:'], ['sleep', '7:60'], ['sleep', '24:01'], ['sleep', '7.5']]) {
     assert.equal(parseLogInput(mode, text).status, 'invalid', `${mode} ${text}`);
   }
 });
@@ -296,4 +296,14 @@ test('1.16.0: an empty day starts from the last value before it', () => {
   assert.equal(getStartingValue(entries, 'weightKg', '2026-12-12'), 75);
   assert.equal(getStartingValue(entries, 'weightKg', '2026-12-01'), 75);
   assert.equal(getStartingValue(entries, 'sleepHours', '2026-12-22'), null);
+});
+
+test('1.17.0: sleep is typed as hours and minutes and keeps every minute', () => {
+  assert.equal(parseLogInput('sleep', ':').status, 'empty');
+  assert.deepEqual(parseLogInput('sleep', '8:').patch, { sleepHours: 8 });
+  assert.deepEqual(parseLogInput('sleep', ':45').patch, { sleepHours: 0.75 });
+  for (let m = 0; m < 60; m += 1) {
+    const { sleepHours } = parseLogInput('sleep', `7:${m}`).patch;
+    assert.deepEqual(splitSleep(sleepHours), { h: 7, m });
+  }
 });
