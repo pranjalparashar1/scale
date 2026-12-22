@@ -186,6 +186,69 @@ export function upsertEntry(entries, dateKey, patch) {
   return next;
 }
 
+// The days the graph shows for the month on the calendar: the last two weeks for the current
+// month, the whole month for a past one. It stretches just enough to include a selected day.
+export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null, rangeDays = DEFAULT_SETTINGS.rangeDays }) {
+  const monthStart = formatDateKey(new Date(viewYear, viewMonth, 1, 12));
+  const monthEnd = formatDateKey(new Date(viewYear, viewMonth + 1, 0, 12));
+  const isCurrent = monthEnd >= todayKey;
+
+  let endKey = isCurrent ? todayKey : monthEnd;
+  let startKey = isCurrent ? addDays(todayKey, -(rangeDays - 1)) : monthStart;
+  if (selectedKey && selectedKey <= todayKey) {
+    if (selectedKey < startKey) startKey = selectedKey < monthStart ? selectedKey : monthStart;
+    if (selectedKey > endKey) endKey = selectedKey;
+  }
+  const days = Math.round((parseDateKey(endKey) - parseDateKey(startKey)) / 86400000) + 1;
+  return { startKey, endKey, days, isCurrent };
+}
+
+// Keeps only well-formed days and in-range values, so one bad record can never break the app
+export function sanitizeEntries(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+  for (const [dateKey, entry] of Object.entries(raw)) {
+    if (!DATE_KEY_RE.test(dateKey) || addDays(dateKey, 0) !== dateKey) continue;
+    if (!entry || typeof entry !== 'object') continue;
+    const day = upsertEntry({}, dateKey, entry)[dateKey];
+    if (day) clean[dateKey] = day;
+  }
+  return clean;
+}
+
+// Returns null when the saved text cannot be read, so callers can tell "damaged" from "empty"
+export function parseSavedState(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return {
+      settings: sanitizeSettings(parsed.settings),
+      entries: sanitizeEntries(parsed.entries),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Reads one typed log field: 'empty', 'invalid', or 'ok' with the value to store
+export function parseLogInput(mode, text) {
+  const raw = String(text ?? '').trim();
+  if (raw === '') return { status: 'empty' };
+  const invalid = { status: 'invalid' };
+  if (mode === 'calories') {
+    // Accepts 1900 and grouped thousands such as 1,900
+    if (!/^(\d+|\d{1,3}([ ,.]\d{3})+)$/.test(raw)) return invalid;
+    const kcal = Number(raw.replace(/\D/g, ''));
+    return kcal <= 25000 ? { status: 'ok', patch: { calories: kcal } } : invalid;
+  }
+  const num = Number(raw.replace(',', '.'));
+  if (!Number.isFinite(num)) return invalid;
+  if (mode === 'weight') {
+    return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: fromDisplayWeight(num) } } : invalid;
+  }
+  return num >= 0 && num <= 24 ? { status: 'ok', patch: { sleepHours: roundTo(num, 1) } } : invalid;
+}
+
 export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTINGS.rangeDays, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
   const startKey = addDays(endDateKey, -(rangeDays - 1));
   const days = [];

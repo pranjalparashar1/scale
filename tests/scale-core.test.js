@@ -13,7 +13,11 @@ import {
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
+  getGraphWindow,
   getPromptFocus,
+  parseLogInput,
+  parseSavedState,
+  sanitizeEntries,
   sanitizeSettings,
   toDisplayWeight,
   upsertEntry,
@@ -181,4 +185,54 @@ test('computeCalorieBalanceBar scales surplus upward and deficit downward propor
   assert.equal(over.kind, 'over');
   assert.equal(over.direction, 1);
   assert.equal(over.height, 7);
+});
+
+test('1.12.1: damaged or malformed saved data is detected instead of treated as empty', () => {
+  assert.equal(parseSavedState('{"settings":{},"entries":{"2026-12-01":'), null);
+  assert.equal(parseSavedState(null), null);
+  assert.equal(parseSavedState('[]'), null);
+
+  const good = { settings: { calorieTarget: 1900 }, entries: { '2026-12-01': { weightKg: 74.2, calories: 1800, sleepHours: 7.5 } } };
+  const parsed = parseSavedState(JSON.stringify(good));
+  assert.deepEqual(parsed.entries, good.entries);
+  assert.equal(parsed.settings.calorieTarget, 1900);
+
+  assert.deepEqual(
+    sanitizeEntries({
+      '2026-12-01': { weightKg: 'heavy', calories: 1800 },
+      '2026-13-45': { weightKg: 74 },
+      'not-a-date': { weightKg: 74 },
+      '2026-12-02': null,
+      '2026-12-03': { sleepHours: 90 },
+    }),
+    { '2026-12-01': { calories: 1800 } },
+  );
+});
+
+test('1.12.1: typed log values are read the same way for every tab', () => {
+  assert.deepEqual(parseLogInput('weight', ' 73,5 '), { status: 'ok', patch: { weightKg: 73.5 } });
+  assert.deepEqual(parseLogInput('calories', '1,900'), { status: 'ok', patch: { calories: 1900 } });
+  assert.deepEqual(parseLogInput('calories', '0'), { status: 'ok', patch: { calories: 0 } });
+  assert.deepEqual(parseLogInput('sleep', '7.25'), { status: 'ok', patch: { sleepHours: 7.3 } });
+  for (const mode of ['weight', 'calories', 'sleep']) assert.equal(parseLogInput(mode, '  ').status, 'empty');
+  for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000'], ['sleep', '25'], ['sleep', '-1']]) {
+    assert.equal(parseLogInput(mode, text).status, 'invalid', `${mode} ${text}`);
+  }
+});
+
+test('1.13.0: the graph follows the calendar month and always includes the selected day', () => {
+  const at = (viewYear, viewMonth, selectedKey) => {
+    const w = getGraphWindow({ todayKey: '2026-12-22', viewYear, viewMonth, selectedKey });
+    return [w.startKey, w.endKey, w.days, w.isCurrent];
+  };
+  assert.deepEqual(at(2026, 11), ['2026-12-09', '2026-12-22', 14, true]);
+  assert.deepEqual(at(2026, 11, '2026-12-15'), ['2026-12-09', '2026-12-22', 14, true]);
+  assert.deepEqual(at(2026, 11, '2026-12-03'), ['2026-12-01', '2026-12-22', 22, true]);
+  assert.deepEqual(at(2026, 11, '2026-11-30'), ['2026-11-30', '2026-12-22', 23, true]);
+  assert.deepEqual(at(2026, 10), ['2026-11-01', '2026-11-30', 30, false]);
+  assert.deepEqual(at(2026, 10, '2026-12-02'), ['2026-11-01', '2026-12-02', 32, false]);
+  assert.deepEqual(at(2024, 1), ['2024-02-01', '2024-02-29', 29, false]);
+  // Early in a month the two weeks reach back into the previous one
+  const early = getGraphWindow({ todayKey: '2027-01-02', viewYear: 2027, viewMonth: 0 });
+  assert.deepEqual([early.startKey, early.endKey, early.days], ['2026-12-20', '2027-01-02', 14]);
 });

@@ -14,18 +14,22 @@ import {
   formatSleepValue,
   formatWeight,
   formatWeightValue,
-  fromDisplayWeight,
+  getGraphWindow,
   getPromptFocus,
+  parseLogInput,
+  parseSavedState,
   roundTo,
   sanitizeSettings,
   toDisplayWeight,
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
+const BACKUP_KEY = 'scale.v1.backup';
+const DAMAGED_KEY = 'scale.v1.damaged';
 const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
 const DEV_STORAGE_KEY = 'scale.dev';
@@ -52,6 +56,7 @@ const els = {
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
+  emptyCopy: $('chart-empty-copy'),
   axisStart: $('axis-start'),
   axisEnd: $('axis-end'),
   prevMonthBtn: $('prev-month-btn'),
@@ -190,23 +195,45 @@ try {
 
 /* Persistence */
 function loadState() {
+  const fresh = { settings: { ...DEFAULT_SETTINGS }, entries: {} };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
-    const parsed = JSON.parse(raw);
-    return {
-      settings: sanitizeSettings(parsed?.settings),
-      entries: parsed?.entries && typeof parsed.entries === 'object' ? parsed.entries : {},
-    };
+    const saved = raw ? parseSavedState(raw) : null;
+    if (saved) {
+      if (Object.keys(saved.entries).length > 0) {
+        localStorage.setItem(BACKUP_KEY, JSON.stringify(saved));
+      }
+      return saved;
+    }
+
+    // Missing or unreadable: keep the damaged text aside and fall back to the last good copy
+    if (raw) localStorage.setItem(DAMAGED_KEY, raw);
+    const backup = parseSavedState(localStorage.getItem(BACKUP_KEY));
+    if (backup) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(backup));
+      showToast('Your entries were restored from the last good copy.', { duration: 5000 });
+      return backup;
+    }
+    return fresh;
   } catch {
-    return { settings: { ...DEFAULT_SETTINGS }, entries: {} };
+    return fresh;
   }
+}
+
+let persistRequested = false;
+
+// Asks the browser not to evict saved entries when the device runs low on space
+function requestDurableStorage() {
+  if (persistRequested) return;
+  persistRequested = true;
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 function saveState(state) {
   if (uiTestActive) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    requestDurableStorage();
   } catch {
     if (!storageWarned) {
       storageWarned = true;
@@ -217,8 +244,8 @@ function saveState(state) {
 
 const persisted = loadState();
 
-const today = new Date();
-const todayKey = formatDateKey(today);
+let today = new Date();
+let todayKey = formatDateKey(today);
 
 let viewYear = today.getFullYear();
 let viewMonth = today.getMonth();
@@ -235,6 +262,7 @@ let swRegistration = null;
 let activeSheet = null; // 'log' | 'settings' | null
 let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep'
 let logSheetDateKey = todayKey;
+const draftModes = new Set(); // fields typed in but not saved yet
 
 if (els.settingsVersion) {
   els.settingsVersion.textContent = `Scale v${APP_VERSION} ${BUILD_TAG}`;
@@ -308,7 +336,9 @@ function renderHeroReadout(series, activeIndex = null) {
     return;
   }
 
-  els.heroWeight.textContent = series.latestWeightKg === null ? '—' : formatWeight(series.latestWeightKg);
+  // A past month shows its own last weigh-in, never one carried over from an earlier month
+  const showLatest = series.latestWeightKg !== null && (series.isCurrent || series.latestKey >= series.startKey);
+  els.heroWeight.textContent = showLatest ? formatWeight(series.latestWeightKg) : '—';
   let latestSleep = null;
   for (let i = series.days.length - 1; i >= 0; i -= 1) {
     if (series.days[i].sleepHours !== null) {
@@ -333,8 +363,8 @@ function renderWeightChart(series) {
   const svg = els.chartSvg;
   // Match SVG coordinate space to the live hero container
   const rect = els.chartWrap.getBoundingClientRect();
-  const W = Math.max(280, Math.round(rect.width || 360));
-  const H = Math.max(150, Math.round(rect.height || 210));
+  const W = Math.max(200, Math.round(rect.width || 360));
+  const H = Math.max(90, Math.round(rect.height || 210));
   lastChartW = W;
   lastChartH = H;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -346,7 +376,7 @@ function renderWeightChart(series) {
   const calBaseY = H - 18;
   const plotBottom = H - 40;
   const plotW = W - padL - padR;
-  const plotH = Math.max(40, plotBottom - padT);
+  const plotH = Math.max(20, plotBottom - padT);
 
   els.axisStart.textContent = formatAxisDate(series.startKey);
   els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
@@ -356,6 +386,15 @@ function renderWeightChart(series) {
   const hasAnySleep = showSleep && series.loggedSleepCount > 0;
   const hasAnyData = hasAnyWeight || hasAnySleep;
   els.chartEmpty.hidden = hasAnyData;
+  if (!hasAnyData) {
+    if (!series.isCurrent) {
+      els.emptyCopy.textContent = 'No weigh-ins this month.';
+    } else if (series.latestWeightKg !== null) {
+      els.emptyCopy.textContent = 'No weigh-ins in the last two weeks. Log one below to pick up again.';
+    } else {
+      els.emptyCopy.textContent = 'Log this morning’s weight below to start your trend.';
+    }
+  }
 
   const n = series.days.length;
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
@@ -556,7 +595,7 @@ function renderCalendar() {
 
     btn.setAttribute(
       'aria-label',
-      `${formatShortDate(cell.dateKey)}, ${cell.calories !== null ? `${formatCalories(cell.calories)} kcal` : 'not logged'}`,
+      `${formatShortDate(cell.dateKey)}, ${cell.calories !== null ? `${formatCalories(cell.calories)} kcal, ${cell.status === 'over' ? 'over' : 'within'} target` : 'not logged'}`,
     );
     frag.appendChild(btn);
   }
@@ -613,7 +652,18 @@ function renderAll() {
   els.sleepGraphToggle.classList.toggle('is-on', Boolean(showSleepOnGraph));
 
   const entries = getActiveEntries();
-  const series = buildWeightSeries(entries, todayKey, rangeDays, calorieTarget);
+  const graphWindow = getGraphWindow({
+    todayKey,
+    viewYear,
+    viewMonth,
+    selectedKey: selectedDateKey,
+    rangeDays,
+  });
+  const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
+  series.isCurrent = graphWindow.isCurrent;
+  if (selectedDateKey && scrubbedIndex !== null) {
+    scrubbedIndex = series.days.findIndex((d) => d.dateKey === selectedDateKey);
+  }
   renderWeightChart(series);
   renderCalendar();
   renderDock();
@@ -646,8 +696,17 @@ function openSheet(which) {
   sheetEl.classList.add('is-open');
 }
 
+let reloadRetryTimer = 0;
+let undoUntil = 0;
+
 function triggerPendingReload() {
-  if (!pendingSwReload || activeSheet) return;
+  if (!pendingSwReload) return;
+  const undoShowing = performance.now() < undoUntil;
+  if (activeSheet || selectedDateKey || isScrubbing || undoShowing) {
+    clearTimeout(reloadRetryTimer);
+    reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
+    return;
+  }
   try {
     const last = Number(sessionStorage.getItem(RELOAD_GUARD_KEY) || '0');
     if (Date.now() - last < 10000) return;
@@ -682,6 +741,24 @@ function closeSheets() {
     setTimeout(triggerPendingReload, 240);
   }
 }
+
+/* Keep the sheet, and its Save button, above the on-screen keyboard */
+let keyboardLift = 0;
+
+function syncKeyboardLift() {
+  const vv = window.visualViewport;
+  const covered = activeSheet ? document.documentElement.clientHeight - vv.height - vv.offsetTop : 0;
+  // Under 80 px is a browser toolbar moving, not a keyboard
+  const sheetEl = activeSheet === 'log' ? els.logSheet : els.settingsSheet;
+  const room = document.documentElement.clientHeight - sheetEl.offsetHeight;
+  const next = covered > 80 ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
+  if (next === keyboardLift) return;
+  keyboardLift = next;
+  document.documentElement.style.setProperty('--keyboard-lift', `${next}px`);
+}
+
+window.visualViewport?.addEventListener('resize', syncKeyboardLift);
+window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
 
 /* Interactive Swipe-to-Dismiss on Sheet Handle & Header */
 function attachSheetDrag(sheetEl) {
@@ -726,7 +803,7 @@ function attachSheetDrag(sheetEl) {
     // 1:1 downward tracking; tactile rubber-band resistance upward
     const dy = rawDy >= 0 ? rawDy : -Math.min(18, Math.pow(Math.abs(rawDy), 0.72));
     drag.dy = dy;
-    sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+    sheetEl.style.transform = `translate3d(0, ${(dy - keyboardLift).toFixed(1)}px, 0)`;
 
     const progress = Math.max(0, Math.min(1, dy / drag.height));
     els.backdrop.style.opacity = String((1 - progress * 0.85).toFixed(3));
@@ -793,15 +870,21 @@ function syncLogSheetFields() {
 
   els.weightInputUnit.textContent = 'kg';
   els.weightInput.placeholder = latestKg !== null ? formatWeightValue(latestKg) : '74.0';
-  els.weightInput.value = typeof entry?.weightKg === 'number' ? formatWeightValue(entry.weightKg) : '';
+  if (!draftModes.has('weight')) {
+    els.weightInput.value = typeof entry?.weightKg === 'number' ? formatWeightValue(entry.weightKg) : '';
+  }
 
   els.calInput.placeholder = String(persisted.settings.calorieTarget);
-  els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
+  if (!draftModes.has('calories')) {
+    els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
+  }
   updateBudgetMeter();
 
   const latestSleep = getLatestLoggedSleepHours();
   els.sleepInput.placeholder = latestSleep !== null ? formatSleepValue(latestSleep) : '7.5';
-  els.sleepInput.value = typeof entry?.sleepHours === 'number' ? formatSleepValue(entry.sleepHours) : '';
+  if (!draftModes.has('sleep')) {
+    els.sleepInput.value = typeof entry?.sleepHours === 'number' ? formatSleepValue(entry.sleepHours) : '';
+  }
 }
 
 function setLogSheetMode(mode) {
@@ -830,6 +913,7 @@ function setLogSheetMode(mode) {
 
 function openLogSheet(mode, dateKey = todayKey) {
   logSheetDateKey = dateKey;
+  draftModes.clear();
   setLogSheetMode(mode);
   syncLogSheetFields();
   openSheet('log');
@@ -841,49 +925,41 @@ function shakeElement(el) {
   el.classList.add('is-shaking');
 }
 
+const logInputs = { weight: els.weightInput, calories: els.calInput, sleep: els.sleepInput };
+
+for (const [mode, input] of Object.entries(logInputs)) {
+  input.addEventListener('input', () => draftModes.add(mode));
+}
+
 function commitLogSheet() {
   const saveAction = logSheetMode === 'weight' ? 'Save weight' : logSheetMode === 'calories' ? 'Save calories' : 'Save sleep';
   if (guardDomainMutation(saveAction)) {
     closeSheets();
     return;
   }
-  if (logSheetMode === 'weight') {
-    const raw = els.weightInput.value.trim().replace(',', '.');
-    if (raw === '') {
-      shakeElement(els.weightInput);
+
+  // Save everything typed for this day, not only the tab in view
+  const modes = [logSheetMode, ...[...draftModes].filter((mode) => mode !== logSheetMode)];
+  let patch = {};
+  for (const mode of modes) {
+    const result = parseLogInput(mode, logInputs[mode].value);
+    if (result.status === 'ok') {
+      patch = { ...patch, ...result.patch };
+    } else if (result.status === 'invalid') {
+      setLogSheetMode(mode);
+      shakeElement(logInputs[mode]);
       return;
     }
-    const parsed = Number(raw);
-    const kg = fromDisplayWeight(parsed);
-    if (kg === null || kg < 20 || kg > 400) {
-      shakeElement(els.weightInput);
-      return;
-    }
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: kg });
-  } else if (logSheetMode === 'calories') {
-    const raw = els.calInput.value.trim().replace(/[^\d]/g, '');
-    if (raw === '') {
-      shakeElement(els.calInput);
-      return;
-    }
-    const kcal = Number(raw);
-    if (!Number.isFinite(kcal) || kcal < 0 || kcal > 25000) {
-      shakeElement(els.calInput);
-      return;
-    }
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: kcal });
-  } else {
-    const raw = els.sleepInput.value.trim().replace(',', '.');
-    if (raw === '') {
-      shakeElement(els.sleepInput);
-      return;
-    }
-    const hrs = Number(raw);
-    if (!Number.isFinite(hrs) || hrs < 0 || hrs > 24) {
-      shakeElement(els.sleepInput);
-      return;
-    }
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { sleepHours: roundTo(hrs, 1) });
+  }
+  if (Object.keys(patch).length === 0) {
+    shakeElement(logInputs[logSheetMode]);
+    return;
+  }
+  persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, patch);
+  if (performance.now() < undoUntil) {
+    // A new save makes the pending undo out of date
+    undoUntil = 0;
+    hideToast();
   }
   saveState(persisted);
   selectedDateKey = null;
@@ -899,20 +975,30 @@ function clearLogSheetField() {
     closeSheets();
     return;
   }
-  if (logSheetMode === 'weight') {
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { weightKg: null });
-    els.weightInput.value = '';
-  } else if (logSheetMode === 'calories') {
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { calories: null });
-    els.calInput.value = '';
-  } else {
-    persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, { sleepHours: null });
-    els.sleepInput.value = '';
-  }
+  const { field, label } = {
+    weight: { field: 'weightKg', label: 'Weight' },
+    calories: { field: 'calories', label: 'Calories' },
+    sleep: { field: 'sleepHours', label: 'Sleep' },
+  }[logSheetMode];
+  const dateKey = logSheetDateKey;
+  const previous = persisted.entries[dateKey]?.[field];
+
+  persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: null });
   saveState(persisted);
   selectedDateKey = null;
   closeSheets();
   renderAll();
+
+  if (previous === undefined) return;
+  undoUntil = performance.now() + 6000;
+  showToast(`${label} cleared. Tap to undo.`, {
+    duration: 6000,
+    onClick: () => {
+      persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: previous });
+      saveState(persisted);
+      renderAll();
+    },
+  });
 }
 
 /* Keyboard-only focus rings */
@@ -1144,6 +1230,13 @@ function animateMonthTransition(direction) {
     ],
     opts,
   );
+  els.chartSvg.animate?.(
+    [
+      { opacity: 0.25, transform: `translate3d(${offset}px, 0, 0)` },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ],
+    opts,
+  );
   els.monthTitle.animate?.(
     [
       { opacity: 0.35, transform: `translate3d(${Math.round(offset * 0.5)}px, 0, 0)` },
@@ -1153,30 +1246,41 @@ function animateMonthTransition(direction) {
   );
 }
 
-els.prevMonthBtn.addEventListener('click', () => {
-  viewMonth -= 1;
-  if (viewMonth < 0) {
-    viewMonth = 11;
-    viewYear -= 1;
-  }
+function showMonth(direction) {
+  const isCurrent = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+  if (direction > 0 && isCurrent) return;
+  const next = new Date(viewYear, viewMonth + direction, 1, 12);
+  viewYear = next.getFullYear();
+  viewMonth = next.getMonth();
   selectedDateKey = null;
-  renderCalendar();
-  renderDock();
-  animateMonthTransition(-1);
+  scrubbedIndex = null;
+  clearMarkerTimers();
+  renderAll();
+  animateMonthTransition(direction);
+}
+
+els.prevMonthBtn.addEventListener('click', () => showMonth(-1));
+els.nextMonthBtn.addEventListener('click', () => showMonth(1));
+
+/* Swipe the calendar sideways to change month */
+let monthSwipe = null;
+
+els.calendarGrid.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary) return;
+  monthSwipe = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
 });
 
-els.nextMonthBtn.addEventListener('click', () => {
-  const isCurrent = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-  if (isCurrent) return;
-  viewMonth += 1;
-  if (viewMonth > 11) {
-    viewMonth = 0;
-    viewYear += 1;
-  }
-  selectedDateKey = null;
-  renderCalendar();
-  renderDock();
-  animateMonthTransition(1);
+window.addEventListener('pointerup', (e) => {
+  if (!monthSwipe || e.pointerId !== monthSwipe.pointerId) return;
+  const dx = e.clientX - monthSwipe.x;
+  const dy = e.clientY - monthSwipe.y;
+  monthSwipe = null;
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  showMonth(dx > 0 ? -1 : 1);
+});
+
+window.addEventListener('pointercancel', () => {
+  monthSwipe = null;
 });
 
 els.calendarGrid.addEventListener('click', (e) => {
@@ -1184,15 +1288,11 @@ els.calendarGrid.addEventListener('click', (e) => {
   if (!cell || cell.disabled) return;
   const dateKey = cell.dataset.date;
   selectedDateKey = selectedDateKey === dateKey ? null : dateKey;
-  if (selectedDateKey && currentSeries) {
-    const found = currentSeries.days.findIndex((d) => d.dateKey === selectedDateKey);
-    if (found !== -1) {
-      clearMarkerTimers();
-      scrubbedIndex = found;
-      scheduleMarkerFade();
-    }
+  clearMarkerTimers();
+  if (selectedDateKey) {
+    scrubbedIndex = 0; // renderAll points this at the selected day
+    scheduleMarkerFade();
   } else {
-    clearMarkerTimers();
     scrubbedIndex = null;
   }
   renderAll();
@@ -1237,6 +1337,7 @@ document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
     }
     const next = Math.max(20, roundTo(current + delta, 1));
     els.weightInput.value = next.toFixed(1);
+    draftModes.add('weight');
   });
 });
 
@@ -1254,6 +1355,7 @@ document.querySelectorAll('[data-sleep-delta]').forEach((btn) => {
     }
     const next = Math.max(0, Math.min(24, roundTo(current + delta, 1)));
     els.sleepInput.value = formatSleepValue(next);
+    draftModes.add('sleep');
   });
 });
 
@@ -1295,8 +1397,8 @@ els.sleepGraphToggle.addEventListener('click', () => {
 function syncChartSize() {
   if (!currentSeries) return;
   const rect = els.chartWrap.getBoundingClientRect();
-  const W = Math.max(280, Math.round(rect.width || 0));
-  const H = Math.max(150, Math.round(rect.height || 0));
+  const W = Math.max(200, Math.round(rect.width || 0));
+  const H = Math.max(90, Math.round(rect.height || 0));
   if (W !== lastChartW || H !== lastChartH) {
     renderWeightChart(currentSeries);
   }
@@ -1308,11 +1410,59 @@ if (typeof ResizeObserver === 'function') {
 }
 window.addEventListener('resize', syncChartSize);
 
+/* A Home Screen app can stay open for days, so "today" has to move with the clock */
+function syncToday() {
+  const now = new Date();
+  const nextKey = formatDateKey(now);
+  if (nextKey === todayKey) return;
+  const previousKey = todayKey;
+  today = now;
+  todayKey = nextKey;
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+  selectedDateKey = null;
+  scrubbedIndex = null;
+  clearMarkerTimers();
+  if (activeSheet === 'log') {
+    // An untouched sheet moves to the new day; typed values stay with the day they were typed for
+    if (logSheetDateKey === previousKey && draftModes.size === 0) logSheetDateKey = todayKey;
+    syncLogSheetFields();
+  }
+  renderAll();
+}
+
+setInterval(syncToday, 30 * 1000);
+window.addEventListener('pageshow', syncToday);
+window.addEventListener('focus', syncToday);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') syncToday();
+});
+
+/* Another open copy of Scale saved something: adopt it instead of overwriting it later */
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORAGE_KEY || !e.newValue) return;
+  const incoming = parseSavedState(e.newValue);
+  if (!incoming) return;
+  Object.assign(persisted, incoming);
+  if (activeSheet === 'log') syncLogSheetFields();
+  renderAll();
+});
+
 /* Zero-Touch Automatic Service Worker Updates */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    const hadController = Boolean(navigator.serviceWorker.controller);
+  // Listen before anything can change hands; the first install is not an update
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return;
+    pendingSwReload = true;
+    triggerPendingReload();
+  });
+  // Tells a new worker this page is alive and will reload itself when it is safe
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'scale-ping') e.ports[0]?.postMessage('ok');
+  });
 
+  window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('./sw.js', { updateViaCache: 'none' })
       .then((reg) => {
@@ -1341,14 +1491,6 @@ if ('serviceWorker' in navigator) {
         setInterval(checkUpdate, 30 * 60 * 1000);
       })
       .catch(() => {});
-
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) return;
-      pendingSwReload = true;
-      if (!activeSheet) {
-        triggerPendingReload();
-      }
-    });
   });
 }
 
