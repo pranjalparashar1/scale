@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.18.3';
+const APP_VERSION = '1.18.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -595,6 +595,32 @@ function renderWeightChart(series) {
   renderMarker();
 }
 
+function createCalendarTile() {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'cal-cell';
+  btn.dataset.part = 'Calendar Day Tile';
+  const daySpan = document.createElement('span');
+  daySpan.className = 'cal-day-num';
+  btn.appendChild(daySpan);
+  return btn;
+}
+
+function updateCalendarTile(btn, cell) {
+  btn.dataset.date = cell.dateKey;
+  btn.disabled = cell.isFuture || !cell.inMonth;
+  btn.classList.toggle('is-outside', !cell.inMonth);
+  btn.classList.toggle('is-future', cell.isFuture);
+  btn.classList.toggle('is-today', cell.isToday);
+  btn.classList.toggle('status-on', cell.status === 'on');
+  btn.classList.toggle('status-over', cell.status === 'over');
+  btn.firstElementChild.textContent = String(cell.dayNumber);
+  btn.setAttribute(
+    'aria-label',
+    `${formatShortDate(cell.dateKey)}, ${cell.calories !== null ? `${formatCalories(cell.calories)} kcal, ${cell.status === 'over' ? 'over' : 'within'} target` : 'not logged'}`,
+  );
+}
+
 function renderCalendar() {
   const entries = getActiveEntries();
   const { calorieTarget } = persisted.settings;
@@ -607,34 +633,11 @@ function renderCalendar() {
   els.monthTitle.setAttribute('aria-label', isCurrentMonth ? cal.title : `${cal.title}, back to this month`);
 
 
-  // Render grid cells
-  const frag = document.createDocumentFragment();
-  for (const cell of cal.cells) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'cal-cell';
-    btn.dataset.date = cell.dateKey;
-    btn.dataset.part = 'Calendar Day Tile';
-    if (!cell.inMonth) btn.classList.add('is-outside');
-    if (cell.isFuture) btn.classList.add('is-future');
-    btn.disabled = cell.isFuture || !cell.inMonth;
-    if (cell.isToday) btn.classList.add('is-today');
-    if (cell.status === 'on') btn.classList.add('status-on');
-    if (cell.status === 'over') btn.classList.add('status-over');
-
-    const daySpan = document.createElement('span');
-    daySpan.className = 'cal-day-num';
-    daySpan.textContent = String(cell.dayNumber);
-    btn.appendChild(daySpan);
-
-    btn.setAttribute(
-      'aria-label',
-      `${formatShortDate(cell.dateKey)}, ${cell.calories !== null ? `${formatCalories(cell.calories)} kcal, ${cell.status === 'over' ? 'over' : 'within'} target` : 'not logged'}`,
-    );
-    frag.appendChild(btn);
+  // The 42 tiles are built once; after that only what changed is touched, so a pressed tile can spring back
+  if (els.calendarGrid.childElementCount !== cal.cells.length) {
+    els.calendarGrid.replaceChildren(...cal.cells.map(createCalendarTile));
   }
-  els.calendarGrid.replaceChildren(frag);
-
+  cal.cells.forEach((cell, i) => updateCalendarTile(els.calendarGrid.children[i], cell));
   renderSelection();
 }
 
