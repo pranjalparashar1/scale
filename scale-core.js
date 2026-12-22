@@ -1,6 +1,7 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   rangeDays: 14,
+  showSleepOnGraph: false,
 });
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -69,6 +70,16 @@ export function formatWeightValue(weightKg) {
   return val === null ? '—' : val.toFixed(1);
 }
 
+export function formatSleep(hours) {
+  if (typeof hours !== 'number' || !Number.isFinite(hours)) return '—';
+  return `${roundTo(hours, 1).toFixed(1)} h`;
+}
+
+export function formatSleepValue(hours) {
+  if (typeof hours !== 'number' || !Number.isFinite(hours)) return '—';
+  return roundTo(hours, 1).toFixed(1);
+}
+
 export function formatCalories(kcal) {
   if (typeof kcal !== 'number' || !Number.isFinite(kcal)) return '—';
   return Math.round(kcal).toLocaleString('en-US');
@@ -134,7 +145,8 @@ export function sanitizeSettings(raw) {
     Number.isFinite(parsedTarget) && parsedTarget >= 800 && parsedTarget <= 8000
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
-  return { calorieTarget, rangeDays: DEFAULT_SETTINGS.rangeDays };
+  const showSleepOnGraph = Boolean(src.showSleepOnGraph);
+  return { calorieTarget, rangeDays: DEFAULT_SETTINGS.rangeDays, showSleepOnGraph };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -158,7 +170,15 @@ export function upsertEntry(entries, dateKey, patch) {
     }
   }
 
-  if (prev.weightKg === undefined && prev.calories === undefined) {
+  if ('sleepHours' in patch) {
+    if (patch.sleepHours === null || patch.sleepHours === undefined) {
+      delete prev.sleepHours;
+    } else if (typeof patch.sleepHours === 'number' && Number.isFinite(patch.sleepHours) && patch.sleepHours >= 0 && patch.sleepHours <= 24) {
+      prev.sleepHours = roundTo(patch.sleepHours, 2);
+    }
+  }
+
+  if (prev.weightKg === undefined && prev.calories === undefined && prev.sleepHours === undefined) {
     delete next[dateKey];
   } else {
     next[dateKey] = prev;
@@ -173,12 +193,16 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
   let minKg = Infinity;
   let maxKg = -Infinity;
   let loggedWeightCount = 0;
+  let minSleep = Infinity;
+  let maxSleep = -Infinity;
+  let loggedSleepCount = 0;
 
   for (let i = 0; i < rangeDays; i += 1) {
     const dateKey = addDays(startKey, i);
     const entry = entries?.[dateKey];
     const weightKg = typeof entry?.weightKg === 'number' ? entry.weightKg : null;
     const calories = typeof entry?.calories === 'number' ? entry.calories : null;
+    const sleepHours = typeof entry?.sleepHours === 'number' ? entry.sleepHours : null;
     const calorieStatus = getCalorieStatus(calories, calorieTarget);
 
     if (weightKg !== null) {
@@ -186,12 +210,18 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
       if (weightKg < minKg) minKg = weightKg;
       if (weightKg > maxKg) maxKg = weightKg;
     }
+    if (sleepHours !== null) {
+      loggedSleepCount += 1;
+      if (sleepHours < minSleep) minSleep = sleepHours;
+      if (sleepHours > maxSleep) maxSleep = sleepHours;
+    }
 
     days.push({
       dateKey,
       index: i,
       weightKg,
       calories,
+      sleepHours,
       calorieStatus,
     });
   }
@@ -216,6 +246,19 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
     maxKg = roundTo(maxKg + pad, 2);
   }
 
+  if (!Number.isFinite(minSleep) || !Number.isFinite(maxSleep)) {
+    minSleep = 4;
+    maxSleep = 10;
+  } else if (maxSleep - minSleep < 1.5) {
+    const mid = (minSleep + maxSleep) / 2;
+    minSleep = Math.max(0, roundTo(mid - 1.0, 2));
+    maxSleep = Math.min(24, roundTo(mid + 1.0, 2));
+  } else {
+    const pad = (maxSleep - minSleep) * 0.16;
+    minSleep = Math.max(0, roundTo(minSleep - pad, 2));
+    maxSleep = Math.min(24, roundTo(maxSleep + pad, 2));
+  }
+
   return {
     startKey,
     endDateKey,
@@ -223,7 +266,10 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
     days,
     minKg,
     maxKg,
+    minSleep,
+    maxSleep,
     loggedWeightCount,
+    loggedSleepCount,
     latestKey,
     latestWeightKg,
   };
