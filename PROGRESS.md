@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.18.5`
+- **Version**: `v1.18.6`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.18.6`)**: On narrow screens the calories at the top could run under the settings button while a day was selected, and the Close button in the entry sheet was squeezed. "Calories, 13 Dec" in the dock was also cut short on 375 px phones. The reading is now slightly smaller below 380 px, the dock text fits and the round buttons keep their shape. On a 320 px screen the dock still shortens "Calories, 13 Dec".
 - **2026-12-22 (`v1.18.5`)**: On the shortest phones the "8h" label was drawn over the lowest number on the weight scale. It now sits just under its own line there, so both can be read. Taller phones are unchanged.
 - **2026-12-22 (`v1.18.4`)**: Tapping a day changes that tile instead of rebuilding all 42, so the pressed tile eases back.
 - **2026-12-22 (`v1.18.3`)**: Dragging the graph moves only the marker. The whole graph used to be redrawn at every day.
