@@ -16,7 +16,7 @@ import {
   formatWeight,
   fromDisplayWeight,
   getCalorieStatus,
-  getFirstMissing,
+  getSleepStatus,
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
@@ -123,10 +123,11 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, rangeDays: 14 });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', rangeDays: 14 });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
+    calendarView: 'calories',
     rangeDays: 14,
   });
 });
@@ -298,11 +299,22 @@ test('1.15.2: the top reading comes from one day and says which', () => {
   assert.equal(formatRelativeDay('2026-12-13', '2026-12-22'), 'Sun, 13 Dec');
 });
 
-test('1.15.4: Edit opens on the first thing not logged', () => {
-  assert.equal(getFirstMissing(undefined), 'weight');
-  assert.equal(getFirstMissing({ weightKg: 74 }), 'calories');
-  assert.equal(getFirstMissing({ weightKg: 74, calories: 0 }), 'sleep');
-  assert.equal(getFirstMissing({ weightKg: 74, calories: 1900, sleepHours: 7 }), 'calories');
+test('the calendar sleep view marks nights that reach the sleep target', () => {
+  assert.equal(getSleepStatus(8, 8), 'met');
+  assert.equal(getSleepStatus(8.25, 8), 'met');
+  assert.equal(getSleepStatus(7 + 59 / 60, 8), 'missed');
+  assert.equal(getSleepStatus(null, 8), 'none');
+  const cal = buildCalendarMonth(
+    { '2026-12-01': { sleepHours: 7.5 }, '2026-12-02': { sleepHours: 7 }, '2026-12-03': { calories: 1800 } },
+    2026, 11, '2026-12-22', 2000, 7.5,
+  );
+  const byKey = Object.fromEntries(cal.cells.map((c) => [c.dateKey, c]));
+  assert.equal(byKey['2026-12-01'].sleepStatus, 'met');
+  assert.equal(byKey['2026-12-02'].sleepStatus, 'missed');
+  assert.equal(byKey['2026-12-03'].sleepStatus, 'none');
+  assert.equal(byKey['2026-12-03'].status, 'on');
+  assert.equal(sanitizeSettings({ calendarView: 'sleep' }).calendarView, 'sleep');
+  assert.equal(sanitizeSettings({ calendarView: 'steps' }).calendarView, 'calories');
 });
 
 test('1.16.0: an empty day starts from the last value before it', () => {

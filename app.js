@@ -15,7 +15,6 @@ import {
   formatSleep,
   formatWeight,
   formatWeightValue,
-  getFirstMissing,
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
@@ -35,7 +34,7 @@ import {
 } from './scale-core.js';
 import { listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.22.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -76,8 +75,9 @@ const els = {
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
   calendarGrid: $('calendar-grid'),
-  dayInspector: $('day-inspector'),
-  inspectorEditBtn: $('inspector-edit-btn'),
+  calView: $('cal-view'),
+  viewCaloriesBtn: $('view-calories-btn'),
+  viewSleepBtn: $('view-sleep-btn'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
@@ -635,27 +635,53 @@ function createCalendarTile() {
   return btn;
 }
 
-function updateCalendarTile(btn, cell) {
+// Calories view: green within target, red over. Sleep view: blue when the night reached the
+// sleep target, red when it fell short. A day not logged stays grey in both.
+function updateCalendarTile(btn, cell, view) {
+  const isSleep = view === 'sleep';
   btn.dataset.date = cell.dateKey;
   btn.disabled = cell.isFuture || !cell.inMonth;
   btn.classList.toggle('is-outside', !cell.inMonth);
   btn.classList.toggle('is-future', cell.isFuture);
   btn.classList.toggle('is-today', cell.isToday);
-  btn.classList.toggle('status-on', cell.status === 'on');
-  btn.classList.toggle('status-over', cell.status === 'over');
+  btn.classList.toggle('status-on', !isSleep && cell.status === 'on');
+  btn.classList.toggle('status-sleep', isSleep && cell.sleepStatus === 'met');
+  btn.classList.toggle('status-over', isSleep ? cell.sleepStatus === 'missed' : cell.status === 'over');
   btn.firstElementChild.textContent = String(cell.dayNumber);
-  btn.setAttribute(
-    'aria-label',
-    `${formatShortDate(cell.dateKey)}, ${cell.calories !== null ? `${formatCalories(cell.calories)} kcal, ${cell.status === 'over' ? 'over' : 'within'} target` : 'not logged'}`,
-  );
+  let detail;
+  if (isSleep) {
+    detail = cell.sleepHours !== null
+      ? `${formatSleep(cell.sleepHours)} sleep, ${cell.sleepStatus === 'met' ? 'target reached' : 'under target'}`
+      : 'sleep not logged';
+  } else {
+    detail = cell.calories !== null
+      ? `${formatCalories(cell.calories)} kcal, ${cell.status === 'over' ? 'over' : 'within'} target`
+      : 'not logged';
+  }
+  btn.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${detail}`);
 }
 
 function renderCalendar() {
   const entries = getActiveEntries();
-  const { calorieTarget } = persisted.settings;
-  const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget);
+  const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
+  const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
+  const isSleep = calendarView === 'sleep';
+  els.calView.dataset.active = isSleep ? '1' : '0';
+  els.viewCaloriesBtn.classList.toggle('is-active', !isSleep);
+  els.viewCaloriesBtn.setAttribute('aria-pressed', String(!isSleep));
+  els.viewSleepBtn.classList.toggle('is-active', isSleep);
+  els.viewSleepBtn.setAttribute('aria-pressed', String(isSleep));
+  els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
 
-  els.monthTitle.textContent = cal.title;
+  // The short name is shown only where the header has to make room for Calories and Sleep
+  const [monthName, yearText] = cal.title.split(' ');
+  const longTitle = document.createElement('span');
+  longTitle.className = 'month-long';
+  longTitle.textContent = cal.title;
+  const shortTitle = document.createElement('span');
+  shortTitle.className = 'month-short';
+  shortTitle.textContent = `${monthName.slice(0, 3)} ${yearText}`;
+  els.monthTitle.replaceChildren(longTitle, shortTitle);
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
   els.monthTitle.disabled = isCurrentMonth;
@@ -666,21 +692,17 @@ function renderCalendar() {
   if (els.calendarGrid.childElementCount !== cal.cells.length) {
     els.calendarGrid.replaceChildren(...cal.cells.map(createCalendarTile));
   }
-  cal.cells.forEach((cell, i) => updateCalendarTile(els.calendarGrid.children[i], cell));
+  cal.cells.forEach((cell, i) => updateCalendarTile(els.calendarGrid.children[i], cell, calendarView));
   renderSelection();
 }
 
-// Moves the selection ring and shows Edit without rebuilding the calendar
+// Moves the selection ring without rebuilding the calendar
 function renderSelection() {
   const activeKey = getActiveDateKey();
   els.calendarGrid.querySelector('.is-selected')?.classList.remove('is-selected');
   if (activeKey) {
     els.calendarGrid.querySelector(`[data-date="${activeKey}"]`)?.classList.add('is-selected');
   }
-  const hasSelection = Boolean(activeKey);
-  els.dayInspector.classList.toggle('is-hidden', !hasSelection);
-  els.dayInspector.setAttribute('aria-hidden', String(!hasSelection));
-  els.dayInspector.inert = !hasSelection;
 }
 
 // Everything on the main screen that follows the active day
@@ -1766,11 +1788,15 @@ els.mainStage.addEventListener('click', (e) => {
   renderAll();
 });
 
-els.inspectorEditBtn.addEventListener('click', () => {
-  const dateKey = getActiveDateKey();
-  if (!dateKey) return;
-  openLogSheet(getFirstMissing(persisted.entries[dateKey]), dateKey);
-});
+function setCalendarView(view) {
+  if (persisted.settings.calendarView === view) return;
+  persisted.settings.calendarView = view;
+  saveState(persisted);
+  renderCalendar();
+}
+
+els.viewCaloriesBtn.addEventListener('click', () => setCalendarView('calories'));
+els.viewSleepBtn.addEventListener('click', () => setCalendarView('sleep'));
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));

@@ -1,6 +1,7 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   sleepTargetHours: 8,
+  calendarView: 'calories',
   rangeDays: 14,
 });
 
@@ -109,6 +110,12 @@ export function getCalorieStatus(calories, target) {
   return calories <= target ? 'on' : 'over';
 }
 
+// A night counts as met when it reaches the target to the minute
+export function getSleepStatus(hours, target) {
+  if (typeof hours !== 'number' || !Number.isFinite(hours)) return 'none';
+  return Math.round(hours * 60) >= Math.round(target * 60) ? 'met' : 'missed';
+}
+
 export function computeBudgetMeter(calories, target = DEFAULT_SETTINGS.calorieTarget) {
   const safeTarget = Number.isFinite(target) && target > 0 ? Math.round(target) : DEFAULT_SETTINGS.calorieTarget;
   const targetFraction = 0.8; // Target line sits at 80% of track; remaining 20% shows overshoot up to 125%
@@ -157,7 +164,8 @@ export function sanitizeSettings(raw) {
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
-  return { calorieTarget, sleepTargetHours, rangeDays: DEFAULT_SETTINGS.rangeDays };
+  const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
+  return { calorieTarget, sleepTargetHours, calendarView, rangeDays: DEFAULT_SETTINGS.rangeDays };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -325,7 +333,14 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
   };
 }
 
-export function buildCalendarMonth(entries, year, monthIndex, todayKey, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
+export function buildCalendarMonth(
+  entries,
+  year,
+  monthIndex,
+  todayKey,
+  calorieTarget = DEFAULT_SETTINGS.calorieTarget,
+  sleepTargetHours = DEFAULT_SETTINGS.sleepTargetHours,
+) {
   const firstOfMonth = new Date(year, monthIndex, 1, 12, 0, 0, 0);
   const daysInMonth = new Date(year, monthIndex + 1, 0, 12, 0, 0, 0).getDate();
   const startOffset = (firstOfMonth.getDay() + 6) % 7;
@@ -344,6 +359,8 @@ export function buildCalendarMonth(entries, year, monthIndex, todayKey, calorieT
     const entry = entries?.[dateKey];
     const calories = typeof entry?.calories === 'number' ? entry.calories : null;
     const status = getCalorieStatus(calories, calorieTarget);
+    const sleepHours = typeof entry?.sleepHours === 'number' ? entry.sleepHours : null;
+    const sleepStatus = getSleepStatus(sleepHours, sleepTargetHours);
 
     cells.push({
       dateKey,
@@ -353,6 +370,8 @@ export function buildCalendarMonth(entries, year, monthIndex, todayKey, calorieT
       isFuture,
       calories,
       status,
+      sleepHours,
+      sleepStatus,
     });
   }
 
@@ -465,12 +484,6 @@ export function getLatestReading(entries, startKey, endKey) {
 }
 
 // The tab Edit opens on: the first thing not logged that day, or calories when all are there
-export function getFirstMissing(entry) {
-  if (typeof entry?.weightKg !== 'number') return 'weight';
-  if (typeof entry.calories !== 'number') return 'calories';
-  return typeof entry.sleepHours === 'number' ? 'calories' : 'sleep';
-}
-
 // What an empty day starts from: the last value on or before it, else the earliest one after it
 export function getStartingValue(entries, field, dateKey) {
   const keys = Object.keys(entries || {})

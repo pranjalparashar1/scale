@@ -532,6 +532,7 @@ html[data-kbd] :focus-visible {
 
 /* Calendar Panel — Borderless Compact Card With Square Day Tiles */
 .calendar-panel {
+  container-type: inline-size;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
@@ -612,46 +613,88 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* Borderless Day Inspector (right-aligned Edit button only, zero reflow) */
-.day-inspector {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-shrink: 0;
-  opacity: 1;
-  visibility: visible;
-  transform: translate3d(0, 0, 0);
-  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
-}
-
-.day-inspector.is-hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate3d(0, 3px, 0);
-  transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms;
-}
-
-.inspector-edit-btn {
+/* Calories or Sleep: the calendar's one switch, on the right of its header. Yellow marks the
+   view shown, as the Edit button it replaced did. */
+.cal-view {
   position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: var(--radius-seg);
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.cal-view-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 2);
+  border-radius: var(--radius-thumb);
+  background: var(--accent);
+  backface-visibility: hidden;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cal-view[data-active="1"] .cal-view-thumb {
+  transform: translate3d(100%, 0, 0);
+}
+
+.cal-view-btn {
+  position: relative;
+  z-index: 1;
+  height: 24px;
+  padding: 0 9px;
   font-size: 12px;
   font-weight: 650;
-  padding: 7px 12px;
-  border-radius: var(--radius-tile);
-  background: var(--accent);
-  color: var(--accent-text);
-  transition: transform 150ms ease;
+  color: var(--text-dim);
+  text-align: center;
+  /* The labels swap colour when the yellow is halfway across, about 70 ms into its slide */
+  transition: color 0s linear 70ms;
 }
 
-.inspector-edit-btn::before {
+.cal-view-btn.is-active {
+  color: var(--accent-text);
+}
+
+.cal-view-btn::before {
   content: '';
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, 44px);
+  width: 100%;
   height: 44px;
   transform: translate(-50%, -50%);
+}
+
+/* Narrow calendars (320 px phones, landscape): a shorter month name makes room for the switch */
+.month-short {
+  display: none;
+}
+
+@container (max-width: 316px) {
+  .month-nav {
+    gap: 4px;
+  }
+
+  .month-title {
+    min-width: 0;
+    padding: 0 2px;
+  }
+
+  .month-long {
+    display: none;
+  }
+
+  .month-short {
+    display: inline;
+  }
+
+  .cal-view-btn {
+    padding: 0 6px;
+  }
 }
 
 /* Calendar Grid — Dynamic Row Height Fits 5 or 6 Weeks Without Overflow */
@@ -713,6 +756,10 @@ html[data-kbd] :focus-visible {
   background: var(--over);
 }
 
+.cal-cell.status-sleep {
+  background: var(--sleep);
+}
+
 .cal-cell.is-today {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
@@ -734,6 +781,11 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.status-on .cal-day-num {
+  color: #000000;
+  font-weight: 700;
+}
+
+.cal-cell.status-sleep .cal-day-num {
   color: #000000;
   font-weight: 700;
 }
@@ -1206,7 +1258,7 @@ html[data-kbd] :focus-visible {
 .month-btn.is-pressed,
 .month-title.is-pressed,
 .mini-nav-btn.is-pressed,
-.inspector-edit-btn.is-pressed {
+.cal-view-btn.is-pressed {
   transform: scale(0.96);
   transition: none;
 }
@@ -1574,6 +1626,10 @@ html[data-kbd] :focus-visible {
 
 /* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
+  .cal-view-btn {
+    transition-delay: 0s;
+  }
+
   *,
   *::before,
   *::after {

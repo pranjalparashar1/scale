@@ -6,10 +6,10 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.21.0`
+- **Version**: `v1.22.0`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
-- **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The entry sheet has four tabs: Weight, Calories, Sleep and Photos (optional daily body and face photos, a tick once taken, opened in a full-screen viewer). The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
+- **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calendar with a Calories or Sleep switch (green or red by the calorie target, or blue or red by the sleep target), three-button log dock. The entry sheet has four tabs: Weight, Calories, Sleep and Photos (optional daily body and face photos, a tick once taken, opened in a full-screen viewer). The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
 - **Settings**: daily calorie target, daily sleep target (`sleepTargetHours`, quarter hours from 4 to 12, default 8), version label
 
 ## Architecture
@@ -26,7 +26,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Next steps
 1. **Owner:** on the iPhone, try the Photos tab: Take Photo and Photo Library, the tick, opening a photo and dragging it down, Retake, Delete and its undo. Developer Mode now shows whether iOS agreed to keep Scale's data (`storageKept`).
 2. **Assistant:** build Save a backup and Restore from backup in Settings (the owner chose this on 2026-12-22): one file with every photo and number, saved through the share sheet, readable by any later Scale.
-3. **Owner:** on the iPhone, check that Settings now closes smoothly, both with the cross and with a flick down, and that tapping beside the calendar lets go of a picked day. Try the sleep target in Settings. Also check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
+3. **Owner:** on the iPhone, check that Settings now closes smoothly, both with the cross and with a flick down, and that tapping beside the calendar lets go of a picked day. Try the sleep target in Settings and the Calories or Sleep switch on the calendar. Also check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
 
 ## Open decisions
 - **Backup file.** Decided on 2026-12-22: the owner wants a manual backup file (see Next steps). Until it ships, photos and numbers are lost with the phone or if Scale is deleted from the Home Screen.
@@ -41,13 +41,14 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
   - One change, one version. Start the commit and pull request title with it (`v1.13.1: ...`).
   - Write it in five places: `APP_VERSION` in `app.js`, the version label in `index.html`, `package.json`, "Current state" here, and a new Changelog line. `tests/version.test.js` fails if they differ. The build code beside the version is stamped by the deploy.
 - Undoing a version: one change is one pull request, so revert that pull request's commit on a new branch and give the result the next number. Never reset `main`. The version lines and Changelog will conflict: keep the newest and add a line saying what was undone. Undoing an older version can also conflict in `app.js` or `scale-core.js` where a later one touched the same lines: keep the later change and take out only the undone one. Every version has a tag (`v1.13.1`), added by `.github/workflows/tag.yml`.
-- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, calendar swipe, EMA trend and forecast, stats strip, hero subtitle, sleep beside the weight, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
+- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, calendar swipe, EMA trend and forecast, stats strip, hero subtitle, sleep beside the weight, the calendar's Edit button, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
 - Keep the app name and logo at the top of the screen. v1.18.0 took them out and the owner asked for them back.
 - Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.22.0`)**: The calendar's Edit button is gone; the owner found it useless, since the dock buttons already open the picked day. In its place, on the right of the calendar header, is a Calories or Sleep switch in the same yellow. Calories shows the calendar as before. Sleep colours each night blue, the blue of the sleep bars, when it reached the sleep target, and red when it fell short. The choice is kept (`calendarView`). On narrow calendars (320 px phones, landscape) the month is written short, such as Dec 2026, to make room.
 - **2026-12-22 (`v1.21.0`)**: **Daily check-in photos.** The entry sheet has a fourth tab, Photos, with a Body tile and a Face tile. Both are optional. Tapping one opens the iPhone's own menu (Take Photo or Photo Library); the photo saves at once and the tile shows a green tick and "Tap to view", never the photo itself. Tapping it again opens a full-screen viewer: the photo grows out of its tile, a tap hides or shows the buttons, and dragging it down puts it back. Retake and Delete sit at the bottom, and Delete can be undone. On the Photos tab the yellow button reads Done and still saves anything typed on the other tabs. Photos are shrunk to 1080 px, re-encoded (which drops location and other hidden details) and kept in IndexedDB. The sheet keeps its height on every phone width. Checked in Chromium (taking, rotation, viewer, drag, Retake, Delete and undo, reload, offline) and in WebKitGTK (taking, storing, viewer, drag). Not checked on an iPhone. Tests: 35.
 - **2026-12-22 (`v1.20.0`)**: Settings has a daily sleep target, set with − and + in 15 minute steps from 4h to 12h. It starts at 8h. The dotted line across the sleep bars now sits at the target and is labelled with it (7h30 in that narrow column). At the owner's request; the calendar's sleep view comes next and will colour each night by it.
 - **2026-12-22 (`v1.19.3`)**: Tapping a part of the screen that does nothing else, such as the space around the calendar, its weekday letters or the space beside the weight, lets go of the picked day, as tapping the day again already did. Tiles, arrows, the dock and the graph keep their own actions. At the owner's request.
