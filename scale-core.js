@@ -290,26 +290,16 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
   const latestKey = allWeightKeys.length > 0 ? allWeightKeys[allWeightKeys.length - 1] : null;
   const latestWeightKg = latestKey ? entries[latestKey].weightKg : null;
 
-  if (!Number.isFinite(minKg) || !Number.isFinite(maxKg)) {
-    minKg = 68;
-    maxKg = 76;
-  } else if (maxKg - minKg < 0.8) {
-    const mid = (minKg + maxKg) / 2;
-    minKg = roundTo(mid - 0.6, 2);
-    maxKg = roundTo(mid + 0.6, 2);
-  } else {
-    const pad = (maxKg - minKg) * 0.14;
-    minKg = roundTo(minKg - pad, 2);
-    maxKg = roundTo(maxKg + pad, 2);
-  }
+  const scale = buildWeightScale(minKg, maxKg);
 
   return {
     startKey,
     endDateKey,
     rangeDays,
     days,
-    minKg,
-    maxKg,
+    minKg: scale.minKg,
+    maxKg: scale.maxKg,
+    ticks: scale.ticks,
     loggedWeightCount,
     loggedSleepCount,
     latestKey,
@@ -414,4 +404,28 @@ export function splitWeightRuns(points) {
     gaps,
     alone: runs.filter((run) => run.length === 1).map((run) => run[0]),
   };
+}
+
+const WEIGHT_STEPS = [0.2, 0.5, 1, 2, 5, 10, 20, 50];
+
+// A weight scale that starts and ends on round numbers, with 2 to 4 even steps between them
+export function buildWeightScale(lowKg, highKg) {
+  let low = Number.isFinite(lowKg) ? lowKg : 70;
+  let high = Number.isFinite(highKg) ? highKg : 74;
+  if (high - low < 0.8) {
+    // Never zoom in so far that a tiny change looks like a big one
+    const mid = (low + high) / 2;
+    low = mid - 0.4;
+    high = mid + 0.4;
+  }
+  let result = null;
+  for (const step of WEIGHT_STEPS) {
+    const first = Math.floor(roundTo(low / step, 6));
+    const last = Math.ceil(roundTo(high / step, 6));
+    const ticks = [];
+    for (let k = first; k <= last; k += 1) ticks.push(roundTo(k * step, 1));
+    result = { minKg: ticks[0], maxKg: ticks[ticks.length - 1], ticks };
+    if (ticks.length <= 5) break;
+  }
+  return result;
 }

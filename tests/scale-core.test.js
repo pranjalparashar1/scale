@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   addDays,
   buildCalendarMonth,
+  buildWeightScale,
   buildWeightSeries,
   computeBudgetMeter,
   computeCalorieBalanceBar,
@@ -64,7 +65,7 @@ test('upsertEntry merges partial updates and prunes empty days', () => {
   assert.equal(entries['2026-12-19'], undefined);
 });
 
-test('buildWeightSeries returns actual logged entries and padded min/max bounds', () => {
+test('buildWeightSeries returns actual logged entries and bounds that hold them', () => {
   const entries = {
     '2026-12-15': { weightKg: 76.0, calories: 1900 },
     '2026-12-17': { weightKg: 75.0, calories: 2200 },
@@ -75,7 +76,7 @@ test('buildWeightSeries returns actual logged entries and padded min/max bounds'
   assert.equal(series.loggedWeightCount, 3);
   assert.equal(series.latestKey, '2026-12-19');
   assert.equal(series.latestWeightKg, 74.9);
-  assert.ok(series.minKg < 74.9 && series.maxKg > 76.0);
+  assert.ok(series.minKg <= 74.9 && series.maxKg >= 76.0);
 });
 
 test('calendar month builder produces Monday-first grid with status flags', () => {
@@ -251,4 +252,15 @@ test('1.14.2: weigh-ins are split into runs of days in a row and the gaps betwee
   assert.deepEqual(gaps.map((run) => run.map((p) => p.i)), [[2, 4], [4, 7]]);
   assert.deepEqual(alone.map((p) => p.i), [4]);
   assert.deepEqual(splitWeightRuns([]), { solid: [], gaps: [], alone: [] });
+});
+
+test('1.14.3: the weight scale uses round, even steps', () => {
+  assert.deepEqual(buildWeightScale(73.8, 74.9).ticks, [73.5, 74, 74.5, 75]);
+  assert.deepEqual(buildWeightScale(74, 74).ticks, [73.6, 73.8, 74, 74.2, 74.4]);
+  assert.deepEqual(buildWeightScale(68, 81).ticks, [65, 70, 75, 80, 85]);
+  for (const [low, high] of [[73.1, 73.2], [60, 60.9], [71.3, 78.8], [55, 120], [20, 400], [Infinity, -Infinity]]) {
+    const { minKg, maxKg, ticks } = buildWeightScale(low, high);
+    assert.ok(ticks.length >= 3 && ticks.length <= 10, `${low} to ${high}: ${ticks}`);
+    if (Number.isFinite(low)) assert.ok(minKg <= low && maxKg >= high, `${low} to ${high}: ${ticks}`);
+  }
 });

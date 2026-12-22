@@ -26,7 +26,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.14.2';
+const APP_VERSION = '1.14.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -419,12 +419,11 @@ function renderWeightChart(series) {
 
   // Subtle horizontal gridlines + faint left Y-axis weight labels
   if (hasAnyWeight) {
-    const midKg = (series.minKg + series.maxKg) / 2;
-    const ticks = [
-      { kg: series.maxKg, y: padT },
-      { kg: midKg, y: padT + plotH / 2 },
-      { kg: series.minKg, y: plotBottom },
-    ];
+    // Label every step when there is room, otherwise only the two ends
+    const roomy = plotH / (series.ticks.length - 1) >= 14;
+    const ticks = series.ticks
+      .filter((kg) => roomy || kg === series.minKg || kg === series.maxKg)
+      .map((kg) => ({ kg, y: yFor(kg) }));
     parts.push('<g data-part="Weight Y-Axis">');
     for (const t of ticks) {
       const ty = t.y.toFixed(1);
