@@ -28,7 +28,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.15.2';
+const APP_VERSION = '1.15.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -57,6 +57,7 @@ const els = {
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
   heroSleep: $('hero-sleep'),
+  heroCal: $('hero-cal'),
   heroDate: $('hero-date'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
@@ -352,6 +353,12 @@ function renderHeroReadout(series, activeIndex = null) {
   els.heroSleep.textContent = hasSleep ? formatSleep(day.sleepHours) : '';
   els.heroSleep.hidden = !hasSleep;
 
+  // Calories join only while a day is active, coloured like that day's bar
+  const showCal = activeIndex !== null && typeof day?.calories === 'number';
+  els.heroCal.textContent = showCal ? `${formatCalories(day.calories)} kcal` : '';
+  els.heroCal.classList.toggle('is-over', showCal && day.calories > persisted.settings.calorieTarget);
+  els.heroCal.hidden = !showCal;
+
   // The marker already names an active day, and today needs no date
   const showDate = activeIndex === null && day !== null && day.dateKey !== todayKey;
   els.heroDate.textContent = showDate ? formatRelativeDay(day.dateKey, todayKey) : '';
@@ -393,6 +400,7 @@ function renderWeightChart(series) {
   els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
 
   const hasAnyData = hasAnyWeight || hasAnySleep;
+  const hasAnyDay = hasAnyData || series.days.some((d) => d.calories !== null);
   els.chartEmpty.hidden = hasAnyData;
   if (!hasAnyData) {
     if (!series.isCurrent) {
@@ -511,7 +519,7 @@ function renderWeightChart(series) {
   const highlightIdx = activeIdx === -1 ? null : activeIdx;
   const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
 
-  if (hasAnyData && activeDay) {
+  if (hasAnyDay && activeDay) {
     const markerX = xFor(highlightIdx);
     const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
     const pillW = Math.max(52, label.length * 6.2 + 14);
@@ -1114,7 +1122,7 @@ let scrubStartIdx = null;
 let scrubPrevIdx = null;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
-  const hasChartPoints = currentSeries && (currentSeries.loggedWeightCount > 0 || currentSeries.loggedSleepCount > 0);
+  const hasChartPoints = currentSeries && currentSeries.days.some((d) => d.weightKg !== null || d.sleepHours !== null || d.calories !== null);
   if (!hasChartPoints) return;
   clearMarkerTimers();
   isScrubbing = true;
