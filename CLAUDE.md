@@ -6,6 +6,8 @@ Every time you make a change, add a dated line or short paragraph to the Changel
 
 Work from `origin/main`, which is the GitHub default branch.
 
+Choose the next version number yourself by the "Version numbers" rule in `PROGRESS.md`. Do not ask the owner.
+
 ## Supporting Docs
 - [`DESIGN.md`](DESIGN.md) — Brand slot, colour roles, Display P3 tokens, type scale, motion laws, and pre-merge visual checklist. Read before touching CSS or layout.
 - [`docs/Glossary.md`](docs/Glossary.md) — Canonical `data-part` names for every UI element. Checked by CI (`scripts/check-parts.mjs`).

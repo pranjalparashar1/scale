@@ -31,12 +31,20 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 
 ## Working rules
 - Merging: standing authority for the assistant, given by the owner on 2026-12-22: "you have the authority to merge all PRs". CI must be green first, and the live site checked after.
+- Version numbers: the assistant picks the next one; never ask the owner. Continue from the version under "Current state".
+  - Something new or visibly different: raise the middle number and reset the last (1.13.0 to 1.14.0).
+  - A fix or small polish: raise the last number (1.13.0 to 1.13.1).
+  - A rebuild of the whole app: raise the first number, only when the owner asks for one.
+  - Docs, tests or CI only: no new number.
+  - One change, one version. Start the commit and pull request title with it (`v1.13.1: ...`).
+  - Write it in five places: `APP_VERSION` in `app.js`, the version label in `index.html`, `package.json`, "Current state" here, and a new Changelog line. `tests/version.test.js` fails if they differ. The build code beside the version is stamped by the deploy.
 - Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
 - Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
 Newest first.
 
+- **2026-12-22**: Wrote down the version rule for every assistant and added `tests/version.test.js` so the number cannot drift. `package.json` had stayed at 1.0.0. No change to the app.
 - **2026-12-22**: Recorded the owner's standing merge authority. #26 (`v1.12.1` to `v1.13.0`) merged under it.
 - **2026-12-22 (`v1.13.0`)**: **The graph follows the calendar.** Going to an earlier month draws that month in the graph, so weigh-ins older than two weeks can be seen again. Tapping an older day in the current month stretches the graph back to include it. Swiping the calendar sideways changes month, like the arrows. A month with no weigh-ins says so. `DESIGN.md`, `README.md` and this file were brought up to date with the app. Checked in Chromium with touch input. Tests: 25.
 - **2026-12-22 (`v1.12.2`)**: **Every phone shape fits, and Save stays above the keyboard.** On short portrait screens the calendar was drawn over the graph, and in landscape the screen was unreadable. Short screens now use lower calendar tiles, and landscape places graph and calendar side by side. The entry sheet rises by the height the keyboard covers. Checked in Chromium at 11 sizes from 320×454 to 1280×800; only 320×454 still overlaps slightly. The keyboard was simulated, so it needs the iPhone.
