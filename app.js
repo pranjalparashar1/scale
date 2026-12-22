@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.18.2';
+const APP_VERSION = '1.18.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -333,8 +333,7 @@ function scheduleMarkerFade() {
   clearMarkerTimers();
   if (scrubbedIndex === null) return;
   markerFadeTimer = setTimeout(() => {
-    const markerGroup = els.chartSvg.querySelector('#chart-marker-group');
-    if (markerGroup && !selectedDateKey) markerGroup.classList.add('is-fading');
+    if (marker && !selectedDateKey) marker.group.classList.add('is-fading');
     markerClearTimer = setTimeout(() => {
       scrubbedIndex = null;
       renderActiveDay();
@@ -369,6 +368,28 @@ function renderHeroReadout(series, activeIndex = null) {
 const CHART_PAD_L = 34;
 const CHART_PAD_R = 8;
 
+let marker = null; // parts of the marker in the graph now on screen
+
+// Moves the marker to the active day and updates the reading. The graph itself is not redrawn.
+function renderMarker() {
+  const activeKey = getActiveDateKey();
+  const idx = activeKey ? currentSeries.days.findIndex((d) => d.dateKey === activeKey) : -1;
+  marker.group.classList.remove('is-fading');
+  marker.group.style.display = idx === -1 ? 'none' : '';
+  if (idx !== -1) {
+    const x = marker.xFor(idx);
+    const label = activeKey === todayKey ? 'Today' : formatShortDate(activeKey);
+    const pillW = Math.max(52, label.length * 6.6 + 14);
+    const pillX = Math.max(marker.minX, Math.min(marker.maxX - pillW, x - pillW / 2));
+    marker.bar.style.transform = `translate(${x.toFixed(1)}px, 0)`;
+    marker.pill.style.transform = `translate(${pillX.toFixed(1)}px, 0)`;
+    marker.box.setAttribute('width', pillW.toFixed(1));
+    marker.label.setAttribute('x', (pillW / 2).toFixed(1));
+    marker.label.textContent = label;
+  }
+  renderHeroReadout(currentSeries, idx === -1 ? null : idx);
+}
+
 function renderWeightChart(series) {
   currentSeries = series;
   const svg = els.chartSvg;
@@ -401,7 +422,6 @@ function renderWeightChart(series) {
   els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
 
   const hasAnyData = hasAnyWeight || hasAnySleep;
-  const hasAnyDay = hasAnyData || series.days.some((d) => d.calories !== null);
   els.chartEmpty.hidden = hasAnyData;
   if (!hasAnyData) {
     if (!series.isCurrent) {
@@ -514,30 +534,6 @@ function renderWeightChart(series) {
     );
   }
 
-  // Vertical white bar + date pill: stays on a day picked on the calendar, fades 3s after a drag
-  const activeKey = getActiveDateKey();
-  const activeIdx = activeKey ? series.days.findIndex((d) => d.dateKey === activeKey) : -1;
-  const highlightIdx = activeIdx === -1 ? null : activeIdx;
-  const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
-
-  if (hasAnyDay && activeDay) {
-    const markerX = xFor(highlightIdx);
-    const label = activeDay.dateKey === todayKey ? 'Today' : formatShortDate(activeDay.dateKey);
-    const pillW = Math.max(52, label.length * 6.6 + 14);
-    const pillH = 18;
-    const pillX = Math.max(padL, Math.min(W - padR - pillW, markerX - pillW / 2));
-    const pillY = 2;
-    parts.push(
-      `<g id="chart-marker-group" class="chart-marker-group">` +
-      `<line x1="${markerX.toFixed(1)}" y1="${(padT - 4).toFixed(1)}" x2="${markerX.toFixed(1)}" y2="${(hasAnySleep ? sleepBaseY : plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />` +
-      `<g data-part="Graph Date Pill">` +
-      `<rect x="${pillX.toFixed(1)}" y="${pillY}" width="${pillW.toFixed(1)}" height="${pillH}" rx="9" fill="#1e1e1e" />` +
-      `<text x="${(pillX + pillW / 2).toFixed(1)}" y="${pillY + 12.5}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600">${label}</text>` +
-      `</g>` +
-      `</g>`,
-    );
-  }
-
   // Diverging Calorie Balance Mini-Chart (aligned 1:1 with weight days above)
   const { calorieTarget } = persisted.settings;
   const maxAbsDelta = series.days.reduce((acc, d) => {
@@ -574,8 +570,29 @@ function renderWeightChart(series) {
   });
   parts.push('</g>');
 
+  // Vertical white bar + date pill, drawn once and only moved after that
+  parts.push(
+    '<g id="chart-marker-group" class="chart-marker-group">' +
+      `<line x1="0" y1="${padT - 4}" x2="0" y2="${(hasAnySleep ? sleepBaseY : plotBottom + 2).toFixed(1)}" stroke="var(--text)" stroke-width="2.4" stroke-linecap="round" data-part="Today Marker Bar" />` +
+      '<g data-part="Graph Date Pill">' +
+      '<rect y="2" height="18" rx="9" fill="#1e1e1e" />' +
+      '<text y="14.5" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="600"></text>' +
+      '</g></g>',
+  );
+
   svg.innerHTML = parts.join('');
-  renderHeroReadout(series, highlightIdx);
+  const group = svg.querySelector('#chart-marker-group');
+  marker = {
+    group,
+    bar: group.querySelector('line'),
+    pill: group.querySelector('g'),
+    box: group.querySelector('rect'),
+    label: group.querySelector('text'),
+    xFor,
+    minX: padL,
+    maxX: W - padR,
+  };
+  renderMarker();
 }
 
 function renderCalendar() {
@@ -636,7 +653,7 @@ function renderSelection() {
 
 // Everything on the main screen that follows the active day
 function renderActiveDay() {
-  if (currentSeries) renderWeightChart(currentSeries);
+  if (marker) renderMarker();
   renderSelection();
   renderDock();
 }
