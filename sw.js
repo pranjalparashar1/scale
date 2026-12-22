@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   `./styles.css?v=${BUILD}`,
   './scale-core.js',
   './photos.js',
+  './backup.js',
   `./app.js?v=${BUILD}`,
   './dev-mode.js',
   './debug-log.js',

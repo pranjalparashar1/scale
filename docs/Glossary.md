@@ -104,6 +104,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
 | Increase Sleep Target Button | Raises the sleep target by 15 minutes, up to 12h | `#sleep-target-inc` in `index.html` |
+| Backup Setting | Save a backup row, with the day of the last backup | `.setting-row` in `index.html` |
+| Save Backup Button | Makes one file with every number and photo and opens the share sheet | `#backup-btn` in `index.html` |
+| Restore Setting | Restore from backup row | `.setting-row` in `index.html` |
+| Restore Backup Button | Opens Files to choose a backup; adds anything this phone is missing | `#restore-btn` in `index.html` |
+| Backup File Picker | Hidden file input for choosing a backup file | `#restore-input` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles
