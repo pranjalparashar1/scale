@@ -338,15 +338,6 @@ html[data-kbd] :focus-visible {
   white-space: nowrap;
 }
 
-.hero-sleep {
-  font-size: 16px;
-  font-weight: 650;
-  color: var(--sleep);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  white-space: nowrap;
-}
-
 .hero-date {
   font-size: 13px;
   font-weight: 600;
@@ -369,18 +360,16 @@ html[data-kbd] :focus-visible {
 }
 
 .hero-cal[hidden],
-.hero-date[hidden],
-.hero-sleep[hidden] {
+.hero-date[hidden] {
   display: none;
 }
 
-/* Weight, sleep and calories share one row with the settings button */
+/* Weight and calories share one row */
 @media (max-width: 380px) {
   .weight-primary-row {
     gap: 6px;
   }
 
-  .hero-sleep,
   .hero-cal {
     font-size: 14px;
   }
@@ -391,7 +380,6 @@ html[data-kbd] :focus-visible {
     font-size: 27px;
   }
 
-  .hero-sleep,
   .hero-cal,
   .hero-date {
     font-size: 12px;
