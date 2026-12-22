@@ -923,15 +923,12 @@ html[data-kbd] :focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
 }
 
 .sheet-date-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-dim);
-  min-width: 96px;
+  min-width: 118px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .mini-nav-btn {
