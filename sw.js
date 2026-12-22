@@ -1,5 +1,6 @@
 const BUILD = '__BUILD__';
-const CACHE_NAME = `scale-${BUILD}`;
+const CACHE_PREFIX = 'scale-';
+const CACHE_NAME = `${CACHE_PREFIX}${BUILD}`;
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -14,66 +15,75 @@ const PRECACHE_URLS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
 ];
+const PING_TIMEOUT_MS = 4000;
 
+// All or nothing: if one file cannot be fetched the install is abandoned and the
+// previous build, with its complete cache, keeps running.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.all(
-          PRECACHE_URLS.map((url) =>
-            fetch(url, { cache: 'reload' })
-              .then((res) => (res.ok ? cache.put(url, res) : null))
-              .catch(() => null),
-          ),
-        ),
-      )
+      .then((cache) => cache.addAll(PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
-      )
-      .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
-      .then((clients) =>
-        Promise.all(
-          clients.map((client) =>
-            typeof client.navigate === 'function'
-              ? client.navigate(client.url).catch(() => null)
-              : null,
-          ),
-        ),
-      ),
-  );
+  const takeOver = caches.keys().then(async (keys) => {
+    // Other apps share this origin (github.io), so only ever delete Scale's own caches
+    const old = keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
+    await Promise.all(old.map((k) => caches.delete(k)));
+    await self.clients.claim();
+    return old.length > 0;
+  });
+  event.waitUntil(takeOver);
+  // Outside waitUntil: a navigation waits for activation, so awaiting one here would deadlock
+  takeOver.then((isUpdate) => (isUpdate ? recoverStuckPages() : null)).catch(() => {});
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+// A healthy page answers the ping and reloads itself at a safe moment. A visible page
+// that stays silent is frozen or predates the ping, so it is reloaded from here.
+async function recoverStuckPages() {
+  const pages = await self.clients.matchAll({ type: 'window' });
+  await Promise.all(
+    pages
+      .filter((page) => page.visibilityState === 'visible')
+      .map(async (page) => {
+        if (await answersPing(page)) return;
+        await page.navigate?.(page.url)?.catch(() => null);
+      }),
+  );
+}
 
-  // Network-first with offline cache fallback so fresh deploys load immediately
+function answersPing(page) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const settle = (answered) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(answered);
+    };
+    const timer = setTimeout(() => settle(false), PING_TIMEOUT_MS);
+    channel.port1.onmessage = () => settle(true);
+    page.postMessage({ type: 'scale-ping' }, [channel.port2]);
+  });
+}
+
+// Cache first: launches never wait on the network. New builds arrive through sw.js itself.
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  if (new URL(request.url).origin !== self.location.origin) return;
+
   event.respondWith(
-    fetch(event.request, { cache: 'no-cache' })
-      .then((response) => {
-        if (response && response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return response;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cached) => {
-          if (cached) return cached;
-          if (event.request.mode === 'navigate') return caches.match('./index.html');
-          return Response.error();
-        }),
-      ),
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const key = request.mode === 'navigate' ? './index.html' : request;
+      const hit = await cache.match(key);
+      if (hit) return hit;
+      // Refill the cache if something else on this origin emptied it
+      const response = await fetch(request);
+      if (response.ok) event.waitUntil(cache.put(key, response.clone()));
+      return response;
+    }),
   );
 });

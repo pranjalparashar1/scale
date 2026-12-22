@@ -14,6 +14,9 @@ import {
   fromDisplayWeight,
   getCalorieStatus,
   getPromptFocus,
+  parseLogInput,
+  parseSavedState,
+  sanitizeEntries,
   sanitizeSettings,
   toDisplayWeight,
   upsertEntry,
@@ -181,4 +184,37 @@ test('computeCalorieBalanceBar scales surplus upward and deficit downward propor
   assert.equal(over.kind, 'over');
   assert.equal(over.direction, 1);
   assert.equal(over.height, 7);
+});
+
+test('1.12.1: damaged or malformed saved data is detected instead of treated as empty', () => {
+  assert.equal(parseSavedState('{"settings":{},"entries":{"2026-12-01":'), null);
+  assert.equal(parseSavedState(null), null);
+  assert.equal(parseSavedState('[]'), null);
+
+  const good = { settings: { calorieTarget: 1900 }, entries: { '2026-12-01': { weightKg: 74.2, calories: 1800, sleepHours: 7.5 } } };
+  const parsed = parseSavedState(JSON.stringify(good));
+  assert.deepEqual(parsed.entries, good.entries);
+  assert.equal(parsed.settings.calorieTarget, 1900);
+
+  assert.deepEqual(
+    sanitizeEntries({
+      '2026-12-01': { weightKg: 'heavy', calories: 1800 },
+      '2026-13-45': { weightKg: 74 },
+      'not-a-date': { weightKg: 74 },
+      '2026-12-02': null,
+      '2026-12-03': { sleepHours: 90 },
+    }),
+    { '2026-12-01': { calories: 1800 } },
+  );
+});
+
+test('1.12.1: typed log values are read the same way for every tab', () => {
+  assert.deepEqual(parseLogInput('weight', ' 73,5 '), { status: 'ok', patch: { weightKg: 73.5 } });
+  assert.deepEqual(parseLogInput('calories', '1,900'), { status: 'ok', patch: { calories: 1900 } });
+  assert.deepEqual(parseLogInput('calories', '0'), { status: 'ok', patch: { calories: 0 } });
+  assert.deepEqual(parseLogInput('sleep', '7.25'), { status: 'ok', patch: { sleepHours: 7.3 } });
+  for (const mode of ['weight', 'calories', 'sleep']) assert.equal(parseLogInput(mode, '  ').status, 'empty');
+  for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000'], ['sleep', '25'], ['sleep', '-1']]) {
+    assert.equal(parseLogInput(mode, text).status, 'invalid', `${mode} ${text}`);
+  }
 });

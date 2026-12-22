@@ -1,26 +1,48 @@
-# Scale — Project Progress & Handover
+# Scale: progress and next steps
 
-## Current State (`v1.2.0`)
+This file is the shared memory for whoever works on Scale. Read it from top to bottom before changing anything. Every change adds a dated line under "Changelog" and updates "Current state" and "Next steps" in the same commit. GitHub is the source of truth, so check this file against it.
+
+## What this project is
+A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
+
+## Current state
+- **Version**: `v1.12.1`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
-- **Repository**: `https://github.com/pranjalparashar1/scale`
-- **Hosting**: GitHub Pages via GitHub Actions (`.github/workflows/pages.yml`)
-- **Open PRs**: None
+- **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
+- **Screen**: hero weight, straight-line weight graph with calorie balance bars (optional blue sleep line), monthly calorie calendar, three-button log dock
+- **Settings**: daily calorie target, show sleep on graph, version label
 
 ## Architecture
-- `scale-core.js` — Pure zero-dependency ES module for date keys, time-aware 7-day EMA weight trend math, calorie adherence/weekly net balance, streaks, Monday-first monthly calendar grid generation, unit conversions (`kg`/`lb`), deterministic 40-day demo dataset, and JSON import/export validation.
-- `app.js` — Lightweight DOM controller (`v1.1.0` + `__BUILD__`), pointer-tracked pressed states with 8 px drag-exit cancellation and Web Animations spring release, interactive SVG weight curve with pointer scrubbing, aligned calorie pulse strip, monthly accountability calendar with in-place day inspector, quick-log dock & bottom sheets, ~300 ms post-dismiss click swallow, keyboard-only focus rings, global error net + calm toast, hardened stale-while-revalidate SW auto-updates with opacity-only update curtain, and lazy loaders for `dev-mode.js` and `debug-log.js`.
-- `dev-mode.js` — Lazy-loaded Developer Mode (zero runtime cost when off; 5 taps on Scale Logo or Version Footer; persists in `localStorage['scale.dev']`): draggable edge-snapping 44 pt dock button, `Elements` inspector (`data-part`, `W×H pt`, resolved CSS tokens, Copy), `Hitboxes` DPR-scaled `<canvas>` (`<43.5 pt` red tags + safe-area carbon bands), `UI Testing` dry-run mode, `Frames` 96×22 live frame-time graph, and live state readout.
-- `debug-log.js` — Lazy-loaded `?debug` monospace log drawer + `window.SCALE` diagnostic handle.
-- `styles.css` — Zero-scroll fixed-viewport layout (`overflow: clip`), `>= 44×44 pt` touch targets, `1.45×` top safe-area clearance in standalone mode, `max(20px, ...)` bottom dock clearance, Display P3 wide-gamut tokens, GPU-only `transform`/`opacity` motion, native `.hx` haptic switches, `@media (hover: hover)` hover scoping, and `html[data-kbd] :focus-visible` focus rings.
-- `sw.js` — Stale-while-revalidate runtime + `cache: 'reload'` precache with `__BUILD__` commit SHA stamping in CI.
-- `scripts/check-parts.mjs` — CI verifier for `docs/Glossary.md` ↔ `index.html` `data-part` alignment, `manifest.webmanifest`, and `sw.js` shell completeness.
-- `CLAUDE.md`, `AGENTS.md`, `DESIGN.md`, `docs/Glossary.md`, `docs/Learnings.md` — Repo operating contract, visual design system, canonical UI glossary, and engineering learnings.
+- `scale-core.js`: pure rules with no DOM, storage or clock. Date keys, reading and checking saved data, reading typed values, graph series, calendar month, calorie balance.
+- `app.js`: rendering, sheets, gestures, saving, day rollover, safe-moment update reloads.
+- `sw.js`: cache-first worker. Installs a complete build or nothing, deletes only `scale-` caches, reloads a page itself only when that page is visible and does not answer a ping.
+- `dev-mode.js`, `debug-log.js`: loaded only when asked for (5 taps on the logo or version label; `?debug`). Developer Mode lasts one session.
+- `scripts/check-parts.mjs`: CI check that every control is named in `docs/Glossary.md` and the worker's file list is complete.
 
-## Ordered Next Steps
-1. Verify on-device feel on standalone Home Screen PWA: 44 pt touch targets, top safe-area clearance, native haptics on primary dock/sheet buttons, drag-exit press cancellation, and lazy-loaded Developer Mode (`Elements`, `Hitboxes`, `UI Testing`, `Frames`).
-2. Iterate on any spacing or visual polish surfaced via `Hitboxes` or `Elements` on-device.
+### Storage keys
+`scale.v1.state` (settings and entries), `scale.v1.backup` (last good copy, refreshed at each launch), `scale.v1.damaged` (unreadable data set aside), `scale.v1.updating` and `scale.v1.reloadedAt` (update reload). StandBy shares the `github.io` origin, so every key and cache must start with `scale`.
+
+## Next steps
+1. **Owner:** try the items under "Needs the iPhone" in the latest pull request.
+2. **Claude:** StandBy's `sw.js` deletes every cache on the shared origin, Scale's included. Scale refills itself when online; the fix belongs in StandBy.
+
+## Open decisions
+- **Backup file.** Export and import were removed from Settings in v1.3.0. The copy kept since v1.12.1 covers damaged data, not a lost phone or a deleted app.
+
+## Working rules
+- Merging: only on the owner's word, given for each pull request.
+- Removed on the owner's direction, so do not add back unasked: looks and lb units, sample data, range switcher, EMA trend and forecast, stats strip, hero subtitle, erase-all, hints in Settings, middle dots, borders on the calendar and dock.
+- Chromium and Playwright run in cloud sessions. They cannot show iPhone keyboard, haptics or 120 Hz feel.
 
 ## Changelog
+Newest first.
+
+- **2026-12-22 (`v1.12.1`)**: **Entries stay safe and updates stop interrupting.** "Today" now follows the clock, so an app left open overnight no longer saves to yesterday. Save stores everything typed for the day across all three tabs, and typed values survive switching day. Clear offers an undo. Unreadable saved data is set aside and the last good copy restored, where before the next save replaced it. Two open copies no longer overwrite each other. `sw.js` is cache-first with all-or-nothing installs, and an update waits for open sheets. Checked in Chromium: overnight and New Year rollover, update while typing, interrupted update, offline and dead-signal launch, upgrade from v1.12.0. Tests: 24.
+- **2026-12-22 (`v1.12.0`, #25)**: Sleep log, third dock button and tab, optional blue sleep line on the graph.
+- **2026-12-21 (`v1.11.0` to `v1.11.1`, #23, #24)**: Removed the hero subtitle and Calories title, gear icon, marker bar fades after 3 s, dock follows the selected day, tighter header.
+- **2026-12-19 (`v1.9.0` to `v1.10.0`, #20 to #22)**: Tap-to-pin date pill, diverging calorie bars, ghosted outside-month days, no middle dots.
+- **2026-12-19 (`v1.7.0` to `v1.8.2`, #16 to #19)**: Borderless calendar and dock, range switcher and Settings extras removed, Y-axis grid, 14-day graph, fixed six-row calendar, dead code removed.
+- **2026-12-19 (`v1.3.0` to `v1.6.0`, #11 to #15)**: Settings simplified (looks, units, sample data, export and import removed), five-colour black theme, straight-line hero graph, square calendar tiles.
 - **2026-12-19 (`v1.2.0`)**: **Anchored pop-out Dev Mode, Hitboxes/Elements precision, and automated UI tests** — Rebuilt `dev-mode.js` so the DEV menu pops out directly from the floating DEV pill (dynamic `transform-origin` + safe-area clamping) and tracks live when dragged via either the DEV pill or menu header; added an active-tool indicator dot on the collapsed pill; shared `getEffectiveHitBox` between `Elements` and `Hitboxes` so `::before` hit-expanded buttons never false-flag `< 44 pt`; fixed `Hitboxes` to skip `[inert]` hidden sheets; made the `Elements` callout flip automatically to the opposite half of the screen from the inspected element; shortened empty weight subtitle so it never truncates on iPhone; added `tests/dev-mode.test.js` covering anchor geometry and `app.js` ↔ `index.html` DOM ID integrity.
 - **2026-12-19 (`v1.1.5`)**: **Session-only Developer Mode** — Removed `localStorage['scale.dev']` persistence and boot-time auto-restore, and wired `pagehide` cleanup so closing the app always exits Developer Mode and reopens clean.
 - **2026-12-19 (`v1.1.4`)**: **Instant 120 Hz bottom sheets & interactive drag-to-dismiss handle** — Replaced `hidden` (`display: none`) sheet toggling with pre-laid-out `visibility` + `inert` + `contain: layout style paint` GPU layers and snappy `260ms`/`220ms` curves so opening Settings or Log Entry starts immediately with zero layout stall; added 1:1 pointer-tracked swipe-to-dismiss with upward rubber-band resistance, live backdrop dimming, and velocity/distance release physics on the sheet handle and header.

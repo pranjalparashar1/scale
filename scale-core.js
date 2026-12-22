@@ -186,6 +186,52 @@ export function upsertEntry(entries, dateKey, patch) {
   return next;
 }
 
+// Keeps only well-formed days and in-range values, so one bad record can never break the app
+export function sanitizeEntries(raw) {
+  const clean = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return clean;
+  for (const [dateKey, entry] of Object.entries(raw)) {
+    if (!DATE_KEY_RE.test(dateKey) || addDays(dateKey, 0) !== dateKey) continue;
+    if (!entry || typeof entry !== 'object') continue;
+    const day = upsertEntry({}, dateKey, entry)[dateKey];
+    if (day) clean[dateKey] = day;
+  }
+  return clean;
+}
+
+// Returns null when the saved text cannot be read, so callers can tell "damaged" from "empty"
+export function parseSavedState(text) {
+  try {
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return {
+      settings: sanitizeSettings(parsed.settings),
+      entries: sanitizeEntries(parsed.entries),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Reads one typed log field: 'empty', 'invalid', or 'ok' with the value to store
+export function parseLogInput(mode, text) {
+  const raw = String(text ?? '').trim();
+  if (raw === '') return { status: 'empty' };
+  const invalid = { status: 'invalid' };
+  if (mode === 'calories') {
+    // Accepts 1900 and grouped thousands such as 1,900
+    if (!/^(\d+|\d{1,3}([ ,.]\d{3})+)$/.test(raw)) return invalid;
+    const kcal = Number(raw.replace(/\D/g, ''));
+    return kcal <= 25000 ? { status: 'ok', patch: { calories: kcal } } : invalid;
+  }
+  const num = Number(raw.replace(',', '.'));
+  if (!Number.isFinite(num)) return invalid;
+  if (mode === 'weight') {
+    return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: fromDisplayWeight(num) } } : invalid;
+  }
+  return num >= 0 && num <= 24 ? { status: 'ok', patch: { sleepHours: roundTo(num, 1) } } : invalid;
+}
+
 export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTINGS.rangeDays, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
   const startKey = addDays(endDateKey, -(rangeDays - 1));
   const days = [];

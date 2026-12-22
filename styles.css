@@ -4,6 +4,7 @@
   --bg: #000000;
   --surface: #0b0b0b;
   --surface-2: rgba(255, 255, 255, 0.06);
+  --toast: #262626;
   --surface-3: rgba(255, 255, 255, 0.12);
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
@@ -114,7 +115,7 @@ html[data-updating="1"] .update-curtain {
   z-index: 80;
   padding: 10px 14px;
   border-radius: 12px;
-  background: var(--surface-3);
+  background: var(--toast);
   border: 1px solid var(--border-strong);
   color: var(--text);
   font-size: 13px;
