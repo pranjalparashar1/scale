@@ -35,7 +35,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Header | Title, target summary, and month navigation | `.section-header` in `index.html` |
 | Month Navigation | Previous/next month arrows and month title | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
-| Month Title | Current displayed calendar month and year | `#month-title` in `index.html` |
+| Month Title | Month on the calendar; tap it to return to this month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Day Inspector Bar | Right-aligned Edit button revealed in calendar header while a day is active | `#day-inspector` in `index.html` |
 | Edit Day Button | Opens Log Entry Sheet for selected day | `#inspector-edit-btn` in `index.html` |
