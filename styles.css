@@ -542,12 +542,27 @@ html[data-kbd] :focus-visible {
 }
 
 .month-title {
+  position: relative;
+  height: 30px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
   min-width: 96px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+
+.month-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -7px;
+  bottom: -7px;
+}
+
+.month-title:disabled {
+  cursor: default;
 }
 
 .month-btn {
@@ -1162,6 +1177,7 @@ html[data-kbd] :focus-visible {
 .primary-btn.is-pressed,
 .secondary-btn.is-pressed,
 .month-btn.is-pressed,
+.month-title.is-pressed,
 .mini-nav-btn.is-pressed,
 .inspector-edit-btn.is-pressed {
   transform: scale(0.96);

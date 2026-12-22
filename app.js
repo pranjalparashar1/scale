@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.15.5';
+const APP_VERSION = '1.15.6';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -586,6 +586,8 @@ function renderCalendar() {
   els.monthTitle.textContent = cal.title;
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
+  els.monthTitle.disabled = isCurrentMonth;
+  els.monthTitle.setAttribute('aria-label', isCurrentMonth ? cal.title : `${cal.title}, back to this month`);
 
 
   // Render grid cells
@@ -1287,6 +1289,13 @@ function showMonth(direction) {
   animateMonthTransition(direction);
 }
 
+els.monthTitle.addEventListener('click', () => {
+  viewYear = today.getFullYear();
+  viewMonth = today.getMonth();
+  releaseDay();
+  renderAll();
+  animateMonthTransition(1);
+});
 els.prevMonthBtn.addEventListener('click', () => showMonth(-1));
 els.nextMonthBtn.addEventListener('click', () => showMonth(1));
 
