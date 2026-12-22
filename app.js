@@ -20,16 +20,16 @@ import {
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
+  getStartingValue,
   parseLogInput,
   parseSavedState,
   roundTo,
   sanitizeSettings,
   splitWeightRuns,
-  toDisplayWeight,
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.15.6';
+const APP_VERSION = '1.16.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -272,6 +272,7 @@ let activeSheet = null; // 'log' | 'settings' | null
 let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep'
 let logSheetDateKey = todayKey;
 const draftModes = new Set(); // fields typed in but not saved yet
+const suggestedInputs = new Set(); // inputs showing a starting value; the first key typed replaces it
 
 if (els.settingsVersion) {
   els.settingsVersion.textContent = `Scale v${APP_VERSION} ${BUILD_TAG}`;
@@ -866,13 +867,6 @@ function attachSheetDrag(sheetEl) {
 attachSheetDrag(els.logSheet);
 attachSheetDrag(els.settingsSheet);
 
-function getLatestLoggedWeightKg() {
-  const keys = Object.keys(persisted.entries)
-    .filter((k) => typeof persisted.entries[k]?.weightKg === 'number')
-    .sort();
-  return keys.length > 0 ? persisted.entries[keys[keys.length - 1]].weightKg : null;
-}
-
 function getLatestLoggedSleepHours() {
   const keys = Object.keys(persisted.entries)
     .filter((k) => typeof persisted.entries[k]?.sleepHours === 'number')
@@ -895,18 +889,19 @@ function updateBudgetMeter() {
 
 function syncLogSheetFields() {
   const entry = persisted.entries[logSheetDateKey];
-  const latestKg = getLatestLoggedWeightKg();
 
   els.sheetDateLabel.textContent = formatRelativeDay(logSheetDateKey, todayKey);
   els.sheetNextDay.disabled = logSheetDateKey >= todayKey;
 
   els.weightInputUnit.textContent = 'kg';
-  els.weightInput.placeholder = latestKg !== null ? formatWeightValue(latestKg) : '74.0';
   if (!draftModes.has('weight')) {
-    els.weightInput.value = typeof entry?.weightKg === 'number' ? formatWeightValue(entry.weightKg) : '';
+    const logged = typeof entry?.weightKg === 'number';
+    const startKg = logged ? entry.weightKg : getStartingValue(persisted.entries, 'weightKg', logSheetDateKey);
+    els.weightInput.value = startKg === null ? '' : formatWeightValue(startKg);
+    suggestedInputs.delete(els.weightInput);
+    if (!logged && startKg !== null) suggestedInputs.add(els.weightInput);
   }
 
-  els.calInput.placeholder = String(persisted.settings.calorieTarget);
   if (!draftModes.has('calories')) {
     els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
   }
@@ -960,6 +955,11 @@ function shakeElement(el) {
 const logInputs = { weight: els.weightInput, calories: els.calInput, sleep: els.sleepInput };
 
 for (const [mode, input] of Object.entries(logInputs)) {
+  input.addEventListener('beforeinput', (e) => {
+    // Typing over a starting value replaces it, so nobody has to delete it first
+    if (suggestedInputs.has(input) && e.inputType?.startsWith('insert')) input.value = '';
+    suggestedInputs.delete(input);
+  });
   input.addEventListener('input', () => draftModes.add(mode));
 }
 
@@ -1344,8 +1344,7 @@ document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
     const delta = Number(btn.dataset.weightDelta);
     let current = Number(els.weightInput.value.trim().replace(',', '.'));
     if (!Number.isFinite(current) || els.weightInput.value.trim() === '') {
-      const latestKg = getLatestLoggedWeightKg();
-      current = latestKg !== null ? toDisplayWeight(latestKg) : 74.0;
+      current = 74.0;
     }
     const next = Math.max(20, roundTo(current + delta, 1));
     els.weightInput.value = next.toFixed(1);

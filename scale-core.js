@@ -454,3 +454,12 @@ export function getFirstMissing(entry) {
   if (typeof entry.calories !== 'number') return 'calories';
   return typeof entry.sleepHours === 'number' ? 'calories' : 'sleep';
 }
+
+// What an empty day starts from: the last value on or before it, else the earliest one after it
+export function getStartingValue(entries, field, dateKey) {
+  const keys = Object.keys(entries || {})
+    .filter((k) => typeof entries[k]?.[field] === 'number')
+    .sort();
+  const key = keys.filter((k) => k <= dateKey).pop() ?? keys[0];
+  return key ? entries[key][field] : null;
+}
