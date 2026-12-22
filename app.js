@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.18.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -599,10 +599,8 @@ function renderCalendar() {
     btn.dataset.date = cell.dateKey;
     btn.dataset.part = 'Calendar Day Tile';
     if (!cell.inMonth) btn.classList.add('is-outside');
-    if (cell.isFuture) {
-      btn.classList.add('is-future');
-      btn.disabled = true;
-    }
+    if (cell.isFuture) btn.classList.add('is-future');
+    btn.disabled = cell.isFuture || !cell.inMonth;
     if (cell.isToday) btn.classList.add('is-today');
     if (cell.status === 'on') btn.classList.add('status-on');
     if (cell.status === 'over') btn.classList.add('status-over');

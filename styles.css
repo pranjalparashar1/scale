@@ -635,13 +635,7 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-cell.is-outside {
-  background: transparent;
-  opacity: 0.1;
-}
-
-.cal-cell.is-outside.is-future {
-  background: transparent;
-  opacity: 0.08;
+  visibility: hidden;
 }
 
 .cal-cell.status-on {
