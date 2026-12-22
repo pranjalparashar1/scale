@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.17.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -910,6 +910,15 @@ function syncLogSheetFields() {
     const logged = typeof entry?.sleepHours === 'number';
     setSleepInputs(logged ? entry.sleepHours : getStartingValue(persisted.entries, 'sleepHours', logSheetDateKey));
   }
+  syncClearButton();
+}
+
+// Clear is offered only when the tab in view has something saved for this day
+function syncClearButton() {
+  const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
+  const canClear = typeof persisted.entries[logSheetDateKey]?.[field] === 'number';
+  els.sheetClearBtn.classList.toggle('is-hidden', !canClear);
+  els.sheetClearBtn.disabled = !canClear;
 }
 
 function setLogSheetMode(mode) {
@@ -933,6 +942,7 @@ function setLogSheetMode(mode) {
   els.paneSleep.classList.toggle('is-hidden', !isSleep);
   els.paneSleep.setAttribute('aria-hidden', String(!isSleep));
   els.paneSleep.inert = !isSleep;
+  syncClearButton();
 }
 
 function openLogSheet(mode, dateKey = todayKey) {
@@ -1110,7 +1120,7 @@ window.addEventListener('pointercancel', clearActivePress);
 window.addEventListener('blur', clearActivePress);
 
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest?.('.dock-btn, .primary-btn, .secondary-btn, .icon-btn');
+  const btn = e.target.closest?.('.dock-btn, .primary-btn, .text-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   if (btn.classList.contains('has-hx')) {
     triggerHaptic();
