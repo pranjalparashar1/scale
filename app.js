@@ -24,12 +24,15 @@ import {
   parseSavedState,
   roundTo,
   sanitizeSettings,
+  clampSleepTarget,
+  SLEEP_TARGET_MIN,
+  SLEEP_TARGET_MAX,
   splitSleep,
   splitWeightRuns,
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.19.3';
+const APP_VERSION = '1.20.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -110,6 +113,9 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
+  sleepTargetDec: $('sleep-target-dec'),
+  sleepTargetInc: $('sleep-target-inc'),
+  sleepTargetValue: $('sleep-target-value'),
   settingsVersion: $('settings-version'),
 };
 
@@ -467,15 +473,17 @@ function renderWeightChart(series) {
     parts.push('</g>');
   }
 
-  // Sleep bars rise from zero, with a line at 8 hours. A night not logged stays empty.
+  // Sleep bars rise from zero, with a line at the sleep target. A night not logged stays empty.
   if (hasAnySleep) {
-    const eightY = (sleepBaseY - computeSleepBarHeight(8, sleepLaneH)).toFixed(1);
+    // The label shares the narrow weight scale column, so 7h 30m is written 7h30 there
+    const { sleepTargetHours } = persisted.settings;
+    const eightY = (sleepBaseY - computeSleepBarHeight(sleepTargetHours, sleepLaneH)).toFixed(1);
     parts.push('<g data-part="Sleep Bars">');
     parts.push(
       `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
     );
     parts.push(
-      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">8h</text>`,
+      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">${formatSleep(sleepTargetHours).replace(/ (\d+)m$/, '$1')}</text>`,
     );
     series.days.forEach((d, i) => {
       const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
@@ -705,6 +713,9 @@ function renderAll() {
   const { rangeDays, calorieTarget } = persisted.settings;
 
   els.targetInput.value = String(calorieTarget);
+  els.sleepTargetValue.textContent = formatSleep(persisted.settings.sleepTargetHours);
+  els.sleepTargetDec.disabled = persisted.settings.sleepTargetHours <= SLEEP_TARGET_MIN;
+  els.sleepTargetInc.disabled = persisted.settings.sleepTargetHours >= SLEEP_TARGET_MAX;
 
   const entries = getActiveEntries();
   const graphWindow = getGraphWindow({
@@ -1478,6 +1489,15 @@ els.targetInput.addEventListener('change', () => {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
 });
+
+function setSleepTarget(nextHours) {
+  persisted.settings.sleepTargetHours = clampSleepTarget(nextHours);
+  saveState(persisted);
+  renderAll();
+}
+
+els.sleepTargetDec.addEventListener('click', () => setSleepTarget(persisted.settings.sleepTargetHours - 0.25));
+els.sleepTargetInc.addEventListener('click', () => setSleepTarget(persisted.settings.sleepTargetHours + 0.25));
 
 function syncChartSize() {
   if (!currentSeries) return;
