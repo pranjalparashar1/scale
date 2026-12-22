@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.19.2`
+- **Version**: `v1.19.3`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -23,7 +23,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 `scale.v1.state` (settings and entries), `scale.v1.backup` (last good copy, refreshed at each launch), `scale.v1.damaged` (unreadable data set aside), `scale.v1.updating` and `scale.v1.reloadedAt` (update reload). StandBy shares the `github.io` origin, so every key and cache must start with `scale`.
 
 ## Next steps
-1. **Owner:** on the iPhone, check that Settings now closes smoothly, both with the cross and with a flick down. Also check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
+1. **Owner:** on the iPhone, check that Settings now closes smoothly, both with the cross and with a flick down, and that tapping beside the calendar lets go of a picked day. Also check that Save stays above the keyboard, that sleep in hours and minutes types well, and that dragging along the graph feels smooth.
 
 ## Open decisions
 - **Backup file.** Export and import were removed from Settings in v1.3.0. The copy kept since v1.12.1 covers damaged data, not a lost phone or a deleted app.
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.19.3`)**: Tapping a part of the screen that does nothing else, such as the space around the calendar, its weekday letters or the space beside the weight, lets go of the picked day, as tapping the day again already did. Tiles, arrows, the dock and the graph keep their own actions. At the owner's request.
 - **2026-12-22 (`v1.19.2`)**: Closing a sheet is smoother. It used to cover three quarters of its way in the first 50 ms and then creep off the bottom while the dim lagged behind. It now takes 280 ms on an even ease, and the dim lifts at the same pace. A flick down carries on at the finger's speed. The owner had found Settings janky going down; the entry sheet closes the same way. Opening is unchanged.
 - **2026-12-22 (`v1.19.1`)**: The hours of sleep no longer sit next to the weight, at the owner's request. Sleep still shows as bars in the graph and in the Sleep button, which also names the hours for a day you tap or drag to.
 - **2026-12-22 (`v1.19.0`)**: The Scale logo and name are back at the top of the screen, beside Settings, at the owner's request. This undoes v1.18.0. Tapping the logo 5 times opens Developer Mode again.

@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.19.2';
+const APP_VERSION = '1.19.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -59,6 +59,7 @@ const els = {
   heroWeight: $('hero-weight'),
   heroCal: $('hero-cal'),
   heroDate: $('hero-date'),
+  mainStage: $('main-stage'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -1375,6 +1376,14 @@ els.calendarGrid.addEventListener('click', (e) => {
   selectedDateKey = getActiveDateKey() === dateKey ? null : dateKey;
   clearMarkerTimers();
   scrubbedIndex = null;
+  renderAll();
+});
+
+// Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
+els.mainStage.addEventListener('click', (e) => {
+  if (!getActiveDateKey()) return;
+  if (e.target.closest('button:not(:disabled), input, #chart-wrap')) return;
+  releaseDay();
   renderAll();
 });
 
