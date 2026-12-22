@@ -26,7 +26,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.14.4';
+const APP_VERSION = '1.15.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -301,6 +301,19 @@ function guardDomainMutation(actionLabel) {
   return true;
 }
 
+// The one day the whole screen is about: the day under the finger on the graph, else the
+// day picked on the calendar, else null for today
+function getActiveDateKey() {
+  if (scrubbedIndex !== null) return currentSeries?.days[scrubbedIndex]?.dateKey ?? null;
+  return selectedDateKey;
+}
+
+function releaseDay() {
+  clearMarkerTimers();
+  selectedDateKey = null;
+  scrubbedIndex = null;
+}
+
 function clearMarkerTimers() {
   clearTimeout(markerFadeTimer);
   clearTimeout(markerClearTimer);
@@ -313,10 +326,10 @@ function scheduleMarkerFade() {
   if (scrubbedIndex === null) return;
   markerFadeTimer = setTimeout(() => {
     const markerGroup = els.chartSvg.querySelector('#chart-marker-group');
-    if (markerGroup) markerGroup.classList.add('is-fading');
+    if (markerGroup && !selectedDateKey) markerGroup.classList.add('is-fading');
     markerClearTimer = setTimeout(() => {
       scrubbedIndex = null;
-      if (currentSeries) renderWeightChart(currentSeries);
+      renderActiveDay();
     }, 420);
   }, 3000);
 }
@@ -501,8 +514,10 @@ function renderWeightChart(series) {
     );
   }
 
-  // Vertical white bar + date pill: hidden at rest, appears on interaction and fades after 3s idle
-  const highlightIdx = scrubbedIndex;
+  // Vertical white bar + date pill: stays on a day picked on the calendar, fades 3s after a drag
+  const activeKey = getActiveDateKey();
+  const activeIdx = activeKey ? series.days.findIndex((d) => d.dateKey === activeKey) : -1;
+  const highlightIdx = activeIdx === -1 ? null : activeIdx;
   const activeDay = highlightIdx !== null ? series.days[highlightIdx] : null;
 
   if (hasAnyData && activeDay) {
@@ -589,7 +604,6 @@ function renderCalendar() {
     if (cell.isToday) btn.classList.add('is-today');
     if (cell.status === 'on') btn.classList.add('status-on');
     if (cell.status === 'over') btn.classList.add('status-over');
-    if (cell.dateKey === selectedDateKey) btn.classList.add('is-selected');
 
     const daySpan = document.createElement('span');
     daySpan.className = 'cal-day-num';
@@ -604,16 +618,32 @@ function renderCalendar() {
   }
   els.calendarGrid.replaceChildren(frag);
 
-  // Zero-reflow right-aligned Edit button in calendar header when a day is selected
-  const hasSelection = Boolean(selectedDateKey);
+  renderSelection();
+}
+
+// Moves the selection ring and shows Edit without rebuilding the calendar
+function renderSelection() {
+  const activeKey = getActiveDateKey();
+  els.calendarGrid.querySelector('.is-selected')?.classList.remove('is-selected');
+  if (activeKey) {
+    els.calendarGrid.querySelector(`[data-date="${activeKey}"]`)?.classList.add('is-selected');
+  }
+  const hasSelection = Boolean(activeKey);
   els.dayInspector.classList.toggle('is-hidden', !hasSelection);
   els.dayInspector.setAttribute('aria-hidden', String(!hasSelection));
   els.dayInspector.inert = !hasSelection;
 }
 
+// Everything on the main screen that follows the active day
+function renderActiveDay() {
+  if (currentSeries) renderWeightChart(currentSeries);
+  renderSelection();
+  renderDock();
+}
+
 function renderDock() {
   const entries = getActiveEntries();
-  const activeKey = selectedDateKey || todayKey;
+  const activeKey = getActiveDateKey() || todayKey;
   const activeEntry = entries[activeKey];
   const { calorieTarget } = persisted.settings;
   const isToday = activeKey === todayKey;
@@ -662,9 +692,6 @@ function renderAll() {
   });
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
   series.isCurrent = graphWindow.isCurrent;
-  if (selectedDateKey && scrubbedIndex !== null) {
-    scrubbedIndex = series.days.findIndex((d) => d.dateKey === selectedDateKey);
-  }
   renderWeightChart(series);
   renderCalendar();
   renderDock();
@@ -703,7 +730,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || selectedDateKey || isScrubbing || undoShowing) {
+  if (activeSheet || (!document.hidden && (getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -963,7 +990,7 @@ function commitLogSheet() {
     hideToast();
   }
   saveState(persisted);
-  selectedDateKey = null;
+  releaseDay();
   closeSheets();
   renderAll();
   requestAnimationFrame(syncChartSize);
@@ -986,7 +1013,7 @@ function clearLogSheetField() {
 
   persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: null });
   saveState(persisted);
-  selectedDateKey = null;
+  releaseDay();
   closeSheets();
   renderAll();
 
@@ -1099,13 +1126,14 @@ els.chartWrap.addEventListener('pointerdown', (e) => {
   clearMarkerTimers();
   isScrubbing = true;
   scrubMoved = false;
-  scrubPrevIdx = scrubbedIndex;
+  const activeKey = getActiveDateKey();
+  scrubPrevIdx = activeKey ? currentSeries.days.findIndex((d) => d.dateKey === activeKey) : null;
   els.chartWrap.setPointerCapture(e.pointerId);
   const idx = indexFromPointerEvent(e);
   scrubStartIdx = idx;
   if (idx !== null) {
     scrubbedIndex = idx;
-    renderWeightChart(currentSeries);
+    renderActiveDay();
   }
 });
 
@@ -1117,7 +1145,7 @@ els.chartWrap.addEventListener('pointermove', (e) => {
   }
   if (idx !== null && idx !== scrubbedIndex) {
     scrubbedIndex = idx;
-    renderWeightChart(currentSeries);
+    renderActiveDay();
   }
 });
 
@@ -1125,9 +1153,8 @@ function endScrub() {
   if (!isScrubbing) return;
   isScrubbing = false;
   if (!scrubMoved && scrubStartIdx !== null && scrubStartIdx === scrubPrevIdx) {
-    clearMarkerTimers();
-    scrubbedIndex = null;
-    if (currentSeries) renderWeightChart(currentSeries);
+    releaseDay();
+    renderAll();
     return;
   }
   scheduleMarkerFade();
@@ -1253,9 +1280,7 @@ function showMonth(direction) {
   const next = new Date(viewYear, viewMonth + direction, 1, 12);
   viewYear = next.getFullYear();
   viewMonth = next.getMonth();
-  selectedDateKey = null;
-  scrubbedIndex = null;
-  clearMarkerTimers();
+  releaseDay();
   renderAll();
   animateMonthTransition(direction);
 }
@@ -1267,25 +1292,21 @@ els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell');
   if (!cell || cell.disabled) return;
   const dateKey = cell.dataset.date;
-  selectedDateKey = selectedDateKey === dateKey ? null : dateKey;
+  selectedDateKey = getActiveDateKey() === dateKey ? null : dateKey;
   clearMarkerTimers();
-  if (selectedDateKey) {
-    scrubbedIndex = 0; // renderAll points this at the selected day
-    scheduleMarkerFade();
-  } else {
-    scrubbedIndex = null;
-  }
+  scrubbedIndex = null;
   renderAll();
 });
 
 els.inspectorEditBtn.addEventListener('click', () => {
-  if (!selectedDateKey) return;
-  openLogSheet('calories', selectedDateKey);
+  const dateKey = getActiveDateKey();
+  if (!dateKey) return;
+  openLogSheet('calories', dateKey);
 });
 
-els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', selectedDateKey || todayKey));
-els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', selectedDateKey || todayKey));
-els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', selectedDateKey || todayKey));
+els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
+els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));
+els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', getActiveDateKey() || todayKey));
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.settingsCloseBtn.addEventListener('click', closeSheets);
@@ -1394,9 +1415,7 @@ function syncToday() {
   todayKey = nextKey;
   viewYear = today.getFullYear();
   viewMonth = today.getMonth();
-  selectedDateKey = null;
-  scrubbedIndex = null;
-  clearMarkerTimers();
+  releaseDay();
   if (activeSheet === 'log') {
     // An untouched sheet moves to the new day; typed values stay with the day they were typed for
     if (logSheetDateKey === previousKey && draftModes.size === 0) logSheetDateKey = todayKey;
@@ -1404,6 +1423,18 @@ function syncToday() {
   }
   renderAll();
 }
+
+/* A day picked long ago should not quietly receive the next entry */
+const RELEASE_AFTER_MS = 10 * 60 * 1000;
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+  } else if (!activeSheet && getActiveDateKey() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+    releaseDay();
+    renderAll();
+  }
+});
 
 setInterval(syncToday, 30 * 1000);
 window.addEventListener('pageshow', syncToday);

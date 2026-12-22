@@ -97,7 +97,7 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.doesNotMatch(js, /Daily Weigh-In Dot|✓/);
   assert.match(html, /id="dock-cal-delta"/);
   assert.match(js, /Weight Y-Axis/);
-  assert.match(js, /function commitLogSheet\(\)[\s\S]*?selectedDateKey = null;/);
+  assert.match(js, /function commitLogSheet\(\)[\s\S]*?releaseDay\(\);/);
   assert.match(js, /new ResizeObserver/);
   assert.doesNotMatch(js + html, /·/);
   assert.match(js, /Graph Date Pill/);
