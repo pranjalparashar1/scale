@@ -1146,15 +1146,27 @@ html[data-kbd] :focus-visible {
   color: var(--text-muted);
 }
 
-/* Sheet Buttons — Equal Symmetric Clear & Save */
+/* Save fills the sheet; Clear is a quiet text button beside Close */
 .sheet-footer {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
-.primary-btn,
-.secondary-btn {
+.text-btn {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  margin-right: 14px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.text-btn.is-hidden {
+  visibility: hidden;
+}
+
+.primary-btn {
   min-height: 44px;
   font-size: 14px;
   font-weight: 650;
@@ -1169,14 +1181,8 @@ html[data-kbd] :focus-visible {
   color: var(--accent-text);
 }
 
-.secondary-btn {
-  background: var(--surface-2);
-  border: 1px solid var(--border-strong);
-  color: var(--text);
-}
-
 .primary-btn.is-pressed,
-.secondary-btn.is-pressed,
+.text-btn.is-pressed,
 .month-btn.is-pressed,
 .month-title.is-pressed,
 .mini-nav-btn.is-pressed,
@@ -1304,7 +1310,6 @@ html[data-kbd] :focus-visible {
   .icon-btn:hover,
   .month-btn:hover:not(:disabled),
   .mini-nav-btn:hover:not(:disabled),
-  .secondary-btn:hover,
   .nudge-btn:hover,
   .dock-btn:hover:not(.is-primed) {
     background: var(--surface-3);
