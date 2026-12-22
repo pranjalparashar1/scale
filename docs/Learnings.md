@@ -21,3 +21,8 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **Never await `client.navigate()` inside `activate`'s `waitUntil`.** The navigation waits for activation and activation waits for the navigation. Start recovery outside it, and only for visible pages that do not answer a ping.
 - **Never swallow a failed precache request.** A half-filled cache that activates also deletes the complete one before it, and the app cannot open offline.
 - **Only delete caches with the app's own prefix.** Every GitHub Pages project of one account shares an origin.
+
+## 2026-12-22: What Safari runs at 120 Hz (`v1.25.1`)
+- **Touch events and `requestAnimationFrame` run at 60 Hz in Safari on ProMotion iPhones by default** (the "Prefer Page Rendering Updates near 60fps" setting, on unless the owner turns it off). Anything that follows the finger through JavaScript, such as a sheet drag, updates at most 60 times a second.
+- **Native scrolling and compositor animations can use the display's rate.** WebKit asks Core Animation for a high frame rate on the `transform` and `opacity` animations it hands off (`PlatformCAAnimationRemote.mm`, `setPreferredFrameRateRange`), and current WebKit also runs threaded time-based animations at a high frame rate on iOS. For something the finger drags, use a scroller with snap points instead of pointer events. This was read in WebKit's source and is not yet measured on the iPhone.
+

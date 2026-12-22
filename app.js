@@ -37,7 +37,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.25.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -134,6 +134,7 @@ const els = {
   sheetClearBtn: $('sheet-clear-btn'),
   sheetSaveBtn: $('sheet-save-btn'),
   settingsSheet: $('settings-sheet'),
+  settingsScroller: $('settings-scroller'),
   settingsCloseBtn: $('settings-close-btn'),
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
@@ -802,6 +803,10 @@ function clearFlingTiming() {
   els.backdrop.style.transition = '';
 }
 
+// What moves when a sheet opens or closes: the entry sheet itself, or the scroller Settings sits in
+const sheetMover = (which) => (which === 'log' ? els.logSheet : els.settingsScroller);
+let settingsTouched = false; // the finger has moved Settings since it opened
+
 function openSheet(which) {
   activeSheet = which;
   const sheetEl = which === 'log' ? els.logSheet : els.settingsSheet;
@@ -809,16 +814,28 @@ function openSheet(which) {
   clearFlingTiming();
 
   clearSheetDragInline(otherEl);
-  otherEl.classList.remove('is-open');
+  sheetMover(which === 'log' ? 'settings' : 'log').classList.remove('is-open');
   otherEl.setAttribute('aria-hidden', 'true');
   otherEl.inert = true;
+
+  if (which === 'settings') {
+    // Rest on the open point before showing, and start below the screen by the sheet's height
+    // (with no transition, then a style flush, so the slide starts from this height)
+    const scroller = els.settingsScroller;
+    scroller.classList.add('is-settled');
+    scroller.style.setProperty('--sheet-travel', `${Math.ceil(els.settingsSheet.offsetHeight * 1.04)}px`);
+    scroller.scrollTop = scroller.scrollHeight;
+    getComputedStyle(scroller).transform;
+    scroller.classList.remove('is-settled');
+    settingsTouched = false;
+  }
 
   clearSheetDragInline(sheetEl);
   sheetEl.inert = false;
   sheetEl.setAttribute('aria-hidden', 'false');
   els.backdrop.setAttribute('aria-hidden', 'false');
   els.backdrop.classList.add('is-open');
-  sheetEl.classList.add('is-open');
+  sheetMover(which).classList.add('is-open');
 }
 
 let reloadRetryTimer = 0;
@@ -855,7 +872,7 @@ function closeSheets() {
   els.logSheet.classList.remove('is-open');
   els.logSheet.setAttribute('aria-hidden', 'true');
   els.logSheet.inert = true;
-  els.settingsSheet.classList.remove('is-open');
+  els.settingsScroller.classList.remove('is-open');
   els.settingsSheet.setAttribute('aria-hidden', 'true');
   els.settingsSheet.inert = true;
   if (document.activeElement && (els.logSheet.contains(document.activeElement) || els.settingsSheet.contains(document.activeElement))) {
@@ -881,6 +898,30 @@ function syncKeyboardLift() {
   keyboardLift = next;
   document.documentElement.style.setProperty('--keyboard-lift', `${next}px`);
 }
+
+/* Settings follows the finger by native scrolling; the dim follows how much of it shows */
+function settingsTravel() {
+  return Math.max(1, els.settingsScroller.scrollHeight - els.settingsScroller.clientHeight);
+}
+
+for (const type of ['touchstart', 'pointerdown', 'wheel']) {
+  els.settingsScroller.addEventListener(type, () => { settingsTouched = true; }, { passive: true });
+}
+
+els.settingsScroller.addEventListener('scroll', () => {
+  if (activeSheet !== 'settings' || !settingsTouched) return;
+  const top = els.settingsScroller.scrollTop;
+  els.backdrop.classList.add('is-dragging');
+  els.backdrop.style.opacity = String(Math.max(0, Math.min(1, top / settingsTravel())).toFixed(3));
+  if (top <= 1) {
+    // Already off the screen: close without sliding it a second time
+    els.settingsScroller.classList.add('is-settled');
+    closeSheets();
+  }
+}, { passive: true });
+
+// Tapping the dim above Settings closes it, as the dim does for the entry sheet
+els.settingsScroller.firstElementChild.addEventListener('click', closeSheets);
 
 window.visualViewport?.addEventListener('resize', syncKeyboardLift);
 window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
@@ -959,7 +1000,6 @@ function attachSheetDrag(sheetEl) {
 }
 
 attachSheetDrag(els.logSheet);
-attachSheetDrag(els.settingsSheet);
 
 function setSleepInputs(hours) {
   const parts = hours === null ? null : splitSleep(hours);
