@@ -23,6 +23,8 @@ import {
   parseLogInput,
   PHOTO_KINDS,
   photoKey,
+  readJpegCameraInfo,
+  shouldMirrorSelfie,
   parseSavedState,
   roundTo,
   sanitizeSettings,
@@ -35,7 +37,7 @@ import {
 } from './scale-core.js';
 import { listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.24.0';
+const APP_VERSION = '1.24.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1219,7 +1221,9 @@ els.photoInput.addEventListener('change', async () => {
   photoSaving.add(key);
   renderPhotoSlots();
   try {
-    const record = await shrinkPhoto(file);
+    // The EXIF block sits at the start of the file; a selfie taken just now is turned to match its preview
+    const info = readJpegCameraInfo(await file.slice(0, 256 * 1024).arrayBuffer());
+    const record = await shrinkPhoto(file, { mirror: shouldMirrorSelfie(info, new Date()) });
     await writePhoto(key, record);
     photoIndex.add(key);
     requestDurableStorage();

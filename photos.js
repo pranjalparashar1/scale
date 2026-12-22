@@ -65,8 +65,9 @@ export function photoUrl(record) {
 }
 
 // Shrinks a picked photo to 1080 px on its long side as a JPEG at 80%.
+// mirror turns it left to right, for a selfie that came back the other way round from its preview.
 // Drawing through an <img> keeps the camera's rotation and drops its hidden details, location included.
-export async function shrinkPhoto(file) {
+export async function shrinkPhoto(file, { mirror = false } = {}) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -78,6 +79,10 @@ export async function shrinkPhoto(file) {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
+    if (mirror) {
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(img, 0, 0, width, height);
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Photo could not be encoded'))), 'image/jpeg', PHOTO_QUALITY);
