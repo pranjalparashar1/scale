@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.14.2`
+- **Version**: `v1.14.3`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.14.3`)**: The weight scale prints round steps such as 74.0, 74.5 and 75.0 in place of 73.7, 74.4 and 75.1.
 - **2026-12-22 (`v1.14.2`)**: The weight line is solid only between days in a row. Across days with no weigh-in it is dotted, so a guess no longer looks like a measurement.
 - **2026-12-22 (`v1.14.1`)**: A single weigh-in used to be drawn as a flat line back to the first day of the graph. It is now one point.
 - **2026-12-22 (`v1.14.0`)**: Sleep left the weight scale, where its height meant nothing, and became blue bars from zero under the weight line, with a line at 8 hours. A night not logged is a gap. Sleep appears once logged, so its switch in Settings is gone. Calorie bars are as wide as the sleep bars.
