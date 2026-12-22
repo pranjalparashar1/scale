@@ -23,7 +23,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.12.1';
+const APP_VERSION = '1.12.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -359,8 +359,8 @@ function renderWeightChart(series) {
   const svg = els.chartSvg;
   // Match SVG coordinate space to the live hero container
   const rect = els.chartWrap.getBoundingClientRect();
-  const W = Math.max(280, Math.round(rect.width || 360));
-  const H = Math.max(150, Math.round(rect.height || 210));
+  const W = Math.max(200, Math.round(rect.width || 360));
+  const H = Math.max(90, Math.round(rect.height || 210));
   lastChartW = W;
   lastChartH = H;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -372,7 +372,7 @@ function renderWeightChart(series) {
   const calBaseY = H - 18;
   const plotBottom = H - 40;
   const plotW = W - padL - padR;
-  const plotH = Math.max(40, plotBottom - padT);
+  const plotH = Math.max(20, plotBottom - padT);
 
   els.axisStart.textContent = formatAxisDate(series.startKey);
   els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
@@ -717,6 +717,24 @@ function closeSheets() {
   }
 }
 
+/* Keep the sheet, and its Save button, above the on-screen keyboard */
+let keyboardLift = 0;
+
+function syncKeyboardLift() {
+  const vv = window.visualViewport;
+  const covered = activeSheet ? document.documentElement.clientHeight - vv.height - vv.offsetTop : 0;
+  // Under 80 px is a browser toolbar moving, not a keyboard
+  const sheetEl = activeSheet === 'log' ? els.logSheet : els.settingsSheet;
+  const room = document.documentElement.clientHeight - sheetEl.offsetHeight;
+  const next = covered > 80 ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
+  if (next === keyboardLift) return;
+  keyboardLift = next;
+  document.documentElement.style.setProperty('--keyboard-lift', `${next}px`);
+}
+
+window.visualViewport?.addEventListener('resize', syncKeyboardLift);
+window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
+
 /* Interactive Swipe-to-Dismiss on Sheet Handle & Header */
 function attachSheetDrag(sheetEl) {
   let drag = null;
@@ -760,7 +778,7 @@ function attachSheetDrag(sheetEl) {
     // 1:1 downward tracking; tactile rubber-band resistance upward
     const dy = rawDy >= 0 ? rawDy : -Math.min(18, Math.pow(Math.abs(rawDy), 0.72));
     drag.dy = dy;
-    sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+    sheetEl.style.transform = `translate3d(0, ${(dy - keyboardLift).toFixed(1)}px, 0)`;
 
     const progress = Math.max(0, Math.min(1, dy / drag.height));
     els.backdrop.style.opacity = String((1 - progress * 0.85).toFixed(3));
@@ -1334,8 +1352,8 @@ els.sleepGraphToggle.addEventListener('click', () => {
 function syncChartSize() {
   if (!currentSeries) return;
   const rect = els.chartWrap.getBoundingClientRect();
-  const W = Math.max(280, Math.round(rect.width || 0));
-  const H = Math.max(150, Math.round(rect.height || 0));
+  const W = Math.max(200, Math.round(rect.width || 0));
+  const H = Math.max(90, Math.round(rect.height || 0));
   if (W !== lastChartW || H !== lastChartH) {
     renderWeightChart(currentSeries);
   }

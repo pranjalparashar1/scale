@@ -822,7 +822,7 @@ html[data-kbd] :focus-visible {
 .sheet.is-open {
   visibility: visible;
   pointer-events: auto;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, calc(-1 * var(--keyboard-lift, 0px)), 0);
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
@@ -1231,6 +1231,65 @@ html[data-kbd] :focus-visible {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+}
+
+/* Short portrait screens (small iPhones, Safari with its toolbars): the calendar gives
+   up height so the graph never slides under it */
+@media (orientation: portrait) and (max-height: 700px) {
+  .chart-wrap {
+    min-height: 90px;
+  }
+
+  .cal-header-slot {
+    height: 32px;
+    margin-bottom: 2px;
+  }
+
+  .calendar-grid {
+    gap: 4px;
+  }
+
+  .cal-cell {
+    max-width: none;
+    height: clamp(22px, calc((100dvh - 398px) / 6), 38px);
+    aspect-ratio: auto;
+  }
+}
+
+/* Landscape phones: graph and calendar side by side */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-shell {
+    max-width: 900px;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+
+  .main-stage {
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .calendar-panel {
+    width: 320px;
+    padding: 4px 11px 6px;
+  }
+
+  .cal-header-slot {
+    height: 32px;
+    margin-bottom: 2px;
+  }
+
+  .calendar-grid {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-auto-rows: 1fr;
+    gap: 3px;
+  }
+
+  .cal-cell {
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+  }
 }
 
 /* Hover States Scoped Strictly to Pointer-Fine Hover Devices */
