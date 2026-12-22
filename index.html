@@ -97,7 +97,7 @@
         </section>
 
         <!-- Calorie Accountability Calendar Card -->
-        <section class="panel calendar-panel" aria-label="Calorie accountability calendar" data-part="Calories Card">
+        <section class="panel calendar-panel" aria-label="Calendar" data-part="Calories Card">
           <div class="cal-header-slot" id="cal-header-slot" data-part="Calories Header">
             <div class="month-nav" data-part="Month Navigation">
               <button id="prev-month-btn" class="month-btn" type="button" aria-label="Previous month" data-part="Previous Month Button">
@@ -113,8 +113,10 @@
               </button>
             </div>
 
-            <div id="day-inspector" class="day-inspector is-hidden" aria-hidden="true" inert data-part="Day Inspector Bar">
-              <button id="inspector-edit-btn" class="inspector-edit-btn" type="button" data-part="Edit Day Button">Edit</button>
+            <div id="cal-view" class="cal-view" role="group" aria-label="Calendar shows" data-active="0" data-part="Calendar View Switcher">
+              <span class="cal-view-thumb" aria-hidden="true"></span>
+              <button id="view-calories-btn" class="cal-view-btn is-active" type="button" aria-pressed="true" data-part="Calories View Button">Calories</button>
+              <button id="view-sleep-btn" class="cal-view-btn" type="button" aria-pressed="false" data-part="Sleep View Button">Sleep</button>
             </div>
           </div>
 
@@ -355,7 +357,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.21.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.22.0</button>
       </div>
     </section>
 
