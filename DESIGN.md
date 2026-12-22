@@ -43,6 +43,8 @@ Components use the custom properties on `:root` in `styles.css`:
 | Body / supporting text | `12px` / `500` |
 | Micro labels / calendar numerals | `11px` / `600` (`tabular-nums`) |
 
+Settings rows with an action (Save a backup, Restore from backup) carry one short status or plain sentence under the label, `12px` / `500` muted, and a pill button on the right.
+
 ## 4. Copy Rules
 - Short, plain, warm, sentence case.
 - Never use punishing words (`wrong`, `failed`, `incorrect`).

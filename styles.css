@@ -1285,6 +1285,34 @@ html[data-kbd] :focus-visible {
   font-weight: 600;
 }
 
+.setting-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.setting-action-btn {
+  flex: none;
+  min-width: 76px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  transition: transform 150ms ease;
+}
+
+.setting-action-btn:disabled {
+  color: var(--text-muted);
+}
+
+.setting-action-btn.is-pressed {
+  transform: scale(0.96);
+  transition: none;
+}
+
 .stepper-inline {
   display: inline-flex;
   align-items: center;

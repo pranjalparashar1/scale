@@ -505,3 +505,20 @@ export function fitWithin(width, height, maxEdge) {
   const k = Math.min(1, maxEdge / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) };
 }
+
+// Restoring a backup only fills in what this phone is missing: a value already here always stays
+export function mergeMissingEntries(phoneEntries, backupEntries) {
+  let entries = { ...phoneEntries };
+  let daysAdded = 0;
+  for (const [dateKey, entry] of Object.entries(sanitizeEntries(backupEntries))) {
+    const have = entries[dateKey] || {};
+    const patch = {};
+    for (const field of ['weightKg', 'calories', 'sleepHours']) {
+      if (typeof entry[field] === 'number' && typeof have[field] !== 'number') patch[field] = entry[field];
+    }
+    if (Object.keys(patch).length === 0) continue;
+    entries = upsertEntry(entries, dateKey, patch);
+    daysAdded += 1;
+  }
+  return { entries, daysAdded };
+}

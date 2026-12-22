@@ -57,6 +57,7 @@ const requiredAssets = [
   'styles.css',
   'scale-core.js',
   'photos.js',
+  'backup.js',
   'app.js',
   'dev-mode.js',
   'debug-log.js',

@@ -356,8 +356,25 @@
         </div>
       </div>
 
+      <div class="setting-row" data-part="Backup Setting">
+        <div class="setting-label-col">
+          <span class="setting-label">Save a backup</span>
+          <span id="backup-status" class="setting-sub">Not saved yet.</span>
+        </div>
+        <button id="backup-btn" class="setting-action-btn" type="button" data-part="Save Backup Button">Save</button>
+      </div>
+
+      <div class="setting-row" data-part="Restore Setting">
+        <div class="setting-label-col">
+          <span class="setting-label">Restore from backup</span>
+          <span class="setting-sub">Adds anything this phone is missing.</span>
+        </div>
+        <button id="restore-btn" class="setting-action-btn" type="button" data-part="Restore Backup Button">Choose</button>
+        <input id="restore-input" class="photo-input" type="file" accept=".zip,application/zip" tabindex="-1" aria-hidden="true" data-part="Backup File Picker" />
+      </div>
+
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.22.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.23.0</button>
       </div>
     </section>
 

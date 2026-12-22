@@ -19,6 +19,7 @@ import {
   getLatestReading,
   getPromptFocus,
   getStartingValue,
+  mergeMissingEntries,
   parseLogInput,
   PHOTO_KINDS,
   photoKey,
@@ -34,7 +35,7 @@ import {
 } from './scale-core.js';
 import { listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.23.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -43,6 +44,7 @@ const DAMAGED_KEY = 'scale.v1.damaged';
 const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
 const DEV_STORAGE_KEY = 'scale.dev';
+const LAST_BACKUP_KEY = 'scale.v1.lastBackup';
 
 
 let lastError = null;
@@ -115,6 +117,10 @@ const els = {
   photoViewerClose: $('photo-viewer-close'),
   photoRetakeBtn: $('photo-retake-btn'),
   photoDeleteBtn: $('photo-delete-btn'),
+  backupStatus: $('backup-status'),
+  backupBtn: $('backup-btn'),
+  restoreBtn: $('restore-btn'),
+  restoreInput: $('restore-input'),
   weightInput: $('weight-input'),
   weightInputUnit: $('weight-input-unit'),
   calInput: $('cal-input'),
@@ -1502,6 +1508,145 @@ els.photoDeleteBtn.addEventListener('click', async () => {
     },
   });
 });
+
+/* Backup: one file with every number and photo, saved through the share sheet and read back by any later Scale */
+let backupBusy = false;
+
+function renderBackupStatus() {
+  let at = 0;
+  try {
+    at = Number(localStorage.getItem(LAST_BACKUP_KEY)) || 0;
+  } catch {
+    at = 0;
+  }
+  if (!at) {
+    els.backupStatus.textContent = 'Not saved yet.';
+    return;
+  }
+  const day = new Date(at);
+  const sameYear = day.getFullYear() === today.getFullYear();
+  const label = day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
+  els.backupStatus.textContent = `Last saved on ${label}.`;
+}
+
+function setBackupBusy(busy, button, idleText) {
+  backupBusy = busy;
+  button.disabled = busy;
+  button.textContent = busy ? 'Working…' : idleText;
+}
+
+async function makeBackupFile() {
+  const { buildBackup } = await import('./backup.js');
+  const photos = [];
+  for (const key of (await listPhotoKeys()).sort()) {
+    const record = await readPhoto(key);
+    if (record) photos.push({ key, record });
+  }
+  const parts = buildBackup({ state: persisted, photos, appVersion: APP_VERSION });
+  return new File(parts, `Scale backup ${todayKey}.zip`, { type: 'application/zip' });
+}
+
+// Throws AbortError if the share sheet is dismissed, NotAllowedError if the tap is too long ago
+async function handOverBackup(file) {
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: 'Scale backup' });
+  } else {
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  try {
+    localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
+  } catch {
+    // Ignore
+  }
+  renderBackupStatus();
+}
+
+els.backupBtn.addEventListener('click', async () => {
+  if (backupBusy) return;
+  setBackupBusy(true, els.backupBtn, 'Save');
+  let file = null;
+  try {
+    file = await makeBackupFile();
+    await handOverBackup(file);
+  } catch (err) {
+    if (err?.name === 'NotAllowedError' && file) {
+      // Making a large file can outlast the tap; a fresh tap opens the share sheet
+      showToast('Your backup is ready. Tap here to save it.', {
+        duration: 0,
+        onClick: () => handOverBackup(file).catch(() => {}),
+      });
+    } else if (err?.name !== 'AbortError') {
+      showToast('Couldn’t make the backup. Try again.', { duration: 4000 });
+    }
+  } finally {
+    setBackupBusy(false, els.backupBtn, 'Save');
+  }
+});
+
+function countText(n, word) {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+els.restoreBtn.addEventListener('click', () => {
+  if (backupBusy || guardDomainMutation('Restore from backup')) return;
+  els.restoreInput.value = '';
+  els.restoreInput.click();
+});
+
+els.restoreInput.addEventListener('change', async () => {
+  const file = els.restoreInput.files?.[0];
+  els.restoreInput.value = '';
+  if (!file || backupBusy) return;
+  setBackupBusy(true, els.restoreBtn, 'Choose');
+  try {
+    const { readBackup } = await import('./backup.js');
+    const backup = await readBackup(await file.arrayBuffer());
+    // A phone with nothing logged takes the backup's settings too; otherwise its own stay
+    if (Object.keys(persisted.entries).length === 0) persisted.settings = backup.state.settings;
+    const { entries, daysAdded } = mergeMissingEntries(persisted.entries, backup.state.entries);
+    persisted.entries = entries;
+    saveState(persisted);
+    const have = new Set(await listPhotoKeys());
+    let photosAdded = 0;
+    for (const { key, record } of backup.photos) {
+      if (have.has(key)) continue;
+      await writePhoto(key, record);
+      photoIndex.add(key);
+      photosAdded += 1;
+    }
+    requestDurableStorage();
+    renderAll();
+    renderPhotoSlots();
+    requestAnimationFrame(syncChartSize);
+    const added = [daysAdded && countText(daysAdded, 'day'), photosAdded && countText(photosAdded, 'photo')].filter(Boolean);
+    showToast(added.length ? `Restored ${added.join(' and ')}.` : 'This phone already has everything in that backup.', {
+      duration: 4000,
+    });
+  } catch (err) {
+    const message =
+      err?.reason === 'not-backup'
+        ? 'That file isn’t a Scale backup.'
+        : err?.reason === 'newer'
+          ? 'That backup is from a newer Scale. Update Scale, then try again.'
+          : err?.name === 'QuotaExceededError'
+            ? 'Couldn’t restore everything. Check storage space.'
+            : 'That backup couldn’t be read.';
+    showToast(message, { duration: 4000 });
+    renderAll();
+    renderPhotoSlots();
+  } finally {
+    setBackupBusy(false, els.restoreBtn, 'Choose');
+  }
+});
+
+renderBackupStatus();
 
 /* Keyboard-only focus rings */
 document.addEventListener('keydown', (e) => {
