@@ -24,7 +24,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.13.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1261,27 +1261,6 @@ function showMonth(direction) {
 
 els.prevMonthBtn.addEventListener('click', () => showMonth(-1));
 els.nextMonthBtn.addEventListener('click', () => showMonth(1));
-
-/* Swipe the calendar sideways to change month */
-let monthSwipe = null;
-
-els.calendarGrid.addEventListener('pointerdown', (e) => {
-  if (!e.isPrimary) return;
-  monthSwipe = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
-});
-
-window.addEventListener('pointerup', (e) => {
-  if (!monthSwipe || e.pointerId !== monthSwipe.pointerId) return;
-  const dx = e.clientX - monthSwipe.x;
-  const dy = e.clientY - monthSwipe.y;
-  monthSwipe = null;
-  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  showMonth(dx > 0 ? -1 : 1);
-});
-
-window.addEventListener('pointercancel', () => {
-  monthSwipe = null;
-});
 
 els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell');

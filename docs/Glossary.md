@@ -37,7 +37,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Inspector Bar | Right-aligned Edit button revealed in calendar header when a day is selected | `#day-inspector` in `index.html` |
 | Edit Day Button | Opens Log Entry Sheet for selected day | `#inspector-edit-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calorie Calendar Grid | Monthly 7-column ledger; swipe sideways to change month | `#calendar-grid` in `index.html` |
+| Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
