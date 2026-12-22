@@ -334,6 +334,7 @@ html[data-kbd] :focus-visible {
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .hero-sleep {
@@ -342,6 +343,7 @@ html[data-kbd] :focus-visible {
   color: var(--sleep);
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .hero-date {
@@ -352,6 +354,20 @@ html[data-kbd] :focus-visible {
   white-space: nowrap;
 }
 
+.hero-cal {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hero-cal.is-over {
+  color: var(--over);
+}
+
+.hero-cal[hidden],
 .hero-date[hidden],
 .hero-sleep[hidden] {
   display: none;

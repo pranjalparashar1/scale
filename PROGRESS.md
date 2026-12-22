@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.15.2`
+- **Version**: `v1.15.3`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calorie calendar, three-button log dock. The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -45,6 +45,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-22 (`v1.15.3`)**: Dragging the graph or picking a day shows that day's calories beside its weight and sleep, green within target and red over. Days with only calories can be read too.
 - **2026-12-22 (`v1.15.2`)**: The weight and sleep at the top always come from the same day, and that day is named when it is not today.
 - **2026-12-22 (`v1.15.1`)**: The three dock buttons say which day they belong to whenever it is not today, and say "today" while the calendar is on another month.
 - **2026-12-22 (`v1.15.0`)**: The top reading, graph, calendar and dock always show the same day. A day tapped on the calendar stays until it is tapped again, saved, or the app has been away for ten minutes. Dragging the graph moves all of them together, and they return together after 3 s.
