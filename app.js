@@ -29,7 +29,7 @@ import {
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.17.2';
+const APP_VERSION = '1.17.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -911,6 +911,7 @@ function syncLogSheetFields() {
     setSleepInputs(logged ? entry.sleepHours : getStartingValue(persisted.entries, 'sleepHours', logSheetDateKey));
   }
   syncClearButton();
+  fitInputs();
 }
 
 // Clear is offered only when the tab in view has something saved for this day
@@ -958,6 +959,20 @@ function shakeElement(el) {
   void el.offsetWidth;
   el.classList.add('is-shaking');
 }
+
+// Keeps the unit right beside the number, whatever its length
+function fitInput(input) {
+  const digits = input.value.length || input.placeholder.length;
+  input.style.width = `${Math.max(2, digits) + 0.6}ch`;
+}
+
+function fitInputs() {
+  [els.weightInput, els.calInput, els.sleepInput, els.sleepMinInput].forEach(fitInput);
+}
+
+document.addEventListener('input', (e) => {
+  if (e.target.classList?.contains('hero-input')) fitInput(e.target);
+});
 
 function readLogInput(mode) {
   if (mode === 'sleep') return `${els.sleepInput.value.trim()}:${els.sleepMinInput.value.trim()}`;
@@ -1374,6 +1389,7 @@ document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
     }
     const next = Math.max(20, roundTo(current + delta, 1));
     els.weightInput.value = next.toFixed(1);
+    fitInputs();
     draftModes.add('weight');
   });
 });
@@ -1390,6 +1406,7 @@ document.querySelectorAll('[data-sleep-step]').forEach((btn) => {
     const step = Number(btn.dataset.sleepStep);
     const next = Math.round((current + step) / 15) * 15;
     setSleepInputs(Math.max(0, Math.min(24 * 60, next)) / 60);
+    fitInputs();
     draftModes.add('sleep');
   });
 });
