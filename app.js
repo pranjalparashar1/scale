@@ -35,9 +35,9 @@ import {
   splitWeightRuns,
   upsertEntry,
 } from './scale-core.js';
-import { listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
+import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.24.1';
+const APP_VERSION = '1.25.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -118,6 +118,7 @@ const els = {
   photoViewerClose: $('photo-viewer-close'),
   photoRetakeBtn: $('photo-retake-btn'),
   photoDeleteBtn: $('photo-delete-btn'),
+  photoFlipBtn: $('photo-flip-btn'),
   backupStatus: $('backup-status'),
   backupBtn: $('backup-btn'),
   restoreBtn: $('restore-btn'),
@@ -1479,6 +1480,32 @@ window.addEventListener('resize', () => {
 els.photoViewerClose.addEventListener('click', () => closePhotoViewer());
 els.photoRetakeBtn.addEventListener('click', () => {
   if (viewerKind) pickPhoto(viewerKind);
+});
+
+let flipping = false;
+els.photoFlipBtn.addEventListener('click', async () => {
+  const key = viewerKey;
+  if (!key || flipping || guardDomainMutation('Flip photo')) return;
+  flipping = true;
+  try {
+    const record = await readPhoto(key);
+    if (!record) return;
+    const flipped = await flipPhoto(record);
+    await writePhoto(key, flipped);
+    if (viewerKey !== key) return;
+    await showViewerRecord(flipped);
+    // The new photo starts as its own mirror image and turns over into place
+    if (!reduceMotion()) {
+      els.photoViewerImg.animate(
+        [{ transform: `translate3d(${viewerFit.w.toFixed(1)}px, 0, 0) scaleX(-1)` }, { transform: 'none' }],
+        { duration: 360, easing: PHOTO_EASE },
+      );
+    }
+  } catch {
+    showToast('Couldn’t flip the photo. Try again.', { duration: 3000 });
+  } finally {
+    flipping = false;
+  }
 });
 
 els.photoDeleteBtn.addEventListener('click', async () => {
