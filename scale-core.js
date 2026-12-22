@@ -69,14 +69,15 @@ export function formatWeightValue(weightKg) {
   return val === null ? '—' : val.toFixed(1);
 }
 
-export function formatSleep(hours) {
-  if (typeof hours !== 'number' || !Number.isFinite(hours)) return '—';
-  return `${roundTo(hours, 1).toFixed(1)} h`;
+export function splitSleep(hours) {
+  const total = Math.round(hours * 60);
+  return { h: Math.floor(total / 60), m: total % 60 };
 }
 
-export function formatSleepValue(hours) {
+export function formatSleep(hours) {
   if (typeof hours !== 'number' || !Number.isFinite(hours)) return '—';
-  return roundTo(hours, 1).toFixed(1);
+  const { h, m } = splitSleep(hours);
+  return m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, '0')}m`;
 }
 
 export function formatCalories(kcal) {
@@ -239,12 +240,17 @@ export function parseLogInput(mode, text) {
     const kcal = Number(raw.replace(/\D/g, ''));
     return kcal <= 25000 ? { status: 'ok', patch: { calories: kcal } } : invalid;
   }
+  if (mode === 'sleep') {
+    // Hours and minutes as "7:30"; either side may be left empty, but not both
+    if (raw === ':') return { status: 'empty' };
+    const match = raw.match(/^(\d{0,2}):(\d{0,2})$/);
+    if (!match || Number(match[2]) > 59) return invalid;
+    const hours = Number(match[1]) + Number(match[2]) / 60;
+    return hours <= 24 ? { status: 'ok', patch: { sleepHours: roundTo(hours, 2) } } : invalid;
+  }
   const num = Number(raw.replace(',', '.'));
   if (!Number.isFinite(num)) return invalid;
-  if (mode === 'weight') {
-    return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: fromDisplayWeight(num) } } : invalid;
-  }
-  return num >= 0 && num <= 24 ? { status: 'ok', patch: { sleepHours: roundTo(num, 1) } } : invalid;
+  return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: fromDisplayWeight(num) } } : invalid;
 }
 
 export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTINGS.rangeDays, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {

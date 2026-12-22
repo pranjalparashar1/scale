@@ -69,9 +69,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
 | Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
 | Sleep Input Pane | Sleep hours numeric input and nudge controls | `#pane-sleep` in `index.html` |
-| Sleep Numeric Input | Direct decimal sleep hours input field | `#sleep-input` in `index.html` |
-| Sleep Nudge Buttons | Quick ±0.5 / ±1.0 hour sleep adjustment buttons | `.nudge-row` in `index.html` |
-| Sleep Nudge Button | Single sleep hour step button | `[data-sleep-delta]` in `index.html` |
+| Sleep Hours Input | Hours slept | `#sleep-input` in `index.html` |
+| Sleep Minutes Input | Minutes slept | `#sleep-min-input` in `index.html` |
+| Sleep Nudge Buttons | Quick ±15 / ±30 minute sleep adjustment buttons | `.nudge-row` in `index.html` |
+| Sleep Nudge Button | Single sleep step button | `[data-sleep-step]` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
 

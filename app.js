@@ -13,7 +13,6 @@ import {
   formatRelativeDay,
   formatShortDate,
   formatSleep,
-  formatSleepValue,
   formatWeight,
   formatWeightValue,
   getFirstMissing,
@@ -25,11 +24,12 @@ import {
   parseSavedState,
   roundTo,
   sanitizeSettings,
+  splitSleep,
   splitWeightRuns,
   upsertEntry,
 } from './scale-core.js';
 
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -100,6 +100,7 @@ const els = {
   weightInputUnit: $('weight-input-unit'),
   calInput: $('cal-input'),
   sleepInput: $('sleep-input'),
+  sleepMinInput: $('sleep-min-input'),
   budgetMeterFill: $('budget-meter-fill'),
   budgetMeterLabel: $('budget-meter-label'),
   budgetMeterTarget: $('budget-meter-target'),
@@ -459,7 +460,7 @@ function renderWeightChart(series) {
       `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
     );
     parts.push(
-      `<text x="2" y="${(Number(eightY) + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500">8 h</text>`,
+      `<text x="2" y="${(Number(eightY) + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="10" font-weight="500">8h</text>`,
     );
     series.days.forEach((d, i) => {
       const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
@@ -867,11 +868,10 @@ function attachSheetDrag(sheetEl) {
 attachSheetDrag(els.logSheet);
 attachSheetDrag(els.settingsSheet);
 
-function getLatestLoggedSleepHours() {
-  const keys = Object.keys(persisted.entries)
-    .filter((k) => typeof persisted.entries[k]?.sleepHours === 'number')
-    .sort();
-  return keys.length > 0 ? persisted.entries[keys[keys.length - 1]].sleepHours : null;
+function setSleepInputs(hours) {
+  const parts = hours === null ? null : splitSleep(hours);
+  els.sleepInput.value = parts ? String(parts.h) : '';
+  els.sleepMinInput.value = parts ? String(parts.m).padStart(2, '0') : '';
 }
 
 function updateBudgetMeter() {
@@ -907,10 +907,9 @@ function syncLogSheetFields() {
   }
   updateBudgetMeter();
 
-  const latestSleep = getLatestLoggedSleepHours();
-  els.sleepInput.placeholder = latestSleep !== null ? formatSleepValue(latestSleep) : '7.5';
   if (!draftModes.has('sleep')) {
-    els.sleepInput.value = typeof entry?.sleepHours === 'number' ? formatSleepValue(entry.sleepHours) : '';
+    const logged = typeof entry?.sleepHours === 'number';
+    setSleepInputs(logged ? entry.sleepHours : getStartingValue(persisted.entries, 'sleepHours', logSheetDateKey));
   }
 }
 
@@ -952,6 +951,11 @@ function shakeElement(el) {
   el.classList.add('is-shaking');
 }
 
+function readLogInput(mode) {
+  if (mode === 'sleep') return `${els.sleepInput.value.trim()}:${els.sleepMinInput.value.trim()}`;
+  return logInputs[mode].value;
+}
+
 const logInputs = { weight: els.weightInput, calories: els.calInput, sleep: els.sleepInput };
 
 for (const [mode, input] of Object.entries(logInputs)) {
@@ -962,6 +966,20 @@ for (const [mode, input] of Object.entries(logInputs)) {
   });
   input.addEventListener('input', () => draftModes.add(mode));
 }
+
+for (const input of [els.sleepInput, els.sleepMinInput]) {
+  // Two-digit boxes: the first key after tapping in replaces what was there
+  input.addEventListener('focus', () => suggestedInputs.add(input));
+}
+els.sleepMinInput.addEventListener('beforeinput', (e) => {
+  if (suggestedInputs.has(els.sleepMinInput) && e.inputType?.startsWith('insert')) els.sleepMinInput.value = '';
+  suggestedInputs.delete(els.sleepMinInput);
+});
+els.sleepMinInput.addEventListener('input', () => draftModes.add('sleep'));
+els.sleepInput.addEventListener('input', () => {
+  // Hours are complete after two digits, or after one that cannot start a two-digit hour
+  if (/^(\d{2}|[3-9])$/.test(els.sleepInput.value)) els.sleepMinInput.focus();
+});
 
 function commitLogSheet() {
   const saveAction = logSheetMode === 'weight' ? 'Save weight' : logSheetMode === 'calories' ? 'Save calories' : 'Save sleep';
@@ -974,7 +992,7 @@ function commitLogSheet() {
   const modes = [logSheetMode, ...[...draftModes].filter((mode) => mode !== logSheetMode)];
   let patch = {};
   for (const mode of modes) {
-    const result = parseLogInput(mode, logInputs[mode].value);
+    const result = parseLogInput(mode, readLogInput(mode));
     if (result.status === 'ok') {
       patch = { ...patch, ...result.patch };
     } else if (result.status === 'invalid') {
@@ -1356,16 +1374,14 @@ els.calInput.addEventListener('input', updateBudgetMeter);
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
-document.querySelectorAll('[data-sleep-delta]').forEach((btn) => {
+document.querySelectorAll('[data-sleep-step]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    const delta = Number(btn.dataset.sleepDelta);
-    let current = Number(els.sleepInput.value.trim().replace(',', '.'));
-    if (!Number.isFinite(current) || els.sleepInput.value.trim() === '') {
-      const latestSleep = getLatestLoggedSleepHours();
-      current = latestSleep !== null ? latestSleep : 7.5;
-    }
-    const next = Math.max(0, Math.min(24, roundTo(current + delta, 1)));
-    els.sleepInput.value = formatSleepValue(next);
+    const typed = parseLogInput('sleep', readLogInput('sleep'));
+    const current = typed.status === 'ok' ? Math.round(typed.patch.sleepHours * 60) : 7 * 60;
+    // Land on whole quarter hours, whatever was typed before
+    const step = Number(btn.dataset.sleepStep);
+    const next = Math.round((current + step) / 15) * 15;
+    setSleepInputs(Math.max(0, Math.min(24 * 60, next)) / 60);
     draftModes.add('sleep');
   });
 });
@@ -1373,9 +1389,11 @@ document.querySelectorAll('[data-sleep-delta]').forEach((btn) => {
 els.calInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
-els.sleepInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') commitLogSheet();
-});
+for (const input of [els.sleepInput, els.sleepMinInput]) {
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') commitLogSheet();
+  });
+}
 
 els.sheetSaveBtn.addEventListener('click', commitLogSheet);
 els.sheetClearBtn.addEventListener('click', clearLogSheetField);
