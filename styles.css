@@ -1249,6 +1249,14 @@ html[data-kbd] :focus-visible {
 }
 
 
+/* The sleep target is set with − and + only, in quarter hours */
+.compact-num-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
 .setting-version-wrap {
   margin-top: 2px;
   text-align: center;

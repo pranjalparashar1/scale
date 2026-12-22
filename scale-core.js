@@ -1,7 +1,18 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
+  sleepTargetHours: 8,
   rangeDays: 14,
 });
+
+export const SLEEP_TARGET_MIN = 4;
+export const SLEEP_TARGET_MAX = 12;
+
+// Whole quarter hours between 4 and 12; anything else falls back to the default
+export function clampSleepTarget(hours) {
+  if (typeof hours !== 'number' || !Number.isFinite(hours)) return DEFAULT_SETTINGS.sleepTargetHours;
+  const quarters = Math.round(hours * 4) / 4;
+  return Math.max(SLEEP_TARGET_MIN, Math.min(SLEEP_TARGET_MAX, quarters));
+}
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -145,7 +156,8 @@ export function sanitizeSettings(raw) {
     Number.isFinite(parsedTarget) && parsedTarget >= 800 && parsedTarget <= 8000
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
-  return { calorieTarget, rangeDays: DEFAULT_SETTINGS.rangeDays };
+  const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
+  return { calorieTarget, sleepTargetHours, rangeDays: DEFAULT_SETTINGS.rangeDays };
 }
 
 export function upsertEntry(entries, dateKey, patch) {

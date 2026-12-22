@@ -79,12 +79,16 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Settings Sheet | Bottom sheet for daily calorie target and reset | `#settings-sheet` in `index.html` |
+| Settings Sheet | Bottom sheet for the daily calorie and sleep targets | `#settings-sheet` in `index.html` |
 | Close Settings Button | Dismisses Settings Sheet | `#settings-close-btn` in `index.html` |
 | Calorie Target Setting | Daily calorie budget row | `.setting-row` in `index.html` |
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
+| Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
+| Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
+| Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
+| Increase Sleep Target Button | Raises the sleep target by 15 minutes, up to 12h | `#sleep-target-inc` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles

@@ -5,6 +5,7 @@ import {
   buildCalendarMonth,
   buildWeightScale,
   buildWeightSeries,
+  clampSleepTarget,
   computeBudgetMeter,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
@@ -119,11 +120,22 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, rangeDays: 14 });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, rangeDays: 14 });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
+    sleepTargetHours: 8,
     rangeDays: 14,
   });
+});
+
+test('the sleep target keeps whole quarter hours between 4 and 12', () => {
+  assert.equal(sanitizeSettings({ sleepTargetHours: 7.5 }).sleepTargetHours, 7.5);
+  assert.equal(sanitizeSettings({ sleepTargetHours: '6.75' }).sleepTargetHours, 6.75);
+  assert.equal(sanitizeSettings({}).sleepTargetHours, 8);
+  assert.equal(sanitizeSettings({ sleepTargetHours: 'soon' }).sleepTargetHours, 8);
+  assert.equal(clampSleepTarget(7.1), 7);
+  assert.equal(clampSleepTarget(2), 4);
+  assert.equal(clampSleepTarget(13), 12);
 });
 
 test('sleep formatting, upsertEntry sleepHours, and sleep counts work cleanly', () => {
