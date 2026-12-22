@@ -522,3 +522,66 @@ export function mergeMissingEntries(phoneEntries, backupEntries) {
   }
   return { entries, daysAdded };
 }
+
+// Reads the few camera details Scale needs from a JPEG's EXIF block: which lens took it and when.
+// Returns {} for anything else, such as HEIC, a JPEG without EXIF or a damaged one.
+export function readJpegCameraInfo(buffer) {
+  try {
+    const bytes = new Uint8Array(buffer);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint16(0) !== 0xffd8) return {};
+    let pos = 2;
+    while (pos + 4 < bytes.length) {
+      const marker = view.getUint16(pos);
+      const length = view.getUint16(pos + 2);
+      if (marker === 0xffe1 && view.getUint32(pos + 4) === 0x45786966) return readTiff(view, pos + 10);
+      if (marker === 0xffda || (marker & 0xff00) !== 0xff00) return {};
+      pos += 2 + length;
+    }
+  } catch {
+    // Damaged or cut short: treat it as having no details
+  }
+  return {};
+}
+
+function readTiff(view, start) {
+  const little = view.getUint16(start) === 0x4949;
+  const u16 = (o) => view.getUint16(start + o, little);
+  const u32 = (o) => view.getUint32(start + o, little);
+  const ascii = (entry) => {
+    const count = u32(entry + 4);
+    const at = count > 4 ? u32(entry + 8) : entry + 8;
+    let text = '';
+    for (let i = 0; i < count; i += 1) {
+      const c = view.getUint8(start + at + i);
+      if (c === 0) break;
+      text += String.fromCharCode(c);
+    }
+    return text;
+  };
+  const info = {};
+  const readIfd = (offset) => {
+    const count = u16(offset);
+    for (let i = 0; i < count; i += 1) {
+      const entry = offset + 2 + i * 12;
+      const tag = u16(entry);
+      if (tag === 0x8769) readIfd(u32(entry + 8));
+      else if (tag === 0xa434) info.lensModel = ascii(entry);
+      else if (tag === 0x9003) info.takenAt = ascii(entry);
+    }
+  };
+  readIfd(u32(4));
+  return info;
+}
+
+// The iPhone's own camera sheet hands back a front camera photo the other way round from
+// the preview the person saw. A selfie taken just now is turned back to match the preview;
+// an older one picked from the library is left as it is in Photos.
+export function shouldMirrorSelfie(info, now) {
+  if (!/\bfront\b/i.test(info?.lensModel || '')) return false;
+  const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(info.takenAt || '');
+  if (!m) return false;
+  const taken = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+  const age = now - taken;
+  return age > -120000 && age < 120000;
+}

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   addDays,
   buildCalendarMonth,
@@ -32,6 +33,8 @@ import {
   PHOTO_KINDS,
   fitWithin,
   photoKey,
+  readJpegCameraInfo,
+  shouldMirrorSelfie,
 } from '../scale-core.js';
 
 test('date key math handles month and year boundaries cleanly', () => {
@@ -342,4 +345,18 @@ test('1.21.0: photos are keyed by day and kind, and shrink to 1080 px without en
   assert.deepEqual(fitWithin(4032, 3024, 1080), { width: 1080, height: 810 });
   assert.deepEqual(fitWithin(640, 480, 1080), { width: 640, height: 480 });
   assert.deepEqual(fitWithin(10000, 5, 1080), { width: 1080, height: 1 });
+});
+
+test('1.24.1: a selfie taken just now is turned to match the preview; library and back camera photos are not', () => {
+  const front = readJpegCameraInfo(fs.readFileSync('tests/fixtures/front-camera.jpg'));
+  const back = readJpegCameraInfo(fs.readFileSync('tests/fixtures/back-camera.jpg'));
+  assert.deepEqual(front, { takenAt: '2026:12:22 20:15:03', lensModel: 'iPhone 15 front camera 2.69mm f/1.9' });
+  assert.match(back.lensModel, /back/);
+  const justAfter = new Date(2026, 11, 22, 20, 15, 40);
+  assert.equal(shouldMirrorSelfie(front, justAfter), true);
+  assert.equal(shouldMirrorSelfie(back, justAfter), false);
+  assert.equal(shouldMirrorSelfie(front, new Date(2026, 11, 22, 21, 0, 0)), false, 'picked from the library later');
+  assert.equal(shouldMirrorSelfie({}, justAfter), false);
+  assert.deepEqual(readJpegCameraInfo(new Uint8Array([1, 2, 3])), {});
+  assert.deepEqual(readJpegCameraInfo(fs.readFileSync('tests/fixtures/scale-backup-v1.zip')), {});
 });
