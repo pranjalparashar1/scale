@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1164,17 +1164,26 @@ function commitLogSheet() {
     else shakeElement(logInputs[logSheetMode]);
     return;
   }
-  persisted.entries = upsertEntry(persisted.entries, logSheetDateKey, patch);
-  if (performance.now() < undoUntil) {
-    // A new save makes the pending undo out of date
-    undoUntil = 0;
-    hideToast();
-  }
+  // What the day held before, field by field (null for nothing), so the save can be undone
+  const dateKey = logSheetDateKey;
+  const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
+  persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
   saveState(persisted);
   releaseDay();
   closeSheets();
   renderAll();
   requestAnimationFrame(syncChartSize);
+
+  // A new save replaces any undo still showing
+  undoUntil = performance.now() + 3000;
+  showToast('Saved. Tap to undo.', {
+    duration: 3000,
+    onClick: () => {
+      persisted.entries = upsertEntry(persisted.entries, dateKey, before);
+      saveState(persisted);
+      renderAll();
+    },
+  });
 }
 
 function clearLogSheetField() {
