@@ -45,7 +45,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.40.0';
+const APP_VERSION = '1.41.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -134,6 +134,7 @@ const els = {
   weightInput: $('weight-input'),
   weightDial: $('weight-dial'),
   weightDialTrack: $('weight-dial-track'),
+  weightDialHx: $('weight-dial-hx'),
   calInput: $('cal-input'),
   bedRing: $('bed-ring'),
   bedRingSvg: $('bed-ring-svg'),
@@ -2470,21 +2471,133 @@ els.calInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
 
-/* The weight dial: a ruler under the number, flicked sideways. Each tick is 0.01 kg and a snap
-   point, so it glides by native scrolling and rests on a tick. It holds 10 kg at a time around the
-   weight in view and moves that window when it comes to rest near either end. */
+/* Haptics the way Owl does them (Owl 2.2.2 to 2.7.4, its Learnings 38, 45, 57 and 58). A web page
+   on an iPhone can't ask for a vibration, but the phone ticks when a finger drags a real iOS switch
+   (`<input type="checkbox" switch>`, iOS 17.4+) past its middle. So an invisible switch lies over
+   the control: the finger lands on it, and on each touchmove the switch is moved so the finger
+   stays on the side it is on (no tick) or crosses to the other side when a tick is wanted. WebKit
+   follows a finger on a switch only from 200 ms after it lands (`switchHeldDelay` in
+   `CheckboxSwitch.cpp`), so nothing ticks before that. A switch swallows the touch (no native
+   scrolling under it), so the control under it must move by script. When the finger lifts, the
+   switch is taken out of the layout before WebKit sees the touchend, so it never clicks: a click
+   would tick once more and its held-timer could catch the next tap. */
+const HX_W = 80;
+const HX_H = 40;
+const HX_FAR = 400; // past any start WebKit can measure from, so every steered flip crosses
+const HX_HELD_MS = 200;
+const HX_GAP_MS = 45; // one flip at most every 45 ms: a fast drag purrs instead of piling up flips
+const HX_STALE_MS = 140; // a tick that could not land within this is let go
+
+function hapticSwitch(hx) {
+  const host = hx.parentElement;
+  let on = false;
+  let landedAt = 0;
+  let lastFlip = 0;
+  let wanted = 0;
+  return {
+    land() {
+      landedAt = performance.now();
+      on = hx.checked;
+      wanted = 0;
+    },
+    tick() {
+      if (!wanted) wanted = performance.now();
+    },
+    // Called from the touchmove itself, before WebKit reads the switch's box for that move
+    steer(x, y) {
+      const now = performance.now();
+      if (wanted && now - wanted > HX_STALE_MS) wanted = 0;
+      if (wanted && now - landedAt >= HX_HELD_MS && now - lastFlip >= HX_GAP_MS) {
+        wanted = 0;
+        lastFlip = now;
+        on = !on;
+      }
+      const box = host.getBoundingClientRect();
+      // Off: the finger is far left of the switch; on: far right of it
+      const left = x - box.left + (on ? -HX_FAR - HX_W : HX_FAR);
+      const top = y - box.top - HX_H / 2;
+      hx.style.cssText = `inset:auto;left:${left}px;top:${top}px;width:${HX_W}px;height:${HX_H}px`;
+      void hx.offsetLeft;
+    },
+    // Out of the layout at once, so WebKit's touchend finds no switch and its timer finds no box
+    lift() {
+      hx.style.cssText = 'display:none';
+      void hx.offsetLeft;
+      setTimeout(() => {
+        if (hx.style.display === 'none') hx.removeAttribute('style');
+      }, HX_HELD_MS + 50);
+    },
+  };
+}
+
+/* A drag that starts on a haptic switch: touch events for a finger (the switch needs them), pointer
+   events for a mouse or pen. Each callback gets the point; move can call haptics.tick(). */
+function attachDrag(host, hx, { start, move, end }) {
+  const haptics = hapticSwitch(hx);
+  let touchId = null;
+  let pointerId = null;
+  hx.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  host.addEventListener('touchstart', (e) => {
+    if (touchId !== null || e.touches.length !== 1) return;
+    const t = e.changedTouches[0];
+    if (start(t.clientX, t.clientY, haptics) === false) return;
+    touchId = t.identifier;
+    haptics.land();
+  }, { passive: true });
+  host.addEventListener('touchmove', (e) => {
+    const t = [...e.changedTouches].find((c) => c.identifier === touchId);
+    if (!t) return;
+    move(t.clientX, t.clientY, haptics);
+    haptics.steer(t.clientX, t.clientY);
+  }, { passive: true });
+  for (const type of ['touchend', 'touchcancel']) {
+    host.addEventListener(type, (e) => {
+      if (![...e.changedTouches].some((c) => c.identifier === touchId)) return;
+      touchId = null;
+      haptics.lift();
+      end(type === 'touchcancel');
+    }, { passive: true });
+  }
+  host.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0 || pointerId !== null) return;
+    if (start(e.clientX, e.clientY, haptics) === false) return;
+    e.preventDefault();
+    pointerId = e.pointerId;
+    host.setPointerCapture(e.pointerId);
+  });
+  host.addEventListener('pointermove', (e) => {
+    if (e.pointerId === pointerId) move(e.clientX, e.clientY, haptics);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    host.addEventListener(type, (e) => {
+      if (e.pointerId !== pointerId) return;
+      pointerId = null;
+      end(type === 'pointercancel');
+    });
+  }
+}
+
+/* The weight dial: a ruler under the number, dragged sideways. Each tick is 0.01 kg. The finger
+   moves it by script (a haptic switch lies over it, so it can't scroll natively); let go, it
+   glides on at the finger's speed and slows onto a tick, moved by transform only. It holds 10 kg
+   at a time around the weight in view and moves that window when the weight nears either end. */
 const DIAL_TICK_PX = 8;
 const DIAL_TICKS = 1001; // 10 kg in hundredths, plus the last tick
-const DIAL_EDGE = 150; // ticks from either end where the window moves once the dial is still
+const DIAL_EDGE = 150; // ticks from either end where the window moves
 const DIAL_MIN = 2000; // hundredths of a kg, the range a typed weight accepts
 const DIAL_MAX = 40000;
 const DIAL_START = 7400; // where the dial rests when no weight was ever logged
+const DIAL_GLIDE_MS = 325; // how far a flick carries on: the finger's speed (hundredths a ms) times this
 
 let dialBase = null; // hundredths of a kg at the first tick, always a whole tenth
 let dialShown = null; // hundredths under the needle now
 let dialPrevious = null; // hundredths of the last weight before the sheet's day
-let dialRestTimer = 0;
-let dialTouched = false;
+let dialPos = 0; // hundredths under the needle, not rounded while moving
+let dialGlide = 0; // the glide's animation frame
+let dialDrag = null; // { x, samples: [{ t, pos }] }
 
 function toHundredths(kg) {
   return typeof kg === 'number' && Number.isFinite(kg) ? Math.round(kg * 100) : null;
@@ -2516,18 +2629,33 @@ function labelDial() {
   if (prev >= 0 && prev < DIAL_TICKS) stops[prev].classList.add('is-previous');
 }
 
+// Draws the ruler at dialPos, moving the 10 kg window first if dialPos is near either end
+function placeDial() {
+  const idx = dialPos - (dialBase ?? 0);
+  if (dialBase === null || idx < DIAL_EDGE || idx > DIAL_TICKS - 1 - DIAL_EDGE || els.weightDialTrack.childElementCount === 0) {
+    const centred = Math.round((dialPos - (DIAL_TICKS - 1) / 2) / 10) * 10;
+    const base = Math.max(DIAL_MIN, Math.min(DIAL_MAX - (DIAL_TICKS - 1), centred));
+    if (base !== dialBase || els.weightDialTrack.childElementCount === 0) {
+      dialBase = base;
+      labelDial();
+    }
+  }
+  els.weightDialTrack.style.transform = `translate3d(${(-(dialPos - dialBase) * DIAL_TICK_PX).toFixed(2)}px, 0, 0)`;
+}
+
+function stopDialGlide() {
+  cancelAnimationFrame(dialGlide);
+  dialGlide = 0;
+}
+
 // Rests the dial on a weight in hundredths (null: nothing typed), without writing the number
 function setDial(h) {
+  stopDialGlide();
   const value = h ?? DIAL_START;
-  const centred = Math.round((value - (DIAL_TICKS - 1) / 2) / 10) * 10;
-  const base = Math.max(DIAL_MIN, Math.min(DIAL_MAX - (DIAL_TICKS - 1), centred));
-  const idx = dialBase === null ? -1 : value - dialBase;
-  if (base !== dialBase && (idx < DIAL_EDGE || idx > DIAL_TICKS - 1 - DIAL_EDGE || els.weightDialTrack.childElementCount === 0)) {
-    dialBase = base;
-  }
-  labelDial();
+  dialPos = value;
+  placeDial();
+  labelDial(); // the dot moves when the sheet's day changes, even if the window doesn't
   dialShown = value;
-  els.weightDial.scrollLeft = (value - dialBase) * DIAL_TICK_PX;
   els.weightDial.setAttribute('aria-valuenow', (value / 100).toFixed(2));
   els.weightDial.setAttribute('aria-valuetext', h === null ? 'No weight' : formatWeight(value / 100));
 }
@@ -2544,22 +2672,62 @@ function showDialValue(h) {
   fitInput(els.weightInput);
 }
 
-els.weightDial.addEventListener('scroll', () => {
-  if (dialBase === null) return;
-  const idx = Math.max(0, Math.min(DIAL_TICKS - 1, Math.round(els.weightDial.scrollLeft / DIAL_TICK_PX)));
-  const h = dialBase + idx;
-  if (h !== dialShown) showDialValue(h);
-  // Once still and let go of near either end, the window moves so the dial can carry on
-  clearTimeout(dialRestTimer);
-  dialRestTimer = setTimeout(() => {
-    if (!dialTouched && (idx < DIAL_EDGE || idx > DIAL_TICKS - 1 - DIAL_EDGE)) setDial(dialShown);
-  }, 250);
-}, { passive: true });
-
-els.weightDial.addEventListener('touchstart', () => { dialTouched = true; }, { passive: true });
-for (const type of ['touchend', 'touchcancel']) {
-  els.weightDial.addEventListener(type, () => { dialTouched = false; }, { passive: true });
+// Moves the ruler to a position in hundredths and shows the tick under the needle; true if that tick changed
+function moveDial(pos) {
+  dialPos = Math.max(DIAL_MIN, Math.min(DIAL_MAX, pos));
+  placeDial();
+  const h = Math.round(dialPos);
+  if (h === dialShown) return false;
+  showDialValue(h);
+  return true;
 }
+
+// Let go: carries on at the finger's speed and slows to rest exactly on a tick
+function glideDial(velocity) {
+  stopDialGlide();
+  const from = dialPos;
+  const to = Math.max(DIAL_MIN, Math.min(DIAL_MAX, Math.round(from + velocity * DIAL_GLIDE_MS)));
+  if (to === from) return;
+  // An ease-out cubic starts at 3 x its average speed: timed so it starts at the finger's speed
+  const speed = Math.abs(velocity);
+  const ms = Math.max(140, Math.min(1000, speed > 0.001 ? (3 * Math.abs(to - from)) / speed : 140));
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / ms);
+    moveDial(from + (to - from) * (1 - (1 - t) ** 3));
+    dialGlide = t < 1 ? requestAnimationFrame(step) : 0;
+  };
+  dialGlide = requestAnimationFrame(step);
+}
+
+attachDrag(els.weightDial.parentElement, els.weightDialHx, {
+  start(x) {
+    if (dialBase === null) return false;
+    stopDialGlide();
+    dialDrag = { x, samples: [{ t: performance.now(), pos: dialPos }] };
+    return true;
+  },
+  move(x, y, haptics) {
+    if (!dialDrag) return;
+    const dx = x - dialDrag.x;
+    dialDrag.x = x;
+    if (moveDial(dialPos - dx / DIAL_TICK_PX)) haptics.tick();
+    const now = performance.now();
+    dialDrag.samples.push({ t: now, pos: dialPos });
+    while (dialDrag.samples.length > 2 && now - dialDrag.samples[0].t > 80) dialDrag.samples.shift();
+  },
+  end(cancelled) {
+    if (!dialDrag) return;
+    const { samples } = dialDrag;
+    dialDrag = null;
+    const a = samples[0];
+    const b = samples[samples.length - 1];
+    // A finger held still before letting go has no speed left
+    const fresh = performance.now() - b.t < 60;
+    const velocity = !cancelled && fresh && b.t > a.t ? (b.pos - a.pos) / (b.t - a.t) : 0;
+    glideDial(velocity);
+  },
+});
 
 // Arrow keys move one tick, Page Up and Page Down a tenth
 els.weightDial.addEventListener('keydown', (e) => {
