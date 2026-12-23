@@ -255,39 +255,39 @@
 
         <!-- Sleep Entry Pane -->
         <div id="pane-sleep" class="sheet-pane is-hidden" aria-hidden="true" inert data-part="Sleep Input Pane">
-          <div class="input-hero-row">
-            <input
-              id="sleep-input"
-              class="hero-input sleep-hero-input"
-              type="text"
-              inputmode="numeric"
-              maxlength="2"
-              autocomplete="off"
-              placeholder="0"
-              aria-label="Sleep hours"
-              data-part="Sleep Hours Input"
-            />
-            <span class="input-unit">h</span>
-            <input
-              id="sleep-min-input"
-              class="hero-input sleep-hero-input"
-              type="text"
-              inputmode="numeric"
-              maxlength="2"
-              autocomplete="off"
-              placeholder="00"
-              aria-label="Sleep minutes"
-              data-part="Sleep Minutes Input"
-            />
-            <span class="input-unit">m</span>
-          </div>
-          <div class="pane-aux-slot">
-            <div class="nudge-row" data-part="Sleep Nudge Buttons">
-              <button type="button" class="nudge-btn" data-sleep-step="-30" data-part="Sleep Nudge Button">−30m</button>
-              <button type="button" class="nudge-btn" data-sleep-step="-15" data-part="Sleep Nudge Button">−15m</button>
-              <button type="button" class="nudge-btn" data-sleep-step="15" data-part="Sleep Nudge Button">+15m</button>
-              <button type="button" class="nudge-btn" data-sleep-step="30" data-part="Sleep Nudge Button">+30m</button>
+          <div class="input-hero-row has-steps">
+            <button type="button" class="step-btn" data-step="sleep" data-dir="-1" aria-label="5 minutes less" data-part="Sleep Minus Button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <div class="step-value">
+              <input
+                id="sleep-input"
+                class="hero-input sleep-hero-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+                placeholder="0"
+                aria-label="Sleep hours"
+                data-part="Sleep Hours Input"
+              />
+              <span class="input-unit">h</span>
+              <input
+                id="sleep-min-input"
+                class="hero-input sleep-hero-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="2"
+                autocomplete="off"
+                placeholder="00"
+                aria-label="Sleep minutes"
+                data-part="Sleep Minutes Input"
+              />
+              <span class="input-unit">m</span>
             </div>
+            <button type="button" class="step-btn" data-step="sleep" data-dir="1" aria-label="5 minutes more" data-part="Sleep Plus Button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
+            </button>
           </div>
         </div>
 
@@ -385,7 +385,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.27.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.28.0</button>
       </div>
     </section>
     </div>

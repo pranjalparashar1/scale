@@ -1184,31 +1184,6 @@ html[data-kbd] :focus-visible {
   color: var(--text-dim);
 }
 
-.nudge-row {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.nudge-btn {
-  min-height: 44px;
-  padding: 10px 6px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 14px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  transition: transform 150ms ease;
-}
-
-.nudge-btn.is-pressed {
-  background: var(--surface-3);
-  transform: scale(0.96);
-  transition: none;
-}
-
 /* Budget Meter inside Calorie Sheet (GPU scaleX + Solid Target Marker at 80%) */
 .budget-meter-wrap {
   display: flex;
@@ -1685,7 +1660,6 @@ html[data-kbd] :focus-visible {
   .icon-btn:hover,
   .month-btn:hover:not(:disabled),
   .mini-nav-btn:hover:not(:disabled),
-  .nudge-btn:hover,
   .dock-btn:hover:not(.is-primed) {
     background: var(--surface-3);
   }
