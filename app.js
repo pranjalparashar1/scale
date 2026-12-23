@@ -15,6 +15,7 @@ import {
   formatSleep,
   formatWeight,
   formatWeightValue,
+  formatWeightEntry,
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
@@ -37,7 +38,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.25.2';
+const APP_VERSION = '1.25.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1030,7 +1031,7 @@ function syncLogSheetFields() {
   if (!draftModes.has('weight')) {
     const logged = typeof entry?.weightKg === 'number';
     const startKg = logged ? entry.weightKg : getStartingValue(persisted.entries, 'weightKg', logSheetDateKey);
-    els.weightInput.value = startKg === null ? '' : formatWeightValue(startKg);
+    els.weightInput.value = startKg === null ? '' : formatWeightEntry(startKg);
     suggestedInputs.delete(els.weightInput);
     if (!logged && startKg !== null) suggestedInputs.add(els.weightInput);
   }
@@ -2051,8 +2052,8 @@ document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
     if (!Number.isFinite(current) || els.weightInput.value.trim() === '') {
       current = 74.0;
     }
-    const next = Math.max(20, roundTo(current + delta, 1));
-    els.weightInput.value = next.toFixed(1);
+    const next = Math.max(20, roundTo(current + delta, 2));
+    els.weightInput.value = formatWeightEntry(next);
     fitInputs();
     draftModes.add('weight');
   });

@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.25.2`
+- **Version**: `v1.25.3`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calendar with one Calories or Sleep swap button (green or red by the calorie target, or blue or red by the sleep target), three-button log dock. The entry sheet has four tabs: Weight, Calories, Sleep and Photos (optional daily body and face photos, a tick once taken, opened in a full-screen viewer). The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -49,6 +49,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-23 (`v1.25.3`)**: Weight takes two decimals, as the owner asked. Typing 74.25 already saved 74.25, but every screen rounded it to 74.3, so it looked as if only one decimal was taken. The entry field now always shows two decimals (74.20), ready for 0.01 kg steps, and the top of the screen and the dock show a weight as it was saved: 74.2 kg or 74.25 kg. The weight scale on the graph keeps its round steps. Weights saved before are unchanged.
 - **2026-12-23 (`v1.25.2`)**: The line "Both photos are optional. They stay on this phone." under the photo tiles is gone; the owner found it redundant. The Body and Face tiles now take the height the line and the gap below it used, so the sheet keeps its size on every tab and the narrow-phone rule that shortened the tiles is no longer needed. Checked in Chromium at 390 and 320 px wide.
 - **2026-12-22 (`v1.25.1`)**: Dragging Settings down is now native scrolling. The owner found Settings not using 120 Hz. In Safari, touch events (which drove the drag) arrive only 60 times a second on ProMotion iPhones, while native scrolling runs at the display's rate. Settings now sits in a full-screen scroller with two resting points, open and closed, so the finger moves it directly and a flick carries it off. It can be dragged from anywhere on the sheet, not only the handle. Opening and closing keep their timings and run on the compositor, which WebKit's source asks to run at a high frame rate. The entry sheet still drags the old way. Not seen on an iPhone.
 - **2026-12-22 (`v1.25.0`)**: The photo viewer has a Flip button between Retake and Delete. It turns the open photo left to right and saves it that way, and the photo turns over into place. Tapping it again turns it back. It fixes selfies saved before v1.24.1, and any the automatic rule in v1.24.1 misses. Each flip saves the JPEG again at 80%, so flipping back and forth many times softens it slightly. Checked in Chromium: flip, flip back, the stored photo turned each time at the same size. Not checked on an iPhone. Tests: 41.
