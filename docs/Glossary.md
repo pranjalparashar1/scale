@@ -34,7 +34,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Header | Title, target summary, and month navigation | `.section-header` in `index.html` |
 | Month Navigation | Previous/next month arrows and month title | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
-| Month Title | Month on the calendar; on another month a tap returns to this month, on this month it opens the whole year; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
+| Month Title | Month on the calendar; a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Menu | Yellow dropdown on the right of the calendar header. It names the view shown, Calories or Sleep, with a small arrow | `#cal-view-btn` in `index.html` |

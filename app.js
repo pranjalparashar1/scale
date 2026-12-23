@@ -46,7 +46,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.41.3';
+const APP_VERSION = '1.41.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1000,8 +1000,8 @@ function renderCalendar() {
   els.monthTitle.replaceChildren(longTitle, shortTitle);
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
-  // On this month the name opens the whole year; on another it comes back to this month
-  els.monthTitle.setAttribute('aria-label', isCurrentMonth ? `${cal.title}, show the whole year` : `${cal.title}, back to this month`);
+  // The name opens the whole year, on any month
+  els.monthTitle.setAttribute('aria-label', `${cal.title}, show the whole year`);
   if (yearShown !== null) renderYear();
 
 
@@ -2304,20 +2304,8 @@ function showMonth(direction) {
 }
 
 els.monthTitle.addEventListener('click', () => {
-  if (yearShown !== null) {
-    closeYear(viewYear, viewMonth);
-    return;
-  }
-  const isCurrent = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-  if (isCurrent) {
-    openYear();
-    return;
-  }
-  viewYear = today.getFullYear();
-  viewMonth = today.getMonth();
-  releaseDay();
-  renderAll();
-  animateMonthTransition(1);
+  if (yearShown !== null) closeYear(viewYear, viewMonth);
+  else openYear();
 });
 els.prevMonthBtn.addEventListener('click', () => (yearShown !== null ? showYear(-1) : showMonth(-1)));
 els.nextMonthBtn.addEventListener('click', () => (yearShown !== null ? showYear(1) : showMonth(1)));
