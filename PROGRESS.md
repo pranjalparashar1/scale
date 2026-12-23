@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.34.2`
+- **Version**: `v1.34.3`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calendar with one Calories or Sleep dropdown (a native menu) (green or red by the calorie target, or blue or red by the sleep target; a picked day is spotlit, the rest dimmed), three-button log dock (rounded rectangles). The entry sheet has four tabs: Weight, Calories and Sleep (each with hold-to-step − and + either side of the number; no cross, and a reset button that clears on a second tap) and Photos (optional daily body and face photos, a tick once taken, opened in a full-screen viewer). The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -51,6 +51,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-23 (`v1.34.3`)**: The dock no longer repeats the picked day three times ("Weight, 17 Dec", "Calories, 17 Dec", "Sleep, 17 Dec"). Since v1.29.0 the spotlight on the calendar and the pill on the graph already name it, and the entry sheet is headed by it. The dock still says "today" when the calendar is on another month and nothing there is picked, which is the case v1.15.1 was for. On 320 px phones the labels are no longer cut short. From the deslop-ui review (show each fact once).
 - **2026-12-23 (`v1.34.2`)**: The Weight, Calories, Sleep and Photos switcher in the entry sheet has no borders: the frame around it and the border on the sliding thumb inside it are gone, leaving the two shades of grey. From the deslop-ui review the owner asked for (fewest borders, never nested). Checked in Chromium: the thumb still lines up with each tab.
 - **2026-12-23 (`v1.34.1`)**: The three dock buttons are rounded rectangles (12 px corners) in place of pills, as the owner asked. Nothing else about them changes. Checked in Chromium at 393 and 320 px. Not checked on an iPhone.
 - **2026-12-23 (`v1.34.0`)**: **A small blue moon marks the sleep lane** on the graph, under the sleep target label (7h30), as the owner asked for a sign that those bars are sleep. It is drawn in the sleep bars' blue, fits inside the narrow label column, and the kcal label is unchanged. Checked in Chromium on a 393 px phone, a short 320 by 568 screen and in landscape: the moon sits clear of the bars and of kcal. Not checked on an iPhone.

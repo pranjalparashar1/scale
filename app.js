@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.34.2';
+const APP_VERSION = '1.34.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -725,9 +725,10 @@ function renderDock() {
   const isToday = activeKey === todayKey;
   const focus = isToday ? getPromptFocus(new Date(), activeEntry) : null;
 
-  // Name the day whenever it could be mistaken: a past day, or today while looking at another month
+  // A picked day is already named by the spotlight and the graph, so only say "today" when the
+  // calendar is on another month and nothing there is picked
   const viewingToday = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-  const dayLabel = isToday ? (viewingToday ? '' : ', today') : `, ${formatAxisDate(activeKey)}`;
+  const dayLabel = isToday && !viewingToday ? ', today' : '';
   els.dockWeightKicker.textContent = `Weight${dayLabel}`;
   els.dockCalKicker.textContent = `Calories${dayLabel}`;
   els.dockSleepKicker.textContent = `Sleep${dayLabel}`;
