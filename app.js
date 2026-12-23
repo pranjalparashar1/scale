@@ -301,6 +301,7 @@ let selectedDateKey = null;
 let scrubbedIndex = null;
 let markerFadeTimer = 0;
 let markerClearTimer = 0;
+let spotlightTimer = 0;
 let currentSeries = null;
 let lastChartW = 0;
 let lastChartH = 0;
@@ -360,6 +361,7 @@ function getActiveDateKey() {
 
 function releaseDay() {
   clearMarkerTimers();
+  clearTimeout(spotlightTimer);
   selectedDateKey = null;
   scrubbedIndex = null;
 }
@@ -378,9 +380,24 @@ function scheduleMarkerFade() {
     if (marker && !selectedDateKey) marker.group.classList.add('is-fading');
     markerClearTimer = setTimeout(() => {
       scrubbedIndex = null;
+      scheduleSpotlightEnd();
       renderActiveDay();
     }, 420);
   }, 3000);
+}
+
+// A day picked on the calendar lets go by itself after 10 s, the way the graph marker does.
+// It waits while a sheet is open, so it never lets go under the entry sheet.
+const SPOTLIGHT_MS = 10000;
+
+function scheduleSpotlightEnd() {
+  clearTimeout(spotlightTimer);
+  if (!selectedDateKey) return;
+  spotlightTimer = setTimeout(() => {
+    if (activeSheet) return;
+    selectedDateKey = null;
+    renderAll();
+  }, SPOTLIGHT_MS);
 }
 
 function renderHeroReadout(series, activeIndex = null) {
@@ -879,6 +896,7 @@ function closeSheets() {
     document.activeElement.blur();
   }
   activeSheet = null;
+  scheduleSpotlightEnd();
   if (pendingSwReload) {
     setTimeout(triggerPendingReload, 300);
   }
@@ -2014,10 +2032,11 @@ els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell');
   if (!cell || cell.disabled) return;
   const dateKey = cell.dataset.date;
-  // While a day is in the spotlight, any tap on the calendar, on it or on a dimmed day, lets it go
-  selectedDateKey = getActiveDateKey() ? null : dateKey;
+  // Tapping another day moves the spotlight straight to it; tapping the lit day again lets it go
+  selectedDateKey = getActiveDateKey() === dateKey ? null : dateKey;
   clearMarkerTimers();
   scrubbedIndex = null;
+  scheduleSpotlightEnd();
   renderAll();
 });
 
