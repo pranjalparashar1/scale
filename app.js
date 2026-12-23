@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.29.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -713,9 +713,9 @@ function renderCalendar() {
 function renderSelection() {
   const activeKey = getActiveDateKey();
   els.calendarGrid.querySelector('.is-selected')?.classList.remove('is-selected');
-  if (activeKey) {
-    els.calendarGrid.querySelector(`[data-date="${activeKey}"]`)?.classList.add('is-selected');
-  }
+  const tile = activeKey ? els.calendarGrid.querySelector(`[data-date="${activeKey}"]`) : null;
+  tile?.classList.add('is-selected');
+  els.calendarGrid.classList.toggle('is-spotlit', Boolean(tile));
 }
 
 // Everything on the main screen that follows the active day
@@ -1993,7 +1993,8 @@ els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell');
   if (!cell || cell.disabled) return;
   const dateKey = cell.dataset.date;
-  selectedDateKey = getActiveDateKey() === dateKey ? null : dateKey;
+  // While a day is in the spotlight, any tap on the calendar, on it or on a dimmed day, lets it go
+  selectedDateKey = getActiveDateKey() ? null : dateKey;
   clearMarkerTimers();
   scrubbedIndex = null;
   renderAll();
