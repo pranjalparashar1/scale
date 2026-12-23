@@ -12,13 +12,8 @@ const COLOR_TOKENS = [
   '--border-strong',
   '--accent',
   '--accent-text',
-  '--accent-soft',
   '--ok',
-  '--ok-bg',
-  '--ok-border',
   '--over',
-  '--over-bg',
-  '--over-border',
 ];
 
 function readSafeAreas() {
