@@ -1106,7 +1106,7 @@ html[data-kbd] :focus-visible {
   align-items: baseline;
   justify-content: center;
   gap: 6px;
-  padding: 12px 0 14px;
+  padding: 10px 0;
 }
 
 /* − and + sit in fixed columns either side of the number, so a held button never moves as the number grows */
@@ -1157,7 +1157,7 @@ html[data-kbd] :focus-visible {
 }
 
 .pane-aux-slot {
-  min-height: 48px;
+  min-height: 32px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1166,16 +1166,23 @@ html[data-kbd] :focus-visible {
 .hero-input {
   min-width: 0;
   max-width: 220px;
-  min-height: 48px;
+  min-height: 52px;
   background: transparent;
   border: none;
   border-bottom: 2px solid var(--border-strong);
   text-align: center;
-  font-size: 40px;
+  font-size: 44px;
   font-weight: 650;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   padding: 2px 0 4px;
+}
+
+/* Narrow phones keep the smaller number, so six figures (174.30, 12345) still fit between − and + */
+@media (max-width: 360px) {
+  .hero-input {
+    font-size: 40px;
+  }
 }
 
 .hero-input:focus {
@@ -1200,13 +1207,12 @@ html[data-kbd] :focus-visible {
 .budget-meter-wrap {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 2px 0;
+  gap: 5px;
 }
 
 .budget-meter-track-wrap {
   position: relative;
-  height: 16px;
+  height: 12px;
   display: flex;
   align-items: center;
 }

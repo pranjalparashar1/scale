@@ -34,7 +34,7 @@ Components use the custom properties on `:root` in `styles.css`:
 
 | Role | Size / Weight |
 | :--- | :--- |
-| Sheet numeric input | `40px` / `650` (`tabular-nums`) |
+| Sheet numeric input | `44px` / `650` (`tabular-nums`); `40px` on screens up to 360 px wide |
 | Hero weight readout | `32px` / `700` (`tabular-nums`) |
 | Sheet title and entry day | `18px` / `650` |
 | Brand title | `17px` / `650` |
