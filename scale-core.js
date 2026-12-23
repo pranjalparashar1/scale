@@ -72,10 +72,10 @@ export function fromDisplayWeight(displayValue) {
 }
 
 // A saved weight as it was typed: 74.2 kg or 74.25 kg, never more than two decimals
+// Always two decimals, so the number keeps its width and the kg stays put as days change
 export function formatWeight(weightKg) {
   if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return '—';
-  const val = roundTo(weightKg, 2);
-  return `${Number.isInteger(val * 10) ? val.toFixed(1) : val.toFixed(2)} kg`;
+  return `${roundTo(weightKg, 2).toFixed(2)} kg`;
 }
 
 // The weight in the entry field always has two decimals, so a 0.01 kg step is visible

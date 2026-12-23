@@ -51,8 +51,8 @@ test('weight formatting and rounding work cleanly in kg', () => {
   assert.equal(fromDisplayWeight(75.25), 75.25);
   assert.equal(fromDisplayWeight(-5), null);
   assert.equal(formatWeight(74.24), '74.24 kg');
-  assert.equal(formatWeight(74.2), '74.2 kg');
-  assert.equal(formatWeight(74), '74.0 kg');
+  assert.equal(formatWeight(74.2), '74.20 kg');
+  assert.equal(formatWeight(74), '74.00 kg');
   assert.equal(formatWeight(74.256), '74.26 kg');
   assert.equal(formatWeightEntry(74.2), '74.20');
   assert.equal(formatWeightEntry(74.256), '74.26');
