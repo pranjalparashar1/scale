@@ -367,7 +367,6 @@ html[data-kbd] :focus-visible {
   padding: 3px;
   background: var(--surface-2);
   border-radius: var(--radius-seg);
-  border: 1px solid var(--border);
   flex-shrink: 0;
 }
 
@@ -382,7 +381,6 @@ html[data-kbd] :focus-visible {
   left: 3px;
   border-radius: var(--radius-thumb);
   background: var(--surface-3);
-  border: 1px solid var(--border-strong);
   backface-visibility: hidden;
   transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
 }
