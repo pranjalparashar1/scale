@@ -1123,12 +1123,14 @@ html[data-kbd] :focus-visible {
   gap: 6px;
 }
 
+/* The same − and + as Settings: a 44 px rounded square, no border */
 .step-btn {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: var(--radius-tile);
   background: var(--surface-2);
-  border: 1px solid var(--border);
+  border: none;
   color: var(--text);
   display: inline-flex;
   align-items: center;
@@ -1141,9 +1143,14 @@ html[data-kbd] :focus-visible {
   transition: transform 150ms ease;
 }
 
+/* Icon drawn at the size of the Settings − and + characters */
+.step-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
 .step-btn.is-pressed {
-  background: var(--surface-3);
-  transform: scale(0.94);
+  transform: scale(0.96);
   transition: none;
 }
 
