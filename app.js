@@ -16,6 +16,10 @@ import {
   formatWeight,
   formatWeightValue,
   formatWeightEntry,
+  HOLD_FIRST_REPEAT_MS,
+  HOLD_TIERS,
+  holdTier,
+  stepValue,
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
@@ -38,7 +42,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.25.3';
+const APP_VERSION = '1.26.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2084,6 +2088,86 @@ for (const input of [els.sleepInput, els.sleepMinInput]) {
     if (e.key === 'Enter') commitLogSheet();
   });
 }
+
+/* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
+const STEPPERS = {
+  calories: {
+    sizes: [10, 100, 500],
+    min: 0,
+    max: 25000,
+    read: () => {
+      const raw = els.calInput.value.replace(/[^\d]/g, '');
+      return raw === '' ? null : Number(raw);
+    },
+    write: (kcal) => {
+      els.calInput.value = String(kcal);
+      updateBudgetMeter();
+    },
+    input: els.calInput,
+  },
+};
+
+// Returns false when the value can go no further, so a held button stops
+function stepField(name, dir, tier) {
+  const s = STEPPERS[name];
+  const current = s.read();
+  if (current === null && dir < 0) return false;
+  const next = stepValue(current ?? s.min, dir, s.sizes[tier], tier > 0, s.min, s.max);
+  if (next === current) return false;
+  s.write(next);
+  suggestedInputs.delete(s.input);
+  draftModes.add(name);
+  fitInputs();
+  return true;
+}
+
+let activeHold = null;
+
+function stopHold() {
+  if (!activeHold) return;
+  clearTimeout(activeHold.timer);
+  activeHold = null;
+}
+
+document.querySelectorAll('.step-btn').forEach((btn) => {
+  const name = btn.dataset.step;
+  const dir = Number(btn.dataset.dir);
+  btn.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    // Keeps the keyboard up and the field focused while stepping
+    e.preventDefault();
+    stopHold();
+    const startedAt = performance.now();
+    if (!stepField(name, dir, 0)) return;
+    const hold = { pointerId: e.pointerId, btn, timer: 0 };
+    const repeat = () => {
+      const tier = holdTier(performance.now() - startedAt);
+      if (activeHold !== hold || !stepField(name, dir, tier)) return stopHold();
+      hold.timer = setTimeout(repeat, HOLD_TIERS[tier].everyMs);
+    };
+    hold.timer = setTimeout(repeat, HOLD_FIRST_REPEAT_MS);
+    activeHold = hold;
+  });
+  // A touch is handled from pointerdown alone: no click after it, no blur of the field, no iOS hold menu
+  btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+  btn.addEventListener('mousedown', (e) => e.preventDefault());
+  // Keyboard presses arrive as a click with no pointer behind them
+  btn.addEventListener('click', (e) => {
+    if (e.detail === 0) stepField(name, dir, 0);
+  });
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (activeHold && e.pointerId === activeHold.pointerId) stopHold();
+});
+window.addEventListener('pointercancel', stopHold);
+window.addEventListener('pointermove', (e) => {
+  // Sliding off the button lets go, as it does for any iOS button
+  if (!activeHold || e.pointerId !== activeHold.pointerId) return;
+  if (!isInsideWithSlop(activeHold.btn.getBoundingClientRect(), e.clientX, e.clientY)) stopHold();
+}, { passive: true });
+window.addEventListener('blur', stopHold);
+document.addEventListener('visibilitychange', stopHold);
 
 els.sheetSaveBtn.addEventListener('click', commitLogSheet);
 els.sheetClearBtn.addEventListener('click', clearLogSheetField);

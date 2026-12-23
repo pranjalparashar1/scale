@@ -16,6 +16,8 @@ import {
   formatSleep,
   formatWeight,
   formatWeightEntry,
+  holdTier,
+  stepValue,
   fromDisplayWeight,
   getCalorieStatus,
   getSleepStatus,
@@ -368,4 +370,18 @@ test('1.24.1: a selfie taken just now is turned to match the preview; library an
   assert.equal(shouldMirrorSelfie({}, justAfter), false);
   assert.deepEqual(readJpegCameraInfo(new Uint8Array([1, 2, 3])), {});
   assert.deepEqual(readJpegCameraInfo(fs.readFileSync('tests/fixtures/scale-backup-v1.zip')), {});
+});
+
+test('hold to step grows like holding delete, and bigger steps land on round numbers', () => {
+  assert.equal(holdTier(0), 0);
+  assert.equal(holdTier(1999), 0);
+  assert.equal(holdTier(2000), 1);
+  assert.equal(holdTier(9000), 2);
+  assert.equal(stepValue(1234, 1, 10, false, 0, 25000), 1244);
+  assert.equal(stepValue(1244, 1, 100, true, 0, 25000), 1300);
+  assert.equal(stepValue(1300, 1, 100, true, 0, 25000), 1400);
+  assert.equal(stepValue(1244, -1, 100, true, 0, 25000), 1200);
+  assert.equal(stepValue(1200, -1, 100, true, 0, 25000), 1100);
+  assert.equal(stepValue(5, -1, 10, false, 0, 25000), 0);
+  assert.equal(stepValue(24990, 1, 500, true, 0, 25000), 25000);
 });
