@@ -40,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.13';
+const APP_VERSION = '1.36.14';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2050,6 +2050,13 @@ function solidTileColour(tile) {
   return bg.startsWith('rgba') ? '#191919' : bg;
 }
 
+// What a tile looks like before the change: its colour and its day number's colour and weight,
+// so the old tile, number included, can sit over the new one until the wave reaches it
+function readTileFace(tile) {
+  const num = getComputedStyle(tile.firstElementChild);
+  return { colour: solidTileColour(tile), numColour: num.color, numWeight: num.fontWeight };
+}
+
 // The new colours ripple out from the dropdown: a wave leaves the button and crosses the month,
 // nudging each tile outward as it passes, and each changed tile's old colour fades as the wave
 // reaches it. The delay grows with each tile's distance from the button, so the wave front is a
@@ -2058,7 +2065,7 @@ const RIPPLE_LEAD_MS = 90; // lets the phone's menu start closing before the wav
 const RIPPLE_PX_PER_MS = 1.4;
 const RIPPLE_NUDGE_PX = 3;
 
-function rippleCalendar(oldColours) {
+function rippleCalendar(oldFaces) {
   const button = els.calViewSelect.parentElement.getBoundingClientRect();
   const originX = button.left + button.width / 2;
   const originY = button.top + button.height / 2;
@@ -2080,10 +2087,15 @@ function rippleCalendar(oldColours) {
       ],
       { duration: 340, delay, easing: 'ease-in-out' },
     );
-    if (solidTileColour(tile) === oldColours[i]) return;
+    const face = readTileFace(tile);
+    const old = oldFaces[i];
+    if (face.colour === old.colour && face.numColour === old.numColour) return;
     const paint = document.createElement('span');
     paint.className = 'cal-ripple';
-    paint.style.background = oldColours[i];
+    paint.style.background = old.colour;
+    paint.style.color = old.numColour;
+    paint.style.fontWeight = old.numWeight;
+    paint.textContent = tile.firstElementChild.textContent;
     tile.appendChild(paint);
     paint.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: 200,
@@ -2098,7 +2110,7 @@ function rippleCalendar(oldColours) {
 els.calViewSelect.addEventListener('change', () => {
   const animate = !reduceMotion() && Boolean(els.calViewLabel.animate);
   els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
-  const oldColours = animate ? [...els.calendarGrid.children].map(solidTileColour) : null;
+  const oldFaces = animate ? [...els.calendarGrid.children].map(readTileFace) : null;
   persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
   saveState(persisted);
   renderCalendar();
@@ -2112,7 +2124,7 @@ els.calViewSelect.addEventListener('change', () => {
     ],
     { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
   );
-  rippleCalendar(oldColours);
+  rippleCalendar(oldFaces);
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
