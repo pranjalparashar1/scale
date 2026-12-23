@@ -46,7 +46,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.41.1';
+const APP_VERSION = '1.41.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2595,13 +2595,17 @@ const DIAL_START = 7400; // where the dial rests when no weight was ever logged
 const DIAL_GLIDE_MS = 325; // how far a flick carries on: the finger's speed (hundredths a ms) times this
 const DIAL_DETENT = 3; // hundredths (24 px of finger) either side of the anchor where the value holds
 const DIAL_PULL = 4; // a flick that would come to rest this close to the anchor rests on it
+// A fast drag covers more weight per px, like a pointer's acceleration: 1 x up to 0.6 px a ms, rising to 10 x at 2.6 px a ms
+const DIAL_ACCEL_FROM = 0.6;
+const DIAL_ACCEL_SPAN = 2;
+const DIAL_ACCEL_MAX = 10;
 
 let dialBase = null; // hundredths of a kg at the first tick, always a whole tenth
 let dialShown = null; // hundredths under the needle now
 let dialAnchor = null; // hundredths of the weight the sheet opened on, where the dial holds
 let dialPos = 0; // hundredths under the needle, not rounded while moving
 let dialGlide = 0; // the glide's animation frame
-let dialDrag = null; // { x, raw, samples: [{ t, pos }] }
+let dialDrag = null; // { x, t, speed, raw, samples: [{ t, pos }] }
 
 function toHundredths(kg) {
   return typeof kg === 'number' && Number.isFinite(kg) ? Math.round(kg * 100) : null;
@@ -2711,16 +2715,22 @@ attachDrag(els.weightDial.parentElement, els.weightDialHx, {
     if (dialBase === null) return false;
     stopDialGlide();
     const raw = detentRaw(Math.round(dialPos) === dialAnchor ? dialAnchor : dialPos, dialAnchor, DIAL_DETENT);
-    dialDrag = { x, raw, samples: [{ t: performance.now(), pos: dialPos }] };
+    const t = performance.now();
+    dialDrag = { x, t, speed: 0, raw, samples: [{ t, pos: dialPos }] };
     return true;
   },
   move(x, y, haptics) {
     if (!dialDrag) return;
-    const dx = x - dialDrag.x;
-    dialDrag.x = x;
-    dialDrag.raw = Math.max(DIAL_MIN, Math.min(DIAL_MAX, dialDrag.raw - dx / DIAL_TICK_PX));
-    if (moveDial(detentValue(dialDrag.raw, dialAnchor, DIAL_DETENT))) haptics.tick();
     const now = performance.now();
+    const dx = x - dialDrag.x;
+    // The finger's speed, smoothed over a few moves so one jumpy event doesn't fling the weight
+    dialDrag.speed += (Math.abs(dx) / Math.max(1, now - dialDrag.t) - dialDrag.speed) * 0.5;
+    dialDrag.x = x;
+    dialDrag.t = now;
+    const fast = Math.max(0, Math.min(1, (dialDrag.speed - DIAL_ACCEL_FROM) / DIAL_ACCEL_SPAN));
+    const gain = 1 + (DIAL_ACCEL_MAX - 1) * fast * fast;
+    dialDrag.raw = Math.max(DIAL_MIN, Math.min(DIAL_MAX, dialDrag.raw - (dx / DIAL_TICK_PX) * gain));
+    if (moveDial(detentValue(dialDrag.raw, dialAnchor, DIAL_DETENT))) haptics.tick();
     dialDrag.samples.push({ t: now, pos: dialPos });
     while (dialDrag.samples.length > 2 && now - dialDrag.samples[0].t > 80) dialDrag.samples.shift();
   },
