@@ -1028,6 +1028,7 @@ html[data-kbd] :focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  transition: opacity 160ms ease;
 }
 
 .sheet-date-label {
@@ -1268,20 +1269,72 @@ html[data-kbd] :focus-visible {
   display: grid;
 }
 
-.text-btn {
-  min-width: 44px;
-  min-height: 44px;
+.reset-btn {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 38px;
+  height: 38px;
   margin-left: auto;
-  margin-right: 14px;
-  padding: 0 8px;
-  font-size: 14px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
   color: var(--text-dim);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 650;
+  transition: transform 160ms ease;
 }
 
-.text-btn.is-hidden {
+.reset-btn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.reset-btn.is-hidden {
   visibility: hidden;
 }
+
+/* Asking "Tap again to reset": a red pill grows out to the left of the button, under its icon,
+   and the day fades back. Only opacity animates. */
+.reset-hint {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 40px 0 14px;
+  border-radius: 19px;
+  background: var(--over);
+  color: #ffffff;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.is-reset-armed .reset-btn {
+  background: var(--over);
+  color: #ffffff;
+}
+
+.is-reset-armed .reset-hint {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.is-reset-armed .date-switcher {
+  opacity: 0.25;
+}
+
 
 .primary-btn {
   min-height: 44px;
@@ -1299,7 +1352,7 @@ html[data-kbd] :focus-visible {
 }
 
 .primary-btn.is-pressed,
-.text-btn.is-pressed,
+.reset-btn.is-pressed,
 .month-btn.is-pressed,
 .month-title.is-pressed,
 .mini-nav-btn.is-pressed {

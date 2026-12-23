@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.32.1';
+const APP_VERSION = '1.33.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -96,7 +96,6 @@ const els = {
   dockSleepVal: $('dock-sleep-val'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
-  logSheetClose: $('log-sheet-close'),
   sheetPrevDay: $('sheet-prev-day'),
   sheetNextDay: $('sheet-next-day'),
   sheetDateLabel: $('sheet-date-label'),
@@ -858,6 +857,7 @@ function triggerPendingReload() {
 
 function closeSheets() {
   if (!activeSheet) return;
+  disarmReset();
   swallowClicksUntil = performance.now() + 280;
 
   clearSheetDragInline(els.logSheet);
@@ -1044,12 +1044,32 @@ function syncLogSheetFields() {
   fitInputs();
 }
 
-// Clear is offered only when the tab in view has something saved for this day
+// Reset is offered only when the tab in view has something saved for this day
 function syncClearButton() {
+  disarmReset();
   const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
   const canClear = typeof persisted.entries[logSheetDateKey]?.[field] === 'number';
   els.sheetClearBtn.classList.toggle('is-hidden', !canClear);
   els.sheetClearBtn.disabled = !canClear;
+}
+
+// Reset takes two taps: the first asks "Tap again to reset" for 3 seconds, the second clears
+let resetArmedTimer = 0;
+
+function disarmReset() {
+  clearTimeout(resetArmedTimer);
+  resetArmedTimer = 0;
+  els.logSheet.classList.remove('is-reset-armed');
+}
+
+function onResetTap() {
+  if (els.logSheet.classList.contains('is-reset-armed')) {
+    disarmReset();
+    clearLogSheetField();
+    return;
+  }
+  els.logSheet.classList.add('is-reset-armed');
+  resetArmedTimer = setTimeout(disarmReset, 3000);
 }
 
 const LOG_MODES = ['weight', 'calories', 'sleep', 'photos'];
@@ -1193,11 +1213,7 @@ function clearLogSheetField() {
     closeSheets();
     return;
   }
-  const { field, label } = {
-    weight: { field: 'weightKg', label: 'Weight' },
-    calories: { field: 'calories', label: 'Calories' },
-    sleep: { field: 'sleepHours', label: 'Sleep' },
-  }[logSheetMode];
+  const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
   const dateKey = logSheetDateKey;
   const previous = persisted.entries[dateKey]?.[field];
 
@@ -1208,9 +1224,9 @@ function clearLogSheetField() {
   renderAll();
 
   if (previous === undefined) return;
-  undoUntil = performance.now() + 6000;
-  showToast(`${label} cleared. Tap to undo.`, {
-    duration: 6000,
+  undoUntil = performance.now() + 3000;
+  showToast('Cleared. Tap to undo.', {
+    duration: 3000,
     onClick: () => {
       persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: previous });
       saveState(persisted);
@@ -1784,7 +1800,7 @@ window.addEventListener('pointercancel', clearActivePress);
 window.addEventListener('blur', clearActivePress);
 
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest?.('.dock-btn, .primary-btn, .text-btn, .icon-btn');
+  const btn = e.target.closest?.('.dock-btn, .primary-btn, .reset-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   if (btn.classList.contains('has-hx')) {
     triggerHaptic();
@@ -2062,7 +2078,6 @@ els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', getActive
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.settingsCloseBtn.addEventListener('click', closeSheets);
-els.logSheetClose.addEventListener('click', closeSheets);
 els.backdrop.addEventListener('click', closeSheets);
 
 els.tabWeight.addEventListener('click', () => setLogSheetMode('weight'));
@@ -2204,7 +2219,11 @@ window.addEventListener('blur', stopHold);
 document.addEventListener('visibilitychange', stopHold);
 
 els.sheetSaveBtn.addEventListener('click', commitLogSheet);
-els.sheetClearBtn.addEventListener('click', clearLogSheetField);
+els.sheetClearBtn.addEventListener('click', onResetTap);
+// Touching anything else in the sheet takes the question back
+els.logSheet.addEventListener('pointerdown', (e) => {
+  if (!e.target.closest('#sheet-clear-btn')) disarmReset();
+});
 
 /* Settings Actions */
 function setCalorieTarget(nextTarget) {

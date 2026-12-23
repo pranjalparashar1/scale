@@ -53,7 +53,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Entry Date Switcher | Previous/next day switcher inside Log Entry Sheet | `.date-switcher` in `index.html` |
 | Previous Day Button | Moves entry date back one day | `#sheet-prev-day` in `index.html` |
 | Next Day Button | Moves entry date forward one day | `#sheet-next-day` in `index.html` |
-| Close Sheet Button | Dismisses Log Entry Sheet | `#log-sheet-close` in `index.html` |
 | Log Mode Switcher | 4-way Weight / Calories / Sleep / Photos tab switcher | `.seg-mode` in `index.html` |
 | Weight Tab | Switches Log Entry Sheet to Weight pane | `#tab-weight` in `index.html` |
 | Calories Tab | Switches Log Entry Sheet to Calories pane | `#tab-calories` in `index.html` |
