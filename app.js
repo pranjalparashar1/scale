@@ -40,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.14';
+const APP_VERSION = '1.36.15';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2059,24 +2059,29 @@ function readTileFace(tile) {
 
 // The new colours ripple out from the dropdown: a wave leaves the button and crosses the month,
 // nudging each tile outward as it passes, and each changed tile's old colour fades as the wave
-// reaches it. The delay grows with each tile's distance from the button, so the wave front is a
-// circle centred on it. Transform and opacity only.
-const RIPPLE_LEAD_MS = 90; // lets the phone's menu start closing before the wave leaves the button
-const RIPPLE_PX_PER_MS = 1.4;
+// reaches it. The wave front is a circle centred on the button. The nearest day changes in the
+// first frame, with no wait, and each other day after its extra distance from the button.
+// Transform and opacity only.
+const RIPPLE_PX_PER_MS = 1.6;
 const RIPPLE_NUDGE_PX = 3;
+const RIPPLE_FADE_MS = 140;
 
 function rippleCalendar(oldFaces) {
   const button = els.calViewSelect.parentElement.getBoundingClientRect();
   const originX = button.left + button.width / 2;
   const originY = button.top + button.height / 2;
   const tiles = [...els.calendarGrid.children];
-  const rects = tiles.map((tile) => tile.getBoundingClientRect());
+  const offsets = tiles.map((tile) => {
+    const rect = tile.getBoundingClientRect();
+    const dx = rect.left + rect.width / 2 - originX;
+    const dy = rect.top + rect.height / 2 - originY;
+    return { dx, dy, distance: Math.hypot(dx, dy) || 1 };
+  });
+  const nearest = Math.min(...offsets.filter((_, i) => !tiles[i].classList.contains('is-outside')).map((o) => o.distance));
   tiles.forEach((tile, i) => {
     if (tile.classList.contains('is-outside')) return;
-    const dx = rects[i].left + rects[i].width / 2 - originX;
-    const dy = rects[i].top + rects[i].height / 2 - originY;
-    const distance = Math.hypot(dx, dy) || 1;
-    const delay = RIPPLE_LEAD_MS + distance / RIPPLE_PX_PER_MS;
+    const { dx, dy, distance } = offsets[i];
+    const delay = (distance - nearest) / RIPPLE_PX_PER_MS;
     const nx = ((dx / distance) * RIPPLE_NUDGE_PX).toFixed(2);
     const ny = ((dy / distance) * RIPPLE_NUDGE_PX).toFixed(2);
     tile.animate(
@@ -2098,7 +2103,7 @@ function rippleCalendar(oldFaces) {
     paint.textContent = tile.firstElementChild.textContent;
     tile.appendChild(paint);
     paint.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 200,
+      duration: RIPPLE_FADE_MS,
       delay,
       easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
       fill: 'both',
