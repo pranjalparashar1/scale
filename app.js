@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.29.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -70,7 +70,6 @@ const els = {
   brandTrigger: $('brand-trigger'),
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
-  heroCal: $('hero-cal'),
   heroDate: $('hero-date'),
   mainStage: $('main-stage'),
   chartWrap: $('chart-wrap'),
@@ -393,11 +392,6 @@ function renderHeroReadout(series, activeIndex = null) {
       : getLatestReading(getActiveEntries(), series.isCurrent ? null : series.startKey, series.endDateKey);
 
   els.heroWeight.textContent = formatWeight(day?.weightKg);
-  // Calories join only while a day is active, coloured like that day's bar
-  const showCal = activeIndex !== null && typeof day?.calories === 'number';
-  els.heroCal.textContent = showCal ? `${formatCalories(day.calories)} kcal` : '';
-  els.heroCal.classList.toggle('is-over', showCal && day.calories > persisted.settings.calorieTarget);
-  els.heroCal.hidden = !showCal;
 
   // The marker already names an active day, and today needs no date
   const showDate = activeIndex === null && day !== null && day.dateKey !== todayKey;
