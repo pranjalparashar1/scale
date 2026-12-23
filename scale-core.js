@@ -515,6 +515,15 @@ export function getStartingValue(entries, field, dateKey) {
   return key ? entries[key][field] : null;
 }
 
+// The last value logged before a day, or null when there is none
+export function getPreviousValue(entries, field, dateKey) {
+  const key = Object.keys(entries || {})
+    .filter((k) => k < dateKey && typeof entries[k]?.[field] === 'number')
+    .sort()
+    .pop();
+  return key ? entries[key][field] : null;
+}
+
 // Daily check-in photos are stored under one key per day and kind, such as 2026-12-22/body
 export const PHOTO_KINDS = Object.freeze(['body', 'face']);
 

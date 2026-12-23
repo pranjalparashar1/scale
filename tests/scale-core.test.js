@@ -24,6 +24,7 @@ import {
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
+  getPreviousValue,
   getStartingValue,
   parseLogInput,
   parseSavedState,
@@ -334,6 +335,14 @@ test('1.16.0: an empty day starts from the last value before it', () => {
   assert.equal(getStartingValue(entries, 'weightKg', '2026-12-12'), 75);
   assert.equal(getStartingValue(entries, 'weightKg', '2026-12-01'), 75);
   assert.equal(getStartingValue(entries, 'sleepHours', '2026-12-22'), null);
+});
+
+test('1.37.0: the weight dial marks the last weight before the day', () => {
+  const entries = { '2026-12-10': { weightKg: 75 }, '2026-12-15': { weightKg: 74 }, '2026-12-16': { calories: 1900 } };
+  assert.equal(getPreviousValue(entries, 'weightKg', '2026-12-22'), 74);
+  assert.equal(getPreviousValue(entries, 'weightKg', '2026-12-15'), 75);
+  assert.equal(getPreviousValue(entries, 'weightKg', '2026-12-10'), null);
+  assert.equal(getPreviousValue({}, 'weightKg', '2026-12-10'), null);
 });
 
 test('1.17.0: sleep is typed as hours and minutes and keeps every minute', () => {

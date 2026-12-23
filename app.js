@@ -23,6 +23,7 @@ import {
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
+  getPreviousValue,
   getStartingValue,
   mergeMissingEntries,
   parseLogInput,
@@ -40,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.16';
+const APP_VERSION = '1.37.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -124,6 +125,8 @@ const els = {
   restoreBtn: $('restore-btn'),
   restoreInput: $('restore-input'),
   weightInput: $('weight-input'),
+  weightDial: $('weight-dial'),
+  weightDialTrack: $('weight-dial-track'),
   calInput: $('cal-input'),
   sleepInput: $('sleep-input'),
   sleepMinInput: $('sleep-min-input'),
@@ -1057,6 +1060,8 @@ function syncLogSheetFields() {
     suggestedInputs.delete(els.weightInput);
     if (!logged && startKg !== null) suggestedInputs.add(els.weightInput);
   }
+  dialPrevious = toHundredths(getPreviousValue(persisted.entries, 'weightKg', logSheetDateKey));
+  setDial(readWeightHundredths());
 
   if (!draftModes.has('calories')) {
     els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
@@ -2172,24 +2177,117 @@ for (const input of [els.sleepInput, els.sleepMinInput]) {
   });
 }
 
+/* The weight dial: a ruler under the number, flicked sideways. Each tick is 0.01 kg and a snap
+   point, so it glides by native scrolling and rests on a tick. It holds 10 kg at a time around the
+   weight in view and moves that window when it comes to rest near either end. */
+const DIAL_TICK_PX = 8;
+const DIAL_TICKS = 1001; // 10 kg in hundredths, plus the last tick
+const DIAL_EDGE = 150; // ticks from either end where the window moves once the dial is still
+const DIAL_MIN = 2000; // hundredths of a kg, the range a typed weight accepts
+const DIAL_MAX = 40000;
+const DIAL_START = 7400; // where the dial rests when no weight was ever logged
+
+let dialBase = null; // hundredths of a kg at the first tick, always a whole tenth
+let dialShown = null; // hundredths under the needle now
+let dialPrevious = null; // hundredths of the last weight before the sheet's day
+let dialRestTimer = 0;
+let dialTouched = false;
+
+function toHundredths(kg) {
+  return typeof kg === 'number' && Number.isFinite(kg) ? Math.round(kg * 100) : null;
+}
+
+function readWeightHundredths() {
+  const text = els.weightInput.value.trim();
+  const kg = Number(text.replace(',', '.'));
+  if (text === '' || !Number.isFinite(kg)) return null;
+  const h = Math.round(kg * 100);
+  return h >= DIAL_MIN && h <= DIAL_MAX ? h : null;
+}
+
+// Labels every tenth and moves the dot, for the window that starts at dialBase
+function labelDial() {
+  const stops = els.weightDialTrack.children;
+  if (stops.length === 0) {
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < DIAL_TICKS; i += 1) {
+      const stop = document.createElement('span');
+      stop.className = 'dial-stop';
+      frag.appendChild(stop);
+    }
+    els.weightDialTrack.appendChild(frag);
+  }
+  for (let i = 0; i < DIAL_TICKS; i += 10) stops[i].dataset.label = ((dialBase + i) / 100).toFixed(1);
+  els.weightDialTrack.querySelector('.is-previous')?.classList.remove('is-previous');
+  const prev = dialPrevious === null ? -1 : dialPrevious - dialBase;
+  if (prev >= 0 && prev < DIAL_TICKS) stops[prev].classList.add('is-previous');
+}
+
+// Rests the dial on a weight in hundredths (null: nothing typed), without writing the number
+function setDial(h) {
+  const value = h ?? DIAL_START;
+  const centred = Math.round((value - (DIAL_TICKS - 1) / 2) / 10) * 10;
+  const base = Math.max(DIAL_MIN, Math.min(DIAL_MAX - (DIAL_TICKS - 1), centred));
+  const idx = dialBase === null ? -1 : value - dialBase;
+  if (base !== dialBase && (idx < DIAL_EDGE || idx > DIAL_TICKS - 1 - DIAL_EDGE || els.weightDialTrack.childElementCount === 0)) {
+    dialBase = base;
+  }
+  labelDial();
+  dialShown = value;
+  els.weightDial.scrollLeft = (value - dialBase) * DIAL_TICK_PX;
+  els.weightDial.setAttribute('aria-valuenow', (value / 100).toFixed(2));
+  els.weightDial.setAttribute('aria-valuetext', h === null ? 'No weight' : formatWeight(value / 100));
+}
+
+// The number follows the dial; a value typed in already (such as 77.9 for 77.90) is left as typed
+function showDialValue(h) {
+  dialShown = h;
+  els.weightDial.setAttribute('aria-valuenow', (h / 100).toFixed(2));
+  els.weightDial.setAttribute('aria-valuetext', formatWeight(h / 100));
+  if (readWeightHundredths() === h) return;
+  els.weightInput.value = formatWeightEntry(h / 100);
+  suggestedInputs.delete(els.weightInput);
+  draftModes.add('weight');
+  fitInput(els.weightInput);
+}
+
+els.weightDial.addEventListener('scroll', () => {
+  if (dialBase === null) return;
+  const idx = Math.max(0, Math.min(DIAL_TICKS - 1, Math.round(els.weightDial.scrollLeft / DIAL_TICK_PX)));
+  const h = dialBase + idx;
+  if (h !== dialShown) showDialValue(h);
+  // Once still and let go of near either end, the window moves so the dial can carry on
+  clearTimeout(dialRestTimer);
+  dialRestTimer = setTimeout(() => {
+    if (!dialTouched && (idx < DIAL_EDGE || idx > DIAL_TICKS - 1 - DIAL_EDGE)) setDial(dialShown);
+  }, 250);
+}, { passive: true });
+
+els.weightDial.addEventListener('touchstart', () => { dialTouched = true; }, { passive: true });
+for (const type of ['touchend', 'touchcancel']) {
+  els.weightDial.addEventListener(type, () => { dialTouched = false; }, { passive: true });
+}
+
+// Arrow keys move one tick, Page Up and Page Down a tenth
+els.weightDial.addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  const from = readWeightHundredths() ?? dialShown ?? DIAL_START;
+  const next = Math.max(DIAL_MIN, Math.min(DIAL_MAX, from + step));
+  showDialValue(next);
+  setDial(next);
+});
+
+// A typed weight moves the dial to it
+els.weightInput.addEventListener('input', () => {
+  const h = readWeightHundredths();
+  if (h !== null && h !== dialShown) setDial(h);
+});
+
 /* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
-// Each field steps in whole units: hundredths of a kg, kcal, minutes
+// Each field steps in whole units: kcal, minutes
 const STEPPERS = {
-  weight: {
-    sizes: [1, 10, 50],
-    min: 2000,
-    max: 40000,
-    // An empty field (no weight ever logged) starts from 74 kg, as the old step buttons did
-    start: 7400,
-    read: () => {
-      const kg = Number(els.weightInput.value.trim().replace(',', '.'));
-      return els.weightInput.value.trim() === '' || !Number.isFinite(kg) ? null : Math.round(kg * 100);
-    },
-    write: (hundredths) => {
-      els.weightInput.value = formatWeightEntry(hundredths / 100);
-    },
-    input: els.weightInput,
-  },
   calories: {
     sizes: [10, 100, 500],
     min: 0,
