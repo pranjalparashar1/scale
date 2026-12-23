@@ -15,10 +15,10 @@ import {
   formatRelativeDay,
   formatSleep,
   formatWeight,
+  formatWeightValue,
   formatWeightEntry,
   holdTier,
   stepValue,
-  fromDisplayWeight,
   getCalorieStatus,
   getSleepStatus,
   getGraphWindow,
@@ -31,7 +31,6 @@ import {
   sanitizeSettings,
   splitSleep,
   splitWeightRuns,
-  toDisplayWeight,
   upsertEntry,
   PHOTO_KINDS,
   fitWithin,
@@ -47,9 +46,8 @@ test('date key math handles month and year boundaries cleanly', () => {
 });
 
 test('weight formatting and rounding work cleanly in kg', () => {
-  assert.equal(toDisplayWeight(75.04), 75.0);
-  assert.equal(fromDisplayWeight(75.25), 75.25);
-  assert.equal(fromDisplayWeight(-5), null);
+  assert.equal(formatWeightValue(75.04), '75.0');
+  assert.equal(formatWeightValue(null), '—');
   assert.equal(formatWeight(74.24), '74.24 kg');
   assert.equal(formatWeight(74.2), '74.20 kg');
   assert.equal(formatWeight(74), '74.00 kg');
