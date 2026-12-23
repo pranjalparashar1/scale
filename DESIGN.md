@@ -57,5 +57,5 @@ A Settings row with an action carries a button on the right, and a short status 
 - Photo viewer: the photo grows out of its tile in `420ms cubic-bezier(0.32, 0.72, 0, 1)` over a black layer fading in `300ms`; it follows a dragging finger, shrinking to 70% at most, and closes past 110 px or a flick, settling back into its tile in `340ms`. Flip turns the new photo over from its mirror image in `360ms` on the same curve. Only `transform` and `opacity` move.
 - Month change: graph, calendar and title slide 18 px and fade, `220ms cubic-bezier(0.22, 1, 0.36, 1)`.
 - Tap targets are at least 44×44 pt, except calendar tiles (38 px, lower on short screens), which trade size for a full month on one screen.
-- `navigator.vibrate(10)` on Android. The iOS switch haptic was removed in v1.1.2 because it made the page jump.
+- No haptics. Safari on the iPhone has no way for a web page to vibrate (`navigator.vibrate` does not exist there), so the Android-only call was removed in v1.36.6. The iOS switch haptic was removed in v1.1.2 because it made the page jump.
 - `prefers-reduced-motion: reduce` collapses durations to `1ms` and disables JS springs.
