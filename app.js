@@ -46,7 +46,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.41.2';
+const APP_VERSION = '1.41.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -144,6 +144,7 @@ const els = {
   bedRingBed: $('bed-ring-bed'),
   bedRingWake: $('bed-ring-wake'),
   bedRingTotal: $('bed-ring-total'),
+  bedRingHx: $('bed-ring-hx'),
   bedTime: $('bed-time'),
   bedTimeDay: $('bed-time-day'),
   wakeTime: $('wake-time'),
@@ -2772,7 +2773,7 @@ const RING_GRAB_PX = 26; // a touch this close to a handle's centre takes the ha
 
 let ringBed = 23 * 60;
 let ringWake = 7 * 60;
-let ringDrag = null; // { pointerId, part: 'bed' | 'wake' | 'both', lastMin }
+let ringDrag = null; // { part: 'bed' | 'wake' | 'both', lastMin, bed, wake }
 
 const wrapMinutes = (m) => ((m % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 const snapMinutes = (m) => wrapMinutes(Math.round(m / RING_STEP) * RING_STEP);
@@ -2839,51 +2840,49 @@ function moveRing(part, deltaMinutes) {
   renderRing();
 }
 
-els.bedRingSvg.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
-  const at = ringMinutesAt(e);
-  const near = (minutes) => {
-    const p = ringPoint(minutes);
-    return Math.hypot(at.x - p.x, at.y - p.y);
-  };
-  const dBed = near(ringBed);
-  const dWake = near(ringWake);
-  let part = null;
-  if (Math.min(dBed, dWake) <= RING_GRAB_PX) part = dBed <= dWake ? 'bed' : 'wake';
-  else if (Math.abs(Math.hypot(at.x, at.y) - RING_R) <= 18 && minutesAsleep(ringBed, at.minutes) <= minutesAsleep(ringBed, ringWake)) part = 'both';
-  if (!part) return;
-  e.preventDefault();
-  els.bedRingSvg.setPointerCapture(e.pointerId);
-  // Each part moves by how far the finger turns, so a handle never jumps to the finger, and the
-  // raw turn is kept so slow drags still pass each 5 minute step
-  ringDrag = { pointerId: e.pointerId, part, lastMin: at.minutes, bed: ringBed, wake: ringWake };
-  els.bedRing.classList.add('is-dragging');
+// A haptic switch lies over the ring, so the phone ticks at each 5 minute step (see hapticSwitch)
+attachDrag(els.bedRing, els.bedRingHx, {
+  start(x, y) {
+    const at = ringMinutesAt({ clientX: x, clientY: y });
+    const near = (minutes) => {
+      const p = ringPoint(minutes);
+      return Math.hypot(at.x - p.x, at.y - p.y);
+    };
+    const dBed = near(ringBed);
+    const dWake = near(ringWake);
+    let part = null;
+    if (Math.min(dBed, dWake) <= RING_GRAB_PX) part = dBed <= dWake ? 'bed' : 'wake';
+    else if (Math.abs(Math.hypot(at.x, at.y) - RING_R) <= 18 && minutesAsleep(ringBed, at.minutes) <= minutesAsleep(ringBed, ringWake)) part = 'both';
+    if (!part) return false;
+    // Each part moves by how far the finger turns, so a handle never jumps to the finger, and the
+    // raw turn is kept so slow drags still pass each 5 minute step
+    ringDrag = { part, lastMin: at.minutes, bed: ringBed, wake: ringWake };
+    els.bedRing.classList.add('is-dragging');
+    return true;
+  },
+  move(x, y, haptics) {
+    if (!ringDrag) return;
+    const { minutes } = ringMinutesAt({ clientX: x, clientY: y });
+    // The shortest way round from the last point, so crossing midnight carries on smoothly
+    const turn = wrapMinutes(minutes - ringDrag.lastMin + MINUTES_PER_DAY / 2) - MINUTES_PER_DAY / 2;
+    ringDrag.lastMin = minutes;
+    if (ringDrag.part !== 'wake') ringDrag.bed += turn;
+    if (ringDrag.part !== 'bed') ringDrag.wake += turn;
+    const bed = snapMinutes(ringDrag.bed);
+    const wake = snapMinutes(ringDrag.wake);
+    if (bed === ringBed && wake === ringWake) return;
+    ringBed = bed;
+    ringWake = wake;
+    draftModes.add('sleep');
+    renderRing();
+    haptics.tick();
+  },
+  end() {
+    if (!ringDrag) return;
+    ringDrag = null;
+    els.bedRing.classList.remove('is-dragging');
+  },
 });
-
-els.bedRingSvg.addEventListener('pointermove', (e) => {
-  if (!ringDrag || e.pointerId !== ringDrag.pointerId) return;
-  const { minutes } = ringMinutesAt(e);
-  // The shortest way round from the last point, so crossing midnight carries on smoothly
-  const turn = wrapMinutes(minutes - ringDrag.lastMin + MINUTES_PER_DAY / 2) - MINUTES_PER_DAY / 2;
-  ringDrag.lastMin = minutes;
-  if (ringDrag.part !== 'wake') ringDrag.bed += turn;
-  if (ringDrag.part !== 'bed') ringDrag.wake += turn;
-  const bed = snapMinutes(ringDrag.bed);
-  const wake = snapMinutes(ringDrag.wake);
-  if (bed === ringBed && wake === ringWake) return;
-  ringBed = bed;
-  ringWake = wake;
-  draftModes.add('sleep');
-  renderRing();
-});
-
-function endRingDrag(e) {
-  if (!ringDrag || e.pointerId !== ringDrag.pointerId) return;
-  ringDrag = null;
-  els.bedRing.classList.remove('is-dragging');
-}
-els.bedRingSvg.addEventListener('pointerup', endRingDrag);
-els.bedRingSvg.addEventListener('pointercancel', endRingDrag);
 
 // Arrow keys move a handle 5 minutes, Page Up and Page Down an hour
 for (const [handle, part] of [[els.bedRingBed, 'bed'], [els.bedRingWake, 'wake']]) {
