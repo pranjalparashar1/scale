@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.5';
+const APP_VERSION = '1.36.6';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -146,18 +146,6 @@ const els = {
   sleepTargetValue: $('sleep-target-value'),
   settingsVersion: $('settings-version'),
 };
-
-/* Lightweight Haptics (Android vibrate; iOS relies on 120Hz GPU spring without hidden input hacks) */
-function triggerHaptic() {
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  try {
-    if (typeof navigator.vibrate === 'function') {
-      navigator.vibrate(10);
-    }
-  } catch {
-    // Ignore unsupported haptic environments
-  }
-}
 
 /* Defensive viewport scroll reset for iOS standalone PWA */
 function resetViewportScroll() {
@@ -1338,7 +1326,6 @@ els.photoInput.addEventListener('change', async () => {
     if (viewerKey === key) await showViewerRecord(record);
     photoSaving.delete(key);
     renderPhotoSlots(pick.dateKey === logSheetDateKey ? pick.kind : null);
-    triggerHaptic();
   } catch (err) {
     photoSaving.delete(key);
     renderPhotoSlots();
@@ -1849,9 +1836,6 @@ window.addEventListener('blur', clearActivePress);
 document.addEventListener('click', (e) => {
   const btn = e.target.closest?.('.dock-btn, .primary-btn, .reset-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
-  if (btn.classList.contains('has-hx')) {
-    triggerHaptic();
-  }
   if (!reduceMotion() && btn.animate) {
     btn.animate(
       [{ transform: 'scale(0.97)' }, { transform: 'none' }],
