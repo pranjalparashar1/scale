@@ -193,10 +193,7 @@
       <div class="sheet-panes">
         <!-- Weight Entry Pane -->
         <div id="pane-weight" class="sheet-pane" aria-hidden="false" data-part="Weight Input Pane">
-          <div class="input-hero-row has-steps">
-            <button type="button" class="step-btn" data-step="weight" data-dir="-1" aria-label="0.01 kg less" data-part="Weight Minus Button">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
-            </button>
+          <div class="input-hero-row">
             <div class="step-value">
               <input
                 id="weight-input"
@@ -210,9 +207,13 @@
               />
               <span class="input-unit">kg</span>
             </div>
-            <button type="button" class="step-btn" data-step="weight" data-dir="1" aria-label="0.01 kg more" data-part="Weight Plus Button">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
-            </button>
+          </div>
+          <!-- A ruler flicked sideways: one tick per 0.01 kg, resting on a tick like a scroll wheel -->
+          <div class="dial" data-part="Weight Dial">
+            <div id="weight-dial" class="dial-scroller" role="slider" tabindex="0" aria-label="Weight dial" aria-valuemin="20" aria-valuemax="400">
+              <div id="weight-dial-track" class="dial-track"></div>
+            </div>
+            <span class="dial-needle" aria-hidden="true"></span>
           </div>
         </div>
 
@@ -386,7 +387,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.36.16</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.37.0</button>
       </div>
     </section>
     </div>

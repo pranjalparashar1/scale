@@ -1109,6 +1109,8 @@ body {
 /* Stacked Log Panes — Zero Height Shift Between Weight & Calories */
 .sheet-panes {
   display: grid;
+  /* minmax(0, …): the weight dial's long track must not widen the panes */
+  grid-template-columns: minmax(0, 1fr);
   margin-bottom: 16px;
 }
 
@@ -1116,6 +1118,8 @@ body {
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
+  /* The tallest pane (Weight, with its dial) sets the height; the others sit in the middle of it */
+  justify-content: center;
   opacity: 1;
   visibility: visible;
   transition: opacity 150ms ease, visibility 0s linear 0s;
@@ -1229,6 +1233,125 @@ body {
   font-size: 18px;
   font-weight: 600;
   color: var(--text-dim);
+}
+
+/* Weight dial: a ruler that scrolls sideways under the number. Each tick is a snap point 8 px
+   apart (0.01 kg), so a flick glides at the display's rate by native scrolling and comes to rest
+   on a tick, like a scroll wheel's click. The ticks are drawn by the track's background; the
+   stops are empty boxes that only give the snap points and carry the labels. */
+.dial {
+  position: relative;
+  height: 56px;
+  margin: 0 -18px;
+}
+
+.dial-scroller {
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  outline: none;
+}
+
+.dial-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.dial-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  /* Half the dial's width either side, so the first and last tick can rest under the needle */
+  padding-inline: calc(50% - 4px);
+  background-origin: content-box;
+  background-clip: content-box;
+  background-repeat: repeat-x;
+  background-position: 0 4px;
+  /* Every tenth of a kilogram, every twentieth, then every hundredth; each line is centred on its 8 px stop */
+  background-image:
+    linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.85) 3px, rgba(255, 255, 255, 0.85) 5px, transparent 5px),
+    linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.5) 3px, rgba(255, 255, 255, 0.5) 5px, transparent 5px),
+    linear-gradient(90deg, transparent 3.25px, rgba(255, 255, 255, 0.28) 3.25px, rgba(255, 255, 255, 0.28) 4.75px, transparent 4.75px);
+  background-size: 80px 24px, 40px 17px, 8px 11px;
+}
+
+.dial-stop {
+  position: relative;
+  flex: none;
+  width: 8px;
+  scroll-snap-align: center;
+}
+
+.dial-stop[data-label]::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 43px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The last weight before this day */
+.dial-stop.is-previous::before {
+  content: '';
+  position: absolute;
+  top: 33px;
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.8;
+}
+
+.dial-needle {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 30px;
+  border-radius: 1.5px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+/* The ticks fade out towards the sheet's edges */
+.dial::before,
+.dial::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 56px;
+  pointer-events: none;
+}
+
+.dial::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--surface), transparent);
+}
+
+.dial::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--surface), transparent);
+}
+
+/* The ruler is the way in; the line under the number shows only while typing */
+#pane-weight .hero-input:not(:focus) {
+  border-bottom-color: transparent;
+}
+
+.dial-scroller:focus-visible + .dial-needle {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text-dim);
 }
 
 /* Budget Meter inside Calorie Sheet (GPU scaleX + Solid Target Marker at 80%) */
