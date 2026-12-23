@@ -1442,7 +1442,9 @@ html[data-kbd] :focus-visible {
 }
 
 /* Photos Pane: two tiles that show a tick once taken; the photo itself opens only on tap */
+/* The tiles take the pane's full height, which the other tabs set, so the sheet never changes size */
 .photo-slots {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -1450,7 +1452,7 @@ html[data-kbd] :focus-visible {
 
 .photo-slot {
   position: relative;
-  height: 96px;
+  min-height: 86px;
   border-radius: 14px;
   background: var(--surface-2);
   display: flex;
@@ -1504,21 +1506,6 @@ html[data-kbd] :focus-visible {
 .photo-slot-sub {
   font-size: 12px;
   font-weight: 500;
-  color: var(--text-muted);
-}
-
-/* The note wraps on the narrowest phones; shorter tiles keep the sheet the same height on every tab */
-@media (max-width: 359px) {
-  .photo-slot {
-    height: 86px;
-  }
-}
-
-.photo-note {
-  margin: 10px 2px 0;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.4;
   color: var(--text-muted);
 }
 
