@@ -43,7 +43,7 @@ Components use the custom properties on `:root` in `styles.css`:
 | Body / supporting text | `12px` / `500` |
 | Micro labels / calendar numerals | `11px` / `600` (`tabular-nums`) |
 
-Settings rows with an action (Save a backup, Restore from backup) carry one short status or plain sentence under the label, `12px` / `500` muted, and a pill button on the right.
+A Settings row with an action carries a pill button on the right, and a short status under its label only when there is a state to report (Save a backup: when the last backup was made), `12px` / `500` muted. No explanations under labels.
 
 ## 4. Copy Rules
 - Short, plain, warm, sentence case.
