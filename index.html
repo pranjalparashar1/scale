@@ -216,18 +216,26 @@
 
         <!-- Calories Entry Pane -->
         <div id="pane-calories" class="sheet-pane is-hidden" aria-hidden="true" inert data-part="Calories Input Pane">
-          <div class="input-hero-row">
-            <input
-              id="cal-input"
-              class="hero-input"
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              placeholder="0"
-              aria-label="Calories eaten"
-              data-part="Calories Numeric Input"
-            />
-            <span class="input-unit">kcal</span>
+          <div class="input-hero-row has-steps">
+            <button type="button" class="step-btn" data-step="calories" data-dir="-1" aria-label="10 calories less" data-part="Calories Minus Button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+            <div class="step-value">
+              <input
+                id="cal-input"
+                class="hero-input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                placeholder="0"
+                aria-label="Calories eaten"
+                data-part="Calories Numeric Input"
+              />
+              <span class="input-unit">kcal</span>
+            </div>
+            <button type="button" class="step-btn" data-step="calories" data-dir="1" aria-label="10 calories more" data-part="Calories Plus Button">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
+            </button>
           </div>
           <div class="pane-aux-slot">
             <div class="budget-meter-wrap" data-part="Calorie Budget Meter">
@@ -377,7 +385,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.25.3</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.26.0</button>
       </div>
     </section>
     </div>

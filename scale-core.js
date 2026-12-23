@@ -89,6 +89,31 @@ export function formatWeightValue(weightKg) {
   return val === null ? '—' : val.toFixed(1);
 }
 
+// Hold to step, like holding delete on the iPhone keyboard: one step on touch, then repeats,
+// then bigger steps, then bigger again. Times count from the touch; sizes are whole units
+// (kcal, hundredths of a kg, minutes) multiplied by each field's own steps.
+export const HOLD_FIRST_REPEAT_MS = 500;
+export const HOLD_TIERS = [
+  { fromMs: 0, everyMs: 100 },
+  { fromMs: 2000, everyMs: 150 },
+  { fromMs: 4000, everyMs: 150 },
+];
+
+export function holdTier(elapsedMs) {
+  let tier = 0;
+  HOLD_TIERS.forEach((t, i) => { if (elapsedMs >= t.fromMs) tier = i; });
+  return tier;
+}
+
+// The first size adds to whatever is there (1,234 + 10 = 1,244). Bigger sizes land on their
+// own round numbers (1,244 then 1,300, 1,400), as delete stops at the start of a word.
+export function stepValue(value, dir, size, snap, min, max) {
+  let next;
+  if (!snap) next = value + dir * size;
+  else next = dir > 0 ? Math.floor(value / size) * size + size : Math.ceil(value / size) * size - size;
+  return Math.max(min, Math.min(max, next));
+}
+
 export function splitSleep(hours) {
   const total = Math.round(hours * 60);
   return { h: Math.floor(total / 60), m: total % 60 };

@@ -1104,6 +1104,46 @@ html[data-kbd] :focus-visible {
   padding: 12px 0 14px;
 }
 
+/* − and + sit in fixed columns either side of the number, so a held button never moves as the number grows */
+.input-hero-row.has-steps {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-value {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+
+.step-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* A held button repeats, so iOS must not take the touch for scrolling, selecting or its press-and-hold menu */
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 150ms ease;
+}
+
+.step-btn.is-pressed {
+  background: var(--surface-3);
+  transform: scale(0.94);
+  transition: none;
+}
+
 .pane-aux-slot {
   min-height: 48px;
   display: flex;
