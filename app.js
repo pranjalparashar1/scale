@@ -46,7 +46,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.41.4';
+const APP_VERSION = '1.41.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1020,6 +1020,8 @@ function renderSelection() {
   const tile = activeKey ? els.calendarGrid.querySelector(`[data-date="${activeKey}"]`) : null;
   tile?.classList.add('is-selected');
   els.calendarGrid.classList.toggle('is-spotlit', Boolean(tile));
+  // The dock's three buttons belong to the picked day, so they stand out with it
+  els.dockWeightBtn.parentElement.classList.toggle('is-spotlit', Boolean(tile));
 }
 
 // Everything on the main screen that follows the active day

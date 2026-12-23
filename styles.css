@@ -970,6 +970,27 @@ html[data-kbd] :focus-visible {
   transition: transform 160ms ease;
 }
 
+/* While a day is spotlit on the calendar, the three buttons that log it carry a faint white glow.
+   The glow is a layer of its own that only fades, so nothing is repainted per frame. */
+.dock-btn {
+  position: relative;
+}
+
+.dock-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 2px 14px rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+.log-dock.is-spotlit .dock-btn::after {
+  opacity: 1;
+}
+
 .dock-btn.is-pressed {
   transform: scale(0.97);
   transition: none;
