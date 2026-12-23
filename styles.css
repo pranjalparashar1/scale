@@ -19,7 +19,7 @@
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --radius-panel: 18px;
   --radius-tile: 8px;
-  --radius-pill: 24px;
+  --radius-button: 12px;
   --radius-seg: 11px;
   --radius-thumb: 8px;
 }
@@ -789,7 +789,7 @@ html[data-kbd] :focus-visible {
   min-width: 0;
   min-height: 50px;
   padding: 8px 11px;
-  border-radius: 12px;
+  border-radius: var(--radius-button);
   background: var(--surface-2);
   border: none;
   text-align: left;
@@ -1350,7 +1350,7 @@ html[data-kbd] :focus-visible {
   font-size: 14px;
   font-weight: 650;
   padding: 11px 16px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-button);
   text-align: center;
   transition: transform 150ms ease;
 }
@@ -1402,7 +1402,7 @@ html[data-kbd] :focus-visible {
   min-width: 76px;
   min-height: 44px;
   padding: 10px 16px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-button);
   background: var(--surface-2);
   font-size: 14px;
   font-weight: 600;
