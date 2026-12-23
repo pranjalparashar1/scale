@@ -34,12 +34,14 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Header | Title, target summary, and month navigation | `.section-header` in `index.html` |
 | Month Navigation | Previous/next month arrows and month title | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
-| Month Title | Month on the calendar; tap it to return to this month | `#month-title` in `index.html` |
+| Month Title | Month on the calendar; on another month a tap returns to this month, on this month it opens the whole year; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Menu | Yellow dropdown on the right of the calendar header. It names the view shown, Calories or Sleep, with a small arrow | `#cal-view-btn` in `index.html` |
 | Calendar View Select | Invisible native select laid over the Calendar View Menu; a tap opens the phone's own menu of Calories and Sleep | `#cal-view-select` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
+| Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
+| Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |

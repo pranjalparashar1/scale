@@ -697,6 +697,127 @@ html[data-kbd] :focus-visible {
   }
 }
 
+/* The month and the year share one box, so opening the year never moves the graph */
+.cal-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.cal-month {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* While the year zooms, the big one stays inside the card's body, under the header */
+.cal-body.is-zooming {
+  overflow: clip;
+}
+
+.calendar-panel.is-year .cal-month {
+  visibility: hidden;
+}
+
+/* The whole year: four months across, three down, each day a square sized to fit its box */
+.year-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.year-old {
+  pointer-events: none;
+}
+
+.year-grid[hidden] {
+  display: none;
+}
+
+.year-month {
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--text-dim);
+  transition: transform 150ms ease;
+}
+
+.year-month:disabled {
+  cursor: default;
+}
+
+.year-month.is-pressed {
+  transform: scale(0.96);
+  transition: none;
+}
+
+.year-month-name {
+  flex: none;
+  height: 13px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+}
+
+.year-month.is-viewed .year-month-name {
+  color: var(--text);
+}
+
+.year-month:disabled .year-month-name {
+  color: var(--text-muted);
+}
+
+.year-days {
+  /* One step per day: the largest square that lets 7 across and 6 down fit the month's box */
+  --step: min(100cqw / 7, (100cqh - 16px) / 6);
+  display: grid;
+  grid-template-columns: repeat(7, var(--step));
+  grid-auto-rows: var(--step);
+}
+
+.year-days > span {
+  width: calc(var(--step) - 2px);
+  height: calc(var(--step) - 2px);
+  border-radius: 2.5px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.year-days > .is-out {
+  visibility: hidden;
+}
+
+.year-days > .is-future {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.year-days > .is-on {
+  background: var(--ok);
+}
+
+.year-days > .is-over {
+  background: var(--over);
+}
+
+.year-days > .is-met {
+  background: var(--sleep);
+}
+
+.year-days > .is-today {
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
 /* Calendar Grid — Dynamic Row Height Fits 5 or 6 Weeks Without Overflow */
 .cal-weekdays {
   flex-shrink: 0;
