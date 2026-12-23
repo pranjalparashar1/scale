@@ -46,7 +46,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.41.5';
+const APP_VERSION = '1.42.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -195,11 +195,22 @@ function hideToast() {
   }, 220);
 }
 
-function showToast(message, { duration = 2600, onClick = null } = {}) {
+// A message, and for one that can be acted on, the action's name in yellow on the right; the whole tile is the button
+function showToast(message, { duration = 2600, onClick = null, action = '' } = {}) {
   if (!els.toast) return;
   clearTimeout(toastTimer);
   toastAction = onClick;
-  els.toast.textContent = message;
+  const text = document.createElement('span');
+  text.className = 'toast-text';
+  text.textContent = message;
+  if (onClick && action) {
+    const act = document.createElement('span');
+    act.className = 'toast-action';
+    act.textContent = action;
+    els.toast.replaceChildren(text, act);
+  } else {
+    els.toast.replaceChildren(text);
+  }
   els.toast.classList.toggle('is-actionable', Boolean(onClick));
   els.toast.hidden = false;
   requestAnimationFrame(() => els.toast.classList.add('is-visible'));
@@ -217,8 +228,9 @@ els.toast?.addEventListener('click', () => {
 /* Global Error Net */
 function reportRuntimeError(err) {
   lastError = String(err?.message || err || 'Unknown error');
-  showToast('Something went off. Tap to reload.', {
+  showToast('Something went wrong.', {
     duration: 0,
+    action: 'Reload',
     onClick: () => window.location.reload(),
   });
 }
@@ -1513,14 +1525,24 @@ function commitLogSheet() {
 
   // A new save replaces any undo still showing
   undoUntil = performance.now() + 3000;
-  showToast('Saved. Tap to undo.', {
+  showToast(`${listFieldNames(Object.keys(patch))} saved.`, {
     duration: 3000,
+    action: 'Undo',
     onClick: () => {
       persisted.entries = upsertEntry(persisted.entries, dateKey, before);
       saveState(persisted);
       renderAll();
     },
   });
+}
+
+// "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
+function listFieldNames(fields) {
+  const names = [['weightKg', 'weight'], ['calories', 'calories'], ['sleepHours', 'sleep']]
+    .filter(([field]) => fields.includes(field))
+    .map(([, name]) => name);
+  const text = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? 'entry';
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function clearLogSheetField() {
@@ -1544,8 +1566,9 @@ function clearLogSheetField() {
 
   if (previous[field] === null) return;
   undoUntil = performance.now() + 3000;
-  showToast('Cleared. Tap to undo.', {
+  showToast(`${listFieldNames([field])} cleared.`, {
     duration: 3000,
+    action: 'Undo',
     onClick: () => {
       persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
       saveState(persisted);
@@ -1903,8 +1926,9 @@ els.photoDeleteBtn.addEventListener('click', async () => {
   closePhotoViewer();
   if (!record) return;
   undoUntil = performance.now() + 6000;
-  showToast(`${PHOTO_NAMES[kind]} photo deleted. Tap to undo.`, {
+  showToast(`${PHOTO_NAMES[kind]} photo deleted.`, {
     duration: 6000,
+    action: 'Undo',
     onClick: async () => {
       try {
         await writePhoto(key, record);
@@ -1986,8 +2010,9 @@ els.backupBtn.addEventListener('click', async () => {
   } catch (err) {
     if (err?.name === 'NotAllowedError' && file) {
       // Making a large file can outlast the tap; a fresh tap opens the share sheet
-      showToast('Your backup is ready. Tap here to save it.', {
+      showToast('Your backup is ready.', {
         duration: 0,
+        action: 'Save',
         onClick: () => handOverBackup(file).catch(() => {}),
       });
     } else if (err?.name !== 'AbortError') {
