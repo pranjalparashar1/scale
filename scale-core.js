@@ -71,9 +71,17 @@ export function fromDisplayWeight(displayValue) {
   return roundTo(displayValue, 2);
 }
 
+// A saved weight as it was typed: 74.2 kg or 74.25 kg, never more than two decimals
 export function formatWeight(weightKg) {
-  const val = toDisplayWeight(weightKg);
-  return val === null ? '—' : `${val.toFixed(1)} kg`;
+  if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return '—';
+  const val = roundTo(weightKg, 2);
+  return `${Number.isInteger(val * 10) ? val.toFixed(1) : val.toFixed(2)} kg`;
+}
+
+// The weight in the entry field always has two decimals, so a 0.01 kg step is visible
+export function formatWeightEntry(weightKg) {
+  if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return '';
+  return roundTo(weightKg, 2).toFixed(2);
 }
 
 export function formatWeightValue(weightKg) {
