@@ -338,6 +338,10 @@ html[data-kbd] :focus-visible {
   white-space: nowrap;
 }
 
+.hero-weight.is-blank {
+  visibility: hidden;
+}
+
 .hero-date {
   font-size: 13px;
   font-weight: 600;
