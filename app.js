@@ -40,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.15';
+const APP_VERSION = '1.36.16';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2078,6 +2078,9 @@ function rippleCalendar(oldFaces) {
     return { dx, dy, distance: Math.hypot(dx, dy) || 1 };
   });
   const nearest = Math.min(...offsets.filter((_, i) => !tiles[i].classList.contains('is-outside')).map((o) => o.distance));
+  // Every tile's new look is read before any cover is added: reading one after adding another
+  // made the browser restyle the calendar once per changed day
+  const newFaces = tiles.map(readTileFace);
   tiles.forEach((tile, i) => {
     if (tile.classList.contains('is-outside')) return;
     const { dx, dy, distance } = offsets[i];
@@ -2092,7 +2095,7 @@ function rippleCalendar(oldFaces) {
       ],
       { duration: 340, delay, easing: 'ease-in-out' },
     );
-    const face = readTileFace(tile);
+    const face = newFaces[i];
     const old = oldFaces[i];
     if (face.colour === old.colour && face.numColour === old.numColour) return;
     const paint = document.createElement('span');
