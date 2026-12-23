@@ -59,10 +59,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Tab | Switches Log Entry Sheet to Calories pane | `#tab-calories` in `index.html` |
 | Sleep Tab | Switches Log Entry Sheet to Sleep pane | `#tab-sleep` in `index.html` |
 | Photos Tab | Switches Log Entry Sheet to the daily check-in photos | `#tab-photos` in `index.html` |
-| Weight Input Pane | Weight numeric input and nudge controls | `#pane-weight` in `index.html` |
-| Weight Numeric Input | Direct decimal weight input field | `#weight-input` in `index.html` |
-| Weight Nudge Buttons | Quick ±0.1 / ±0.5 weight adjustment buttons | `.nudge-row` in `index.html` |
-| Weight Nudge Button | Single weight step button | `[data-weight-delta]` in `index.html` |
+| Weight Input Pane | Weight numeric input with − and + either side | `#pane-weight` in `index.html` |
+| Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
+| Weight Minus Button | Takes away 0.01 kg; held, it repeats and speeds up | `[data-step="weight"][data-dir="-1"]` in `index.html` |
+| Weight Plus Button | Adds 0.01 kg; held, it repeats and speeds up | `[data-step="weight"][data-dir="1"]` in `index.html` |
 | Calories Input Pane | Calorie numeric input and budget meter | `#pane-calories` in `index.html` |
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
 | Calories Minus Button | Takes away 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="-1"]` in `index.html` |
