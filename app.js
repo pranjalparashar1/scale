@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.4';
+const APP_VERSION = '1.36.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -813,6 +813,15 @@ function renderAll() {
 }
 
 /* Sheet Controls (Pre-Laid-Out Instant Open + Interactive Drag-to-Dismiss) */
+// Hand the dim back from the scroll position to the stylesheet, starting any fade from where it is
+function releaseDimFromScroll() {
+  if (!els.backdrop.classList.contains('is-following')) return;
+  els.backdrop.style.opacity = getComputedStyle(els.backdrop).opacity;
+  els.backdrop.classList.add('is-dragging');
+  els.backdrop.classList.remove('is-following');
+  getComputedStyle(els.backdrop).opacity;
+}
+
 function clearSheetDragInline(sheetEl) {
   sheetEl.classList.remove('is-dragging');
   sheetEl.style.transform = '';
@@ -842,6 +851,7 @@ function openSheet(which) {
   otherEl.setAttribute('aria-hidden', 'true');
   otherEl.inert = true;
 
+  releaseDimFromScroll();
   if (which === 'settings') {
     // Rest on the open point before showing, and start below the screen by the sheet's height
     // (with no transition, then a style flush, so the slide starts from this height)
@@ -890,6 +900,7 @@ function closeSheets() {
   disarmReset();
   swallowClicksUntil = performance.now() + 280;
 
+  releaseDimFromScroll();
   clearSheetDragInline(els.logSheet);
   clearSheetDragInline(els.settingsSheet);
   els.backdrop.classList.remove('is-open');
@@ -931,20 +942,19 @@ function syncKeyboardLift() {
   document.documentElement.style.setProperty('--keyboard-lift', `${next}px`);
 }
 
-/* Settings follows the finger by native scrolling; the dim follows how much of it shows */
-function settingsTravel() {
-  return Math.max(1, els.settingsScroller.scrollHeight - els.settingsScroller.clientHeight);
-}
-
+/* Settings follows the finger by native scrolling, and from the first touch the dim follows how
+   much of it shows (a scroll-driven animation in styles.css, so no script runs per frame) */
 for (const type of ['touchstart', 'pointerdown', 'wheel']) {
-  els.settingsScroller.addEventListener(type, () => { settingsTouched = true; }, { passive: true });
+  els.settingsScroller.addEventListener(type, () => {
+    if (activeSheet !== 'settings') return;
+    settingsTouched = true;
+    els.backdrop.classList.add('is-following');
+  }, { passive: true });
 }
 
 els.settingsScroller.addEventListener('scroll', () => {
   if (activeSheet !== 'settings' || !settingsTouched) return;
   const top = els.settingsScroller.scrollTop;
-  els.backdrop.classList.add('is-dragging');
-  els.backdrop.style.opacity = String(Math.max(0, Math.min(1, top / settingsTravel())).toFixed(3));
   if (top <= 1) {
     // Already off the screen: close without sliding it a second time
     els.settingsScroller.classList.add('is-settled');
