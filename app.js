@@ -40,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.9';
+const APP_VERSION = '1.36.10';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2395,7 +2395,8 @@ if ('serviceWorker' in navigator) {
           debugLogInstance?.log('SW updatefound');
         });
 
-        checkUpdate();
+        // No check here: the script in index.html already asks for one at launch, and it stays
+        // there so a build whose app.js fails to load can still be replaced
 
         let resumeTimer = 0;
         document.addEventListener('visibilitychange', () => {
