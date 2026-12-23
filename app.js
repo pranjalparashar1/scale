@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.6';
+const APP_VERSION = '1.36.7';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -311,7 +311,6 @@ function getDiagnosticsState() {
     version: APP_VERSION,
     build: BUILD_TAG,
     unit: 'kg',
-    rangeDays: persisted.settings.rangeDays,
     calorieTarget: persisted.settings.calorieTarget,
     entryCount: Object.keys(persisted.entries).length,
     photoCount: photoIndex.size,
@@ -777,7 +776,7 @@ function renderDock() {
 }
 
 function renderAll() {
-  const { rangeDays, calorieTarget } = persisted.settings;
+  const { calorieTarget } = persisted.settings;
 
   els.targetInput.value = String(calorieTarget);
   els.sleepTargetValue.textContent = formatSleep(persisted.settings.sleepTargetHours);
@@ -790,7 +789,6 @@ function renderAll() {
     viewYear,
     viewMonth,
     selectedKey: selectedDateKey,
-    rangeDays,
   });
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
   series.isCurrent = graphWindow.isCurrent;
