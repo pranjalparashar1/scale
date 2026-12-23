@@ -61,18 +61,6 @@ export function roundTo(value, decimals = 1) {
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
-export function toDisplayWeight(weightKg) {
-  if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return null;
-  return roundTo(weightKg, 1);
-}
-
-export function fromDisplayWeight(displayValue) {
-  if (typeof displayValue !== 'number' || !Number.isFinite(displayValue) || displayValue <= 0) {
-    return null;
-  }
-  return roundTo(displayValue, 2);
-}
-
 // A saved weight as it was typed: 74.2 kg or 74.25 kg, never more than two decimals
 // Always two decimals, so the number keeps its width and the kg stays put as days change
 export function formatWeight(weightKg) {
@@ -87,8 +75,8 @@ export function formatWeightEntry(weightKg) {
 }
 
 export function formatWeightValue(weightKg) {
-  const val = toDisplayWeight(weightKg);
-  return val === null ? '—' : val.toFixed(1);
+  if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return '—';
+  return roundTo(weightKg, 1).toFixed(1);
 }
 
 // Hold to step, like holding delete on the iPhone keyboard: one step on touch, then repeats,
@@ -305,7 +293,7 @@ export function parseLogInput(mode, text) {
   }
   const num = Number(raw.replace(',', '.'));
   if (!Number.isFinite(num)) return invalid;
-  return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: fromDisplayWeight(num) } } : invalid;
+  return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: roundTo(num, 2) } } : invalid;
 }
 
 export function buildWeightSeries(entries, endDateKey, dayCount = GRAPH_DAYS, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {

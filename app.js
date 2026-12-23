@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.7';
+const APP_VERSION = '1.36.8';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -126,7 +126,6 @@ const els = {
   restoreBtn: $('restore-btn'),
   restoreInput: $('restore-input'),
   weightInput: $('weight-input'),
-  weightInputUnit: $('weight-input-unit'),
   calInput: $('cal-input'),
   sleepInput: $('sleep-input'),
   sleepMinInput: $('sleep-min-input'),
@@ -310,7 +309,6 @@ function getDiagnosticsState() {
   return {
     version: APP_VERSION,
     build: BUILD_TAG,
-    unit: 'kg',
     calorieTarget: persisted.settings.calorieTarget,
     entryCount: Object.keys(persisted.entries).length,
     photoCount: photoIndex.size,
@@ -1054,7 +1052,6 @@ function syncLogSheetFields() {
   els.sheetDateLabel.textContent = formatRelativeDay(logSheetDateKey, todayKey);
   els.sheetNextDay.disabled = logSheetDateKey >= todayKey;
 
-  els.weightInputUnit.textContent = 'kg';
   if (!draftModes.has('weight')) {
     const logged = typeof entry?.weightKg === 'number';
     const startKg = logged ? entry.weightKg : getStartingValue(persisted.entries, 'weightKg', logSheetDateKey);
