@@ -45,7 +45,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.38.0';
+const APP_VERSION = '1.39.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -449,8 +449,10 @@ function renderMarker() {
   renderHeroReadout(currentSeries, idx === -1 ? null : idx);
 }
 
-function renderWeightChart(series) {
+function renderWeightChart(series, dropDateKey = null) {
   currentSeries = series;
+  // Any redraw ends a drop in progress: its point would no longer be where it falls
+  endDrop();
   const svg = els.chartSvg;
   // Match SVG coordinate space to the live hero container
   const rect = els.chartWrap.getBoundingClientRect();
@@ -561,6 +563,7 @@ function renderWeightChart(series) {
     }
   });
 
+  const lineParts = [];
   // Subtle ambient glow under the straight-segment weight line
   if (pts.length > 1) {
     const lineD = pts
@@ -569,7 +572,7 @@ function renderWeightChart(series) {
     const first = pts[0];
     const last = pts[pts.length - 1];
     const areaD = `${lineD} L ${last.x.toFixed(1)} ${plotBottom.toFixed(1)} L ${first.x.toFixed(1)} ${plotBottom.toFixed(1)} Z`;
-    parts.push(
+    lineParts.push(
       `<path d="${areaD}" fill="url(#trend-area-grad)" data-part="Weight Trend Glow" />`,
     );
     // Solid between days in a row, dotted across days with no weigh-in
@@ -577,24 +580,40 @@ function renderWeightChart(series) {
     const toPath = (runs) =>
       runs.map((run) => run.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')).join(' ');
     if (gaps.length > 0) {
-      parts.push(
+      lineParts.push(
         `<path d="${toPath(gaps)}" fill="none" stroke="var(--accent)" stroke-opacity="0.6" stroke-width="1.6" stroke-dasharray="0.1 5" stroke-linecap="round" data-part="Weight Gap Line" />`,
       );
     }
     if (solid.length > 0) {
-      parts.push(
+      lineParts.push(
         `<path d="${toPath(solid)}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-part="Weight Entries Line" />`,
       );
     }
     for (const p of alone) {
-      parts.push(
+      lineParts.push(
         `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
       );
     }
   } else if (pts.length === 1) {
-    parts.push(
+    lineParts.push(
       `<circle cx="${pts[0].x.toFixed(1)}" cy="${pts[0].y.toFixed(1)}" r="3" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
     );
+  }
+
+  parts.push(...lineParts);
+
+  // A point dropping onto the line (see dropStone): until it lands, the line and glow between its
+  // neighbours wait under a cover in the background colour, which fades when it lands
+  const dropIdx = dropDateKey ? series.days.findIndex((d) => d.dateKey === dropDateKey && d.weightKg !== null) : -1;
+  dropAt = null;
+  if (dropIdx !== -1) {
+    const at = pts.findIndex((p) => p.i === dropIdx);
+    const left = at > 0 ? pts[at - 1].x : 0;
+    const right = at < pts.length - 1 ? pts[at + 1].x : W;
+    parts.push(
+      `<rect id="drop-cover" x="${left.toFixed(1)}" y="0" width="${(right - left).toFixed(1)}" height="${(plotBottom + 1).toFixed(1)}" fill="var(--bg)" />`,
+    );
+    dropAt = { x: pts[at].x, y: pts[at].y };
   }
 
   // Diverging Calorie Balance Mini-Chart (aligned 1:1 with weight days above)
@@ -656,6 +675,67 @@ function renderWeightChart(series) {
     maxX: W - padR,
   };
   renderMarker();
+}
+
+/* The stone: a saved weight falls onto its day in the graph, lands with two rings like a stone in
+   water, and the line reaches it. Only transform and opacity move, on HTML layers over the graph. */
+let dropAt = null; // where the dropping point lands, in the graph's px; set by renderWeightChart
+let drop = null; // { layer, timer } while a drop plays
+
+const DROP_DELAY_MS = 90; // the entry sheet has begun to slide away
+const DROP_FALL_MS = 240;
+
+function endDrop() {
+  if (!drop) return;
+  clearTimeout(drop.timer);
+  drop.layer.remove();
+  drop = null;
+}
+
+function dropStone() {
+  endDrop();
+  const { x, y } = dropAt;
+  const layer = document.createElement('div');
+  layer.className = 'chart-drop';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  layer.innerHTML = '<span class="drop-ring"></span><span class="drop-ring"></span><span class="drop-stone"><span class="drop-trail"></span></span>';
+  els.chartWrap.appendChild(layer);
+  const [ring1, ring2, stone] = layer.children;
+  const trail = stone.firstElementChild;
+  const cover = els.chartSvg.querySelector('#drop-cover');
+  const land = DROP_DELAY_MS + DROP_FALL_MS;
+  const fall = y + 16; // from just above the top of the graph
+
+  // Falls with growing speed, as a dropped thing does (an ease-in close to t²)
+  stone.animate(
+    [{ transform: `translateY(${-fall}px)` }, { transform: 'translateY(0)' }],
+    { duration: DROP_FALL_MS, delay: DROP_DELAY_MS, easing: 'cubic-bezier(0.11, 0, 0.5, 0)', fill: 'backwards' },
+  );
+  trail.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, delay: land, fill: 'forwards' });
+  // Rests a moment on the line, then sinks into it
+  stone.animate(
+    [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.5)' }],
+    { duration: 300, delay: land + 260, easing: 'ease-in', fill: 'forwards' },
+  );
+  ring1.animate(
+    [{ opacity: 0.9, transform: 'scale(0.16)' }, { opacity: 0, transform: 'scale(1)' }],
+    { duration: 560, delay: land, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' },
+  );
+  ring2.animate(
+    [{ opacity: 0.55, transform: 'scale(0.16)' }, { opacity: 0, transform: 'scale(0.7)' }],
+    { duration: 520, delay: land + 120, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'forwards' },
+  );
+  cover?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: land, easing: 'ease-out', fill: 'forwards' });
+
+  // Once still, the graph is drawn again as usual (the same picture, without the cover)
+  drop = {
+    layer,
+    timer: setTimeout(() => {
+      endDrop();
+      if (currentSeries) renderWeightChart(currentSeries);
+    }, land + 640),
+  };
 }
 
 function createCalendarTile() {
@@ -787,7 +867,7 @@ function renderDock() {
   els.dockCalBtn.classList.toggle('is-primed', focus === 'calories');
 }
 
-function renderAll() {
+function renderAll(dropDateKey = null) {
   const { calorieTarget } = persisted.settings;
 
   els.targetInput.value = String(calorieTarget);
@@ -804,7 +884,7 @@ function renderAll() {
   });
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
   series.isCurrent = graphWindow.isCurrent;
-  renderWeightChart(series);
+  renderWeightChart(series, dropDateKey);
   renderCalendar();
   renderDock();
   devModeInstance?.refresh();
@@ -1217,8 +1297,10 @@ function commitLogSheet() {
   saveState(persisted);
   releaseDay();
   closeSheets();
-  renderAll();
-  requestAnimationFrame(syncChartSize);
+  // A new or changed weight on a day the graph shows drops onto the line
+  const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
+  renderAll(dropping ? dateKey : null);
+  if (dropAt) dropStone();
 
   // A new save replaces any undo still showing
   undoUntil = performance.now() + 3000;

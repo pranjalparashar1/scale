@@ -460,6 +460,51 @@ html[data-kbd] :focus-visible {
   overflow: visible;
 }
 
+/* The stone (app.js, dropStone): a saved weight falls onto the line and lands with two rings */
+.chart-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.drop-stone,
+.drop-ring {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.drop-stone {
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+}
+
+/* A short streak above the falling point, gone as it lands */
+.drop-trail {
+  position: absolute;
+  left: 3px;
+  bottom: 4px;
+  width: 2px;
+  height: 22px;
+  border-radius: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(255, 242, 0, 0.45));
+}
+
+/* Drawn at full size and scaled up from small, so the line thins to 1.5 px as it spreads */
+.drop-ring {
+  left: -24px;
+  top: -24px;
+  width: 48px;
+  height: 48px;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+}
+
 .chart-marker-group {
   opacity: 1;
   transition: opacity 420ms ease;
