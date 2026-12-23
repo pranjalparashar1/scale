@@ -43,7 +43,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
-| Quick-Log Dock | Fixed bottom thumb-zone logging bar | `.log-dock` in `index.html` |
+| Quick-Log Dock | Fixed bottom thumb-zone logging bar; its buttons glow faintly while a day is spotlit | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
 | Calories Log Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
 | Sleep Log Button | Opens Log Entry Sheet on Sleep tab | `#dock-sleep-btn` in `index.html` |
