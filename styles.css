@@ -607,6 +607,10 @@ html[data-kbd] :focus-visible {
   transition: transform 150ms ease;
 }
 
+.cal-view-label {
+  display: inline-block;
+}
+
 .cal-view-select {
   position: absolute;
   left: 50%;
@@ -726,7 +730,17 @@ html[data-kbd] :focus-visible {
   box-shadow: inset 0 0 0 1.5px #ffffff, inset 0 0 0 3px var(--surface);
 }
 
+/* The old colour during the Calories or Sleep sweep, under the day number */
+.cal-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .cal-day-num {
+  position: relative;
+  z-index: 1;
   font-size: 12px;
   font-weight: 650;
   color: var(--text-dim);

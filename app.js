@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1999,20 +1999,52 @@ els.mainStage.addEventListener('click', (e) => {
   renderAll();
 });
 
+// Each tile's colour as a solid paint, so the old colour can sit over the new one during the sweep
+function solidTileColour(tile) {
+  const bg = getComputedStyle(tile).backgroundColor;
+  return bg.startsWith('rgba') ? '#191919' : bg;
+}
+
+// The new colours sweep in from the dropdown: each changed tile's old colour shrinks away,
+// starting at the top right and spreading across the month. Transform and opacity only.
+function sweepCalendar(oldColours) {
+  const tiles = [...els.calendarGrid.children];
+  tiles.forEach((tile, i) => {
+    if (tile.classList.contains('is-outside') || solidTileColour(tile) === oldColours[i]) return;
+    const paint = document.createElement('span');
+    paint.className = 'cal-sweep';
+    paint.style.background = oldColours[i];
+    tile.appendChild(paint);
+    const distance = Math.hypot(6 - (i % 7), Math.floor(i / 7));
+    paint.animate(
+      [
+        { transform: 'scale(1)', opacity: 1 },
+        { transform: 'scale(0.15)', opacity: 1, offset: 0.85 },
+        { transform: 'scale(0)', opacity: 0 },
+      ],
+      { duration: 260, delay: distance * 34, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both' },
+    ).onfinish = () => paint.remove();
+  });
+}
+
 // The dropdown picks what the calendar shows; its label names the view shown
 els.calViewSelect.addEventListener('change', () => {
+  const animate = !reduceMotion() && Boolean(els.calViewLabel.animate);
+  els.calendarGrid.querySelectorAll('.cal-sweep').forEach((paint) => paint.remove());
+  const oldColours = animate ? [...els.calendarGrid.children].map(solidTileColour) : null;
   persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
   saveState(persisted);
   renderCalendar();
-  if (!reduceMotion()) {
-    els.calViewLabel.animate?.(
-      [
-        { opacity: 0, transform: 'translate3d(0, 4px, 0)' },
-        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-      ],
-      { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-    );
-  }
+  if (!animate) return;
+  // The new word rolls up into the button
+  els.calViewLabel.animate(
+    [
+      { opacity: 0, transform: 'translate3d(0, 110%, 0)' },
+      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+    ],
+    { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
+  );
+  sweepCalendar(oldColours);
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
