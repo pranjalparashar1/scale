@@ -152,8 +152,8 @@ html[data-updating="1"] .update-curtain {
   flex-direction: column;
   overflow: clip;
   padding-top: max(8px, env(safe-area-inset-top));
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
 }
 
 @media (display-mode: standalone) {
