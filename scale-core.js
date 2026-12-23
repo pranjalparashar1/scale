@@ -2,8 +2,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   sleepTargetHours: 8,
   calendarView: 'calories',
-  rangeDays: 14,
 });
+
+// The graph shows the last two weeks of the current month
+const GRAPH_DAYS = 14;
 
 export const SLEEP_TARGET_MIN = 4;
 export const SLEEP_TARGET_MAX = 12;
@@ -198,7 +200,7 @@ export function sanitizeSettings(raw) {
       : DEFAULT_SETTINGS.calorieTarget;
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
   const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
-  return { calorieTarget, sleepTargetHours, calendarView, rangeDays: DEFAULT_SETTINGS.rangeDays };
+  return { calorieTarget, sleepTargetHours, calendarView };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -240,13 +242,13 @@ export function upsertEntry(entries, dateKey, patch) {
 
 // The days the graph shows for the month on the calendar: the last two weeks for the current
 // month, the whole month for a past one. It stretches just enough to include a selected day.
-export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null, rangeDays = DEFAULT_SETTINGS.rangeDays }) {
+export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null }) {
   const monthStart = formatDateKey(new Date(viewYear, viewMonth, 1, 12));
   const monthEnd = formatDateKey(new Date(viewYear, viewMonth + 1, 0, 12));
   const isCurrent = monthEnd >= todayKey;
 
   let endKey = isCurrent ? todayKey : monthEnd;
-  let startKey = isCurrent ? addDays(todayKey, -(rangeDays - 1)) : monthStart;
+  let startKey = isCurrent ? addDays(todayKey, -(GRAPH_DAYS - 1)) : monthStart;
   if (selectedKey && selectedKey <= todayKey) {
     if (selectedKey < startKey) startKey = selectedKey < monthStart ? selectedKey : monthStart;
     if (selectedKey > endKey) endKey = selectedKey;
@@ -306,8 +308,8 @@ export function parseLogInput(mode, text) {
   return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: fromDisplayWeight(num) } } : invalid;
 }
 
-export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTINGS.rangeDays, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
-  const startKey = addDays(endDateKey, -(rangeDays - 1));
+export function buildWeightSeries(entries, endDateKey, dayCount = GRAPH_DAYS, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
+  const startKey = addDays(endDateKey, -(dayCount - 1));
   const days = [];
 
   let minKg = Infinity;
@@ -315,7 +317,7 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
   let loggedWeightCount = 0;
   let loggedSleepCount = 0;
 
-  for (let i = 0; i < rangeDays; i += 1) {
+  for (let i = 0; i < dayCount; i += 1) {
     const dateKey = addDays(startKey, i);
     const entry = entries?.[dateKey];
     const weightKg = typeof entry?.weightKg === 'number' ? entry.weightKg : null;
@@ -354,7 +356,6 @@ export function buildWeightSeries(entries, endDateKey, rangeDays = DEFAULT_SETTI
   return {
     startKey,
     endDateKey,
-    rangeDays,
     days,
     minKg: scale.minKg,
     maxKg: scale.maxKg,
