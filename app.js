@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.29.1';
+const APP_VERSION = '1.30.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -82,8 +82,8 @@ const els = {
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
   calendarGrid: $('calendar-grid'),
-  calViewBtn: $('cal-view-btn'),
   calViewLabel: $('cal-view-label'),
+  calViewSelect: $('cal-view-select'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
@@ -674,10 +674,7 @@ function renderCalendar() {
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
   const isSleep = calendarView === 'sleep';
   els.calViewLabel.textContent = isSleep ? 'Sleep' : 'Calories';
-  els.calViewBtn.setAttribute(
-    'aria-label',
-    isSleep ? 'Calendar shows sleep. Tap to show calories.' : 'Calendar shows calories. Tap to show sleep.',
-  );
+  els.calViewSelect.value = calendarView;
   els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
 
   // The short name is shown only where the header has to make room for Calories and Sleep
@@ -1997,14 +1994,14 @@ els.calendarGrid.addEventListener('click', (e) => {
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
   if (!getActiveDateKey()) return;
-  if (e.target.closest('button:not(:disabled), input, #chart-wrap')) return;
+  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap')) return;
   releaseDay();
   renderAll();
 });
 
-// One button swaps the calendar between calories and sleep; it names the view shown
-els.calViewBtn.addEventListener('click', () => {
-  persisted.settings.calendarView = persisted.settings.calendarView === 'sleep' ? 'calories' : 'sleep';
+// The dropdown picks what the calendar shows; its label names the view shown
+els.calViewSelect.addEventListener('change', () => {
+  persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
   saveState(persisted);
   renderCalendar();
   if (!reduceMotion()) {

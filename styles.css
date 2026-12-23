@@ -587,8 +587,8 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* Calories or Sleep: one yellow button on the right of the calendar header, the look of the
-   Edit button it replaced. It names the view shown; a tap swaps to the other. */
+/* Calories or Sleep: a yellow dropdown on the right of the calendar header. It names the view
+   shown; an invisible native select laid over it opens the phone's own menu. */
 .cal-view-btn {
   position: relative;
   display: inline-flex;
@@ -607,14 +607,19 @@ html[data-kbd] :focus-visible {
   transition: transform 150ms ease;
 }
 
-.cal-view-btn::before {
-  content: '';
+.cal-view-select {
   position: absolute;
   left: 50%;
   top: 50%;
   width: max(100%, 44px);
   height: 44px;
   transform: translate(-50%, -50%);
+  margin: 0;
+  opacity: 0;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
 }
 
 /* Narrow calendars (320 px phones): a shorter month name makes room for the Calories or Sleep button */
@@ -1283,8 +1288,7 @@ html[data-kbd] :focus-visible {
 .text-btn.is-pressed,
 .month-btn.is-pressed,
 .month-title.is-pressed,
-.mini-nav-btn.is-pressed,
-.cal-view-btn.is-pressed {
+.mini-nav-btn.is-pressed {
   transform: scale(0.96);
   transition: none;
 }
