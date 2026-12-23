@@ -787,7 +787,7 @@ html[data-kbd] :focus-visible {
   min-width: 0;
   min-height: 50px;
   padding: 8px 11px;
-  border-radius: var(--radius-pill);
+  border-radius: 12px;
   background: var(--surface-2);
   border: none;
   text-align: left;
