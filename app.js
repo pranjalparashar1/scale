@@ -31,7 +31,6 @@ import {
   readJpegCameraInfo,
   shouldMirrorSelfie,
   parseSavedState,
-  roundTo,
   sanitizeSettings,
   clampSleepTarget,
   SLEEP_TARGET_MIN,
@@ -42,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2049,20 +2048,6 @@ els.sheetNextDay.addEventListener('click', () => {
   syncLogSheetFields();
 });
 
-document.querySelectorAll('[data-weight-delta]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const delta = Number(btn.dataset.weightDelta);
-    let current = Number(els.weightInput.value.trim().replace(',', '.'));
-    if (!Number.isFinite(current) || els.weightInput.value.trim() === '') {
-      current = 74.0;
-    }
-    const next = Math.max(20, roundTo(current + delta, 2));
-    els.weightInput.value = formatWeightEntry(next);
-    fitInputs();
-    draftModes.add('weight');
-  });
-});
-
 els.calInput.addEventListener('input', updateBudgetMeter);
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
@@ -2090,7 +2075,23 @@ for (const input of [els.sleepInput, els.sleepMinInput]) {
 }
 
 /* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
+// Each field steps in whole units: hundredths of a kg, kcal, minutes
 const STEPPERS = {
+  weight: {
+    sizes: [1, 10, 50],
+    min: 2000,
+    max: 40000,
+    // An empty field (no weight ever logged) starts from 74 kg, as the old step buttons did
+    start: 7400,
+    read: () => {
+      const kg = Number(els.weightInput.value.trim().replace(',', '.'));
+      return els.weightInput.value.trim() === '' || !Number.isFinite(kg) ? null : Math.round(kg * 100);
+    },
+    write: (hundredths) => {
+      els.weightInput.value = formatWeightEntry(hundredths / 100);
+    },
+    input: els.weightInput,
+  },
   calories: {
     sizes: [10, 100, 500],
     min: 0,
@@ -2111,8 +2112,9 @@ const STEPPERS = {
 function stepField(name, dir, tier) {
   const s = STEPPERS[name];
   const current = s.read();
-  if (current === null && dir < 0) return false;
-  const next = stepValue(current ?? s.min, dir, s.sizes[tier], tier > 0, s.min, s.max);
+  if (current === null && s.start === undefined && dir < 0) return false;
+  const from = current ?? s.start ?? s.min;
+  const next = stepValue(from, dir, s.sizes[tier], tier > 0, s.min, s.max);
   if (next === current) return false;
   s.write(next);
   suggestedInputs.delete(s.input);
