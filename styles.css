@@ -1578,8 +1578,10 @@ html[data-kbd] :focus-visible {
 }
 
 .photo-slot-sub {
+  min-height: 16px;
   font-size: 12px;
   font-weight: 500;
+  line-height: 16px;
   color: var(--text-muted);
 }
 
