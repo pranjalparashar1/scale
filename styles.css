@@ -4,7 +4,7 @@
   --bg: #000000;
   --surface: #0b0b0b;
   --surface-2: rgba(255, 255, 255, 0.06);
-  --toast: #262626;
+  --toast: #1c1c1c;
   --surface-3: rgba(255, 255, 255, 0.12);
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
@@ -108,25 +108,36 @@ html[data-updating="1"] .update-curtain {
 .toast {
   position: fixed;
   bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
-  left: 16px;
-  right: 16px;
-  max-width: 360px;
+  left: 12px;
+  right: 12px;
+  max-width: 476px;
   margin: 0 auto;
   z-index: 80;
-  padding: 10px 14px;
-  border-radius: 12px;
+  /* A tile like the dock's buttons: no border, the same corners; the action's name in yellow on the right */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 50px;
+  padding: 10px 16px;
+  border-radius: var(--radius-button);
   background: var(--toast);
-  border: 1px solid var(--border-strong);
   color: var(--text);
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 600;
-  text-align: center;
+  text-align: left;
   text-wrap: pretty;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   opacity: 0;
   transform: translate3d(0, 8px, 0);
   transition: opacity 180ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.toast-action {
+  flex: none;
+  color: var(--accent);
+  font-weight: 650;
 }
 
 .toast.is-visible {
