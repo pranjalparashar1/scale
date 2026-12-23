@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.1';
+const APP_VERSION = '1.36.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -913,12 +913,18 @@ function closeSheets() {
 /* Keep the sheet, and its Save button, above the on-screen keyboard */
 let keyboardLift = 0;
 
+// The height the sheets and the dim cover: the whole screen in a Home Screen app, even where iOS
+// tells the page the screen is shorter by the status bar's height (see the end of styles.css)
+function coverHeight() {
+  return els.backdrop.clientHeight || document.documentElement.clientHeight;
+}
+
 function syncKeyboardLift() {
   const vv = window.visualViewport;
-  const covered = activeSheet ? document.documentElement.clientHeight - vv.height - vv.offsetTop : 0;
+  const covered = activeSheet ? coverHeight() - vv.height - vv.offsetTop : 0;
   // Under 80 px is a browser toolbar moving, not a keyboard
   const sheetEl = activeSheet === 'log' ? els.logSheet : els.settingsSheet;
-  const room = document.documentElement.clientHeight - sheetEl.offsetHeight;
+  const room = coverHeight() - sheetEl.offsetHeight;
   const next = covered > 80 ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
   if (next === keyboardLift) return;
   keyboardLift = next;
@@ -1363,7 +1369,7 @@ let viewerDrag = null;
 
 function placeViewerImage() {
   const vw = document.documentElement.clientWidth;
-  const vh = document.documentElement.clientHeight;
+  const vh = els.photoViewer.clientHeight || document.documentElement.clientHeight;
   const k = Math.min(vw / viewerSize.width, vh / viewerSize.height);
   const w = viewerSize.width * k;
   const h = viewerSize.height * k;
