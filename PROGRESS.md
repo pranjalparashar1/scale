@@ -6,7 +6,7 @@ This file is the shared memory for whoever works on Scale. Read it from top to b
 A single-screen, offline web app the owner installs on an iPhone Home Screen to log morning weight, daily calories and sleep. Everything is stored on the phone; there is no account and no server.
 
 ## Current state
-- **Version**: `v1.34.6`
+- **Version**: `v1.34.7`
 - **Live URL**: `https://pranjalparashar1.github.io/scale/`
 - **Hosting**: GitHub Pages, deployed by `.github/workflows/pages.yml` on every push to `main`
 - **Screen**: top bar with logo, name and Settings, hero weight, straight-line weight graph with sleep bars and calorie balance bars underneath, monthly calendar with one Calories or Sleep dropdown (a native menu) (green or red by the calorie target, or blue or red by the sleep target; a picked day is spotlit, the rest dimmed), three-button log dock (rounded rectangles). The entry sheet has four tabs: Weight, Calories and Sleep (each with hold-to-step − and + either side of the number; no cross, and a reset button that clears on a second tap) and Photos (optional daily body and face photos, a tick once taken, opened in a full-screen viewer). The graph shows the last 14 days, or the whole month when the calendar is on an earlier one
@@ -51,6 +51,7 @@ A single-screen, offline web app the owner installs on an iPhone Home Screen to 
 ## Changelog
 Newest first.
 
+- **2026-12-23 (`v1.34.7`)**: Before the first weigh-in, the top of the screen no longer shows a large dash under the logo. The graph already says "Log this morning's weight below to start your trend." The space is kept, so nothing moves when the first weight is saved (calendar at the same height with and without data, checked in Chromium). The same applies to an earlier month with no weigh-ins. A picked day without a weigh-in still shows the dash, since that says something about that day. From the deslop-ui review (hide what doesn't apply).
 - **2026-12-23 (`v1.34.6`)**: Restore from backup in Settings no longer has the line "Adds anything this phone is missing." under it. It explained rather than reported, and restoring already says what it added ("Restored 21 days and 2 photos.") or that nothing was missing. Save a backup keeps its status line, which reports when the last backup was made. DESIGN.md now says a Settings row carries a status only when there is a state to report. From the deslop-ui review.
 - **2026-12-23 (`v1.34.5`)**: The Body and Face tiles in the Photos tab no longer say "Tap to take" before a photo is taken; the camera icon and the tile already invite the tap. "Tap to view" stays once a photo is taken, because the photo itself is hidden. The line keeps its space, so the two tiles stay level when only one is taken (checked in Chromium). From the deslop-ui review.
 - **2026-12-23 (`v1.34.4`)**: The calorie meter in the entry sheet no longer says "Enter calories" under an empty field. The field and its kcal already ask for that. Once a number is typed it still says how far under or over the target it is, and the target stays on the right. The meter keeps its height (42 px either way, checked in Chromium). From the deslop-ui review (delete text you can act without).

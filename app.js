@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.34.6';
+const APP_VERSION = '1.34.7';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -391,6 +391,8 @@ function renderHeroReadout(series, activeIndex = null) {
       : getLatestReading(getActiveEntries(), series.isCurrent ? null : series.startKey, series.endDateKey);
 
   els.heroWeight.textContent = formatWeight(day?.weightKg);
+  // Before any weigh-in in view there is nothing to show; the space stays so nothing moves later
+  els.heroWeight.classList.toggle('is-blank', day === null);
 
   // The marker already names an active day, and today needs no date
   const showDate = activeIndex === null && day !== null && day.dateKey !== todayKey;
