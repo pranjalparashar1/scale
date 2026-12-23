@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.34.8';
+const APP_VERSION = '1.35.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -377,17 +377,22 @@ function scheduleMarkerFade() {
   clearMarkerTimers();
   if (scrubbedIndex === null) return;
   markerFadeTimer = setTimeout(() => {
-    if (marker && !selectedDateKey) marker.group.classList.add('is-fading');
+    if (marker) marker.group.classList.add('is-fading');
     markerClearTimer = setTimeout(() => {
       scrubbedIndex = null;
-      scheduleSpotlightEnd();
-      renderActiveDay();
+      // Dragging the graph takes over from a day picked on the calendar, so nothing stays lit after it
+      if (selectedDateKey) {
+        selectedDateKey = null;
+        renderAll();
+      } else {
+        renderActiveDay();
+      }
     }, 420);
   }, 3000);
 }
 
-// A day picked on the calendar lets go by itself after 10 s, the way the graph marker does.
-// It waits while a sheet is open, so it never lets go under the entry sheet.
+// A day picked on the calendar lets go by itself after 10 s, fading out as the graph's marker does.
+// It waits while a sheet is open; closing the sheet starts the 10 s again.
 const SPOTLIGHT_MS = 10000;
 
 function scheduleSpotlightEnd() {
@@ -395,8 +400,11 @@ function scheduleSpotlightEnd() {
   if (!selectedDateKey) return;
   spotlightTimer = setTimeout(() => {
     if (activeSheet) return;
-    selectedDateKey = null;
-    renderAll();
+    if (marker) marker.group.classList.add('is-fading');
+    spotlightTimer = setTimeout(() => {
+      selectedDateKey = null;
+      renderAll();
+    }, 420);
   }, SPOTLIGHT_MS);
 }
 
@@ -1857,6 +1865,7 @@ els.chartWrap.addEventListener('pointerdown', (e) => {
   const hasChartPoints = currentSeries && currentSeries.days.some((d) => d.weightKg !== null || d.sleepHours !== null || d.calories !== null);
   if (!hasChartPoints) return;
   clearMarkerTimers();
+  clearTimeout(spotlightTimer);
   isScrubbing = true;
   scrubMoved = false;
   const activeKey = getActiveDateKey();
@@ -2084,6 +2093,7 @@ els.calViewSelect.addEventListener('change', () => {
   persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
   saveState(persisted);
   renderCalendar();
+  scheduleSpotlightEnd();
   if (!animate) return;
   // The new word rolls up into the button
   els.calViewLabel.animate(
