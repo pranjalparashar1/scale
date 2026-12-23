@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.28.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2052,19 +2052,6 @@ els.calInput.addEventListener('input', updateBudgetMeter);
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
-document.querySelectorAll('[data-sleep-step]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const typed = parseLogInput('sleep', readLogInput('sleep'));
-    const current = typed.status === 'ok' ? Math.round(typed.patch.sleepHours * 60) : 7 * 60;
-    // Land on whole quarter hours, whatever was typed before
-    const step = Number(btn.dataset.sleepStep);
-    const next = Math.round((current + step) / 15) * 15;
-    setSleepInputs(Math.max(0, Math.min(24 * 60, next)) / 60);
-    fitInputs();
-    draftModes.add('sleep');
-  });
-});
-
 els.calInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
@@ -2105,6 +2092,18 @@ const STEPPERS = {
       updateBudgetMeter();
     },
     input: els.calInput,
+  },
+  sleep: {
+    sizes: [5, 15, 60],
+    min: 0,
+    max: 24 * 60,
+    // An empty field (no night ever logged) starts from 7 hours, as the old step buttons did
+    start: 7 * 60,
+    read: () => {
+      const typed = parseLogInput('sleep', readLogInput('sleep'));
+      return typed.status === 'ok' ? Math.round(typed.patch.sleepHours * 60) : null;
+    },
+    write: (minutes) => setSleepInputs(minutes / 60),
   },
 };
 

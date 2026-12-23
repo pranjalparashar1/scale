@@ -69,11 +69,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Plus Button | Adds 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="1"]` in `index.html` |
 | Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
 | Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
-| Sleep Input Pane | Sleep hours numeric input and nudge controls | `#pane-sleep` in `index.html` |
+| Sleep Input Pane | Sleep hours and minutes inputs with − and + either side | `#pane-sleep` in `index.html` |
 | Sleep Hours Input | Hours slept | `#sleep-input` in `index.html` |
 | Sleep Minutes Input | Minutes slept | `#sleep-min-input` in `index.html` |
-| Sleep Nudge Buttons | Quick ±15 / ±30 minute sleep adjustment buttons | `.nudge-row` in `index.html` |
-| Sleep Nudge Button | Single sleep step button | `[data-sleep-step]` in `index.html` |
+| Sleep Minus Button | Takes away 5 minutes; held, it repeats and speeds up | `[data-step="sleep"][data-dir="-1"]` in `index.html` |
+| Sleep Plus Button | Adds 5 minutes; held, it repeats and speeds up | `[data-step="sleep"][data-dir="1"]` in `index.html` |
 | Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
 | Body Photo Tile | Takes the body photo, or shows a tick and opens it once taken | `#photo-slot-body` in `index.html` |
 | Face Photo Tile | Takes the face photo, or shows a tick and opens it once taken | `#photo-slot-face` in `index.html` |
