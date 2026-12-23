@@ -565,13 +565,19 @@ export function getStartingValue(entries, field, dateKey) {
   return key ? entries[key][field] : null;
 }
 
-// The last value logged before a day, or null when there is none
-export function getPreviousValue(entries, field, dateKey) {
-  const key = Object.keys(entries || {})
-    .filter((k) => k < dateKey && typeof entries[k]?.[field] === 'number')
-    .sort()
-    .pop();
-  return key ? entries[key][field] : null;
+/* A detent at the weight the dial opened on: within `zone` of it either way the finger moves on
+   but the value stays put, like Photos' adjustment dials at zero. `raw` is where the finger alone
+   would have taken the value; both are in the same units. */
+export function detentValue(raw, anchor, zone) {
+  if (anchor === null) return raw;
+  const off = raw - anchor;
+  return Math.abs(off) <= zone ? anchor : raw - Math.sign(off) * zone;
+}
+
+// Where the finger would be for a value, taking the middle of the detent for the anchor itself
+export function detentRaw(value, anchor, zone) {
+  if (anchor === null || value === anchor) return value;
+  return value + Math.sign(value - anchor) * zone;
 }
 
 // Daily check-in photos are stored under one key per day and kind, such as 2026-12-22/body
