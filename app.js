@@ -23,7 +23,12 @@ import {
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
+  describeSleepTimes,
+  formatClock,
   getPreviousValue,
+  getSleepTimes,
+  MINUTES_PER_DAY,
+  minutesAsleep,
   getStartingValue,
   mergeMissingEntries,
   parseLogInput,
@@ -35,13 +40,12 @@ import {
   clampSleepTarget,
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
-  splitSleep,
   splitWeightRuns,
   upsertEntry,
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.37.0';
+const APP_VERSION = '1.38.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -128,8 +132,17 @@ const els = {
   weightDial: $('weight-dial'),
   weightDialTrack: $('weight-dial-track'),
   calInput: $('cal-input'),
-  sleepInput: $('sleep-input'),
-  sleepMinInput: $('sleep-min-input'),
+  bedRing: $('bed-ring'),
+  bedRingSvg: $('bed-ring-svg'),
+  bedRingFace: $('bed-ring-face'),
+  bedRingArc: $('bed-ring-arc'),
+  bedRingBed: $('bed-ring-bed'),
+  bedRingWake: $('bed-ring-wake'),
+  bedRingTotal: $('bed-ring-total'),
+  bedTime: $('bed-time'),
+  bedTimeDay: $('bed-time-day'),
+  wakeTime: $('wake-time'),
+  wakeTimeDay: $('wake-time-day'),
   budgetMeterFill: $('budget-meter-fill'),
   budgetMeterLabel: $('budget-meter-label'),
   budgetMeterTarget: $('budget-meter-target'),
@@ -1028,12 +1041,6 @@ function attachSheetDrag(sheetEl) {
 
 attachSheetDrag(els.logSheet);
 
-function setSleepInputs(hours) {
-  const parts = hours === null ? null : splitSleep(hours);
-  els.sleepInput.value = parts ? String(parts.h) : '';
-  els.sleepMinInput.value = parts ? String(parts.m).padStart(2, '0') : '';
-}
-
 function updateBudgetMeter() {
   const target = persisted.settings.calorieTarget;
   const raw = els.calInput.value.replace(/[^\d]/g, '');
@@ -1069,9 +1076,11 @@ function syncLogSheetFields() {
   updateBudgetMeter();
 
   if (!draftModes.has('sleep')) {
-    const logged = typeof entry?.sleepHours === 'number';
-    setSleepInputs(logged ? entry.sleepHours : getStartingValue(persisted.entries, 'sleepHours', logSheetDateKey));
+    const times = getSleepTimes(persisted.entries, logSheetDateKey, persisted.settings.sleepTargetHours);
+    ringBed = times.bed;
+    ringWake = times.wake;
   }
+  renderRing();
   syncClearButton();
   renderPhotoSlots();
   fitInputs();
@@ -1149,19 +1158,16 @@ function fitInput(input) {
 }
 
 function fitInputs() {
-  [els.weightInput, els.calInput, els.sleepInput, els.sleepMinInput].forEach(fitInput);
+  [els.weightInput, els.calInput].forEach(fitInput);
 }
 
 document.addEventListener('input', (e) => {
   if (e.target.classList?.contains('hero-input')) fitInput(e.target);
 });
 
-function readLogInput(mode) {
-  if (mode === 'sleep') return `${els.sleepInput.value.trim()}:${els.sleepMinInput.value.trim()}`;
-  return logInputs[mode].value;
-}
-
-const logInputs = { weight: els.weightInput, calories: els.calInput, sleep: els.sleepInput };
+const logInputs = { weight: els.weightInput, calories: els.calInput };
+// What shakes when a tab has nothing to save, or something it can't
+const shakeTargets = { ...logInputs, sleep: els.bedRing };
 
 for (const [mode, input] of Object.entries(logInputs)) {
   input.addEventListener('beforeinput', (e) => {
@@ -1172,19 +1178,6 @@ for (const [mode, input] of Object.entries(logInputs)) {
   input.addEventListener('input', () => draftModes.add(mode));
 }
 
-for (const input of [els.sleepInput, els.sleepMinInput]) {
-  // Two-digit boxes: the first key after tapping in replaces what was there
-  input.addEventListener('focus', () => suggestedInputs.add(input));
-}
-els.sleepMinInput.addEventListener('beforeinput', (e) => {
-  if (suggestedInputs.has(els.sleepMinInput) && e.inputType?.startsWith('insert')) els.sleepMinInput.value = '';
-  suggestedInputs.delete(els.sleepMinInput);
-});
-els.sleepMinInput.addEventListener('input', () => draftModes.add('sleep'));
-els.sleepInput.addEventListener('input', () => {
-  // Hours are complete after two digits, or after one that cannot start a two-digit hour
-  if (/^(\d{2}|[3-9])$/.test(els.sleepInput.value)) els.sleepMinInput.focus();
-});
 
 function commitLogSheet() {
   // Done on the Photos tab still saves anything typed on the other tabs
@@ -1203,18 +1196,18 @@ function commitLogSheet() {
   const modes = logSheetMode === 'photos' ? typedModes : [logSheetMode, ...typedModes];
   let patch = {};
   for (const mode of modes) {
-    const result = parseLogInput(mode, readLogInput(mode));
+    const result = mode === 'sleep' ? readSleepRing() : parseLogInput(mode, logInputs[mode].value);
     if (result.status === 'ok') {
       patch = { ...patch, ...result.patch };
     } else if (result.status === 'invalid') {
       setLogSheetMode(mode);
-      shakeElement(logInputs[mode]);
+      shakeElement(shakeTargets[mode]);
       return;
     }
   }
   if (Object.keys(patch).length === 0) {
     if (logSheetMode === 'photos') closeSheets();
-    else shakeElement(logInputs[logSheetMode]);
+    else shakeElement(shakeTargets[logSheetMode]);
     return;
   }
   // What the day held before, field by field (null for nothing), so the save can be undone
@@ -1247,8 +1240,10 @@ function clearLogSheetField() {
     return;
   }
   const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
+  // A night's bed and wake times go with its hours, and come back with them on undo
+  const fields = logSheetMode === 'sleep' ? [field, 'sleepBed', 'sleepWake'] : [field];
   const dateKey = logSheetDateKey;
-  const previous = persisted.entries[dateKey]?.[field];
+  const previous = Object.fromEntries(fields.map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
 
   persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: null });
   saveState(persisted);
@@ -1256,12 +1251,12 @@ function clearLogSheetField() {
   closeSheets();
   renderAll();
 
-  if (previous === undefined) return;
+  if (previous[field] === null) return;
   undoUntil = performance.now() + 3000;
   showToast('Cleared. Tap to undo.', {
     duration: 3000,
     onClick: () => {
-      persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: previous });
+      persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
       saveState(persisted);
       renderAll();
     },
@@ -2171,11 +2166,6 @@ els.weightInput.addEventListener('keydown', (e) => {
 els.calInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
-for (const input of [els.sleepInput, els.sleepMinInput]) {
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') commitLogSheet();
-  });
-}
 
 /* The weight dial: a ruler under the number, flicked sideways. Each tick is 0.01 kg and a snap
    point, so it glides by native scrolling and rests on a tick. It holds 10 kg at a time around the
@@ -2285,8 +2275,139 @@ els.weightInput.addEventListener('input', () => {
   if (h !== null && h !== dialShown) setDial(h);
 });
 
+/* The bedtime ring: bed and wake times on a 24-hour clock, midnight at the top. Drag the moon or
+   the sun, or the arc between them to move both; the hours slept are what lies between. */
+const RING_R = 56; // radius of the track, in px (the ring's viewBox is its size in px)
+const RING_STEP = 5; // minutes
+const RING_GRAB_PX = 26; // a touch this close to a handle's centre takes the handle
+
+let ringBed = 23 * 60;
+let ringWake = 7 * 60;
+let ringDrag = null; // { pointerId, part: 'bed' | 'wake' | 'both', lastMin }
+
+const wrapMinutes = (m) => ((m % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+const snapMinutes = (m) => wrapMinutes(Math.round(m / RING_STEP) * RING_STEP);
+
+function ringPoint(minutes, r = RING_R) {
+  const a = (minutes / MINUTES_PER_DAY) * 2 * Math.PI;
+  return { x: r * Math.sin(a), y: -r * Math.cos(a) };
+}
+
+// Hour marks, drawn once: longer at 0, 6, 12 and 18
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  for (let h = 0; h < 24; h += 1) {
+    if (h === 0 || h === 12) continue;
+    const quarter = h % 6 === 0;
+    const a = ringPoint(h * 60, 42);
+    const b = ringPoint(h * 60, quarter ? 35 : 39);
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', a.x.toFixed(2));
+    line.setAttribute('y1', a.y.toFixed(2));
+    line.setAttribute('x2', b.x.toFixed(2));
+    line.setAttribute('y2', b.y.toFixed(2));
+    if (quarter) line.setAttribute('class', 'is-quarter');
+    els.bedRingFace.appendChild(line);
+  }
+})();
+
+function renderRing() {
+  const asleep = minutesAsleep(ringBed, ringWake);
+  // The arc starts at the moon and runs clockwise to the sun
+  els.bedRingArc.setAttribute('stroke-dasharray', `${asleep} ${MINUTES_PER_DAY}`);
+  els.bedRingArc.setAttribute('transform', `rotate(${(ringBed / 4 - 90).toFixed(2)})`);
+  for (const [handle, minutes] of [[els.bedRingBed, ringBed], [els.bedRingWake, ringWake]]) {
+    const p = ringPoint(minutes);
+    handle.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
+    handle.setAttribute('aria-valuetext', formatClock(minutes));
+  }
+  els.bedRingTotal.textContent = formatSleep(asleep / 60);
+  els.bedTime.textContent = formatClock(ringBed);
+  els.wakeTime.textContent = formatClock(ringWake);
+  const days = describeSleepTimes(ringBed, ringWake, logSheetDateKey, todayKey);
+  els.bedTimeDay.textContent = days.bedDay;
+  els.wakeTimeDay.textContent = days.wakeDay;
+}
+
+function readSleepRing() {
+  const asleep = minutesAsleep(ringBed, ringWake);
+  if (asleep === 0) return { status: 'invalid' };
+  return { status: 'ok', patch: { sleepHours: Math.round((asleep / 60) * 100) / 100, sleepBed: ringBed, sleepWake: ringWake } };
+}
+
+// The clock time under a point on the screen, in minutes (not yet rounded)
+function ringMinutesAt(e) {
+  const box = els.bedRingSvg.getBoundingClientRect();
+  const x = e.clientX - (box.left + box.width / 2);
+  const y = e.clientY - (box.top + box.height / 2);
+  return { minutes: wrapMinutes((Math.atan2(x, -y) / (2 * Math.PI)) * MINUTES_PER_DAY), x, y };
+}
+
+function moveRing(part, deltaMinutes) {
+  if (part !== 'wake') ringBed = wrapMinutes(ringBed + deltaMinutes);
+  if (part !== 'bed') ringWake = wrapMinutes(ringWake + deltaMinutes);
+  draftModes.add('sleep');
+  renderRing();
+}
+
+els.bedRingSvg.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  const at = ringMinutesAt(e);
+  const near = (minutes) => {
+    const p = ringPoint(minutes);
+    return Math.hypot(at.x - p.x, at.y - p.y);
+  };
+  const dBed = near(ringBed);
+  const dWake = near(ringWake);
+  let part = null;
+  if (Math.min(dBed, dWake) <= RING_GRAB_PX) part = dBed <= dWake ? 'bed' : 'wake';
+  else if (Math.abs(Math.hypot(at.x, at.y) - RING_R) <= 18 && minutesAsleep(ringBed, at.minutes) <= minutesAsleep(ringBed, ringWake)) part = 'both';
+  if (!part) return;
+  e.preventDefault();
+  els.bedRingSvg.setPointerCapture(e.pointerId);
+  // Each part moves by how far the finger turns, so a handle never jumps to the finger, and the
+  // raw turn is kept so slow drags still pass each 5 minute step
+  ringDrag = { pointerId: e.pointerId, part, lastMin: at.minutes, bed: ringBed, wake: ringWake };
+  els.bedRing.classList.add('is-dragging');
+});
+
+els.bedRingSvg.addEventListener('pointermove', (e) => {
+  if (!ringDrag || e.pointerId !== ringDrag.pointerId) return;
+  const { minutes } = ringMinutesAt(e);
+  // The shortest way round from the last point, so crossing midnight carries on smoothly
+  const turn = wrapMinutes(minutes - ringDrag.lastMin + MINUTES_PER_DAY / 2) - MINUTES_PER_DAY / 2;
+  ringDrag.lastMin = minutes;
+  if (ringDrag.part !== 'wake') ringDrag.bed += turn;
+  if (ringDrag.part !== 'bed') ringDrag.wake += turn;
+  const bed = snapMinutes(ringDrag.bed);
+  const wake = snapMinutes(ringDrag.wake);
+  if (bed === ringBed && wake === ringWake) return;
+  ringBed = bed;
+  ringWake = wake;
+  draftModes.add('sleep');
+  renderRing();
+});
+
+function endRingDrag(e) {
+  if (!ringDrag || e.pointerId !== ringDrag.pointerId) return;
+  ringDrag = null;
+  els.bedRing.classList.remove('is-dragging');
+}
+els.bedRingSvg.addEventListener('pointerup', endRingDrag);
+els.bedRingSvg.addEventListener('pointercancel', endRingDrag);
+
+// Arrow keys move a handle 5 minutes, Page Up and Page Down an hour
+for (const [handle, part] of [[els.bedRingBed, 'bed'], [els.bedRingWake, 'wake']]) {
+  handle.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 60, PageDown: -60 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    moveRing(part, step);
+  });
+}
+
 /* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
-// Each field steps in whole units: kcal, minutes
+// Calories step in whole kcal
 const STEPPERS = {
   calories: {
     sizes: [10, 100, 500],
@@ -2301,18 +2422,6 @@ const STEPPERS = {
       updateBudgetMeter();
     },
     input: els.calInput,
-  },
-  sleep: {
-    sizes: [5, 15, 60],
-    min: 0,
-    max: 24 * 60,
-    // An empty field (no night ever logged) starts from 7 hours, as the old step buttons did
-    start: 7 * 60,
-    read: () => {
-      const typed = parseLogInput('sleep', readLogInput('sleep'));
-      return typed.status === 'ok' ? Math.round(typed.patch.sleepHours * 60) : null;
-    },
-    write: (minutes) => setSleepInputs(minutes / 60),
   },
 };
 
