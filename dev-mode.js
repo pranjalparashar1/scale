@@ -1,6 +1,5 @@
 /* Lazy-loaded Developer Mode for Scale (zero runtime cost when off, session-only) */
 
-const DEV_STORAGE_KEY = 'scale.dev';
 const COLOR_TOKENS = [
   '--bg',
   '--surface',
@@ -21,14 +20,6 @@ const COLOR_TOKENS = [
   '--over-bg',
   '--over-border',
 ];
-
-function clearDevState() {
-  try {
-    localStorage.removeItem(DEV_STORAGE_KEY);
-  } catch {
-    // Ignore
-  }
-}
 
 function readSafeAreas() {
   const probe = document.getElementById('safe-area-probe');
@@ -446,7 +437,6 @@ function injectDevStyles() {
 
 export function mountDevMode(host) {
   injectDevStyles();
-  clearDevState();
 
   const state = {
     open: true,
@@ -1037,7 +1027,6 @@ export function mountDevMode(host) {
     stopHitboxes();
     stopFrames();
     host.setUiTest(false);
-    clearDevState();
     root.remove();
     host.onExit();
   }

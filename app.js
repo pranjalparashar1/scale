@@ -40,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.11';
+const APP_VERSION = '1.36.12';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -48,7 +48,6 @@ const BACKUP_KEY = 'scale.v1.backup';
 const DAMAGED_KEY = 'scale.v1.damaged';
 const UPDATING_KEY = 'scale.v1.updating';
 const RELOAD_GUARD_KEY = 'scale.v1.reloadedAt';
-const DEV_STORAGE_KEY = 'scale.dev';
 const LAST_BACKUP_KEY = 'scale.v1.lastBackup';
 
 
@@ -1949,13 +1948,7 @@ function handleDevUnlockTap(sourceEl) {
 els.brandTrigger.addEventListener('click', () => handleDevUnlockTap(els.brandTrigger));
 els.settingsVersion?.addEventListener('click', () => handleDevUnlockTap(els.settingsVersion));
 
-// Dev Mode is session-only: clear any legacy persisted flag and close on app exit
-try {
-  localStorage.removeItem(DEV_STORAGE_KEY);
-} catch {
-  // Ignore
-}
-
+// Dev Mode is session-only: it closes when the app is left
 window.addEventListener('pagehide', () => {
   if (devModeInstance) devModeInstance.destroy();
 });
