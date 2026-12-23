@@ -214,12 +214,13 @@
               <span class="input-unit">kg</span>
             </div>
           </div>
-          <!-- A ruler flicked sideways: one tick per 0.01 kg, resting on a tick like a scroll wheel -->
+          <!-- A ruler dragged sideways: one tick per 0.01 kg, resting on a tick; the invisible switch over it is how the phone ticks -->
           <div class="dial" data-part="Weight Dial">
             <div id="weight-dial" class="dial-scroller" role="slider" tabindex="0" aria-label="Weight dial" aria-valuemin="20" aria-valuemax="400">
               <div id="weight-dial-track" class="dial-track"></div>
             </div>
             <span class="dial-needle" aria-hidden="true"></span>
+            <input id="weight-dial-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
           </div>
         </div>
 
@@ -395,7 +396,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.40.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.41.0</button>
       </div>
     </section>
     </div>
