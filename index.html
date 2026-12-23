@@ -256,41 +256,43 @@
           </div>
         </div>
 
-        <!-- Sleep Entry Pane -->
+        <!-- Sleep Entry Pane: bed and wake times on a 24-hour ring; the hours are what lies between -->
         <div id="pane-sleep" class="sheet-pane is-hidden" aria-hidden="true" inert data-part="Sleep Input Pane">
-          <div class="input-hero-row has-steps">
-            <button type="button" class="step-btn" data-step="sleep" data-dir="-1" aria-label="5 minutes less" data-part="Sleep Minus Button">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
-            </button>
-            <div class="step-value">
-              <input
-                id="sleep-input"
-                class="hero-input sleep-hero-input"
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                autocomplete="off"
-                placeholder="0"
-                aria-label="Sleep hours"
-                data-part="Sleep Hours Input"
-              />
-              <span class="input-unit">h</span>
-              <input
-                id="sleep-min-input"
-                class="hero-input sleep-hero-input"
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                autocomplete="off"
-                placeholder="00"
-                aria-label="Sleep minutes"
-                data-part="Sleep Minutes Input"
-              />
-              <span class="input-unit">m</span>
+          <div class="bed-ring-row">
+            <div id="bed-ring" class="bed-ring" data-part="Bedtime Ring">
+              <svg id="bed-ring-svg" viewBox="-72 -72 144 144" width="144" height="144">
+                <g id="bed-ring-face" class="bed-ring-face" aria-hidden="true">
+                  <text x="0" y="-27" text-anchor="middle">0</text>
+                  <text x="0" y="34" text-anchor="middle">12</text>
+                </g>
+                <circle class="bed-ring-track" r="56" />
+                <circle id="bed-ring-arc" class="bed-ring-arc" r="56" pathLength="1440" />
+                <g id="bed-ring-wake" class="bed-ring-handle" role="slider" tabindex="0" aria-label="Woke up" data-part="Wake Handle">
+                  <circle r="13" />
+                  <g fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round">
+                    <circle r="3.2" />
+                    <path d="M0 -8.2v2M0 6.2v2M-8.2 0h2M6.2 0h2M-5.8 -5.8l1.4 1.4M4.4 4.4l1.4 1.4M-5.8 5.8l1.4 -1.4M4.4 -4.4l1.4 -1.4" />
+                  </g>
+                </g>
+                <g id="bed-ring-bed" class="bed-ring-handle" role="slider" tabindex="0" aria-label="Went to bed" data-part="Bedtime Handle">
+                  <circle r="13" />
+                  <path d="M13 10.5A6 6 0 0 1 5.5 3a6 6 0 1 0 7.5 7.5z" fill="#000" transform="translate(-7.6 -8.4)" />
+                </g>
+              </svg>
+              <span id="bed-ring-total" class="bed-ring-total" aria-live="polite"></span>
             </div>
-            <button type="button" class="step-btn" data-step="sleep" data-dir="1" aria-label="5 minutes more" data-part="Sleep Plus Button">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
-            </button>
+            <div class="bed-times">
+              <div class="bed-time">
+                <span class="bed-time-label">Went to bed</span>
+                <span id="bed-time" class="bed-time-value"></span>
+                <span id="bed-time-day" class="bed-time-day"></span>
+              </div>
+              <div class="bed-time">
+                <span class="bed-time-label">Woke up</span>
+                <span id="wake-time" class="bed-time-value"></span>
+                <span id="wake-time-day" class="bed-time-day"></span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -387,7 +389,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.37.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.38.0</button>
       </div>
     </section>
     </div>

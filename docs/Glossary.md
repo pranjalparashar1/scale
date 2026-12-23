@@ -68,11 +68,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Plus Button | Adds 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="1"]` in `index.html` |
 | Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
 | Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
-| Sleep Input Pane | Sleep hours and minutes inputs with − and + either side | `#pane-sleep` in `index.html` |
-| Sleep Hours Input | Hours slept | `#sleep-input` in `index.html` |
-| Sleep Minutes Input | Minutes slept | `#sleep-min-input` in `index.html` |
-| Sleep Minus Button | Takes away 5 minutes; held, it repeats and speeds up | `[data-step="sleep"][data-dir="-1"]` in `index.html` |
-| Sleep Plus Button | Adds 5 minutes; held, it repeats and speeds up | `[data-step="sleep"][data-dir="1"]` in `index.html` |
+| Sleep Input Pane | Bedtime ring with the bed and wake times beside it | `#pane-sleep` in `index.html` |
+| Bedtime Ring | 24-hour ring (0 at the top) whose blue arc runs from bed to wake; the hours slept sit in the middle | `#bed-ring` in `index.html` |
+| Bedtime Handle | Moon on the ring, dragged to the time of going to bed; arrow keys move it 5 minutes | `#bed-ring-bed` in `index.html` |
+| Wake Handle | Sun on the ring, dragged to the time of waking; arrow keys move it 5 minutes | `#bed-ring-wake` in `index.html` |
 | Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
 | Body Photo Tile | Takes the body photo, or shows a tick and opens it once taken | `#photo-slot-body` in `index.html` |
 | Face Photo Tile | Takes the face photo, or shows a tick and opens it once taken | `#photo-slot-face` in `index.html` |

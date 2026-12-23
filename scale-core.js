@@ -104,6 +104,52 @@ export function stepValue(value, dir, size, snap, min, max) {
   return Math.max(min, Math.min(max, next));
 }
 
+export const MINUTES_PER_DAY = 24 * 60;
+const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// Minutes asleep from bed to wake, across midnight when bed is later on the clock
+export function minutesAsleep(bed, wake) {
+  return (((wake - bed) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+}
+
+// 23:30, 07:05
+export function formatClock(minutes) {
+  const m = ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+// Where the bedtime ring opens for a day: its own bed and wake times; else its hours ending at
+// the usual wake time; else the last night with times before it; else the last hours logged, or
+// the sleep target, ending at 07:00
+export function getSleepTimes(entries, dateKey, targetHours = DEFAULT_SETTINGS.sleepTargetHours) {
+  const own = entries?.[dateKey];
+  if (typeof own?.sleepBed === 'number') return { bed: own.sleepBed, wake: own.sleepWake };
+  const keys = Object.keys(entries || {}).sort();
+  const timed = keys.filter((k) => typeof entries[k].sleepBed === 'number');
+  const lastTimed = timed.filter((k) => k <= dateKey).pop() ?? timed[0];
+  const usualWake = lastTimed ? entries[lastTimed].sleepWake : 7 * 60;
+  const fromHours = (hours) => {
+    const wake = usualWake;
+    return { bed: (wake - Math.round(hours * 12) * 5 + MINUTES_PER_DAY) % MINUTES_PER_DAY, wake };
+  };
+  if (typeof own?.sleepHours === 'number') return fromHours(own.sleepHours);
+  if (lastTimed) return { bed: entries[lastTimed].sleepBed, wake: entries[lastTimed].sleepWake };
+  return fromHours(getStartingValue(entries, 'sleepHours', dateKey) ?? targetHours);
+}
+
+// What the ring says under each time, for the night that ends on dateKey
+export function describeSleepTimes(bed, wake, dateKey, todayKey) {
+  const isToday = dateKey === todayKey;
+  const day = FULL_WEEKDAYS[parseDateKey(dateKey).getDay()];
+  const dayBefore = FULL_WEEKDAYS[parseDateKey(addDays(dateKey, -1)).getDay()];
+  const morning = wake < 12 * 60;
+  const wakeDay = isToday ? (morning ? 'This morning' : 'Today') : `${day}${morning ? ' morning' : ''}`;
+  // Bed after 6 in the morning and before waking is a sleep in the day, not the night before
+  const daytime = bed >= 6 * 60 && bed < wake;
+  const bedDay = daytime ? (isToday ? 'Today' : day) : isToday ? 'Last night' : `${dayBefore} night`;
+  return { bedDay, wakeDay };
+}
+
 export function splitSleep(hours) {
   const total = Math.round(hours * 60);
   return { h: Math.floor(total / 60), m: total % 60 };
@@ -220,6 +266,18 @@ export function upsertEntry(entries, dateKey, patch) {
     }
   }
 
+  // Bed and wake times, in minutes after midnight, kept only beside the hours they make
+  for (const field of ['sleepBed', 'sleepWake']) {
+    if (!(field in patch)) continue;
+    const v = patch[field];
+    if (v === null || v === undefined) delete prev[field];
+    else if (Number.isInteger(v) && v >= 0 && v < MINUTES_PER_DAY) prev[field] = v;
+  }
+  if (prev.sleepHours === undefined || prev.sleepBed === undefined || prev.sleepWake === undefined) {
+    delete prev.sleepBed;
+    delete prev.sleepWake;
+  }
+
   if (prev.weightKg === undefined && prev.calories === undefined && prev.sleepHours === undefined) {
     delete next[dateKey];
   } else {
@@ -282,14 +340,6 @@ export function parseLogInput(mode, text) {
     if (!/^(\d+|\d{1,3}([ ,.]\d{3})+)$/.test(raw)) return invalid;
     const kcal = Number(raw.replace(/\D/g, ''));
     return kcal <= 25000 ? { status: 'ok', patch: { calories: kcal } } : invalid;
-  }
-  if (mode === 'sleep') {
-    // Hours and minutes as "7:30"; either side may be left empty, but not both
-    if (raw === ':') return { status: 'empty' };
-    const match = raw.match(/^(\d{0,2}):(\d{0,2})$/);
-    if (!match || Number(match[2]) > 59) return invalid;
-    const hours = Number(match[1]) + Number(match[2]) / 60;
-    return hours <= 24 ? { status: 'ok', patch: { sleepHours: roundTo(hours, 2) } } : invalid;
   }
   const num = Number(raw.replace(',', '.'));
   if (!Number.isFinite(num)) return invalid;
@@ -546,6 +596,11 @@ export function mergeMissingEntries(phoneEntries, backupEntries) {
     const patch = {};
     for (const field of ['weightKg', 'calories', 'sleepHours']) {
       if (typeof entry[field] === 'number' && typeof have[field] !== 'number') patch[field] = entry[field];
+    }
+    // A night's bed and wake times come with its hours
+    if ('sleepHours' in patch && typeof entry.sleepBed === 'number') {
+      patch.sleepBed = entry.sleepBed;
+      patch.sleepWake = entry.sleepWake;
     }
     if (Object.keys(patch).length === 0) continue;
     entries = upsertEntry(entries, dateKey, patch);

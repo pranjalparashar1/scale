@@ -24,13 +24,17 @@ import {
   getGraphWindow,
   getLatestReading,
   getPromptFocus,
+  describeSleepTimes,
+  formatClock,
   getPreviousValue,
+  getSleepTimes,
+  minutesAsleep,
   getStartingValue,
   parseLogInput,
   parseSavedState,
   sanitizeEntries,
   sanitizeSettings,
-  splitSleep,
+  mergeMissingEntries,
   splitWeightRuns,
   upsertEntry,
   PHOTO_KINDS,
@@ -246,9 +250,8 @@ test('1.12.1: typed log values are read the same way for every tab', () => {
   assert.deepEqual(parseLogInput('weight', ' 73,5 '), { status: 'ok', patch: { weightKg: 73.5 } });
   assert.deepEqual(parseLogInput('calories', '1,900'), { status: 'ok', patch: { calories: 1900 } });
   assert.deepEqual(parseLogInput('calories', '0'), { status: 'ok', patch: { calories: 0 } });
-  assert.deepEqual(parseLogInput('sleep', '7:15'), { status: 'ok', patch: { sleepHours: 7.25 } });
-  for (const mode of ['weight', 'calories', 'sleep']) assert.equal(parseLogInput(mode, '  ').status, 'empty');
-  for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000'], ['sleep', '25:'], ['sleep', '7:60'], ['sleep', '24:01'], ['sleep', '7.5']]) {
+  for (const mode of ['weight', 'calories']) assert.equal(parseLogInput(mode, '  ').status, 'empty');
+  for (const [mode, text] of [['weight', '745'], ['weight', 'abc'], ['calories', '1900.5'], ['calories', '90000']]) {
     assert.equal(parseLogInput(mode, text).status, 'invalid', `${mode} ${text}`);
   }
 });
@@ -345,14 +348,45 @@ test('1.37.0: the weight dial marks the last weight before the day', () => {
   assert.equal(getPreviousValue({}, 'weightKg', '2026-12-10'), null);
 });
 
-test('1.17.0: sleep is typed as hours and minutes and keeps every minute', () => {
-  assert.equal(parseLogInput('sleep', ':').status, 'empty');
-  assert.deepEqual(parseLogInput('sleep', '8:').patch, { sleepHours: 8 });
-  assert.deepEqual(parseLogInput('sleep', ':45').patch, { sleepHours: 0.75 });
-  for (let m = 0; m < 60; m += 1) {
-    const { sleepHours } = parseLogInput('sleep', `7:${m}`).patch;
-    assert.deepEqual(splitSleep(sleepHours), { h: 7, m });
-  }
+test('1.38.0: the bedtime ring keeps bed and wake times beside the hours', () => {
+  assert.equal(minutesAsleep(23 * 60 + 30, 7 * 60 + 15), 465);
+  assert.equal(minutesAsleep(60, 8 * 60), 420);
+  assert.equal(minutesAsleep(420, 420), 0);
+  assert.equal(formatClock(23 * 60 + 30), '23:30');
+  assert.equal(formatClock(1440 + 65), '01:05');
+  let entries = upsertEntry({}, '2026-12-22', { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 });
+  assert.deepEqual(entries['2026-12-22'], { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 });
+  // Clearing the hours clears the times; times alone, or one without the other, are dropped
+  assert.deepEqual(upsertEntry(entries, '2026-12-22', { sleepHours: null }), {});
+  assert.deepEqual(upsertEntry({}, '2026-12-22', { weightKg: 75, sleepBed: 1410, sleepWake: 435 })['2026-12-22'], { weightKg: 75 });
+  assert.deepEqual(upsertEntry({}, '2026-12-22', { sleepHours: 7, sleepBed: 1410 })['2026-12-22'], { sleepHours: 7 });
+  assert.deepEqual(upsertEntry({}, '2026-12-22', { sleepHours: 7, sleepBed: 1440, sleepWake: 7.5 })['2026-12-22'], { sleepHours: 7 });
+  // Undo of a save puts each field back as it was, times included
+  assert.deepEqual(upsertEntry(entries, '2026-12-22', { sleepHours: 6, sleepBed: null, sleepWake: null })['2026-12-22'], { sleepHours: 6 });
+  assert.deepEqual(sanitizeEntries({ '2026-12-22': { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 } }), entries);
+  // Restoring a backup brings a night's times with its hours, and never over the phone's own
+  const merged = mergeMissingEntries({ '2026-12-21': { sleepHours: 6 } }, { '2026-12-21': { sleepHours: 8, sleepBed: 1380, sleepWake: 420 }, ...entries });
+  assert.deepEqual(merged.entries['2026-12-21'], { sleepHours: 6 });
+  assert.deepEqual(merged.entries['2026-12-22'], entries['2026-12-22']);
+});
+
+test('1.38.0: the bedtime ring opens on the night before when the day has none', () => {
+  const entries = {
+    '2026-12-18': { sleepHours: 6.5 },
+    '2026-12-20': { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 },
+    '2026-12-21': { sleepHours: 8 },
+  };
+  assert.deepEqual(getSleepTimes(entries, '2026-12-20'), { bed: 1410, wake: 435 });
+  // Hours without times end at the usual wake time
+  assert.deepEqual(getSleepTimes(entries, '2026-12-21'), { bed: 435 - 480 + 1440, wake: 435 });
+  // An empty day opens on the last night with times
+  assert.deepEqual(getSleepTimes(entries, '2026-12-23'), { bed: 1410, wake: 435 });
+  // Before any times: the last hours logged, ending at 07:00
+  assert.deepEqual(getSleepTimes({ '2026-12-18': { sleepHours: 6.5 } }, '2026-12-19'), { bed: 30, wake: 420 });
+  assert.deepEqual(getSleepTimes({}, '2026-12-19', 8), { bed: 1380, wake: 420 });
+  assert.deepEqual(describeSleepTimes(1410, 435, '2026-12-23', '2026-12-23'), { bedDay: 'Last night', wakeDay: 'This morning' });
+  assert.deepEqual(describeSleepTimes(30, 480, '2026-12-22', '2026-12-23'), { bedDay: 'Monday night', wakeDay: 'Tuesday morning' });
+  assert.deepEqual(describeSleepTimes(780, 900, '2026-12-23', '2026-12-23'), { bedDay: 'Today', wakeDay: 'Today' });
 });
 
 test('1.21.0: photos are keyed by day and kind, and shrink to 1080 px without enlarging', () => {
