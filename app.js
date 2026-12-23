@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.33.1';
+const APP_VERSION = '1.34.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -514,6 +514,8 @@ function renderWeightChart(series) {
     );
     parts.push(
       `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">${formatSleep(sleepTargetHours).replace(/ (\d+)m$/, '$1')}</text>`,
+      // A small moon in the sleep blue under the target says this lane is sleep
+      `<path transform="translate(2 ${(Number(eightY) + (compact ? 13 : 7)).toFixed(1)}) scale(0.62)" d="M13 10.5A6 6 0 0 1 5.5 3a6 6 0 1 0 7.5 7.5z" fill="var(--sleep)" opacity="0.85" data-part="Sleep Lane Moon" />`,
     );
     series.days.forEach((d, i) => {
       const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
