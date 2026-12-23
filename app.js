@@ -45,7 +45,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.39.0';
+const APP_VERSION = '1.40.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -85,6 +85,9 @@ const els = {
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
   calendarGrid: $('calendar-grid'),
+  calendarPanel: document.querySelector('.calendar-panel'),
+  calMonth: $('cal-month'),
+  yearGrid: $('year-grid'),
   calViewLabel: $('cal-view-label'),
   calViewSelect: $('cal-view-select'),
   dockWeightBtn: $('dock-weight-btn'),
@@ -738,6 +741,205 @@ function dropStone() {
   };
 }
 
+/* The whole year on the calendar card: twelve small months, each day a square in the colours of
+   the calendar's view. Tapping this month's name zooms out to it; tapping a month zooms into it. */
+const SHORT_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const YEAR_ZOOM = { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+let yearShown = null; // the year on the card, or null while it shows a month
+let yearZoom = []; // the zoom's animations while they play
+
+function renderYear() {
+  const entries = getActiveEntries();
+  const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
+  const isSleep = calendarView === 'sleep';
+  const thisYear = today.getFullYear();
+  if (els.yearGrid.childElementCount !== 12) {
+    els.yearGrid.replaceChildren(...SHORT_MONTH_NAMES.map((name, m) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'year-month';
+      btn.dataset.month = String(m);
+      btn.dataset.part = 'Year Month';
+      const label = document.createElement('span');
+      label.className = 'year-month-name';
+      label.textContent = name;
+      const days = document.createElement('span');
+      days.className = 'year-days';
+      days.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 42; i += 1) days.appendChild(document.createElement('span'));
+      btn.append(label, days);
+      return btn;
+    }));
+  }
+  for (let m = 0; m < 12; m += 1) {
+    const btn = els.yearGrid.children[m];
+    const cal = buildCalendarMonth(entries, yearShown, m, todayKey, calorieTarget, sleepTargetHours);
+    let good = 0;
+    let bad = 0;
+    cal.cells.forEach((cell, i) => {
+      const on = cell.inMonth && (isSleep ? cell.sleepStatus === 'met' : cell.status === 'on');
+      const over = cell.inMonth && (isSleep ? cell.sleepStatus === 'missed' : cell.status === 'over');
+      if (on) good += 1;
+      if (over) bad += 1;
+      btn.lastElementChild.children[i].className = [
+        !cell.inMonth && 'is-out',
+        cell.isFuture && 'is-future',
+        on && (isSleep ? 'is-met' : 'is-on'),
+        over && 'is-over',
+        cell.isToday && 'is-today',
+      ].filter(Boolean).join(' ');
+    });
+    const isFuture = yearShown > thisYear || (yearShown === thisYear && m > today.getMonth());
+    btn.disabled = isFuture;
+    btn.classList.toggle('is-viewed', yearShown === viewYear && m === viewMonth);
+    const counts = isSleep ? `${countText(good, 'night')} reached the target, ${bad} short` : `${countText(good, 'day')} within target, ${bad} over`;
+    btn.setAttribute('aria-label', isFuture ? cal.title : `${cal.title}, ${counts}`);
+  }
+  els.monthTitle.replaceChildren(String(yearShown));
+  els.monthTitle.setAttribute('aria-label', `${yearShown}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
+  els.nextMonthBtn.disabled = yearShown >= thisYear;
+}
+
+function stopYearZoom() {
+  yearZoom.forEach((a) => a.cancel());
+  yearZoom = [];
+  els.calMonth.parentElement.classList.remove('is-zooming');
+  els.calMonth.parentElement.querySelector('.year-old')?.remove();
+}
+
+// Moves and scales the month so its grid lies over the small month in the year, or the year so
+// that small month lies over the grid; the zoom runs from one to the other
+function yearZoomFrames(month) {
+  const grid = els.calendarGrid.getBoundingClientRect();
+  const monthBox = els.calMonth.getBoundingClientRect();
+  const yearBox = els.yearGrid.getBoundingClientRect();
+  const small = els.yearGrid.children[month].lastElementChild.getBoundingClientRect();
+  const k = small.width / grid.width;
+  const monthOrigin = `${grid.left - monthBox.left}px ${grid.top - monthBox.top}px`;
+  const yearOrigin = `${small.left - yearBox.left}px ${small.top - yearBox.top}px`;
+  return {
+    monthOrigin,
+    yearOrigin,
+    monthAway: `translate(${small.left - grid.left}px, ${small.top - grid.top}px) scale(${k})`,
+    yearAway: `translate(${grid.left - small.left}px, ${grid.top - small.top}px) scale(${1 / k})`,
+  };
+}
+
+function playYearZoom(month, opening) {
+  stopYearZoom();
+  const settle = () => {
+    els.calMonth.parentElement.classList.remove('is-zooming');
+    els.calMonth.style.visibility = '';
+    els.yearGrid.hidden = yearShown === null;
+  };
+  if (reduceMotion() || !els.yearGrid.animate) {
+    settle();
+    return;
+  }
+  const f = yearZoomFrames(month);
+  const monthFrames = [{ transform: f.monthAway, opacity: 0 }, { transform: 'none', opacity: 1 }];
+  const yearFrames = [{ transform: 'none', opacity: 1 }, { transform: f.yearAway, opacity: 0 }];
+  if (opening) {
+    monthFrames.reverse();
+    yearFrames.reverse();
+  }
+  // Both stay seen while they cross, whichever is going away
+  els.calMonth.parentElement.classList.add('is-zooming');
+  els.calMonth.style.visibility = 'visible';
+  els.yearGrid.hidden = false;
+  els.calMonth.style.transformOrigin = f.monthOrigin;
+  els.yearGrid.style.transformOrigin = f.yearOrigin;
+  const zoom = [els.calMonth.animate(monthFrames, YEAR_ZOOM), els.yearGrid.animate(yearFrames, YEAR_ZOOM)];
+  yearZoom = zoom;
+  zoom[0].onfinish = () => {
+    if (yearZoom !== zoom) return;
+    yearZoom = [];
+    settle();
+  };
+}
+
+function openYear() {
+  releaseDay();
+  yearShown = viewYear;
+  els.calendarPanel.classList.add('is-year');
+  els.calMonth.inert = true;
+  els.yearGrid.hidden = false;
+  renderAll();
+  playYearZoom(viewMonth, true);
+}
+
+function closeYear(year, month) {
+  const from = yearShown;
+  const moved = year !== viewYear || month !== viewMonth;
+  yearShown = null;
+  viewYear = year;
+  viewMonth = month;
+  releaseDay();
+  els.calendarPanel.classList.remove('is-year');
+  els.calMonth.inert = false;
+  renderAll();
+  if (from === year) {
+    // The month comes out of its place in the year
+    playYearZoom(month, false);
+  } else {
+    // Another year is on the card, so the month fades in where the year was
+    stopYearZoom();
+    els.calMonth.style.visibility = '';
+    els.yearGrid.hidden = true;
+    if (!reduceMotion()) els.calMonth.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+  }
+  if (moved && !reduceMotion()) {
+    els.chartSvg.animate?.([{ opacity: 0.25 }, { opacity: 1 }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
+}
+
+function showYear(direction) {
+  if (direction > 0 && yearShown >= today.getFullYear()) return;
+  yearShown += direction;
+  renderYear();
+  if (reduceMotion()) return;
+  const offset = direction > 0 ? 18 : -18;
+  const opts = { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+  els.yearGrid.animate?.([{ opacity: 0.25, transform: `translate3d(${offset}px, 0, 0)` }, { opacity: 1, transform: 'none' }], opts);
+  els.monthTitle.animate?.([{ opacity: 0.35, transform: `translate3d(${offset / 2}px, 0, 0)` }, { opacity: 1, transform: 'none' }], opts);
+}
+
+// The year in its old colours, laid over the new one until the ripple reaches each month
+function holdOldYear() {
+  els.calMonth.parentElement.querySelector('.year-old')?.remove();
+  const old = els.yearGrid.cloneNode(true);
+  old.removeAttribute('id');
+  old.removeAttribute('data-part');
+  old.classList.add('year-old');
+  old.setAttribute('aria-hidden', 'true');
+  old.inert = true;
+  els.yearGrid.after(old);
+  return old;
+}
+
+// The Calories or Sleep ripple, month by month: each old month fades as the wave from the
+// button reaches it, at the speed the month's ripple uses
+function rippleYear(old) {
+  const btn = els.calViewSelect.getBoundingClientRect();
+  const bx = btn.left + btn.width / 2;
+  const by = btn.top + btn.height / 2;
+  const months = [...old.children].map((m) => {
+    const r = m.lastElementChild.getBoundingClientRect();
+    return { m, d: Math.hypot(r.left + r.width / 2 - bx, r.top + r.height / 2 - by) };
+  });
+  const nearest = Math.min(...months.map((x) => x.d));
+  const farthest = Math.max(...months.map((x) => x.d));
+  for (const { m, d } of months) {
+    const fade = m.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: RIPPLE_FADE_MS,
+      delay: (d - nearest) / RIPPLE_PX_PER_MS,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      fill: 'forwards',
+    });
+    if (d === farthest) fade.onfinish = () => old.remove();
+  }
+}
+
 function createCalendarTile() {
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -795,8 +997,9 @@ function renderCalendar() {
   els.monthTitle.replaceChildren(longTitle, shortTitle);
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
-  els.monthTitle.disabled = isCurrentMonth;
-  els.monthTitle.setAttribute('aria-label', isCurrentMonth ? cal.title : `${cal.title}, back to this month`);
+  // On this month the name opens the whole year; on another it comes back to this month
+  els.monthTitle.setAttribute('aria-label', isCurrentMonth ? `${cal.title}, show the whole year` : `${cal.title}, back to this month`);
+  if (yearShown !== null) renderYear();
 
 
   // The 42 tiles are built once; after that only what changed is touched, so a pressed tile can spring back
@@ -2097,14 +2300,29 @@ function showMonth(direction) {
 }
 
 els.monthTitle.addEventListener('click', () => {
+  if (yearShown !== null) {
+    closeYear(viewYear, viewMonth);
+    return;
+  }
+  const isCurrent = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+  if (isCurrent) {
+    openYear();
+    return;
+  }
   viewYear = today.getFullYear();
   viewMonth = today.getMonth();
   releaseDay();
   renderAll();
   animateMonthTransition(1);
 });
-els.prevMonthBtn.addEventListener('click', () => showMonth(-1));
-els.nextMonthBtn.addEventListener('click', () => showMonth(1));
+els.prevMonthBtn.addEventListener('click', () => (yearShown !== null ? showYear(-1) : showMonth(-1)));
+els.nextMonthBtn.addEventListener('click', () => (yearShown !== null ? showYear(1) : showMonth(1)));
+
+els.yearGrid.addEventListener('click', (e) => {
+  const month = e.target.closest('.year-month');
+  if (!month || month.disabled) return;
+  closeYear(yearShown, Number(month.dataset.month));
+});
 
 els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell');
@@ -2200,7 +2418,9 @@ function rippleCalendar(oldFaces) {
 els.calViewSelect.addEventListener('change', () => {
   const animate = !reduceMotion() && Boolean(els.calViewLabel.animate);
   els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
-  const oldFaces = animate ? [...els.calendarGrid.children].map(readTileFace) : null;
+  const inYear = yearShown !== null;
+  const oldFaces = animate && !inYear ? [...els.calendarGrid.children].map(readTileFace) : null;
+  const oldYear = animate && inYear ? holdOldYear() : null;
   persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
   saveState(persisted);
   renderCalendar();
@@ -2214,7 +2434,8 @@ els.calViewSelect.addEventListener('change', () => {
     ],
     { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
   );
-  rippleCalendar(oldFaces);
+  if (oldYear) rippleYear(oldYear);
+  else rippleCalendar(oldFaces);
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));

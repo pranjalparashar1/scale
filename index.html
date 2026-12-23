@@ -124,10 +124,16 @@
             </label>
           </div>
 
-          <div class="cal-weekdays" aria-hidden="true" data-part="Calendar Weekday Row">
-            <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+          <div class="cal-body">
+            <div id="cal-month" class="cal-month">
+              <div class="cal-weekdays" aria-hidden="true" data-part="Calendar Weekday Row">
+                <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
+              </div>
+              <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger" data-part="Calorie Calendar Grid"></div>
+            </div>
+            <!-- The whole year, opened by tapping this month's name: twelve small months in the same colours -->
+            <div id="year-grid" class="year-grid" hidden data-part="Year Grid"></div>
           </div>
-          <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger" data-part="Calorie Calendar Grid"></div>
         </section>
       </main>
 
@@ -389,7 +395,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.39.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.40.0</button>
       </div>
     </section>
     </div>
