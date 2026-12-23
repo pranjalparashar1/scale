@@ -41,7 +41,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.36.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2057,38 +2057,60 @@ els.mainStage.addEventListener('click', (e) => {
   renderAll();
 });
 
-// Each tile's colour as a solid paint, so the old colour can sit over the new one during the sweep
+// Each tile's colour as a solid paint, so the old colour can sit over the new one during the ripple
 function solidTileColour(tile) {
   const bg = getComputedStyle(tile).backgroundColor;
   return bg.startsWith('rgba') ? '#191919' : bg;
 }
 
-// The new colours sweep in from the dropdown: each changed tile's old colour shrinks away,
-// starting at the top right and spreading across the month. Transform and opacity only.
-function sweepCalendar(oldColours) {
+// The new colours ripple out from the dropdown: a wave leaves the button and crosses the month,
+// nudging each tile outward as it passes, and each changed tile's old colour fades as the wave
+// reaches it. The delay grows with each tile's distance from the button, so the wave front is a
+// circle centred on it. Transform and opacity only.
+const RIPPLE_LEAD_MS = 90; // lets the phone's menu start closing before the wave leaves the button
+const RIPPLE_PX_PER_MS = 1.4;
+const RIPPLE_NUDGE_PX = 3;
+
+function rippleCalendar(oldColours) {
+  const button = els.calViewSelect.parentElement.getBoundingClientRect();
+  const originX = button.left + button.width / 2;
+  const originY = button.top + button.height / 2;
   const tiles = [...els.calendarGrid.children];
+  const rects = tiles.map((tile) => tile.getBoundingClientRect());
   tiles.forEach((tile, i) => {
-    if (tile.classList.contains('is-outside') || solidTileColour(tile) === oldColours[i]) return;
+    if (tile.classList.contains('is-outside')) return;
+    const dx = rects[i].left + rects[i].width / 2 - originX;
+    const dy = rects[i].top + rects[i].height / 2 - originY;
+    const distance = Math.hypot(dx, dy) || 1;
+    const delay = RIPPLE_LEAD_MS + distance / RIPPLE_PX_PER_MS;
+    const nx = ((dx / distance) * RIPPLE_NUDGE_PX).toFixed(2);
+    const ny = ((dy / distance) * RIPPLE_NUDGE_PX).toFixed(2);
+    tile.animate(
+      [
+        { transform: 'none' },
+        { transform: `translate3d(${nx}px, ${ny}px, 0) scale(1.04)`, offset: 0.35 },
+        { transform: 'none' },
+      ],
+      { duration: 340, delay, easing: 'ease-in-out' },
+    );
+    if (solidTileColour(tile) === oldColours[i]) return;
     const paint = document.createElement('span');
-    paint.className = 'cal-sweep';
+    paint.className = 'cal-ripple';
     paint.style.background = oldColours[i];
     tile.appendChild(paint);
-    const distance = Math.hypot(6 - (i % 7), Math.floor(i / 7));
-    paint.animate(
-      [
-        { transform: 'scale(1)', opacity: 1 },
-        { transform: 'scale(0.15)', opacity: 1, offset: 0.85 },
-        { transform: 'scale(0)', opacity: 0 },
-      ],
-      { duration: 260, delay: distance * 34, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both' },
-    ).onfinish = () => paint.remove();
+    paint.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 200,
+      delay,
+      easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      fill: 'both',
+    }).onfinish = () => paint.remove();
   });
 }
 
 // The dropdown picks what the calendar shows; its label names the view shown
 els.calViewSelect.addEventListener('change', () => {
   const animate = !reduceMotion() && Boolean(els.calViewLabel.animate);
-  els.calendarGrid.querySelectorAll('.cal-sweep').forEach((paint) => paint.remove());
+  els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
   const oldColours = animate ? [...els.calendarGrid.children].map(solidTileColour) : null;
   persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
   saveState(persisted);
@@ -2103,7 +2125,7 @@ els.calViewSelect.addEventListener('change', () => {
     ],
     { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
   );
-  sweepCalendar(oldColours);
+  rippleCalendar(oldColours);
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
