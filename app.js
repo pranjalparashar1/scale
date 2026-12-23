@@ -31,7 +31,6 @@ import {
   readJpegCameraInfo,
   shouldMirrorSelfie,
   parseSavedState,
-  sanitizeSettings,
   clampSleepTarget,
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
@@ -41,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.8';
+const APP_VERSION = '1.36.9';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
