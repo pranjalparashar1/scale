@@ -731,12 +731,20 @@ html[data-kbd] :focus-visible {
   box-shadow: inset 0 0 0 1.5px #ffffff, inset 0 0 0 3px var(--surface);
 }
 
-/* The old colour during the Calories or Sleep ripple, under the day number. It covers the tile's
-   transparent border too, so no ring of the new colour shows round it while it fades. */
+/* The old tile during the Calories or Sleep ripple: its colour and its day number in the number's
+   old colour, over the new tile, so the number changes with the colour when the wave arrives. It
+   covers the tile's transparent border too, so no ring of the new colour shows round it while it fades. */
 .cal-ripple {
   position: absolute;
   inset: -1px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: inherit;
+  font-size: 12px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
 
