@@ -701,7 +701,7 @@ html[data-kbd] :focus-visible {
   padding: 0;
   overflow: clip;
   text-align: center;
-  transition: transform 160ms ease;
+  transition: transform 160ms ease, opacity 220ms ease;
 }
 
 .cal-cell.is-pressed {
@@ -734,8 +734,17 @@ html[data-kbd] :focus-visible {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
+/* Spotlight: while a day is picked, every other day dims and the picked one keeps a thin white ring */
+.calendar-grid.is-spotlit .cal-cell:not(.is-selected) {
+  opacity: 0.3;
+}
+
+.calendar-grid.is-spotlit .cal-cell.is-future {
+  opacity: 0.12;
+}
+
 .cal-cell.is-selected {
-  box-shadow: inset 0 0 0 2px var(--accent), inset 0 0 0 4px var(--surface);
+  box-shadow: inset 0 0 0 1.5px #ffffff, inset 0 0 0 3px var(--surface);
 }
 
 .cal-day-num {
