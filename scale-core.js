@@ -161,7 +161,7 @@ export function computeBudgetMeter(calories, target = DEFAULT_SETTINGS.calorieTa
       targetFraction,
       isOver: false,
       isEmpty: true,
-      statusText: 'Enter calories',
+      statusText: '',
       targetText,
     };
   }
