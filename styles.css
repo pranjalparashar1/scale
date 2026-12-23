@@ -1762,3 +1762,26 @@ html[data-kbd] :focus-visible {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* iOS Home Screen apps (viewport-fit=cover with a black-translucent status bar) can be told the
+   screen is shorter than it is by the status bar's height, so anything pinned to the bottom or
+   sized with inset: 0 stops short of the bottom edge, leaving the app showing under it. 100vh is
+   the whole screen there, the same fix as the app shell above and StandBy's full screen views.
+   With no such gap, 100% - 100vh is 0 and nothing moves. */
+@media (display-mode: standalone) {
+  .sheet-backdrop,
+  .sheet-scroller,
+  .photo-viewer,
+  .update-curtain {
+    bottom: auto;
+    height: 100vh;
+  }
+
+  .sheet {
+    bottom: calc(100% - 100vh);
+  }
+
+  .toast {
+    bottom: calc(100% - 100vh + max(20px, env(safe-area-inset-bottom)) + 74px);
+  }
+}
