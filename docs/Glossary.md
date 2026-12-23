@@ -24,6 +24,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Lone Weigh-In Point | A weigh-in with no neighbour to join, drawn as a point | `<circle>` in `app.js` |
 | Weight Gap Line | Dotted line across days with no weigh-in | `<path>` in `app.js` |
 | Sleep Bars | One blue bar per logged night, from zero, with a line at 8 hours | `<g>` in `app.js` |
+| Sleep Lane Moon | Small blue moon under the sleep target label on the graph, saying the bars are sleep | `renderWeightChart` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
 | Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
