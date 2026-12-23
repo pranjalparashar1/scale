@@ -63,7 +63,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photos Tab | Switches Log Entry Sheet to the daily check-in photos | `#tab-photos` in `index.html` |
 | Weight Input Pane | Weight numeric input with the weight dial under it | `#pane-weight` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
-| Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; a white dot marks the last weight before this day | `.dial` in `index.html` |
+| Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; it holds at the weight the sheet opened on (the day's own or the last one), which a white dot marks | `.dial` in `index.html` |
 | Haptic Switch | Invisible real iOS switch over a dragged control; the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively | `.hx` in `index.html` |
 | Calories Input Pane | Calorie numeric input and budget meter | `#pane-calories` in `index.html` |
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |

@@ -1473,8 +1473,8 @@ body {
   white-space: nowrap;
 }
 
-/* The last weight before this day */
-.dial-stop.is-previous::before {
+/* The weight the sheet opened on, where the dial holds */
+.dial-stop.is-anchor::before {
   content: '';
   position: absolute;
   top: 33px;
