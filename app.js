@@ -40,7 +40,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.36.10';
+const APP_VERSION = '1.36.11';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2313,11 +2313,8 @@ function syncChartSize() {
   }
 }
 
-if (typeof ResizeObserver === 'function') {
-  const chartRo = new ResizeObserver(syncChartSize);
-  chartRo.observe(els.chartWrap);
-}
-window.addEventListener('resize', syncChartSize);
+// Redraws the graph whenever its box changes size: rotation, the window, or the layout around it
+new ResizeObserver(syncChartSize).observe(els.chartWrap);
 
 /* A Home Screen app can stay open for days, so "today" has to move with the clock */
 function syncToday() {
