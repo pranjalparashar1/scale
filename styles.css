@@ -918,7 +918,7 @@ html[data-kbd] :focus-visible {
   visibility: visible;
   pointer-events: auto;
   transform: translate3d(0, calc(-1 * var(--keyboard-lift, 0px)), 0);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
 }
 
 .sheet.is-dragging {
@@ -953,7 +953,7 @@ html[data-kbd] :focus-visible {
   visibility: visible;
   pointer-events: auto;
   transform: translate3d(0, calc(-1 * var(--keyboard-lift, 0px)), 0);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
 }
 
 /* After a drag has already taken it off the screen, it hides at once */
