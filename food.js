@@ -1614,37 +1614,6 @@ export function mountFood(app) {
     holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
     getLog: () => log,
-    getReceiptData() {
-      const day = app.activeDay();
-      const items = itemsOn(day);
-      const { kcal, protein } = sumItems(items);
-      const rest = typedRest(app.persisted.entries[day]?.calories, items);
-      const groups = groupByMeal(items).map((g) => ({
-        name: g.name,
-        kcal: g.kcal,
-        items: g.items.map((item) => {
-          const food = getFood(log, item.f);
-          return { name: food.n, amount: formatAmount(food, item.a), kcal: item.k };
-        }),
-      }));
-      const dateLabel = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      });
-      return {
-        day,
-        dateLabel,
-        groups,
-        rest,
-        total: kcal + rest,
-        target: app.persisted.settings.calorieTarget,
-        protein,
-        rating: proteinRating(kcal, protein),
-        hasFood: items.length > 0 || rest !== 0,
-      };
-    },
     // A restored backup or another open copy of Scale
     setLog(next, { keep = true } = {}) {
       log = next;

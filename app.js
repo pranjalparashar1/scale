@@ -50,9 +50,8 @@ import {
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
-import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.70.5';
+const APP_VERSION = '1.71.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -72,7 +71,6 @@ let debugLogInstance = null;
 let pendingSwReload = false;
 let swallowClicksUntil = 0;
 let food = null; // the food log on screen (food.js), mounted once everything it shares is set up
-let receipt = null; // pull-to-print thermal receipt drawer (receipt.js)
 
 /* DOM refs */
 const $ = (id) => document.getElementById(id);
@@ -1167,7 +1165,6 @@ function renderAll(dropDateKey = null) {
   renderCalendar();
   renderDock();
   food?.render();
-  receipt?.syncSlot();
   devModeInstance?.refresh();
 }
 
@@ -1240,7 +1237,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.overSheet() || food?.isPicking() || receipt?.isOpen() || (!document.hidden && (getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || food?.isPicking() || (!document.hidden && (getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -2278,8 +2275,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Tab' || e.key.startsWith('Arrow')) {
     document.documentElement.dataset.kbd = '1';
   }
-  if (e.key === 'Escape' && receipt?.isOpen()) receipt.close();
-  else if (e.key === 'Escape' && viewerKind) closePhotoViewer();
+  if (e.key === 'Escape' && viewerKind) closePhotoViewer();
   else if (e.key === 'Escape' && food?.overSheet()) food.closeOver();
   else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
   else if (e.key === 'Escape' && activeSheet) closeSheets();
@@ -3360,30 +3356,6 @@ food = mountFood({
     if (pendingSwReload) setTimeout(triggerPendingReload, 300);
   },
   onPage,
-});
-
-receipt = mountReceipt({
-  shell: document.querySelector('.app-shell'),
-  stage: els.mainStage,
-  getReceiptData: () => food.getReceiptData(),
-  isBlocked: () => Boolean(activeSheet || food?.overSheet() || food?.isPicking() || viewerKind),
-  cancelScrub: () => {
-    dropScrubWait();
-    if (isScrubbing) {
-      isScrubbing = false;
-      scrubbedIndex = null;
-      renderActiveDay();
-    }
-  },
-  clearPress: clearActivePress,
-  swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
-  isSwallowed: () => performance.now() < swallowClicksUntil,
-  reduceMotion,
-  showToast,
-  settle: () => {
-    scheduleDayEnd();
-    if (pendingSwReload) setTimeout(triggerPendingReload, 300);
-  },
 });
 
 /* Settings Actions */
