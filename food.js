@@ -31,7 +31,6 @@ import {
   sumItems,
   typedRest,
 } from './food-core.js';
-import { PICK_PX, REST_MS, REST_PX, createLine, isSwipe } from './food-draw.js';
 import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
@@ -43,14 +42,11 @@ const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
 const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const VIEW_KEY = 'scale.v1.foodView';
 const HOLD_MS = 250; // a finger that stays this long on a food sets its amount
-const DRAW_START_PX = 6;
-const OUT_PX = 36; // this far above or below the foods, a line has left them: letting go does nothing
 const READOUT_GAP = 12; // between the amount shown and the food under the finger
 const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
 const MAX_RESULTS = 6; // what fits between the meals and the keyboard
 const MAX_TYPED = 8; // foods shown of a typed line; all of them are added
-const HOLE_Y = 10; // a hole's centre below the top of its food, as in styles.css
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 function loadFoodLog(keepCopy) {
@@ -106,8 +102,6 @@ export function mountFood(app) {
     slideTicks: $('food-slide-ticks'),
     grid: $('food-grid'),
     tiles: $('food-tiles'),
-    line: $('food-line'),
-    linePath: $('food-line-path'),
     none: $('food-none'),
     gridHx: $('food-grid-hx'),
     bands: $('meal-bands'),
@@ -502,7 +496,7 @@ export function mountFood(app) {
       const line = span('food-tile-amount', amount);
       // Foods with the same name differ in their calories, so results show them
       if (isSearch) line.append(span('food-tile-kcal', `${formatCalories(foodKcal(food, shown.a))} kcal`));
-      tile.append(span('food-hole', ''), setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-tile-name', food.n), line);
+      tile.append(setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-tile-name', food.n), line);
       tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
       return tile;
     });
@@ -546,27 +540,12 @@ export function mountFood(app) {
   }
 
   /* Touching a food: a tap logs the amount used last; holding it, then sliding sideways, sets the
-     amount first (left is more) and logs it on letting go. The hole at the top of a food starts a line
-     instead, which logs every food it reaches (food-draw.js).
+     amount first (left is more) and logs it on letting go.
      Dragging away logs nothing: before the hold any movement lets the food go, and one that goes
      down pulls the whole screen shut (attachSheetDrag in app.js); after it, moving up or down and
-     letting go there; with a line, moving above or below the foods. */
-  let touch = null; // { shown the food touched, tile, x, y, now the finger's place, time, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', isOut, slide, draw, timer, haptics, box where the foods were }
+     letting go there. */
+  let touch = null; // { shown the food touched, tile, x, y, now the finger's place, state: 'wait' | 'slide' | 'off', slide, timer }
   let openedAt = 0;
-
-  // The hole is small, so a finger may land up to a thumb's width around it
-  const holeOf = (tile) => {
-    const r = tile.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + HOLE_Y };
-  };
-
-  function holeAt(x, y) {
-    return [...ui.tiles.children].find((tile, n) => {
-      if (!shownTiles[n]?.id) return false;
-      const hole = holeOf(tile);
-      return Math.abs(x - hole.x) <= PICK_PX + 2 && y >= hole.y - 18 && y <= hole.y + 14;
-    }) ?? null;
-  }
 
   function tileAt(x, y) {
     for (const tile of ui.tiles.children) {
@@ -580,14 +559,14 @@ export function mountFood(app) {
   // Above what the finger is on, or over it where the screen ends. With the keyboard up, iOS may have
   // moved the page up under the screen's top edge (offsetTop), and the readout must not go with it.
   // A food too near the top for that has it below. It stays there, whatever the finger does.
-  function placeReadout(anchor, gap = 6) {
+  function placeReadout(anchor) {
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
     const view = window.visualViewport;
     const seenFrom = Math.max((view?.offsetTop ?? 0) + 8, ui.stage.getBoundingClientRect().top - 40);
     const seenTo = (view ? view.offsetTop + view.height : window.innerHeight) - 8;
     const isBelow = box.top - height < seenFrom && box.bottom + HAND_PX + height <= seenTo;
-    const top = isBelow ? box.bottom + HAND_PX : Math.max(seenFrom, box.top - height - gap);
+    const top = isBelow ? box.bottom + HAND_PX : Math.max(seenFrom, box.top - height - READOUT_GAP);
     Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
   }
@@ -608,10 +587,10 @@ export function mountFood(app) {
     };
     let last = 0;
     app.hideToast();
-    ui.slide.classList.remove('is-line', 'is-out');
+    ui.slide.classList.remove('is-out');
     ui.slideName.textContent = food.n;
     show(from, 0);
-    placeReadout(anchor, READOUT_GAP);
+    placeReadout(anchor);
     const slide = {
       amount: from,
       isOut: false, // the finger went up or down, where letting go changes nothing
@@ -638,7 +617,6 @@ export function mountFood(app) {
   // The finger has left what it was setting, or come back to it
   function showOut(isOut) {
     ui.slide.classList.toggle('is-out', isOut);
-    ui.line.classList.toggle('is-out', isOut);
     if (isOut) ui.slideLine.textContent = 'Let go to cancel.';
   }
 
@@ -649,77 +627,10 @@ export function mountFood(app) {
     touch.slide = openSlide(touch.shown.id, touch.shown.a, ui.grid, touch.now.x, touch.now.y);
   }
 
-  /* The line. The tiles stand still while it is drawn, so their holes are read once. */
-  function beginDraw() {
-    const tiles = [...ui.tiles.children];
-    const frame = ui.lower.getBoundingClientRect();
-    const holes = tiles.map((tile, n) => (shownTiles[n]?.id && tile.offsetWidth > 0 ? holeOf(tile) : null));
-    touch.state = 'draw';
-    touch.tile.classList.remove('is-pressed');
-    showOut(false);
-    touch.draw = { line: createLine(holes, tiles.indexOf(touch.tile)), tiles, holes, frame, rest: null };
-    app.hideToast();
-    showPicks();
-  }
-
-  function drawTo(x, y) {
-    const { line } = touch.draw;
-    if (line.move(x, y)) {
-      touch.haptics.tick();
-      showPicks();
-    }
-    // On a food already on the line, a finger that stops there goes back to it
-    const { rest } = touch.draw;
-    if (!line.isVisiting()) {
-      clearTimeout(touch.timer);
-      touch.draw.rest = null;
-    } else if (!rest || Math.hypot(x - rest.x, y - rest.y) > REST_PX) {
-      clearTimeout(touch.timer);
-      touch.draw.rest = { x, y };
-      touch.timer = setTimeout(() => {
-        if (!touch?.draw?.line.rest()) return;
-        touch.haptics.tick();
-        showPicks();
-        showLine();
-      }, REST_MS);
-    }
-    showLine();
-  }
-
-  function showLine() {
-    const { line, holes, frame } = touch.draw;
-    const points = [...line.picks.map((n) => holes[n]), line.tip()];
-    ui.linePath.setAttribute('points', points.map((p) => `${(p.x - frame.left).toFixed(1)},${(p.y - frame.top).toFixed(1)}`).join(' '));
-    ui.line.classList.add('is-shown');
-  }
-
-  // The foods on the line so far, above the grid, with what they add
-  function showPicks() {
-    const { line, tiles } = touch.draw;
-    tiles.forEach((tile, n) => tile.classList.toggle('is-picked', line.picks.includes(n)));
-    const foods = line.picks.map((n) => getFood(log, shownTiles[n].id));
-    const kcal = line.picks.reduce((sum, n, i) => sum + foodKcal(foods[i], shownTiles[n].a), 0);
-    ui.slide.classList.toggle('is-shown', foods.length > 1);
-    if (foods.length < 2) return;
-    ui.slide.classList.add('is-line');
-    ui.slideName.textContent = foods.map((food) => food.n).join(', ');
-    ui.slideNumber.textContent = formatCalories(kcal);
-    ui.slideUnit.textContent = 'kcal';
-    ui.slideLine.textContent = '';
-    placeReadout(ui.grid);
-  }
-
-  function endDraw() {
-    ui.slide.classList.remove('is-shown');
-    ui.line.classList.remove('is-shown');
-    touch.draw.tiles.forEach((tile) => tile.classList.remove('is-picked'));
-  }
-
   function endTouch() {
     clearTimeout(touch.timer);
     touch.tile.classList.remove('is-pressed');
     touch.slide?.close();
-    if (touch.draw) endDraw();
     const ended = touch;
     touch = null;
     return ended;
@@ -728,54 +639,35 @@ export function mountFood(app) {
   // The finger dragged away: nothing is logged, whatever it does next
   function letGo() {
     clearTimeout(touch.timer);
-    if (touch.draw) endDraw();
-    touch.draw = null;
     touch.state = 'off';
     touch.tile.classList.remove('is-pressed');
   }
 
   app.attachDrag(ui.grid, ui.gridHx, {
-    start(x, y, haptics, time) {
-      const hole = holeAt(x, y);
-      const tile = hole ?? tileAt(x, y);
+    start(x, y) {
+      const tile = tileAt(x, y);
       if (!tile || touch || performance.now() - openedAt < OPEN_MS) return false;
-      touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, now: { x, y }, time, state: hole ? 'hole' : 'wait', isOut: false, haptics, box: ui.grid.getBoundingClientRect() };
+      touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, now: { x, y }, state: 'wait' };
       tile.classList.add('is-pressed');
-      // Among search results a hold on the hole sets the amount as well: those holes are in the middle
-      // of wide foods, where a thumb lands
-      if (touch.shown.make || (hole && !ui.sheet.classList.contains('has-results'))) return true;
+      if (touch.shown.make) return true;
       touch.timer = setTimeout(() => {
-        if (touch?.state === 'wait' || touch?.state === 'hole') beginSlide();
+        if (touch?.state === 'wait') beginSlide();
       }, HOLD_MS);
       return true;
     },
-    move(x, y, haptics, time) {
+    move(x, y, haptics) {
       if (!touch || touch.state === 'off') return;
-      const distance = Math.hypot(x - touch.x, y - touch.y);
       touch.now = { x, y };
-      if (touch.state === 'wait' && distance > app.TAP_PX) letGo();
-      if ((touch.state === 'hole' || touch.state === 'draw') && isSwipe(distance, time - touch.time)) letGo();
-      if (touch.state === 'hole' && distance > DRAW_START_PX) beginDraw();
+      if (touch.state === 'wait' && Math.hypot(x - touch.x, y - touch.y) > app.TAP_PX) letGo();
       if (touch.state === 'slide' && touch.slide.move(x, y)) haptics.tick();
-      if (touch.state !== 'draw') return;
-      const isOut = y < touch.box.top - OUT_PX || y > touch.box.bottom + OUT_PX;
-      if (isOut !== touch.isOut) {
-        touch.isOut = isOut;
-        showOut(isOut);
-      }
-      drawTo(x, y);
     },
     end(cancelled) {
       if (!touch) return;
-      const { shown, state, slide, draw, isOut } = endTouch();
-      const picked = draw ? draw.line.end().map((n) => shownTiles[n]) : [slide ? { ...shown, a: slide.amount } : shown];
+      const { shown, state, slide } = endTouch();
       if (isTilesStale) renderTiles();
-      if (cancelled || isOut || slide?.isOut || state === 'off') return;
-      if (shown.make) {
-        openLabel(shown.code ? '' : shown.make, shown.code);
-        return;
-      }
-      if (picked.length > 0) addTiles(picked); // none: the line reached no second food, or was taken back
+      if (cancelled || slide?.isOut || state === 'off') return;
+      if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
+      else addTiles([slide ? { ...shown, a: slide.amount } : shown]);
     },
   });
 
@@ -1417,7 +1309,7 @@ export function mountFood(app) {
     overSheet: () => over,
     isPicking: () => picking !== null,
     stopPicking,
-    // A finger is setting an amount, drawing a line or holding a food, or may still turn out to
+    // A finger is setting an amount or holding a food, or may still turn out to
     holdsFinger: () => amountSheet.isHeld() || (touch !== null && touch.state !== 'off') || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
     getLog: () => log,

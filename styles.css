@@ -2020,7 +2020,6 @@ body {
 /* Short portrait screens (small iPhones, Safari with its toolbars): the calendar gives
    up height so the graph never slides under it */
 @media (orientation: portrait) and (max-height: 700px) {
-  /* One line of name, so the hole takes no more height than the foods had before */
   .sheet.food-sheet {
     --tile-height: 56px;
   }
@@ -3058,7 +3057,7 @@ html[data-toast] .food-meal-list {
   justify-content: space-between;
   position: relative;
   min-width: 0;
-  padding: 18px 8px 4px;
+  padding: 10px 8px 6px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
   text-align: left;
@@ -3070,59 +3069,6 @@ html[data-toast] .food-meal-list {
   transform: scale(0.95);
   background: var(--surface-3);
   transition: none;
-}
-
-/* A hole punched through the top of the food, 10 px down (HOLE_Y in food.js), where a line starts and lands */
-.food-hole {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  border-radius: 50%;
-  background: var(--bg);
-  box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.9), 0 0.5px 0 rgba(255, 255, 255, 0.28);
-  transition: transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.food-tile.is-picked {
-  background: var(--surface-3);
-}
-
-.food-tile.is-picked .food-hole {
-  transform: scale(1.4);
-  background: var(--accent);
-  box-shadow: none;
-}
-
-.food-line {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms ease;
-}
-
-.food-line.is-shown {
-  opacity: 1;
-  transition: none;
-}
-
-.food-line.is-out {
-  opacity: 0.3;
-}
-
-.food-line polyline {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .food-tile.is-free {
@@ -3360,20 +3306,6 @@ html[data-toast] .food-meal-list {
 .is-out .food-slide-line {
   color: var(--text);
   font-weight: 600;
-}
-
-/* While a line is drawn it names the foods in place of the ruler */
-.food-slide.is-line {
-  padding: 12px 14px 10px;
-}
-
-.is-line .food-slide-name {
-  text-align: center;
-}
-
-.is-line:not(.is-out) .food-slide-line,
-.is-line .food-slide-ruler {
-  display: none;
 }
 
 /* One line every 10 px, a longer one every 50, as on the weight dial */

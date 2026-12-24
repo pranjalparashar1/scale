@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createLine, isSwipe } from '../food-draw.js';
+import { createLine, isSwipe } from './food-draw.js';
 
 // The grid's own spacing at 402 px: holes 97 px apart across and 74 px down
 const COL = 97;
