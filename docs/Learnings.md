@@ -53,6 +53,12 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **Every gesture that saves on letting go needs a way out that shows itself before the finger lifts:** here, moving off to the side (until v1.57.0, above or below the foods) dims the amount and says "Let go to cancel."
 - **Don't leave the drag-away rule to the browser's click.** It allows a drag inside a large button. Watch the finger from `pointerdown` and drop the click yourself.
 
+## 2026-12-24: Pulling a sheet from anywhere on it (`v1.59.0`)
+- **Let each control decide first, then ask it.** The sheet listens above its controls and only takes a finger that none of them holds (`isFingerTaken`), so the rules for each control stay in one place and a new one needs one more question, not a new exception.
+- **Don't capture the pointer on `pointerdown` for a drag that may never start.** The click then goes to the sheet in place of the button. Capture once the drag has begun.
+- **Don't stop a list's first `touchmove` to keep it from scrolling.** From memory of WebKit, not tested: a stopped `touchmove` also costs the tap, so rows touched by a thumb that rolls a little would stop opening. A list with `overscroll-behavior: none` that is at its top doesn't move when pulled down, so the sheet can follow the touch events whether or not the browser thinks it is scrolling.
+- **Speed is read over the last 80 ms, and is 0 if the finger stopped before it lifted.** The last movement alone called a finger that had stopped a flick.
+
 ## 2026-12-24: An invisible layer that made a list scroll (`v1.57.0`)
 - **`opacity: 0` with `pointer-events: none` is not out of the way in Chromium.** The update curtain, a clear fixed layer over the whole app, sat on top when Chromium decided whether a touch may be stopped, so `preventDefault()` in the food list's `touchmove` was ignored (`cancelable` was false) and the list scrolled away under a held food. Found by hiding things one at a time. Give a layer that only shows sometimes `visibility: hidden` as well. Not known whether Safari does the same.
 - **A slide along the direction a list scrolls needs a hold first and a refusal on every `touchmove` after it.** `touch-action: none` on the amount would also work, but then no scroll could start on that column, right where a thumb scrolls.

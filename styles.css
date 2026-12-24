@@ -1166,6 +1166,8 @@ body {
   border-radius: 22px 22px 0 0;
   padding: 10px 18px max(22px, env(safe-area-inset-bottom));
   contain: layout style paint;
+  /* A pull that starts anywhere on it moves it (attachSheetDrag in app.js) */
+  touch-action: none;
   visibility: hidden;
   pointer-events: none;
   transform: translate3d(0, 104%, 0);
@@ -1235,14 +1237,10 @@ body {
   bottom: auto;
   visibility: inherit;
   pointer-events: auto;
+  touch-action: auto;
   transform: none;
   transition: none;
   scroll-snap-align: end;
-}
-
-.sheet-scroller .sheet-handle,
-.sheet-scroller .sheet-top {
-  touch-action: auto;
 }
 
 .sheet-handle {
@@ -1252,7 +1250,6 @@ body {
   border-radius: 3px;
   background: var(--border-strong);
   margin: 0 auto 12px;
-  touch-action: none;
   cursor: grab;
 }
 
@@ -1276,7 +1273,6 @@ body {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 14px;
-  touch-action: none;
 }
 
 .sheet-title {
@@ -2869,7 +2865,8 @@ body {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* At its top a pull moves the whole screen down, so the list must not stretch as well */
+  overscroll-behavior: none;
   scrollbar-width: none;
   margin-bottom: var(--search-lift, 0px);
   padding: 0 4px 8px;

@@ -275,5 +275,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (touch) e.preventDefault();
   });
 
-  return { isActive: () => touch !== null && touch.state !== 'wait' && touch.state !== 'shut', cancel: () => end(true) };
+  const isActive = () => touch !== null && touch.state !== 'wait' && touch.state !== 'shut';
+  // A finger on a circle is about to pick, even before it has moved far enough to
+  return { isActive, holdsFinger: () => isActive() || Boolean(touch?.onCircle), cancel: () => end(true) };
 }

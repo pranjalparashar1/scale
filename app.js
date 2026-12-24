@@ -20,6 +20,8 @@ import {
   HOLD_FIRST_REPEAT_MS,
   HOLD_TIERS,
   holdTier,
+  isPulledShut,
+  readPull,
   stepValue,
   getGraphWindow,
   getLatestReading,
@@ -49,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.58.0';
+const APP_VERSION = '1.59.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1141,7 +1143,7 @@ function renderAll(dropDateKey = null) {
   devModeInstance?.refresh();
 }
 
-/* Sheet Controls (Pre-Laid-Out Instant Open + Interactive Drag-to-Dismiss) */
+/* Sheet Controls (Pre-Laid-Out Instant Open; attachSheetDrag below pulls them shut) */
 // Hand the dim back from the scroll position to the stylesheet, starting any fade from where it is
 function releaseDimFromScroll() {
   if (!els.backdrop.classList.contains('is-following')) return;
@@ -1300,77 +1302,136 @@ els.settingsScroller.firstElementChild.addEventListener('click', closeSheets);
 window.visualViewport?.addEventListener('resize', syncKeyboardLift);
 window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
 
-/* Interactive Swipe-to-Dismiss on Sheet Handle & Header */
+/* Pulling a sheet down closes it, wherever the finger lands: its header, a button, a number, a food.
+   Whatever a control does with a finger comes first (isFingerTaken), and a list that is scrolled
+   down scrolls. The rules for when a pull starts and when it closes are in scale-core.js. */
+const FIELD_HOLD_MS = 250; // a finger resting this long in the field being typed in moves the cursor
+const PULL_CLICK_MS = 60; // a mouse let go on the button it pulled by still sends a click
+
+// A finger that is already turning the dial or the ring, holding a stepper, or on a food
+const isFingerTaken = () => Boolean(dialDrag || ringDrag || stepTouch?.isHeld || food.holdsFinger());
+
 function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) {
-  let drag = null;
+  let pull = null; // { x, y, t where the finger landed, isHeader, isField, isOn, from, base, dy, trail, height }
 
-  sheetEl.addEventListener('pointerdown', (e) => {
-    if (!sheetEl.classList.contains('is-open')) return;
-    const inGrabZone = e.target.closest('.sheet-handle') || e.target.closest('.sheet-top');
-    if (!inGrabZone) return;
-    if (e.target.closest('button, input, a')) return;
-
-    const height = sheetEl.getBoundingClientRect().height || 360;
-    drag = {
-      pointerId: e.pointerId,
-      startY: e.clientY,
-      lastY: e.clientY,
-      lastT: performance.now(),
-      vy: 0,
+  function land(target, x, y, t) {
+    pull = null;
+    if (!sheetEl.classList.contains('is-open')) return false;
+    const list = target.closest('.food-list');
+    if (list && list.scrollTop >= 1) return false;
+    pull = {
+      x,
+      y,
+      t,
+      isHeader: Boolean(target.closest('.sheet-handle, .sheet-top')) && !target.closest('button'),
+      isField: target === document.activeElement && target.matches('input'),
+      isOn: false,
       dy: 0,
-      height,
-      started: false,
+      trail: [{ y, t }],
     };
-    sheetEl.setPointerCapture(e.pointerId);
-  });
+    return true;
+  }
 
-  sheetEl.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const rawDy = e.clientY - drag.startY;
-    if (!drag.started && Math.abs(rawDy) < 4) return;
-    if (!drag.started) {
-      drag.started = true;
-      sheetEl.classList.add('is-dragging');
-      backdrop.classList.add('is-dragging');
+  function begin(y) {
+    // From where the finger is now, so nothing jumps, and from where the sheet is if it is still sliding up
+    pull.from = y;
+    pull.base = new DOMMatrix(getComputedStyle(sheetEl).transform).m42 + keyboardLift;
+    pull.height = sheetEl.offsetHeight || 360;
+    pull.isOn = true;
+    clearActivePress();
+    takeBackStep();
+    sheetEl.classList.add('is-dragging');
+    backdrop.classList.add('is-dragging');
+  }
+
+  // Returns whether the finger moves the sheet, so the browser does nothing else with it
+  function move(x, y, t) {
+    if (!pull) return false;
+    if (!pull.isOn) {
+      const [dx, dy] = [x - pull.x, y - pull.y];
+      if (pull.isHeader) {
+        if (Math.abs(dy) < 4) return false;
+      } else {
+        const reading = readPull(dx, dy);
+        if (reading === 'wait' || isFingerTaken()) return false;
+        if (reading === 'other' || (pull.isField && t - pull.t > FIELD_HOLD_MS)) {
+          pull = null;
+          return false;
+        }
+      }
+      begin(y);
     }
-
-    const now = performance.now();
-    const dt = Math.max(1, now - drag.lastT);
-    drag.vy = (e.clientY - drag.lastY) / dt;
-    drag.lastY = e.clientY;
-    drag.lastT = now;
+    pull.trail = [...pull.trail.filter((p) => t - p.t < 80), { y, t }];
 
     // 1:1 downward tracking; tactile rubber-band resistance upward
-    const dy = rawDy >= 0 ? rawDy : -Math.min(18, Math.pow(Math.abs(rawDy), 0.72));
-    drag.dy = dy;
-    sheetEl.style.transform = `translate3d(0, ${(dy - keyboardLift).toFixed(1)}px, 0)`;
-
-    const progress = Math.max(0, Math.min(1, dy / drag.height));
+    const moved = y - pull.from;
+    pull.dy = moved >= 0 ? moved : -Math.min(18, Math.pow(Math.abs(moved), 0.72));
+    const at = pull.base + pull.dy;
+    sheetEl.style.transform = `translate3d(0, ${(at - keyboardLift).toFixed(1)}px, 0)`;
+    const progress = Math.max(0, Math.min(1, at / pull.height));
     backdrop.style.opacity = String((1 - progress * 0.85).toFixed(3));
-  });
+    return true;
+  }
 
-  function endDrag(e) {
-    if (!drag || (e.pointerId !== undefined && e.pointerId !== drag.pointerId)) return;
-    const { started, dy, vy, height } = drag;
-    drag = null;
-    if (!started) return;
-
-    const shouldDismiss = dy > Math.min(110, height * 0.28) || (dy > 24 && vy > 0.45);
-    if (shouldDismiss && vy > 0.3) {
+  function end(t, isCancelled = false) {
+    const ended = pull;
+    pull = null;
+    if (!ended?.isOn) return;
+    const { dy, base, height, trail } = ended;
+    const [first, last] = [trail[0], trail.at(-1)];
+    // A finger that has stopped before it lifts has no speed left
+    const speed = last.t > first.t && t - last.t < 80 ? (last.y - first.y) / (last.t - first.t) : 0;
+    const isShut = !isCancelled && isPulledShut({ dy, travel: last.y - ended.y, speed, height, room: coverHeight() - ended.y, isHeader: ended.isHeader });
+    if (isShut && speed > 0.3) {
       // Carry on at the finger's speed: this curve starts at 2.25 times its average speed
-      const remaining = Math.max(0, height * 1.04 - dy + keyboardLift);
-      const ms = Math.round(Math.max(140, Math.min(280, (2.25 * remaining) / vy)));
+      const remaining = Math.max(0, height * 1.04 - base - dy + keyboardLift);
+      const ms = Math.round(Math.max(140, Math.min(280, (2.25 * remaining) / speed)));
       sheetEl.style.transition = `transform ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
       backdrop.style.transition = `opacity ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
     }
     clearSheetDragInline(sheetEl, backdrop);
-    if (shouldDismiss) {
-      close();
-    }
+    swallowClicksUntil = Math.max(swallowClicksUntil, performance.now() + PULL_CLICK_MS);
+    if (isShut) close();
   }
 
-  sheetEl.addEventListener('pointerup', endDrag);
-  sheetEl.addEventListener('pointercancel', endDrag);
+  // A finger by its touch events: its pointer is cancelled if the browser starts to scroll the list,
+  // which at the top of the list moves nothing
+  let touchId = null;
+  sheetEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.changedTouches[0];
+    touchId = land(e.target, t.clientX, t.clientY, e.timeStamp) ? t.identifier : null;
+  }, { passive: true });
+  sheetEl.addEventListener('touchmove', (e) => {
+    const t = [...e.changedTouches].find((c) => c.identifier === touchId);
+    if (!t) return;
+    if (move(t.clientX, t.clientY, e.timeStamp) && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  for (const type of ['touchend', 'touchcancel']) {
+    sheetEl.addEventListener(type, (e) => {
+      if (![...e.changedTouches].some((c) => c.identifier === touchId)) return;
+      touchId = null;
+      end(e.timeStamp, type === 'touchcancel');
+    }, { passive: true });
+  }
+
+  let pointerId = null;
+  sheetEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    pointerId = land(e.target, e.clientX, e.clientY, e.timeStamp) ? e.pointerId : null;
+  });
+  sheetEl.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointerId) return;
+    // Not before the pull has begun, or a click would land on the sheet in place of its button
+    if (move(e.clientX, e.clientY, e.timeStamp) && !e.target.hasPointerCapture(pointerId)) sheetEl.setPointerCapture(pointerId);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    sheetEl.addEventListener(type, (e) => {
+      if (e.pointerId !== pointerId) return;
+      pointerId = null;
+      end(e.timeStamp, type === 'pointercancel');
+    });
+  }
 }
 
 attachSheetDrag(els.logSheet);
@@ -2732,7 +2793,7 @@ let dialShown = null; // hundredths under the needle now
 let dialAnchor = null; // hundredths of the weight the sheet opened on, where the dial holds
 let dialPos = 0; // hundredths under the needle, not rounded while moving
 let dialGlide = 0; // the glide's animation frame
-let dialDrag = null; // { x, t, speed, raw, samples: [{ t, pos }] }
+let dialDrag = null; // { x, t, speed, raw, samples: [{ t, pos }], from: where it landed and what the dial showed, until it is sure to be a turn }
 
 function toHundredths(kg) {
   return typeof kg === 'number' && Number.isFinite(kg) ? Math.round(kg * 100) : null;
@@ -2837,17 +2898,37 @@ function glideDial(velocity) {
   dialGlide = requestAnimationFrame(step);
 }
 
+// The finger went down, not sideways: it pulls the sheet, so the weight is what it was
+function letDialGo() {
+  const { text, isDraft, isSuggested } = dialDrag.from;
+  dialDrag = null;
+  els.weightInput.value = text;
+  if (!isDraft) draftModes.delete('weight');
+  if (isSuggested) suggestedInputs.add(els.weightInput);
+  fitInput(els.weightInput);
+  setDial(readWeightHundredths());
+}
+
 attachDrag(els.weightDial.parentElement, els.weightDialHx, {
-  start(x) {
+  start(x, y) {
     if (dialBase === null) return false;
     stopDialGlide();
     const raw = detentRaw(Math.round(dialPos) === dialAnchor ? dialAnchor : dialPos, dialAnchor, DIAL_DETENT);
     const t = performance.now();
-    dialDrag = { x, t, speed: 0, raw, samples: [{ t, pos: dialPos }] };
+    const from = { x, y, text: els.weightInput.value, isDraft: draftModes.has('weight'), isSuggested: suggestedInputs.has(els.weightInput) };
+    dialDrag = { x, t, speed: 0, raw, samples: [{ t, pos: dialPos }], from };
     return true;
   },
   move(x, y, haptics) {
     if (!dialDrag) return;
+    const { from } = dialDrag;
+    if (from && readPull(x - from.x, y - from.y) !== 'wait') {
+      if (y - from.y > 2 * Math.abs(x - from.x)) {
+        letDialGo();
+        return;
+      }
+      dialDrag.from = null;
+    }
     const now = performance.now();
     const dx = x - dialDrag.x;
     // The finger's speed, smoothed over a few moves so one jumpy event doesn't fling the weight
@@ -3056,6 +3137,14 @@ function stepField(name, dir, tier) {
 }
 
 let activeHold = null;
+let stepTouch = null; // the finger on a stepper: { pointerId, isHeld: it has begun to repeat, undo }
+
+// The press turned out to pull the sheet, so its one step is taken back
+function takeBackStep() {
+  stopHold();
+  stepTouch?.undo();
+  stepTouch = null;
+}
 
 function stopHold() {
   if (!activeHold) return;
@@ -3071,10 +3160,25 @@ document.querySelectorAll('.step-btn').forEach((btn) => {
     // Keeps the keyboard up and the field focused while stepping
     e.preventDefault();
     stopHold();
+    stepTouch = null;
     const startedAt = performance.now();
+    const { input, isDraft } = STEPPERS[name];
+    const text = input.value;
+    const wasDraft = draftModes.has(name);
     if (!stepField(name, dir, 0)) return;
+    const press = {
+      pointerId: e.pointerId,
+      isHeld: false,
+      undo() {
+        input.value = text;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        if (isDraft !== false && !wasDraft) draftModes.delete(name);
+      },
+    };
+    stepTouch = press;
     const hold = { pointerId: e.pointerId, btn, timer: 0 };
     const repeat = () => {
+      press.isHeld = true;
       const tier = holdTier(performance.now() - startedAt);
       if (activeHold !== hold || !stepField(name, dir, tier)) return stopHold();
       hold.timer = setTimeout(repeat, HOLD_TIERS[tier].everyMs);
@@ -3091,17 +3195,22 @@ document.querySelectorAll('.step-btn').forEach((btn) => {
   });
 });
 
+function endStep() {
+  stepTouch = null;
+  stopHold();
+}
+
 window.addEventListener('pointerup', (e) => {
-  if (activeHold && e.pointerId === activeHold.pointerId) stopHold();
+  if (e.pointerId === stepTouch?.pointerId) endStep();
 });
-window.addEventListener('pointercancel', stopHold);
+window.addEventListener('pointercancel', endStep);
 window.addEventListener('pointermove', (e) => {
   // Sliding off the button lets go, as it does for any iOS button
   if (!activeHold || e.pointerId !== activeHold.pointerId) return;
   if (!isInsideWithSlop(activeHold.btn.getBoundingClientRect(), e.clientX, e.clientY)) stopHold();
 }, { passive: true });
-window.addEventListener('blur', stopHold);
-document.addEventListener('visibilitychange', stopHold);
+window.addEventListener('blur', endStep);
+document.addEventListener('visibilitychange', endStep);
 
 els.sheetSaveBtn.addEventListener('click', commitLogSheet);
 els.sheetClearBtn.addEventListener('click', onResetTap);

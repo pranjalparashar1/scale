@@ -104,6 +104,27 @@ export function stepValue(value, dir, size, snap, min, max) {
   return Math.max(min, Math.min(max, next));
 }
 
+/* Pulling a card down closes it. The finger's way so far, or how it let go, in px and px a ms. */
+const PULL_START_PX = 10; // under this a touch may still be a tap (TAP_PX in app.js)
+const PULL_SHUT_PX = 110; // let go below this, it closes
+const PULL_FLICK_PX = 40; // a flick closes it from here; the header, which nothing else uses, sooner
+const PULL_FLICK_HEADER_PX = 24;
+const PULL_FLICK = 0.45;
+
+// 'wait' until the finger has gone far enough to tell, then 'pull' when it went down, or 'other'
+export function readPull(dx, dy) {
+  if (Math.hypot(dx, dy) <= PULL_START_PX) return 'wait';
+  return dy > Math.abs(dx) ? 'pull' : 'other';
+}
+
+// dy: how far the card moved; travel: how far the finger is below where it landed; room: how far it
+// could go from there to the bottom of the screen, so a pull that starts low needs less.
+export function isPulledShut({ dy, travel, speed, height, room, isHeader }) {
+  if (speed > PULL_FLICK && travel > Math.min(isHeader ? PULL_FLICK_HEADER_PX : PULL_FLICK_PX, room * 0.5)) return true;
+  // On its way back up, the finger has changed its mind
+  return dy > Math.min(PULL_SHUT_PX, height * 0.28, room * 0.6) && speed > -0.3;
+}
+
 export const MINUTES_PER_DAY = 24 * 60;
 const FULL_WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

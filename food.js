@@ -550,8 +550,9 @@ export function mountFood(app) {
   /* Touching a food: a tap logs the amount used last; holding it, then sliding up or down, sets the
      amount first (up is more) and logs it on letting go. The hole at the top of a food starts a line
      instead, which logs every food it reaches (food-draw.js).
-     Dragging away does nothing: before the hold any movement lets the food go; after it, moving off
-     to the side and letting go there; with a line, moving above or below the foods. */
+     Dragging away logs nothing: before the hold any movement lets the food go, and one that goes
+     down pulls the whole screen shut (attachSheetDrag in app.js); after it, moving off to the side
+     and letting go there; with a line, moving above or below the foods. */
   let touch = null; // { shown the food touched, tile, x, y, now the finger's place, time, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', isOut, slide, draw, timer, haptics, box where the foods were }
   let openedAt = 0;
 
@@ -1406,6 +1407,8 @@ export function mountFood(app) {
     isShown,
     overSheet: () => over,
     isPicking: () => picking !== null,
+    // A finger is setting an amount, drawing a line or holding a food, or may still turn out to
+    holdsFinger: () => (touch !== null && touch.state !== 'off') || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
     getLog: () => log,
     // A restored backup or another open copy of Scale
