@@ -25,6 +25,7 @@ jobs:
           node --check food-common.js
           node --check food.js
           node --check food-rows.js
+          node --check food-draw.js
           node --check photos.js
           node --check backup.js
           node --check app.js

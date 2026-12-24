@@ -24,6 +24,7 @@ import {
   sumItems,
   typedRest,
 } from './food-core.js';
+import { PICK_PX, REST_MS, REST_PX, createLine } from './food-draw.js';
 import { attachRowTouch } from './food-rows.js';
 import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
 
@@ -32,6 +33,8 @@ const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
 const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const HOLD_MS = 250; // a press this long on a food starts the amount slide, with or without moving
 const SLIDE_START_PX = 9; // so does moving this far sideways
+const DRAW_START_PX = 6;
+const HOLE_Y = 10; // a hole's centre below the top of its food, as in styles.css
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 function loadFoodLog() {
@@ -75,6 +78,8 @@ export function mountFood(app) {
     slideTicks: $('food-slide-ticks'),
     grid: $('food-grid'),
     tiles: $('food-tiles'),
+    line: $('food-line'),
+    linePath: $('food-line-path'),
     none: $('food-none'),
     gridHx: $('food-grid-hx'),
     bands: $('meal-bands'),
@@ -283,7 +288,7 @@ export function mountFood(app) {
         return tile;
       }
       const amount = formatAmount(food, usualAmount(id, last));
-      tile.append(span('food-tile-name', food.n), span('food-tile-amount', amount));
+      tile.append(span('food-hole', ''), span('food-tile-name', food.n), span('food-tile-amount', amount));
       tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
       return tile;
     });
@@ -319,8 +324,23 @@ export function mountFood(app) {
   }
 
   /* Touching a food: a tap logs the amount used last; holding it, or sliding sideways from it,
-     sets the amount first (left is more, as on the weight dial) and logs it on letting go. */
-  let touch = null; // { id, tile, x, y, state: 'wait' | 'slide' | 'off', slide, timer, haptics }
+     sets the amount first (left is more, as on the weight dial) and logs it on letting go. The hole
+     at the top of a food starts a line instead, which logs every food it reaches (food-draw.js). */
+  let touch = null; // { id, tile, x, y, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', slide, draw, timer, haptics }
+
+  // The hole is small, so a finger may land up to a thumb's width around it
+  const holeOf = (tile) => {
+    const r = tile.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + HOLE_Y };
+  };
+
+  function holeAt(x, y) {
+    return [...ui.tiles.children].find((tile) => {
+      if (tile.disabled) return false;
+      const hole = holeOf(tile);
+      return Math.abs(x - hole.x) <= PICK_PX + 2 && y >= hole.y - 18 && y <= hole.y + 14;
+    }) ?? null;
+  }
 
   function tileAt(x, y) {
     for (const tile of ui.tiles.children) {
@@ -329,6 +349,14 @@ export function mountFood(app) {
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return tile;
     }
     return null;
+  }
+
+  // Above what the finger is on, or over it where the screen ends
+  function placeReadout(anchor) {
+    const box = anchor.getBoundingClientRect();
+    const top = Math.max(ui.stage.getBoundingClientRect().top - 40, box.top - ui.slide.offsetHeight - 6);
+    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
+    ui.slide.classList.add('is-shown');
   }
 
   /* The number and ruler shown while a finger sets an amount. anchor is what it stands above. */
@@ -344,12 +372,10 @@ export function mountFood(app) {
       ui.slideTicks.style.transform = `translate3d(${(travel % 50).toFixed(1)}px, 0, 0)`;
     };
     app.hideToast();
+    ui.slide.classList.remove('is-line');
     ui.slideName.textContent = food.n;
     show(from, 0);
-    const box = anchor.getBoundingClientRect();
-    const top = Math.max(ui.stage.getBoundingClientRect().top - 40, box.top - ui.slide.offsetHeight - 6);
-    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
-    ui.slide.classList.add('is-shown');
+    placeReadout(anchor);
     const slide = {
       amount: from,
       // Returns whether the amount changed, which is when the phone ticks
@@ -371,10 +397,77 @@ export function mountFood(app) {
     touch.slide = openSlide(touch.id, usualAmount(touch.id), ui.grid);
   }
 
+  /* The line. The tiles stand still while it is drawn, so their holes are read once. */
+  function beginDraw() {
+    const tiles = [...ui.tiles.children];
+    const frame = ui.lower.getBoundingClientRect();
+    const holes = tiles.map((tile) => (tile.disabled ? null : holeOf(tile)));
+    touch.state = 'draw';
+    touch.tile.classList.remove('is-pressed');
+    touch.draw = { line: createLine(holes, tiles.indexOf(touch.tile)), tiles, holes, frame, rest: null };
+    app.hideToast();
+    showPicks();
+  }
+
+  function drawTo(x, y) {
+    const { line } = touch.draw;
+    if (line.move(x, y)) {
+      touch.haptics.tick();
+      showPicks();
+    }
+    // On a food already on the line, a finger that stops there goes back to it
+    const { rest } = touch.draw;
+    if (!line.isVisiting()) {
+      clearTimeout(touch.timer);
+      touch.draw.rest = null;
+    } else if (!rest || Math.hypot(x - rest.x, y - rest.y) > REST_PX) {
+      clearTimeout(touch.timer);
+      touch.draw.rest = { x, y };
+      touch.timer = setTimeout(() => {
+        if (!touch?.draw?.line.rest()) return;
+        touch.haptics.tick();
+        showPicks();
+        showLine();
+      }, REST_MS);
+    }
+    showLine();
+  }
+
+  function showLine() {
+    const { line, holes, frame } = touch.draw;
+    const points = [...line.picks.map((n) => holes[n]), line.tip()];
+    ui.linePath.setAttribute('points', points.map((p) => `${(p.x - frame.left).toFixed(1)},${(p.y - frame.top).toFixed(1)}`).join(' '));
+    ui.line.classList.add('is-shown');
+  }
+
+  // The foods on the line so far, above the grid, with what they add
+  function showPicks() {
+    const { line, tiles } = touch.draw;
+    tiles.forEach((tile, n) => tile.classList.toggle('is-picked', line.picks.includes(n)));
+    const last = lastAmounts(log);
+    const foods = line.picks.map((n) => getFood(log, shownTiles[n]));
+    const kcal = line.picks.reduce((sum, n, i) => sum + foodKcal(foods[i], usualAmount(shownTiles[n], last)), 0);
+    ui.slide.classList.toggle('is-shown', foods.length > 1);
+    if (foods.length < 2) return;
+    ui.slide.classList.add('is-line');
+    ui.slideName.textContent = foods.map((food) => food.n).join(', ');
+    ui.slideNumber.textContent = formatCalories(kcal);
+    ui.slideUnit.textContent = 'kcal';
+    ui.slideLine.textContent = '';
+    placeReadout(ui.grid);
+  }
+
+  function endDraw() {
+    ui.slide.classList.remove('is-shown');
+    ui.line.classList.remove('is-shown');
+    touch.draw.tiles.forEach((tile) => tile.classList.remove('is-picked'));
+  }
+
   function endTouch() {
     clearTimeout(touch.timer);
     touch.tile.classList.remove('is-pressed');
     touch.slide?.close();
+    if (touch.draw) endDraw();
     const ended = touch;
     touch = null;
     return ended;
@@ -382,10 +475,12 @@ export function mountFood(app) {
 
   app.attachDrag(ui.grid, ui.gridHx, {
     start(x, y, haptics) {
-      const tile = tileAt(x, y);
+      const hole = holeAt(x, y);
+      const tile = hole ?? tileAt(x, y);
       if (!tile || touch) return false;
-      touch = { id: shownTiles[Number(tile.dataset.n)], tile, x, y, state: 'wait', haptics };
+      touch = { id: shownTiles[Number(tile.dataset.n)], tile, x, y, state: hole ? 'hole' : 'wait', haptics };
       tile.classList.add('is-pressed');
+      if (hole) return true;
       touch.timer = setTimeout(() => {
         if (touch?.state === 'wait') beginSlide();
       }, HOLD_MS);
@@ -395,6 +490,8 @@ export function mountFood(app) {
       if (!touch) return;
       const dx = x - touch.x;
       const dy = y - touch.y;
+      if (touch.state === 'hole' && Math.hypot(dx, dy) > DRAW_START_PX) beginDraw();
+      if (touch.state === 'draw') drawTo(x, y);
       if (touch.state === 'wait') {
         if (Math.abs(dx) > SLIDE_START_PX && Math.abs(dx) > Math.abs(dy)) {
           // The slide starts from here, so the first step still takes a full step of the finger
@@ -411,11 +508,12 @@ export function mountFood(app) {
     },
     end(cancelled) {
       if (!touch) return;
-      const { id, state, slide } = endTouch();
+      const { id, state, slide, draw } = endTouch();
       if (cancelled || state === 'off') return;
-      const picked = { f: id, a: state === 'slide' ? slide.amount : usualAmount(id) };
+      const ids = draw ? draw.line.end().map((n) => shownTiles[n]) : [id];
+      if (ids.length === 0) return; // the line reached no second food, or was taken back
       if (isSearching()) ui.search.value = '';
-      logFoods([picked]);
+      logFoods(ids.map((f) => ({ f, a: slide ? slide.amount : usualAmount(f) })));
     },
   });
 
