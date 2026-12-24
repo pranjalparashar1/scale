@@ -3249,7 +3249,8 @@ html[data-toast] .food-meal-list::after {
   color: var(--text-dim);
 }
 
-.food-set-delete[hidden] {
+.food-set-delete[hidden],
+.food-set-cancel[hidden] {
   display: none;
 }
 
@@ -3259,6 +3260,81 @@ html[data-toast] .food-meal-list::after {
   padding: 0 4px 0 14px;
   font-size: 15px;
   font-weight: 600;
+}
+
+.food-details {
+  display: none;
+  gap: 10px;
+  padding: 4px 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-setting.is-details .food-set .amount-value,
+.is-setting.is-details .food-set .amount-sum,
+.is-setting.is-details .food-set .dial {
+  display: none;
+}
+
+.is-setting.is-details .food-set .food-details {
+  display: grid;
+}
+
+.info-sheet .food-details {
+  display: grid;
+  margin: 4px 0 18px;
+}
+
+.food-details-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.food-details-summary {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.food-details-hero .balance b {
+  font-size: 14px;
+}
+
+.food-details-hero .balance.is-none {
+  display: none;
+}
+
+.food-details-rows {
+  display: grid;
+  gap: 0;
+}
+
+.food-detail-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.food-detail-row:last-child {
+  border-bottom: none;
+}
+
+.food-detail-label {
+  color: var(--text-dim);
+}
+
+.food-detail-value {
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
 }
 
 .food-set-delete.is-pressed,

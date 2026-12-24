@@ -418,6 +418,7 @@
             </button>
             <button id="set-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
           </div>
+          <div id="set-details" class="food-details" data-part="Food Details"></div>
           <div class="input-hero-row amount-value">
             <input
               id="set-input"
@@ -559,6 +560,32 @@
       </div>
     </section>
 
+    <!-- One logged food's nutrition details, opened by tapping its name on the food card -->
+    <section
+      id="info-sheet"
+      class="sheet over-sheet info-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="info-title"
+      aria-hidden="true"
+      inert
+      data-part="Food Details Sheet"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <h2 id="info-title" class="sheet-title amount-title"></h2>
+        <button id="info-delete-btn" class="icon-btn" type="button" aria-label="Delete this food" data-part="Delete Food Button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
+          </svg>
+        </button>
+      </div>
+      <div id="info-details" class="food-details" data-part="Food Details"></div>
+      <div class="sheet-footer">
+        <button id="info-done-btn" class="primary-btn" type="button" data-part="Close Food Details Button">Done</button>
+      </div>
+    </section>
+
     <!-- The barcode camera -->
     <section
       id="scan-sheet"
@@ -686,7 +713,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.66.4</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.67.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
