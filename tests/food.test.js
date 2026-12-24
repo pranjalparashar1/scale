@@ -17,6 +17,7 @@ import {
   gridWith,
   groupByMeal,
   groupByTime,
+  hasPhrase,
   isAside,
   lastAmounts,
   mealAt,
@@ -263,4 +264,12 @@ test('a plural finds the food it is the plural of', () => {
   assert.deepEqual(singulars('berries'), ['berrie', 'berri', 'berry']);
   assert.deepEqual(singulars('bus'), []);
   assert.deepEqual(singulars('glass'), []);
+});
+
+test('a number can be part of a name', () => {
+  assert.equal(hasPhrase('Cadbury 5 Star', '5 star'), true);
+  assert.equal(hasPhrase('Cadbury 5 Star', '5 st'), true);
+  assert.equal(hasPhrase('Banana, raw 200 g', '2 bananas'), false);
+  assert.equal(hasPhrase('Star biscuits, pack of 5', '5 star'), false);
+  assert.equal(hasPhrase('Milk', ''), false);
 });

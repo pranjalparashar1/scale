@@ -17,6 +17,7 @@ import {
   getGrid,
   groupByMeal,
   groupByTime,
+  hasPhrase,
   isAside,
   lastAmounts,
   parseFoodLog,
@@ -439,11 +440,11 @@ export function mountFood(app) {
     const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
     if (typedParts.length === 1) {
       const [part] = typedParts;
-      const foods = findFoods(log, tables, part.text, MAX_RESULTS - 1);
-      // A name can begin with a number too
-      const named = findFoods(log, tables, query, 2).filter((id) => !foods.includes(id));
+      // The number may be part of a name, as in 5 Star or 7up: then those foods come first
+      const named = findFoods(log, tables, query, MAX_RESULTS).filter((id) => hasPhrase(getFood(log, id).n, query)).slice(0, 2);
+      const foods = findFoods(log, tables, part.text, MAX_RESULTS - 1).filter((id) => !named.includes(id));
       if (named.length === 0 && foods.length > 0) typed = [withAmount(foods[0], part)];
-      return [...foods.slice(0, MAX_RESULTS - 1 - named.length).map((id) => withAmount(id, part)), ...named.map(usual), { make: part.text }];
+      return [...named.map(usual), ...foods.slice(0, MAX_RESULTS - 1 - named.length).map((id) => withAmount(id, part)), { make: part.text }];
     }
     const tiles = typedParts.map((part, n) => {
       const [id] = findFoods(log, tables, part.text, 1);
