@@ -539,7 +539,7 @@ export function mountFood(app) {
 
   function renderBar() {
     const isMoving = isSearching() !== ui.sheet.classList.contains('is-searching') && isOpen();
-    const from = isMoving ? ui.bar.offsetTop : 0;
+    const from = isMoving ? ui.bar.getBoundingClientRect().top : 0;
     ui.sheet.classList.toggle('is-searching', isSearching());
     ui.sheet.classList.toggle('has-query', ui.search.value !== '');
     ui.sheet.classList.toggle('is-setting', pending !== null);
@@ -549,7 +549,10 @@ export function mountFood(app) {
     ui.doneBtn.textContent = name;
     ui.doneBtn.classList.toggle('is-quiet', isQuiet);
     placeToast();
-    if (isMoving && !app.reduceMotion()) moveBar(from - ui.bar.offsetTop);
+    if (isMoving && !app.reduceMotion()) {
+      ui.bar.getAnimations?.().forEach((a) => a.cancel());
+      moveBar(from - ui.bar.getBoundingClientRect().top);
+    }
   }
 
   // The search line glides between its two places, by the thumb and under the meals, and the foods fade in
@@ -672,9 +675,9 @@ export function mountFood(app) {
     pending = shown;
     stopPicking();
     app.hideToast();
-    ui.search.blur();
     ui.setName.textContent = getFood(log, shown.id).n;
     setAmount.open(shown.id, shown.a);
+    ui.search.blur();
     renderBar();
     if (!app.reduceMotion()) ui.set.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
   }
@@ -694,9 +697,18 @@ export function mountFood(app) {
       return;
     }
     const shown = pending;
-    closeSet();
-    if (shown.item) saveItem(sheetDay, shown.item, { a });
-    else addOptions([{ ...shown, a }]);
+    if (shown.item) {
+      closeSet();
+      saveItem(sheetDay, shown.item, { a });
+      return;
+    }
+    pending = null;
+    if (ui.set.contains(document.activeElement)) document.activeElement.blur();
+    if (!addOptions([{ ...shown, a }])) {
+      pending = shown;
+      return;
+    }
+    ui.options.scrollTop = optionsAt;
   }
 
   ui.setCancel.addEventListener('click', closeSet);
