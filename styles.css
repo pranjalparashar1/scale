@@ -1948,6 +1948,18 @@ body {
   text-align: center;
 }
 
+.data-credit {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.data-credit a {
+  color: inherit;
+}
+
 .version-footer-btn {
   min-height: 44px;
   padding: 8px 14px;
@@ -2606,6 +2618,19 @@ html[data-toast] .food-meal-list {
 
 .food-tile.is-free {
   opacity: 0.4;
+}
+
+/* Search results: wider, for longer names, and with their calories */
+.has-results.sheet .food-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.has-results.sheet .food-tile-name {
+  -webkit-line-clamp: 2;
+}
+
+.food-tile-kcal {
+  float: right;
 }
 
 .food-tile-name {

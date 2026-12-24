@@ -72,7 +72,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Tile | One food on the grid: a tap logs the amount used last, a hold or a sideways slide sets it first | `.food-tile` built in `food.js` |
 | Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
 | Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount; the foods and their kcal while a line is drawn | `#food-slide` in `index.html` |
-| Food Search | Search line at the bottom of the Add Food Screen | `#food-search` in `index.html` |
+| Food Search | Search line at the bottom of the Add Food Screen; your foods first, then the two large tables | `#food-search` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved | `#food-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food: its amount and meal, with Save and delete | `#amount-sheet` in `index.html` |
 | Delete Food Button | Deletes the food in the Food Amount Sheet | `#amount-delete-btn` in `index.html` |
@@ -147,6 +147,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Restore Backup Button | Opens Files to choose a backup; adds anything this phone is missing | `#restore-btn` in `index.html` |
 | Backup File Picker | Hidden file input for choosing a backup file | `#restore-input` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
+| Food Data Credit | Where the food values come from, with links | `.data-credit` in `index.html` |
 
 ## Colour roles
 `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`, `--sleep`

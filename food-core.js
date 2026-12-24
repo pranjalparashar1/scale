@@ -85,9 +85,16 @@ export function parseFoodLog(text) {
   }
 }
 
-// A food you have logged, or one Scale knows
+// Foods found in the large tables or on a packet, known by their id until one is logged and kept with the log
+const found = new Map();
+export function rememberFood(id, food) {
+  found.set(id, food);
+  return id;
+}
+
+// A food you have logged, one Scale knows, or one just found
 export function getFood(log, id) {
-  return (Object.hasOwn(log.foods, id) && log.foods[id]) || (Object.hasOwn(COMMON_FOODS, id) && COMMON_FOODS[id]) || null;
+  return (Object.hasOwn(log.foods, id) && log.foods[id]) || (Object.hasOwn(COMMON_FOODS, id) && COMMON_FOODS[id]) || found.get(id) || null;
 }
 
 export function getGrid(log) {
@@ -320,7 +327,7 @@ export function fillFoodCalories(entries, log) {
   return next;
 }
 
-const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9%]+/).filter(Boolean);
+export const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9%]+/).filter(Boolean);
 
 function scoreFood(food, tokens, used) {
   const name = words(food.n);

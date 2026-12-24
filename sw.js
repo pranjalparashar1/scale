@@ -1,6 +1,8 @@
 const BUILD = '__BUILD__';
 const CACHE_PREFIX = 'scale-';
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD}`;
+// The large food tables, fetched when first needed. They outlive builds; a new table gets a new number.
+const DATA_CACHE = `${CACHE_PREFIX}data-1`;
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -11,6 +13,7 @@ const PRECACHE_URLS = [
   './food.js',
   './food-rows.js',
   './food-draw.js',
+  './food-table.js',
   './photos.js',
   './backup.js',
   `./app.js?v=${BUILD}`,
@@ -38,7 +41,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   const takeOver = caches.keys().then(async (keys) => {
     // Other apps share this origin (github.io), so only ever delete Scale's own caches
-    const old = keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME);
+    const old = keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME && k !== DATA_CACHE);
     await Promise.all(old.map((k) => caches.delete(k)));
     await self.clients.claim();
     return old.length > 0;
@@ -83,7 +86,7 @@ self.addEventListener('fetch', (event) => {
   if (new URL(request.url).origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
+    caches.open(new URL(request.url).pathname.includes('/food-data/') ? DATA_CACHE : CACHE_NAME).then(async (cache) => {
       const key = request.mode === 'navigate' ? './index.html' : request;
       const hit = await cache.match(key);
       if (hit) return hit;
