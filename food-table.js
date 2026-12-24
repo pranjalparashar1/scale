@@ -1,11 +1,11 @@
 // The two large food tables, fetched once and kept on the phone by the service worker:
 //   food-data/usda-1.txt     12,912 foods, name, kcal, protein, grams in a portion, its word
-//   food-data/packets-1.txt  15,726 packets sold in India, barcode, name, kcal, protein, grams in a serving
+//   food-data/packets-2.txt  15,587 packets sold in India, barcode, name, kcal, protein, grams in a serving
 // Values are per 100 g. Each table stays text and only the lines shown become foods, so opening
 // them takes no time that shows. No DOM, so the tests can run it.
 import { singulars, words } from './food-core.js';
 
-const FILES = { usda: './food-data/usda-1.txt', packets: './food-data/packets-1.txt' };
+const FILES = { usda: './food-data/usda-1.txt', packets: './food-data/packets-2.txt' };
 
 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 

@@ -55,8 +55,8 @@ test('opening the tables tries again after it fails', async () => {
 });
 
 test('the tables that ship can be read: names, sane values, no barcode twice', () => {
-  const text = (name) => readFileSync(new URL(`../food-data/${name}-1.txt`, import.meta.url), 'utf8');
-  const shipped = openTables(text('usda'), text('packets'));
+  const text = (name) => readFileSync(new URL(`../food-data/${name}.txt`, import.meta.url), 'utf8');
+  const shipped = openTables(text('usda-1'), text('packets-2'));
   assert.ok(shipped.usda.lines.length > 12000 && shipped.packets.lines.length > 15000);
   assert.equal(shipped.usda.lines.length, shipped.usda.folded.length);
   assert.equal(shipped.packets.lines.length, shipped.packets.folded.length);
@@ -69,6 +69,10 @@ test('the tables that ship can be read: names, sane values, no barcode twice', (
   for (const line of shipped.usda.lines) {
     const [name, kcal, protein] = line.split('\t');
     assert.ok(name && Number(kcal) <= 950 && Number(protein) <= 105, line);
+  }
+  // Foods typed in with a serving's calories, or none, are left out
+  for (const [query, least] of [['jaggery', 300], ['peanut butter', 500], ['sunflower oil', 800], ['corn flakes', 300]]) {
+    for (const { food } of searchTables(shipped, query, 2)) assert.ok(food.k * 100 >= least, `${food.n} ${food.k * 100}`);
   }
 });
 

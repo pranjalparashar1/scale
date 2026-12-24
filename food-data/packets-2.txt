@@ -142,13 +142,11 @@
 8908005312604	4700BC Hawaiian Barbecue Cheese Popcorn	571	7.1	28
 8908005312567	4700Bc Himalayan Salt Caramel Popcorn	430	4.3	28
 8906125983407	4700BC Himalayan Salt Caramel Popcorn	443	6.8	28
-4906426980222	4700BC instant popcorn	139	2	28
 8906125983292	4700BC Korean Popcorn	492	8.8	25
 8906125983575	4700BC Nachos, Cheese Jalapeno	493	7.9	28
 8906125983506	4700BC Nachos - Tangy Guacamole	489	7.9	28
 8906125983209	4700BC Peri peri popcorn	512	7.6	25
 8906125981403	4700BC Popcorn	575	7.1	28
-8906125980192	4700BC popcorn	140	2
 8906125980024	4700BC Popcorn cheese Microwave popcorn	570	7.4
 8906125981786	4700BC Popped Chips Cheese and Herb flavour	372	6.8	25
 8906125982912	4700BC Salted Popcorn	502	8	22.5
@@ -204,7 +202,6 @@
 8908001032339	8908001032339	249	14.4	50
 8906071454259	9 am Chatpata Snacks Sauce	101	1.2	15
 616312999460	921 Mini Mogra Basmati rice	350	8.8
-8904123551178	A-1 Chips Banana Wafers	172	4	32
 8906033421596	A-One Rusk	398	7.2	16.6
 8939997880796	A.P.D. Sona Raw Rice	350	10
 8901725181246	A Sunfeast Yippee! MaGic masala PRODUCT OF INDIA n	457	8.8
@@ -255,7 +252,6 @@
 8906021128612	Aachi Garlic Pickle	309	3.7	5
 8906021123624	Aachi Garlic Tomato Thokku	220	3.3	15
 8904209303387	Aachi Garlic Tomato Thokku	220	3.3	15
-8904209305015	Aachi Gram flour	117	3.3	30
 8906021121538	Aachi Gunger pickle	225	2.2
 8906021122665	Aachi Health Mix	370	10	100
 8904209300997	Aachi Jaljeera Powder	176	0.5
@@ -500,7 +496,6 @@
 732940998467	Agapi Greek Yogurt Natural	75	9	100
 732940998429	Agapi Mango Flavoured Greek Yogurt	94	7.5	100
 732940998450	agapi peach greek yogurt	98	8.2	100
-8901745115009	Agmark ghee	10	10
 8901414001763	Agra gur gajjak	180	4
 8904004406382	Agra taj petha	322	0.9
 8906075080515	Agree Bakers Khari - With Pure Ghee	569	6.1
@@ -592,7 +587,6 @@
 8901709017707	Allano Beef Mince	158	18.7
 8901155425316	Allo Matar	130	2
 8938506900857	Alluvia Chocolatier Dark Chocolate Signature Hoi An	89	1.4
-8906021073424	ALMAZRAH Peanut Butter	1	25	32
 8906009073255	Almond and Pistachio cookies	533	6.7
 8906059639197	Almond Drink	25	1.7	200
 8906162071310	Almond House Khara / Chekkalu	349	4.3	63
@@ -610,7 +604,6 @@
 8906024070246	Aloe vera	2	0.1
 8904084100477	Aloevera D-Blocker juice	0	0
 6291101130008	Alokozay Black Tea	1	0
-8906096323240	Aloo Bhujia	182	2.2
 8906048603710	Aloo Fariyali Kali Mirch	558	9.6	25
 8906005500991	Aloo Kulcha	230	5
 8904063259332	Aloo Kulcha	234	5.9
@@ -671,7 +664,6 @@
 8908031851016	Amadora Nutella Ganache Ice Cream Bar	348	5.5	40
 8906077940237	Amal Al Khair Original Kaima Dates	285	1.6
 9900419350103	Amalas Groundnut sweets peanut candy	543	1.7
-27687	Aman Safawi dates	0	2.2	100
 2000000146048	AMARA	351	7.5	100
 8908015049453	Amayu Pumpkin Seeds	618	14.9	25
 839	Amazon solimo Muesli	392	8.8	100
@@ -870,7 +862,6 @@
 8901262300513	Amul Fruit & Nut Fantasy Gold	233	4.5	69
 8901262010344	Amul Garlic & Herbs Buttery Spread	698	0.5	100
 8901262030243	Amul gee	900	0	14
-8901262030458	Amul Ghee	496	0	181
 8901262030151	Amul Ghee 1ltr	897	0
 8901262301428	Amul Gild Tiramisu Ice Cream	227	3.8	100
 8901262150989	Amul Gold 1ltr	71	3	100
@@ -1175,7 +1166,6 @@
 8908005545002	ANNAM Ginger & Garlic Paste	84	3
 8904064663152	ANNAM Jowar Rava Sorghumhirse	326	10
 8904064644441	Annam Moraiyo Flour	338	10.1
-8904064644205	Annam Raisins	73	0.7
 8904064618640	ANNAM Roasted Semiya Vermicelli	332	10.4	100
 8904064617704	ANNAM Sojastücke Medium als Fleischersatz	353	53
 8904064615953	Annam Sona Masoori Reis	353	6
@@ -1491,7 +1481,6 @@
 7904208694647	Atom (As It Is) Choco Hazel Fusion Whey Protein	375	75	36
 8904221695910	Atom (As It Is) Cookies & Cream Whey Protein	378	75	36
 8904221694623	Atom (As It Is ) Double Rich Chocolate Whey Protein	378	75	36
-8904221697860	Atom As It Is Whey Protein	135	27	35
 8904221694715	Atom asitis Whey	375	75	36
 8904221694814	Atom Creatine Monohydrate	0	0	3.1
 8904221695873	Atom Creatine Monohydrate	0	0	3.1
@@ -1696,7 +1685,6 @@
 8906010505257	Balaji mix namkin	468	12.1
 8906010500559	Balaji Mung Dal	504	22.7
 8906010500238	BALAJI Mung Dal	504	22.7	30
-8906010505134	Balaji Namkeen	160	2
 8906010500078	Balaji Namkeen Balaji Farali Chivda	589	15.2
 8906010505295	Balaji Namkeen Farali Chevdo	560	0.8
 8906010500368	Balaji Namkeen Tikha Mitha Mix	468	12.1
@@ -1805,7 +1793,6 @@
 8908017853003	Barosi A2 Desi Cow Ghee	900	0	15
 8908017853232	Barosi Sidr Honey	330	0.5
 8904067706962	Barre sesame	521	10
-8904235700600	Basamati Rice	0	9
 8904188610124	Basanti Everyday Basmati Rice	322	2.5	100
 8906046144475	Basil ground organic spices	0	0	1.4
 8855044037138	Basil seed drink	150	0
@@ -1835,7 +1822,6 @@
 8901047040320	BASMATI RICE	346	7
 8908003050461	Basmati Rice	349	8.4
 8901161105011	Basmati rice	360	8.2
-8906000593882	Basmati Rice	0	6.7
 8904083512103	Basmati Rice	356	8.9
 8901047009235	Basmati Rice	356	9.4
 8906097331558	Basmati Rice	360	11
@@ -1898,7 +1884,6 @@
 8901440201212	Berry hills white oats	385	12
 41790600476	Bertolli Olive oil extra virgin	821	0	15
 9556247514318	Beryl's Raisin Coated With Milk Chocolate	514	5.9
-8901725006693	Besan	111	6.8	30
 8906074811301	Besan	372	21
 8901414026421	Besan Burfi	430	11
 8904319303703	Besan Laddoo	506	9.4
@@ -1970,7 +1955,6 @@
 8904330008588	Big Flex Prime Whey Protein	351	68.6	35
 8906015724486	Big Mishra Butter cookies	506	10.2
 8906015720020	Big mishra pedha	568	10.1	100
-754083605446	Big Muscle Essential Whey Protein	188	24	48
 8906173701596	Big Muscles Nutrition Nitra Isolate Protein	409	69.6	46
 8906173702371	Big Muscles Nutrition Whey PROTEIN POWDER	368	67.6	37
 8904168700104	Big Sam Coho Salmon Wild	147	21	100
@@ -1979,7 +1963,6 @@
 60000007	Bigbasket Moong Dal	343	25.2
 8904256714174	bigbasket Organic Kashmir Honey	320	0.1	14
 8906173701442	bigmuscles clear protein	400	80.8	30
-8901414004375	Biicano All time mixture	160	4	30
 8906005502056	Bikaji 15.1 Snack and Savouries	600	14	25
 8906005506955	Bikaji 8906005506955	84	1	15
 8906005501295	Bikaji All In one	573	16.7	30
@@ -2133,7 +2116,6 @@
 8901414004474	Bikano Navaratan Mixture	600	13.3	30
 8901414000827	Bikano Navratan mixture	590	14.6	30
 8901414000438	Bikano Navratan mixture 1 kg	600	13.3	30
-8901414048294	Bikano Panjeeri Laddu (Sweetened Wheat Flour Balls with nuts	160	2	33
 8901414042056	Bikano Papad Extra Crunchy Plain	367	21	30
 8901414000605	Bikano Papad Punjabi Masala	345	20.6
 8901414042179	Bikano Paratha	350	8.3	60
@@ -2263,10 +2245,8 @@
 8939118232466	BiteoRite Fiery Green Chilly	345	2.5
 8906019564019	bites chana dal	487	17.6
 8906019564293	Bites! Khao Real, Khilao Real	536	10.7
-8906019564132	Bites! Ratlami Sev	5	3.2	28.3
 8904166000459	Bitta Chat Masala	30	6
 9900272541793	bix cake sandwich	194	3.1	125
-8904022907908	Black-Jack Cookies	98	1.1
 8906046144970	Black Mustard Ground Organic Spices	10	1	2
 8906046144963	Black Mustard Seed Organic Spices	10	1	2
 8906019962617	Black Pearl	497	5
@@ -2570,7 +2550,6 @@
 8901063158351	Britannia Chunkies Coconut Cookies	541	4.7	17
 41293365018	Britannia Coffee Cracker	485	6.8	15
 8901063408203	Britannia Come Alive Dahi	67	4
-8901063405011	Britannia Cow's ghee	194	0	15
 8901063405202	Britannia Cow’s ghee	926	0
 8901063026018	Britannia Cracker	463	10	100
 8901063402089	Britannia Dairy whitener	450	18
@@ -2679,7 +2658,6 @@
 8901063019027	Britannia Little Hearts Classic	486	7.4	15.5
 8901063019232	Britannia Little Hearts Classic Crunch	486	7.4	13
 8901063162143	Britannia marie Gold	447	8
-8901063023949	Britannia Marie GOLD	10	8
 8901063162303	Britannia Marie gold	447	8
 8901063162242	Britannia Marie Gold	447	8
 8901063151741	Britannia Marie gold	453	9.4
@@ -2738,7 +2716,6 @@
 8901063166356	Britannia Nice Time	471	5.9	34
 8901063028258	Britannia Nice time	463	6	13
 8901063028227	Britannia nice time (8)	463	6
-8901063136687	Britannia Nice time cookies	160	2
 8901063363533	Britannia nut and raisin cake	407	6
 8901063142336	Britannia nutri choice	493	8
 8901063165694	Britannia Nutri choice	500	5.9
@@ -3225,7 +3202,6 @@
 8904293704091	Capsicum Green	30	1
 8904159715001	Captain Kid Peanut butter	625	21.9	32
 8906081920157	Carbamide Forte Calcium Magnesium Zinc D3 K	22	0	2.5
-8906081920454	Carbamide Forte Flaxseed Oil	13	0.4	1.6
 8906081924087	Carbamide Forte Plant Protein +	384	70	35.7
 8906081926067	Carbamide Forte Plant Protein+	365	66.7	37.5
 8906081924490	Carbamide Forte Protein Powder	373	70	35.7
@@ -3250,7 +3226,6 @@
 8906076131759	Cashew Cookies	547	7.4
 8906078264295	Cashew cookies	494	9.1
 8906022370843	Cashews	630	18.6
-8904051309261	Cassava chips	126	0.3
 2112345678900	Cassonade Saint Louis	396	0
 8901972081443	Castellum Milk Short Cake Cookies	444	6.7	45
 8901192205100	catch chat masala	202	6.8	100
@@ -3345,9 +3320,6 @@
 8906005671691	Charlie EXTRUDED SOYA SNACKS	569	6.2
 8906005671653	Charlie RAGI CHIPS	533	6.7	30
 8906005670267	Charlie Rajgira Laddu	400	10	40
-8906005671707	Charlie Soya chips	160	2
-19060477	Charliee Butter Chakli	133	0	15
-8906005670359	Charliee Butter Chakli	160	2	100
 8906005670366	Charliee Charli masala butter chakli	474	7.7
 8906005670274	Charliee Charlie mamara	382	5.9	34
 8906005672780	Charliee Haldi Chana	410	20	20
@@ -3757,7 +3729,6 @@
 8908001954075	Congress Peanuts Masala	567	27.3
 8904039704767	Conscious Food Bajra Chips	553	7.8
 8904039701797	Conscious Food Wild Forest Honey	346	0.4	20
-8904485500296	Contil From The Earth Groundnut Oil	130	0	10
 8461116589728	Continental Bakers Bread	423	7.2
 96831434	Continental Coffee Limited Continental This is Caramel coffee	92	0.8	22
 8901036393185	Continental Malgudi fresh filter coffee	4	11.8
@@ -3784,7 +3755,6 @@
 8906046144369	Coriander seed ground organic spices	278	0	1.8
 8906046144352	Coriander seed whole organic spices	278	0	1.8
 8907003508781	Corn flake mixture	544	20
-8901439001687	Corn flakes	0	5.1
 8906013940017	Corn Flakes	388	13.4
 7901469009135	Corn flakes	378	6.7	30
 8908012477006	cornado	530	5
@@ -3878,7 +3848,6 @@
 8906117360315	Country Delight Low Fat Cow Milk	50	3.6
 8906117367697	Country Delight Low fat protein milk	49	5.6	250
 8906117360995	Country Delight Low Malai Milk	57	3.2	100
-8906117363538	Country Delight Makhana	105	1.5	20
 8906117363637	Country Delight Makhana Chatpati Imli	506	7.5	20
 8906117365631	Country Delight Milk Bread	243	13	50
 8906117365433	Country Delight Moong Papad	310	21
@@ -3956,7 +3925,6 @@
 8906023416656	Creambell Kesar Badam Flavoured Milk	82	3.3	180
 8906001384045	Creamica แครกเกอร์รสดั้งเดิม	464	7.1	28
 8906033745333	CREAMS	149	2.4
-8908003113784	Creamy Peanut Butter	200	8
 8902041022497	Creamy Wafer Biscuits	507	4.4
 8908014672003	Cremberie Natural Yoghurt plain	59	4
 8908014672065	Cremberie Yogurt	63	4	100
@@ -3983,7 +3951,6 @@
 8902442171671	Cruesli	457	7.7
 8904355300131	Crunchy appetite with a touch and aroma of coming seeds	410	7.3
 8908020463572	Crunchy Noodles Crax	495	6.5	20
-8901050085103	Crunchy Peanut Butter	200	8
 8906766684602	Crunchy Peanut Butter	625	26
 8900000103683	Cruscoro	467	8.3
 8901440217909	Crushed chilli	42	1
@@ -4184,7 +4151,6 @@
 8906064280476	Danima Butter Cookies	500	6.7	30
 8904043553542	Danish bun	320	8.3
 8901972064514	Danish Delights Butter Cookies	507	6.4	100
-8901972057493	danish style butter cookies	170	2
 8906118210374	Danish style butter cookies	516	6.5
 8904494100487	Danish Style Butter Cookies	516	6.5	31
 8906048502174	Danone Aptamil Gold	498	15.3
@@ -4400,7 +4366,6 @@
 8904320007041	DiSano Honey	326	0	10
 8904320002565	Disano OATS	398	17.8
 8906047521558	Disano Olive Oil	900	0	14
-8906047522364	DiSano Olive Pomace Oil	126	0	14
 8906047529547	Disano peanut butter	612	25	32
 8904320075460	DiSano Peanut Butter	635	23	32
 8906047529523	DiSano Peanut Butter Creamy	612	26	32
@@ -4617,7 +4582,6 @@
 8901972068826	Dukes Nibbles Jeera	455	8.2
 8901972053525	Dukes Nibbles Masala	446	8.3
 8901972006040	Dukes Nice Sugar sprinkled coconut biscuits	454	7.4	37.5
-8901972059978	Dukes Shortbread Cookies	152	2	100
 8906009800820	Dukes Strawberry roll	474	4.5
 8901972086158	Dukes Tick time	484	8.4	48
 8906009803777	Dukes Waffy - choco flavoured wafer roll	471	5.4	100
@@ -4715,7 +4679,6 @@
 8906134790133	Eatopia Honey Jam Mixed Berry	284	0.7	15
 8906134790126	Eatopia Honey jam Mulberry	295	0.7	15
 1117002040	Eatrite Cookies	492	8.1
-4444444392	Eatrite Corn flakes	95	1.2
 4444444390	Eatrite Honey Corn Flakes	380	6
 4444444389	Eatrite Ragi Squares	456	8.3
 8908025203005	EatThis Roasted Foxnut BBQ	467	10	30
@@ -5095,7 +5058,6 @@
 8908013252015	Fit & Flex Crunchy Granola	457	5.7	35
 8908013252077	Fit & Flex Crunchy Granola Happy Berries	453	5.3	35
 8908013252039	FIT & Flex Crunchy Granola Happy Berries	453	5.3	35
-8908013252152	Fit flex Granola	94	1.9	22
 8908013252589	Fit & Flex Honey Power Oats	425	10
 8908013252725	Fit&Flex Muesli 0% Added Sugar	400	18.5
 8908013252183	Fit & Flex Muesli Fruity Crunch	394	11	100
@@ -5461,7 +5423,6 @@
 2170906006999	Giant Eagle Black Forest Bavarian Ham	125	16.1	56
 8939132989056	Gimi Michi Korean Kimchi Paste	105	3	10
 8904084100538	Gingelli oil	889	0
-8906041450311	Gingelly oil	120	0
 8906029140913	Gingelly oil pickle	32	1.4
 8906127360428	Gingely ball	505	13.4
 8904018660022	Ginger Awla	333	0
@@ -5541,7 +5502,6 @@
 791689566726	Gladful Moong And Beetroot Chilla	327	22.3	100
 608275208826	Gladful Sprouted Millet Ghee Upma	423	10	60
 608275208871	Gladful Sprouted Protein Pancake Mix	367	6.7	30
-692058015732	Global Choice Phool Makhana	90	4	28
 8901719101014	Gluco biscuits Biscuits Parle-G	453	6.5
 8903754303057	Gluco+ Lemony Zing	27	0
 8901542011702	Glucon D	360	0	35
@@ -5708,7 +5668,6 @@
 8902901001785	Good Life Bansi Rawa	334	11.4	50
 8902901001600	Good Life besan	330	21.9
 8902901001594	Good Life Besan	330	21.9
-8904132926820	Good Life Besan (Coarse)	122	6.7
 8902901222692	Good Life Big Fennel	18	1
 8909081001147	Good Life bounce	467	5.4
 8902901001761	Good Life Broken wheat	340	9.6
@@ -5721,7 +5680,6 @@
 8902901031195	Good Life Crystal Sugar	392	0	100
 8904132929135	Good Life Fard Dates 500gm	312	2.4	25
 8902901110708	Good Life Fenugreek	345	12.3
-8902901224108	Good Life Fig Anjeer 100g	69	1.2
 8904132972476	Good Life flax seed	528	19
 8902901224665	Good Life GL moong dal 1kg	343	25.2
 8902901231014	Good Life GL surti kolam rice 1 kg	350	7
@@ -5736,7 +5694,6 @@
 8902901029857	Good Life MP Sharbati Atta	321	10.6	100
 8902901127218	Good Life nutmeg	504	5.3
 8902901223378	Good Life Poha	355	7.4
-8902901223347	Good life poha/aval mota	50	1.1
 8902901011715	Good Life Pulses chana dal 2kg	350	20.5
 8902901225907	Good Life ragi flour	322	7.1	50
 8902901225914	Good Life Ragi Flour	322	7.1
@@ -5793,7 +5750,6 @@
 8906078720029	Gopal namkeen Tomato cup	513	7.3	20
 8908000861336	Gopal Sago ball	516	1.2	1.2
 8906078720418	Gopal Salty Punch	531	6.2
-8908000861671	Gopal sing bhujiya	30	25
 8906078725307	Gopal Tikha mitha mix	512	9.6
 8906078721040	Gopal wafers Lemon chilli	518	8	20
 8904281501275	Gopala Plain Bhujia	610	7	25
@@ -5818,7 +5774,6 @@
 8906027712440	Govind Skimmed Milk Powder	357	34
 8906001021087	Gowardhan Cow Milk - Gold	60	2.9	100
 8906001021599	Gowardhan Dahi	71	3.8
-8906001023012	Gowardhan Ghee	45	0	45
 8906001020202	Gowardhan Go Cheese Slices	285	14	20
 8906001026068	Gowardhan Kesar Pedha	408	13	16
 8906001021278	Gowardhan paneer	210	18	100
@@ -5868,7 +5823,6 @@
 8906010367756	GRB Raaogolla	138	1	100
 8906010369613	GRB Soan cake	526	4.8	25
 8906010367336	Grb soan cake	540	4	25
-8906010368098	GRB Soan Papdi	90	0.8	17
 8906010362621	GRB Soan Papdi	526	4.8	17
 8906010366834	GRB Town Bus Rice Kodubale	568	7.8	15
 8906059636288	Greek yogurt	85	7
@@ -6000,7 +5954,6 @@
 8904063213884	Haldiram Bhanagari Gathiya	605	12	100
 8904063227126	Haldiram Bhel Puri	393	12	100
 8904063200341	Haldiram Bhelpuri (corrected)	477	11.6	50
-8904063212504	Haldiram Bhujia Flour Noodles	29	11.4
 8904063230010	Haldiram Bhujia400g	571	11.4
 8904063213839	Haldiram Bombay Mix	564	12	35
 8904063224088	Haldiram Choco Makhana	446	5.7	35
@@ -6153,7 +6106,6 @@
 8904004440300	Haldiram's Cocktail Samosa	260	4
 8904004415971	Haldiram's Coconut cookies	544	6.3
 8904508701402	Haldiram's Coconut Dry Fruit Gujia	521	5.1	100
-8904063256911	Haldiram's Cookie Heavan Kaju Cookies	7	7.1
 8904063260253	Haldiram's Cookie heaven kaju pista	468	7
 8904004401943	Haldiram's Corn Flakes Mixture	540	10	50
 8904063230133	Haldiram's Cornflakes Mixture	543	8.6
@@ -6621,7 +6573,6 @@
 8904424807240	Happilo Arabian Dates	318	1.5
 8906081121080	Happilo Blueberry And Cranberry Mix	340	1.3	15
 8906081120212	Happilo California Inshell Walnut	700	16.7	30
-8904043904702	Happilo Californiaan Almonds	94	3.4
 8906081123619	Happilo Californian Almonds	627	22.7	15
 8906081122421	Happilo chia seeds	513	20	15
 8904424805567	Happilo Cookies And Cream Protein Bar	458	19.6	100
@@ -6670,7 +6621,6 @@
 8906035572821	Harish Namkeen Plain Salted Potato Chips	525	5.7
 8901262203562	Harman Borlotti Indiani	346	22.9	50
 2197328001494	Harry Pane Rustico Baguette	257	8.7	100
-8906009200866	harvest crunch White Oats	122	4.1
 8906020460676	Harvest Gold 100% Atta Bread	247	10	100
 8906020460683	Harvest Gold 100% Whole Wheat Bread	251	9.3	100
 8906020460188	Harvest Gold Atta Bun	280	10.3
@@ -6723,7 +6673,6 @@
 8904089326643	Havmore Chocolate chip ice cream	154	2.8
 8904089318242	Hawmor Choco Brownie Cone	163	2.5	110
 8908024361591	Hazelnut High Protein Milk Provilac	63	10	250
-8906064281213	Hazelnut Wafer Roll Creamy Wafer	50	0.5
 8906028726026	Headless Shell On Easy Peel Raw Shrimp	120	21.1	112
 8906021122672	Health Drink Mix	346	9.8
 8906044540545	Health Farm Iso7 Premium Protein Max	350	53	45
@@ -6993,11 +6942,9 @@
 8908005469162	Honey Twigs Vanilla Infused Honey	326	0	8
 8906070210030	Honeyman Ginger with honey	328	0.4	10
 8906164162047	Hoppin' watermelon pop	456	18.4
-8901571001996	Horlicks	37	11
 8901030825699	Horlicks	370	10
 8901030825682	Horlicks	350	10
 8901571007721	Horlicks	376	11
-8901030976063	horlicks	0	0	100
 8901030976094	Horlicks	377	11	27
 8901030976940	horlicks	377	11
 8909106024564	HORLICKS	377	11	27
@@ -7054,7 +7001,6 @@
 8901030960451	Horlicks Mothers Plus	351	22	20
 8909106022812	Horlicks plus	374	34	30
 8901571009596	Horlicks powder drink	377	11
-8909106084704	Horlicks Protein	71	8.3	240
 8901571009343	Horlicks Protein+ Chocolate	379	34
 8901030954733	Horlicks Protein+ Chocolate Flv 400g cbd	374	34
 8901030954726	Horlicks Protein Plus Vanilla Flavour	374	34
@@ -7074,7 +7020,6 @@
 8907316003904	Hot and Sweet Tomato Sauce	0	0
 8939113998336	Hot Chaa Chilli Sauce	73	1	10
 8907316003911	Hot Garlic Sauce	15	0
-8904051323014	Hot mixture	159	5.9
 8901808004943	Hot peri peri sauce	70	0.5
 8904441376002	Hot peri peri sauce	100	1.2
 70970474088	Hot Tamales Chewy spicy candies	350	0	40
@@ -7101,7 +7046,6 @@
 8906059910074	Hully Gully Corn Puffs	465	7.5
 8906059910005	Hully Gully Golden Pack Corn-Puffs	455	7	100
 8906159980007	Humpy Farms A2 Milk	62	3
-8908007323875	Hungritos Aloo Popcorn	160	2.3	100
 8908007323851	Hungritos Aloo Tikki Sliders	146	3.1
 8908007323035	Hungritos Hash Brown	191	4.9
 8908007323356	Hungritos Shoestring Fries	135	4.5	100
@@ -7166,7 +7110,6 @@
 8904156100411	Ideal Vanilla Ice cream	107	2.2	100
 8904156100619	ideal Vanilla Ice Cream	107	2.2	100
 8904156102064	Ideal Vanilla ice cream	107	2.2	100
-8904001800220	Idhayam Sesame Oil	120	0
 8904001800237	Idhayam Sesame Oil	900	0	20
 8904001800268	Idhayam Sesame Oil	900	0	20
 8906734517208	Idiyappam	330	5.2
@@ -7278,7 +7221,6 @@
 8994963003265	Instant noodles chicken flavour	448	10	70
 8994963003272	Instant Noodles Special Chicken Flavour	455	11	75
 8904109410000	Instant Noodles with seasoning	462	10.2
-8901491003193	Instant oats mixed berries	30	7.2	32
 8906016490915	Instant Palada Payasam Mix	337	1.6	50
 8906048925621	Instant Ragi Dosa Mix	312	10
 8901037011842	Instant tea masala chai	442	19
@@ -7404,7 +7346,6 @@
 8906013645042	Jagdish Plain khakra	462	10.8	40
 8906084380552	Jagdish Ratlami Lasan Sev	626	7.7
 8906013641709	Jagdish Sing Bhujia	578	25	50
-8904117900395	Jaggery	20	0
 8904064628106	Jaggery	390	0.1
 8904064628137	Jaggery Cubes	390	0.1
 8906014909433	Jaggery Muesli	372	8.9
@@ -7486,7 +7427,6 @@
 8906006310131	Jeera Masala	20	0
 8908000729100	Jeera soda	40	0
 8906024370155	Jeeru	40	0
-2000000152720	Jeesha Oil Jeesha Mustard Oil	152	6.9
 7452216656428	Jeevan Corn Flour	342	12.5	40
 7452216546316	Jeevan Rava	346	8.1
 7452210042005	Jeevan Red Rice	367	6.4
@@ -7538,7 +7478,6 @@
 8906163076666	Jovial Riz Étuvé Grains Long Sella Indien	320	6	100
 8904082786345	Jowar Chips	527	4
 8939109952892	Jowar Kurmura	385	9.4
-8906091900224	Jowar puffs	140	3
 8904304538622	Joy appalam	371	26
 8906113491204	Joyful Millets Fruit Nut Muesli	400	8.9	45
 8906113491235	Joyfull Millets Choco And Nut Crunchy Meusli	444	11.1	45
@@ -7772,7 +7711,6 @@
 8906188370053	Kepps Salt & Pepper Makhana	394	9.9
 8906001051022	Kerala Lime Pickle	100	0
 8906734518229	kerala mixture	270	0.1
-8906082524255	Kerala virgin coconut oil	41	0	5
 8907316002181	Kerda Pickle	167	6.7
 8901155114111	Kesar Kulfi Dessert Mix	100	5	25
 8902049000022	KESAR MANGO PULP	97	4
@@ -7822,7 +7760,6 @@
 656465507037	KFE SOYA FRESH Tofu	157	16.5	180
 8906026911110	Khadi Huile de noix de coco	898	0	100
 8904067700762	Khakhra	489	10
-8906026597192	Khakhra	152	2.5
 8904063254566	Khaki Methi Crisp Puffs	561	5.9	17
 8901155107328	Khaman dhokla	120	5
 8906044470217	Khamang Mathari	541	9	25
@@ -8008,7 +7945,6 @@
 8901874131215	Kitchen Xpress Green Peas	76	4.7	85
 8901874131970	Kitchen Xpress Kesar Mango Slices	108	1.2	100
 8901874131024	Kitchen Xpress Pomegranate Arils	88	1.2	85
-8901874131420	Kitchen Xpress Valor Papdi	59	4.7	85
 8901725112332	Kitchens of India Noormahal biryani	169	9.5
 8901725111977	Kitchens of India PALAK PANEER	118	4.1
 8901725170325	Kitchens of India Rajma Masala Red Kidney Beans Curry	138	5.9	142.5
@@ -8073,7 +8009,6 @@
 8809877050109	Koco Foods Toppoki Original Spicy	284	3.4	118
 8908003637198	Kodai Cheese Parmesan	431	39
 8906135070173	Kodo Millet Noodles	320	9.3
-8906087450979	Kodo Millet Vermicelli	2	10.5
 8908000120020	Kof Safal Oil	819	0	15
 8901047009051	Kohinoor	351	7.1
 8901047039034	Kohinoor Basmati	356	9.4	60
@@ -8180,7 +8115,6 @@
 8901491003704	Kurkure Puff Balls Pudina Punch Flavour	500	6.8	20
 8901491366052	Kurkure Puffcorn	555	6	20
 8901491365703	Kurkure Puffcorn	536	6.4	20
-8901491365666	Kurkure Puffcorn	92	1.1	57
 8901491002899	Kurkure Schezwan Chutney Flavour	557	5.5	20
 8901491380010	Kurkure Solid Masti Masala	528	8.6	20
 8901787000714	Kuttu Flour	359	12
@@ -8312,7 +8246,6 @@
 8906071887743	Lavian Exotique Creme Bakes	445	7.2
 8901207012969	Lavian Exotique Marvella Layered Strawberry Flavoured Cake	449	4.3
 8906071886371	Lavian Vanilla flavoured cupcake	450	3.8
-8904344620462	LaVida Cinnamon & Brown Sugar Biscuits	100	2	100
 8906071880188	Lavina Exotique Marvella Layered Strawberry Flavoured Cake	429	4.1	20
 8904012501017	Laxmi Compounded Asafoetida Yellow powder	369	8.7	100
 8906115790213	Laxmi Farsan Sezwan	540	6.7
@@ -8339,7 +8272,6 @@
 3168930007432	Lay's Chips barbecue	532	6.4	30
 8901491003933	Lay's Chips - Mediterranean Pizza Flavour	538	6.5	100
 8901491001021	Lay's Classic Salted	500	7	20
-6009510806151	Lay's classic salted chips	100	1.2	20
 8901491102902	Lay's Flirty Tomato Tango	543	7.1	100
 8901491002141	Lay's Gourmet limed and cracked pepper chips	506	7.5
 8901491002165	Lay's Gourmet Potato Chips	507	7.6	20
@@ -8414,7 +8346,6 @@
 7622201129170	Lemon tang	392	0	25
 8908002620481	Lemonade Flavoured Vitamin Drink	25	0
 8906046140125	Lemongrass ginger organic tea bags, lemongrass ginger	0	0	1.7
-8906085460246	Lentil crackers	60	4	20
 8908000008748	Leo Assam Tea Premium	0	0
 8908000159266	Leong Chinese Flat Noodles Plain	358	9.6
 8906009077475	leonian premium Assortiment de biscuits	482	7	300
@@ -8496,14 +8427,11 @@
 8906006720190	Lion DesertKing Dates	340	2.2	25
 8906006723191	Lion Kashmir Honey	324	0.6
 8906006720329	Lion Kashmir Honey	326	0.6
-8906006720312	Lion Kashmir Honey	65	0	20
 8906006721753	Lion Layina Dates	323	2.3
-8906006720497	Lion Layina Dates	83	0.4	25
 8906006721708	Lion Mixed Fruit Jam	290	0.8	50
 8906006721555	Lion Mixed Fruit Jam	287	1	50
 8906006722972	Lion Muscat Dates 500 gm	340	2.2	25
 8906006720107	Lion Qyno Dates	320	2.8	25
-8906006720114	Lion Qyno Dates	16	0.1	500
 8906006720046	Lion Qyno Deseeded Dates	330	2.4	25
 8906006720015	Lion Qyno Deseeded Dates	326	2.8	25
 8906006720039	Lion Seedless Dates	312	2.5	100
@@ -8603,7 +8531,6 @@
 2410794010006	Lulu Indian Pav	310	8.8	50
 6294011606915	Lulu Peanut Butter Crunchy	547	16.2
 8908001697552	Lulu Spinach Tortilla	264	7.4	56
-3088545004445	Lune decMiel Honey	0	0
 8906098770097	Lunn Black Pepper	318	11	50
 8906098770943	LUNN Pink Rock Salt	0	0
 8906079010792	Luvit Luscious Rich Milk Chocolate	528	8.1	13.5
@@ -8658,7 +8585,6 @@
 8901552001434	Madras curry paste	164	3.6
 8901552025126	Madras curry paste	183	3.8
 8904071701113	Madras mix	166	5
-8907003505063	Madras mixture	180	3
 8901242400646	Madras Mixture	567	13.3
 8904064621442	Madras plain pappad	60	3
 8904063200624	Madrasi Mixture 200G (pikanter Snack) Haldirams	522	13.9
@@ -8904,7 +8830,6 @@
 8906064705641	Malabar Delights Banana Sweetened	510	2.9	28
 8906064705306	Malabar Delights Banana Sweetened Jaggery	510	2.9	100
 8906064705863	Malabar Delights Madras Mixture	586	17.9	28
-8906064709489	Malabar Delights Murukku	134	3
 8906064701148	Malabar Delights Pineapple Drops	440	8.2	28
 8906064705788	Malabar Delights Plum Cake	393	4.7	100
 8906082393059	Malabar Natural Foods Cashew Shaped Biscuits (Spicy)	430	7
@@ -9025,7 +8950,6 @@
 8901044001126	Mapro Tomato ketchup	159	0	20
 8901044652090	Mapro Toppings Chocolate Syrup	349	1.6	20
 8906098790958	Marbella Peanut Butter	624	25
-8908004415177	MARCO CRUNCHY PEANUT BUTTER	209	8	32
 890237001303	“Margarita Mi Canton” salvadoran cookie	406	6.2	32
 8901063162518	Mari Gold	445	7.9	15
 8901063371071	Mari gold 1kg	445	7.9	15
@@ -9095,7 +9019,6 @@
 8908016793027	Master Chow Bang Bang Sauce	120	3	50
 8908016793416	Master Chow Chili oil 2x	421	2.5	8
 8906182620093	Master Chow Chilli Garlic	114	1.8	50
-8908016793409	Master Chow Chilli Oil	421	2.5	8
 8908016793911	Master Chow Dark Soya Sauce	125	6.9
 8908016793799	Master Chow Garlic Chilli Crisp	520	12.5	8
 8908016793768	Master Chow Instant Noodles	348	9.1	100
@@ -9619,8 +9542,6 @@
 8900096436402699165030037	Moe's Southwest Grill, Shredded Lettuce, For Tacos	4	0	100
 8850389106907	Mogu mogu	120	0	240
 8850389100769	MOGU MOGU MANGO FLAVORED DRINK WITH NATA DE COCO	51	0	320
-8902010110057	Mohini Urid Papad Jeera - Kümmel Linsenwaffeln	16	16	25
-8902010110019	Mohini Urid Papad Punjabi - Schwarzer Pfeffer Linsenwaffeln	16	16	25
 8901131870079	Mohun's Corn Flakes Mix Malted & Toasted	376	6.4
 8906135191588	Moi Soi Brown Rice Paper	353	2.4	100
 8906135191458	Moi Soi Hakka Noodles	311	8.9
@@ -9897,13 +9818,11 @@
 8908006646715	Mr Makhana Popped Lotus Seeds	500	8	25
 8908006646722	Mr Makhana Pudina Party	516	8	25
 8908006646159	Mr Makhana Sea Salt & Vinegar	364	8	25
-8906065793227	Mr noodles	0	9
 8904152250486	Mr Puff Butter Khari biscuit	520	8.2	100
 8904494100685	Mrs Bector’s Animal Shaped Cookies	414	8	100
 8904494100692	Mrs Bector's Classic Biscuit Collection	461	5.8	100
 8906078262178	Mrs. Bector's Cremica Bourbo	480	5	100
 8906078264899	Mrs. Bector's Cremica coconut 🥥	442	5
-8906001384076	Mrs. Bector's Cremica Coconut cookies	117	2	28.5
 8904494101392	Mrs. Bector’s Cremica Magicreme	438	6.2	32
 8906078265353	Mrs Bectors Coconut Cookies	432	5.4	28
 8906078263526	Mrs. Bectors Cremica Marie Cookies	467	6.7	30
@@ -10004,7 +9923,6 @@
 9556439887138	Munchy's crackers butter flavour	496	6.4	45
 8906077812213	Munico Millet+ Probiotic Drink	14	0.3
 8906043520944	Munshi Panna Mirch Powder	424	15.2
-8908003059044	Murali Refined Soyabean Oil	0	0	15
 8906094750338	Muralya Bottle Milk	58	3.2	100
 8906094750291	Muralya Curd	44	3.4	100
 8906094750444	Muralya Fruit Yogurt	102	3.1	100
@@ -10115,7 +10033,6 @@
 8939123210862	My PB Peanut Butter Powder	444	36	16
 8904327601334	My Protein Bar	469	32.8	67
 5059883230511	My Protein Clear Whey Isolate Cola flavour	344	83.2	25
-5059883417059	My Protein Impact Whey Protein	116	21.5
 5059883476452	My Protein Impact Whey Protein Chocolate Brownie	384	66.2
 5059883474236	My Protein Impact Whey Protein Chocolate Hazelnut	381	73.7	30
 5056185745224	My protein Impact Whey Protein (Cookies n cream)	383	75	30
@@ -10171,7 +10088,6 @@
 5059883304632	MyProtein Impact Bar Fudge Brownie	364	31.2	64
 5059883304625	MyProtein Impact Bar - Fudge Brownie Flavor	364	31.2	64
 5059883572291	MYPROTEIN IMPACT Protein Shake	378	62.5	32
-5056185747204	MYPROTEIN Impact Whey Isolate	95	22	25
 5056185745460	MYPROTEIN Impact Whey Isolate Chocolate Brownie	352	76	25
 5056185787064	MYPROTEIN Impact Whey Isolate Chocolate Peanut Butter	362	80.6	30
 5059883468013	MYPROTEIN Impact Whey Isolate India	370	88.1	30
@@ -10219,7 +10135,6 @@
 8906159751621	Nabati Wafer	473	7
 8908008674785	Nabati Wafer richeese	483	6	7
 8906159751195	Nabati Wafer Richoco Cocoa Cream Wafer Biscuits	473	7	7.8
-8901456000052	Nachni Khakhra Ragi / Finger Millet Roasted Crispies, Nachni	100	2	20
 8908010213613	Nacho cheese	511	8.4
 8908005505068	NACHO CHIPS	494	7.4	28
 8906082570696	Nacho Chips Quinoa	510	7
@@ -10379,9 +10294,7 @@
 8906135075000	Native Foodstore Shichimi Gachujang Instant Millet Noodles	301	9	100
 8906135070227	nativefoodstore Jowar Millet Flakes	359	10	100
 8906135070166	nativefoodstore Pearl Millet Noodles	333	10.7	75
-8901414000346	Natkhat Nimbu Lemon Hit Namkeen	138	1.3	30
 8904355700382	Natuf Pita Bread	292	9.6	25
-6299200064750	NATUR'S ORGANIC Organic Extra Virgin Olive Oil	126	0	15
 8904008100361	Natura Fruit Bar	386	1.1	7
 8908011154007	Natural Farms Eggs	152	13.3
 8906042740053	Natural Frozen Mixed Vegetables	33	8.6	100
@@ -10448,7 +10361,6 @@
 8904395001333	naturoz whole cashews	616	17.4
 8904000141119	NAU AAMA ko ACHAR CUCUMBER PICKLE	111	2.3	15
 8904192204951	Navadarshanam Peanut and Jaggery Brittle	456	11.7	25
-8904198803561	Navaratan Mixture	148	4.2
 8907316007469	Navratan Korma	105	3
 8901042956206	Navratan Kurma	80	2.7
 8904063200976	Navrattan	521	16.9
@@ -10463,7 +10375,6 @@
 8906198110052	Nellai Kuttam Crunchy peanut candy	519	20.5	100
 8906169991345	Nendran Banana Chips	530	1.6	20
 8906015551556	Nenimemi Gadbad Mixture	559	14	10
-8908000284531	Neo Burger Chips	107	0.1	15
 8901058008999	Nescafé 2-Minutes Noodles	384	8.2	70
 8901058014761	Nescafé All In 1 Frappe	286	15.4	28
 89080481	Nescafé Choco Latte	53	2.3	200
@@ -10697,7 +10608,6 @@
 8901014002054	Nissin Top Ramen Masala Noodles	460	8.9	60
 8901014000012	Nissin Top Ramen Masala Noodles	460	8.9
 8901014003181	Nissin top ramn	445	8.9	70
-8906173701244	Nitric whey protein	0	27	36
 8901063142657	Nitro Choice Digestvie nutri choice	483	9.3	100
 8939122041122	Nitsun Vegan Paneer Tofu	166	19.3	100
 8906069491433	Nitya Malabar Parotta	244	5.1	90
@@ -10727,7 +10637,6 @@
 890020251216	Noizefit Wheyuno Maxx	391	72.7	33
 731777734378	Nomad Bacon Chilli Oil	611	11.1	18
 8906126100056	Nomou Chocolate Chips Gelato	197	3.4	100
-8906003926588	Non Stop Popcorn	41	0.7
 8801043157681	Nongshim Nongshi ansungtangmyun	417	8.3	60
 8801043053181	Nongshim Nouilles instantanées, Super Piquant et épicé	426	8.1
 8801043054768	Nongshim Shin Kimchi	103	2.3	512
@@ -10862,7 +10771,6 @@
 8906032016991	Nutrela Soya Granules	345	52	100
 8906032018841	Nutrela Soya Granules	333	53.3	15
 8906032010999	Nutrela Soya Granules 220gm	345	52	20
-8906032016984	Nutrela Soya Mini Chunks	2	7.8	15
 8906032018919	Nutrela Soya mini chunks	354	53.2	25
 8906032018834	Nutrela Soya Mini Chunks	333	53.3	15
 8906161500682	Nutri Binge California Almonds	618	20.9	28
@@ -10904,7 +10812,6 @@
 8901444095954	Nutro Plus Creamy Peanut Butter	630	26	100
 8908005516163	Nutrova Whey Isolate Vanilla	370	80	30
 8906151000406	NutrOVally Green Tea Tea Bags	80	13.8	1.3
-8906151000055	NutroVally Raw Pumpkin Seeds	14	0.9
 8906151001021	Nutrovally Raw Sunflower seeds	585	24.2
 8906144470490	Nutroya Soya chunks	345	52	100
 8901117252486	Nutrraceutical Maxirich Multivitamin	532	1.8	1.1
@@ -10929,7 +10836,6 @@
 8906113440707	Nutty Peanut Butter	641	25	32
 8908024801004	Nuvie Chocolate Protein Milkshake	74	8	250
 8908024801011	Nuvie Vanilla Protein Shake	72	8	250
-8904214502270	Nylon Sev	14	13
 8906095375127	Nylon sev	591	8
 8906078720180	Nylon Sev 250 G	545	17.4	50
 8908001658591	o'cean fruit drink	42	0.5	250
@@ -10946,7 +10852,6 @@
 8906033740574	Oat cookies	490	6.5	28.1
 8908019140019	Oatey Chocolate Oat Drink	61	1	100
 8908020248056	Oatish Plast Based Chocolate Drink	54	2	100
-8906094490180	Oats noodles	1	11.5
 8906134530012	Oats Original Unsweetened	43	1.1	200
 8906010913908	Ob & Gob Ice Cream Tiramisu & Fudge	247	3.7	155
 8906010913885	Ob & Gob Ice Cream Vanilla & Choco Brownie	191	2.9	200
@@ -10959,9 +10864,7 @@
 8908001658584	Ocean O	30	0.5	250
 8908001658492	Ocean Orange & Lime	26	0.5	500
 8906111593610	Octavius Indian Masala Chai Instant Premix	402	10	15
-8906014642064	Oil	0	0
 8901777024683	Okra	24	0.1
-8904359401841	Ol’tymes Banana chips Peri-Peri	144	0.7	29
 8904359402091	ol'tymes Punjabi Masala Traditional Urad Crisps	316	18.6	24
 4291234567162	Old Hill Parmesan Cheese	390	31.5	20
 4291234519871	Old Hill Red Cheddar	388	24	20
@@ -11016,7 +10919,6 @@
 8908020062270	Open Secret Chocolate Biscuit	524	8	15
 8906166361868	Open Secret Chocolate Daily Plant Protein	349	68.7	35
 8908013328017	Open Secret Cookie	459	10.5	13.3
-8908013328222	Open Secret Nutty Chips	153	4	30
 8906166360229	Open Secret Un-junked Dates	366	1.9	30
 8904057302648	Open Secret Un-junked jeera biscuit	490	9.3	15
 8906166360298	Open Secret Unjunked Bhujia	603	12.1	100
@@ -11025,7 +10927,6 @@
 8908020062621	Open Secret Walnut kernels	654	15	28
 8908013328024	Open Secret White Coco Cashew Nutty Cookies	456	10.3	12.5
 8908020062676	Open Secret Whole Cashew	607	17.9	28
-8906166360328	Open Secrets Butter Biscuits	74	1.4	15
 8908000729629	Opener Nimbu	54	0	250
 8908006223039	Opera Mag	491	16
 8908006223206	Opera Namkeen Bhadran Moong	495	16
@@ -11070,11 +10971,9 @@
 8908025458108	Orgaheal Organic Plant-Based Protein Vanilla	416	57.1	49
 8904083519829	Organic 7 Grain Atta	367	13.3
 8904083519867	Organic 7 Grain Methi Atta	333	13.3
-8906069403566	Organic almond	28	1.1	200
 8907392008176	Organic Amla Juice	109	0.9
 8904083510093	Organic Biryani Rice Pilaf	380	8
 8906055440476	Organic Brown Sonamasuri Rice	350	3
-8906047700427	Organic Brown Sugar (Desi Khand)	180	4
 8904083516514	Organic chickpea shake mix	480	22
 8904083516521	Organic Chickpea shake mix	190	11
 8906047001227	Organic Coconut Oil	890	0
@@ -11307,7 +11206,6 @@
 8901088047142	Parachute Coconut oil 100% Pure	900	0
 8901088167956	Parachute Pure Coconut Oil	900	0
 8901088026277	Parachute Pure Coconut Oil 2yrs prod	900	0
-8901200100052	Parachute Pure Edible Coconut Oil	130	0
 8906082000292	Parag Chana Papad	314	20.5	14
 8906082000254	Parag Moong Punjabi Papad	308	20.8	12
 8906082000216	Parag Papad	308	19.8	12
@@ -11646,33 +11544,22 @@
 933447674737	Peanut	610	22.8
 8904067706955	Peanut Brittle	540	6
 8904083517719	Peanut Brittle (Chikki)	500	16.7
-8901050095102	Peanut Butter	205	10
-8901050083406	Peanut butter	200	8
 8908010900025	Peanut butter	625	25
 8906112840058	Peanut Butter	624	25.1
 8906113440080	Peanut Butter	624	25.1
-8906068761858	Peanut butter	200	8
 8906021072007	Peanut butter	640	26
 8906021071093	Peanut Butter	646	25.8
-8906068762947	peanut butter	200	8
-8906068762954	Peanut butter	200	8
 8906068761292	Peanut butter	624	25
-8908003113821	Peanut butter	200	8
 8908017415201	Peanut Butter	566	19.1
-8905694516450	Peanut butter	205	8
-8906078770987	Peanut butter	200	8
 8908017415225	Peanut butter	644	27.5	32
 8908010412030	Peanut butter	654	28.4
 8908005462002	Peanut butter	580	25
-8906081121646	Peanut butter	129	5.8	20
-8906142023445	Peanut Butter	9	24	32
 8904320075514	Peanut butter	635	23	32
 8906078770178	Peanut Butter Creamy	625	25
 8904067712543	Peanut butter creamy	638	26
 8908010900032	peanut butter crunchy	625	25
 8906098790941	Peanut butter crunchy	630	23.2
 8908017415140	Peanut butter crunchy	622	25
-8908003113807	Peanut butter Honey	200	8
 8908010412061	Peanut butter unsweetened creamy	618	33.1
 8906021465359	Peanut Butter We Natural	636	27.5
 8906002006250	Peanut Butter with Chocolate	611	25
@@ -11773,7 +11660,6 @@
 8906191630687	Phab Bhel Bar Curry Leaf	393	28.6	35
 8906191631356	Phab Blueberry Cheesecake Protein Bar	318	30	50
 8908022254659	Phab Choco Berry Crunch	336	20	50
-8906191631349	phab Choco Peanut Butter Protein Bat	311	30	50
 8908013172214	Phab Chocolate Brownie 21g Protein Bar	381	32.3	65
 8908013172245	Phab Classic Chocolate Protein Shake	70	9	200
 8908013172986	Phab- Cookies And Cream Protein Bar	381	6.3	30
@@ -11922,7 +11808,6 @@
 8908009806062	PMV Malvita	349	11.5
 8908013098552	POD NUTRITION Plant Protein Real Strawberry	377	79.1	33.5
 8908003872544	Poha	365	6.7
-8906001056706	Poha on the go	11	5
 8904064628304	Pois rond grillé salé	167	9
 8906097549571	Poko Loko Orange Juice Drink	7	0	300
 8906010917838	Polar Bear Vanilla Ice Cream	215	4.1	56
@@ -12188,7 +12073,6 @@
 8908011491621	proVmini Almonds Roasted and Salted	641	21.1	18
 5607780026234	Prozis Protein Chocolate	535	27	30
 784300220770	Prustlr Double Chocolate Everyday Protein Oats	406	24.7	40
-8906672665764	PSK Ayur Black Rice	39	1.6	100
 8904013000014	Psyllium husk	400	0
 8991002105423	PT Santos Jaya Abadi Kopi Kapal Api Special	462	15.4	6.5
 8902979043991	Puchi Magic Tomato Garlic Pickle	161	3.6	15
@@ -12300,14 +12184,12 @@
 8906087452003	Ragi	370	10
 8906108893006	Ragi chips	457	9	30
 8906151231374	Ragi chips - Snackable	255	3.1	55
-8906077360745	Ragi coriander khakhra	188	2
 8906144140393	RAGI DHANIYA MIRCH	470	6.5
 8904147431685	Ragi flour	379	10.7
 8908000106048	ragi huri hittu	300	7.5
 8904010640138	Ragi puttu podi	369	7.1
 6161104401637	Raha Drinking Chocolate	362	7
 8908016539014	Raisin sans pépin	73	0.8
-8908000715004	raisins	73	0.8
 8906216141334	Raisins	321	3
 8906149260546	Raj Amrit Banana Wafers	450	4.7	30
 8906149707003	Raj Uphaar Colombian Mocha	529	21.1	28
@@ -12515,7 +12397,6 @@
 117790000391	Redefine Low Carb Chicken Caesar Wrap	169	16.1	261
 117790000650	Redefine Pulled Steak & Roasted Veggies	109	10.4	385
 9198251969793	Refined Iodised Salt	0	0
-8906008812138	Refined Sunflower Oil	7	0
 8906024450659	Refreshing Green Tea Morocan Mint	352	18.8
 8906089380304	Regal foods and Beverages Soklet	478	25.5	100
 8901696002434	Regal Harvest Sona Masoori	356	6.7	45
@@ -12601,7 +12482,6 @@
 8906009536637	RiteBite Max Protein Bytes ChoconAlmond	367	23.2	25
 7906026538950	RiteBite Max Protein Chips Peri Peri	477	16.7	60
 8906009536217	Ritebite Max protein daily	422	20	50
-8906009532172	RiteBite Max Protein Daily Choco Almond	179	10
 40211099	RiteBite Max Protein Daily Fruit & Nut Bar	412	20	50
 8906009536477	RiteBite Max Protein Dark Choco Crunchy Spread Peanut Butter	593	18	100
 8906009533148	RiteBite Max Protein GrainBreakfast Cookie	460	18.2	55
@@ -12657,7 +12537,6 @@
 8904422702608	Roasted diet flaxseed chilli lime	588	21.3
 8904067710914	Roasted Haldi chana	400	20
 8908007167363	Roasted Makhana Khatta Meetha	400	10
-8904067706757	Roasted peanuts	17	20
 8906016420257	Roasted Peanuts plain	673	25.8
 8904071700888	Roasted Poha Chivda	452	10.3
 8904064616332	Roasted red rice	360	7.2
@@ -12674,7 +12553,6 @@
 8906046144864	Rock sugar whole natural spices	400	0	15
 8908003885148	Rogers Ice Cream Drink	46	0	200
 8908003885100	Rogers Orange Drink	56	0	200
-8908000655225	Roja Agmark Ghee	126	0	14
 6909047537316	Roleks Peanut butter Chikki	545	2.5
 8901453000031	ROOH AFZA	308	0
 8906133409654	Root Labs Bio Magnesium + Ashwagandha Gummies	367	0	12
@@ -12928,7 +12806,6 @@
 8904188602150	Saurabhi Thick Poha	335	6.6	50
 8904188605366	Saurbhi Chakki Atta	377	13.3	30
 8904188607933	Saurbhi Green Chana Frozen	89	2.3	78
-8904188602921	Saurbhi Phool makhana	48	1.5
 8904188615341	Saurbhi Punjabi Hot Samosa	266	5	20
 8904188605892	Saurbhi soya flour	446	36.5
 8904188616836	Saurbhi Urad Dal	354	24	50
@@ -12936,7 +12813,6 @@
 870351001205	Savorit is sold by Naga Short Cut Vermicelli	370	11	100
 8906037697454	Savory Chocolate Chunchy High Protein Penut Butter With Added Whey	614	30	32
 8906020730076	Savour Nutri Mini Soya Chunks	363	51.7	30
-8906014906098	Savvy Corn flakes	112	2	30
 8906152620627	Sawan Pani Puri Khakhra Bites	470	11.3	100
 4019041009503	Schani Peanut laddu	534	14.4	100
 4019041001057	Schani Roasted Chana with skin	210	14	100
@@ -13167,7 +13043,6 @@
 8906131680598	slurrpfarm little millet noodle	388	13.6
 8906207590066	Small Batch Smoke Pineapple Thai Chili Sauce	297	5.1
 8904071701090	Small Bhakarwadi	271	4.3
-8901787004088	Small Snacks Banana Chips	145	0.6	25
 8901764082054	smart water	0	0	500
 8906144332583	Smartway Multiblist Syrup	100	0	15
 8908010029191	Smile Green Peas	468	19.5
@@ -13198,7 +13073,6 @@
 8907083131022	Snack Factory Popped Fox Nuts Makhana	457	7.2	10
 4099200428963	Snack Fun Cashew Mandel Mix - chili	639	22.8	50
 8904053505777	Snack sause	112	0.3	8
-8906151234214	Snackible chickpea popped chips	121	3.2	30
 8906151233064	Snackible Ginger Snap Cookies	523	5.8	70
 8906151230155	Snackible Jowar Puffs	396	8	35
 8906151236607	Snackible Millet Fingers Chatpata Masala	482	7.4	20
@@ -13539,7 +13413,6 @@
 8906152260120	Sunder Marie go raound	440	8.5
 8906152260885	Sunder Marie go round	440	8.5	39
 8908016314383	Sunder Suji rusk	437	9.4
-8906152261257	Sunder Surati Mixture	109	2.8	35
 8901512924001	Sundrop cocoa nut	573	7	30
 8901512930200	Sundrop Duo Cruncheez	441	5.4	8.8
 8901512952004	Sundrop Heart High Protein Oats Chocolate	385	27.1	40
@@ -13706,7 +13579,6 @@
 8908024977303	Superyou Pro - Unflavoured - Fermented Yeast Protein	406	81.9	33
 8908024977839	SuperYou Pro Yeast Protein Powder, Vanilla	374	66.8	36
 8908024977853	SuperYou Protein Puffs	447	23.6	55
-8908024977020	Superyou Protein Wafer	190	10
 8908024977013	Superyou Protein Wafer	466	25	40
 8908024977167	SUPERYOU PROTEIN WAFER COFFEE	468	25	40
 8908024977235	SUPERYOU Sour Cream & Onion Multigrain Chips	410	25	40
@@ -13857,7 +13729,6 @@
 8901552020596	Tandoori Aloo Kathi Roll	210	4.5
 8901774002080	Tandoori chicken masala	15	0
 8906005505026	Tandoori Garlic Naan	262	7.5
-8904063259349	Tandoori Garlic Naan	1	7.5
 8904117600677	Tandoori masala	25	0.9
 8906001057789	Tandoori masala	375	12.5	8
 8901777630082	Tandoori Paneer Pizza	292	9.7
@@ -13872,7 +13743,6 @@
 8906100880639	Tangy tamarind sauce	120	0
 8908003974255	Tantea Masala Tea bags	338	9.2
 8906082580497	TANUJ ROSHI POULTRY FARM Eggs	150	12.5
-8904051202111	Tapioca Chips	134	1
 8908035141052	Tapioca Chips Chilly	306	2.2
 8900175003009	Taralli al calzone	489	10.1
 8900727003006	Tarallini alla contadina	460	22.6
@@ -13991,7 +13861,6 @@
 8906113491662	Tata Soulfull Rusk Elaichi	447	11.9	17
 8906113490818	Tata Soulfull Tata soulful	374	11.2	100
 8904043908243	Tata Sunflower oil	900	0
-8901052087624	Tata Tatly green tean Lemon & Honey	1	0.1
 8901052020706	TATA Tea Chakra Gold	0	0
 8901052005475	Tata Tea Elaichi	0	0
 8901052004393	Tata Tea Gold	1	0.1
@@ -14020,7 +13889,6 @@
 8906088694501	Teamonk Sei White Tea	2	0.4	236
 4793001516002	Teaser Sparkling Mocktail	75	0.1
 8904013071007	Telephone Brand Sat-isabgol	20	0
-8906081387479	Telugu Cow Ghee	130	0	100
 8906081381705	Telugu Food Andhra Mixture	555	14	100
 8906142010995	Telugu Foods Chekodilu	139	0	100
 8906142010919	Telugu Foods Chia Seeds	475	17.5	40
@@ -14255,7 +14123,6 @@
 8906143892002	The Whole Truth Whole truth hazelnut 20g	513	31.3	67
 8906143891678	The Wholetruth Whey Protein Isolate	374	86.9	35
 8901694005352	The zero zuccheri San benedetto	1	0
-7176732709023	Theloffy Peanut butter chikki	1	12.9
 8906010369286	Thenkulal murukku	622	5
 8906064	Theobroma Chocolate Chip Cookie	503	8.4	60
 8906064621354	Theobroma Classic Cold Coffee	68	2.3	100
@@ -14452,7 +14319,6 @@
 8908007766030	Train Marka Mustard Oil	900	0	10
 8904064619906	Transfood Schwarzkümmel	569	21.6
 8904300200042	TRDP Happy World Pvt. Ltd. Mario Cardamon Rusk	454	7.9
-8904300203388	TRDP Mario Coconut Crunchy Biscuits	138	2	30
 8908003972282	Trdp Mario instant noodles	454	9
 8904300201643	TRDP Mario Milk Rusk	395	7
 8904300201353	TRDP Mario Milk Rusk	395	7	17.5
@@ -14461,7 +14327,6 @@
 8901063166165	Treat Burst Choco Creme Fills	516	6.5
 8901063033658	Treat triple chokho rs 30	450	5.8	59
 8908011305065	Tree Foods Raw Organic Cacao Powder	400	27	100
-8904006291047	Treff Minees Sandwich cookies banana creme	164	1.9
 8908014388034	Trelish Filter Coffee Liquid Brew	24	1.2
 8908018385282	Trice Insta Bev Chailatte Americano	360	0	25
 8906019340262	Trimurti Kings Sweet Corn	51	2.4
@@ -14517,7 +14382,6 @@
 8906198981515	TRUE BASICS CLEAN WHEY PROTEIN	392	79.4
 8906198980570	True Basics Plant Protein	407	64.9	37
 8906198982345	True Basics True Basisc Whey Isolate	405	82.4	34
-8906198981119	True Basics Whey Isolate	138	28	34
 8908008607004	true cone choco chips	229	3.5
 8906172784842	True Elements 28g High Protein Muesli	402	28	40
 8906112661790	True Elements 7-in-1 Mix	571	28.1	25
@@ -15105,7 +14969,6 @@
 8901826902405	Verka Dahi	43	3.7
 8901826803702	Verka Dahi Cup	58	3.7	100
 540049028806	Verka Dahi (Yellow)	43	3.7	100
-8901826306005	Verka Ghee	306	10.2
 8901826305008	Verka Ghee	897	0	10
 8901826601100	Verka Gold	87	3.2	200
 8901826224002	Verka Kheer	114	4	100
@@ -15168,7 +15031,6 @@
 8936121110392	Vinut Mango juice drink	38	15
 8901088095754	Virgin coconut oil 100% organic	900	0
 1153201988802	Visakha Dairy Multi Grain Bread	280	8.6	100
-8908000308701	Visas Spicy Mixture	107	3
 8906185111895	Vishnu Bhavan Dal Vada - Lentil Fritters	322	12.2	90
 8906672744810	VIStevia Kala Jamun Jam	119	0.3	20
 8908000275492	Viswas Banana Roast	166	2.6	100
@@ -15182,7 +15044,6 @@
 8908000276864	Viswas Malabar Porotta	324	6.7	75
 8908000275249	Viswas Pineapple Drops	96	2	50
 8908000302143	Viswas Restaurant Parotta	78	2	250
-8908000277557	Viswas Thrissur Spicy Mixture	107	3	100
 8908000276512	Viswas Vegetable Cutlet	122	2.3	175
 8908008011238	Vita ghee	897	0
 8908008011351	Vita Jaljeera Drink	70	0.2	200

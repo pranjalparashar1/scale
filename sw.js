@@ -2,7 +2,7 @@ const BUILD = '__BUILD__';
 const CACHE_PREFIX = 'scale-';
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD}`;
 // The large food tables, fetched when first needed. They outlive builds; a new table gets a new number.
-const DATA_CACHE = `${CACHE_PREFIX}data-1`;
+const DATA_CACHE = `${CACHE_PREFIX}data-2`;
 const PRECACHE_URLS = [
   './',
   './index.html',
