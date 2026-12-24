@@ -430,9 +430,6 @@ export function rankFoods(log, query) {
     .sort((a, b) => b.score - a.score);
 }
 
-export function searchFoods(log, query, max = 8) {
-  return rankFoods(log, query).slice(0, max).map((hit) => hit.id);
-}
 
 // Nutrition facts available offline for one food at an amount (zero middle dots)
 export function describeFood(id, food, amount) {
