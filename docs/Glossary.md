@@ -71,6 +71,16 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
 | Food Tile | One food on the grid: a tap logs the amount used last, a hold or a sideways slide sets it first | `.food-tile` built in `food.js` |
 | Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
+| New Food Tile | The last search result: makes a food with the typed name | `.food-tile.is-new` built in `food.js` |
+| New Food Sheet | A food of your own from its label, logged in the same step | `#label-sheet` in `index.html` |
+| New Food Name | Its name | `#label-name` in `index.html` |
+| Label Unit Switcher | Whether the label's values are for 100 g, 100 ml or one piece | `#label-units` in `index.html` |
+| Label Unit Tab | One choice in the Label Unit Switcher | `.seg-btn` in `index.html` |
+| New Food Calories | The label's calories | `#label-kcal` in `index.html` |
+| New Food Protein | The label's protein | `#label-protein` in `index.html` |
+| New Food Amount | How much you had | `#label-amount` in `index.html` |
+| New Food Line | What that amount comes to, or what can't be right | `#label-line` in `index.html` |
+| Add New Food Button | Keeps the food and logs it | `#label-save-btn` in `index.html` |
 | Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount; the foods and their kcal while a line is drawn | `#food-slide` in `index.html` |
 | Food Search | Search line at the bottom of the Add Food Screen; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved. While a meal is typed in one line it reads Add 3 and logs its foods | `#food-done-btn` in `index.html` |

@@ -416,10 +416,10 @@
     </div>
 
     <!-- One logged food: its amount and its meal. It opens over the Add food screen or the main screen -->
-    <div id="amount-backdrop" class="sheet-backdrop amount-backdrop" aria-hidden="true"></div>
+    <div id="over-backdrop" class="sheet-backdrop over-backdrop" aria-hidden="true"></div>
     <section
       id="amount-sheet"
-      class="sheet amount-sheet"
+      class="sheet over-sheet amount-sheet"
       role="dialog"
       aria-modal="true"
       aria-labelledby="amount-title"
@@ -467,6 +467,40 @@
       </div>
       <div class="sheet-footer">
         <button id="amount-save-btn" class="primary-btn" type="button" data-part="Save Amount Button">Save</button>
+      </div>
+    </section>
+
+    <!-- A food of your own, from its label -->
+    <section
+      id="label-sheet"
+      class="sheet over-sheet label-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="label-title"
+      aria-hidden="true"
+      inert
+      data-part="New Food Sheet"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <h2 id="label-title" class="sheet-title">New food</h2>
+      </div>
+      <input id="label-name" class="label-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Name" aria-label="Name" data-part="New Food Name" />
+      <p class="label-per">Calories and protein in</p>
+      <div id="label-units" class="seg-control seg-mode label-units" role="tablist" aria-label="The values are for" data-active="0" data-part="Label Unit Switcher">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" role="tab" data-per="0" aria-selected="true" data-part="Label Unit Tab">100 g</button>
+        <button type="button" class="seg-btn" role="tab" data-per="1" aria-selected="false" data-part="Label Unit Tab">100 ml</button>
+        <button type="button" class="seg-btn" role="tab" data-per="2" aria-selected="false" data-part="Label Unit Tab">1 piece</button>
+      </div>
+      <div class="label-fields">
+        <label class="label-field"><span>Calories</span><span class="label-value"><input id="label-kcal" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-part="New Food Calories" /> kcal</span></label>
+        <label class="label-field"><span>Protein</span><span class="label-value"><input id="label-protein" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-part="New Food Protein" /> g</span></label>
+        <label class="label-field"><span>You had</span><span class="label-value"><input id="label-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="100" data-part="New Food Amount" /> <span id="label-amount-unit">g</span></span></label>
+      </div>
+      <p id="label-line" class="amount-line label-line" aria-live="polite" data-part="New Food Line"></p>
+      <div class="sheet-footer">
+        <button id="label-save-btn" class="primary-btn" type="button" data-part="Add New Food Button">Add</button>
       </div>
     </section>
 
@@ -541,7 +575,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.48.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.49.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>

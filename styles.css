@@ -2620,6 +2620,10 @@ html[data-toast] .food-meal-list {
   opacity: 0.4;
 }
 
+.food-tile.is-new .food-tile-name {
+  color: var(--accent);
+}
+
 /* Search results: wider, for longer names, and with their calories */
 .has-results.sheet .food-tiles {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2808,12 +2812,12 @@ html[data-toast] .food-meal-list {
   background-size: 50px 20px, 10px 11px;
 }
 
-/* The sheet for one logged food can open over the Add food screen */
-.amount-backdrop {
+/* The sheets for one logged food and for a new one can open over the Add food screen */
+.over-backdrop {
   z-index: 60;
 }
 
-.amount-sheet {
+.over-sheet {
   z-index: 65;
 }
 
@@ -2830,6 +2834,84 @@ html[data-toast] .food-meal-list {
   font-size: 14px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
+}
+
+/* A new food from its label */
+.label-name {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.label-name:focus,
+.label-field:focus-within {
+  background: var(--surface-3);
+}
+
+.label-per {
+  margin: 12px 2px 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* .sheet, so these win over .seg-mode's four columns */
+.sheet .label-units {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 8px;
+}
+
+.sheet .label-units .seg-thumb {
+  width: calc((100% - 6px) / 3);
+}
+
+.label-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.label-field {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px 8px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.label-value {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.label-value input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.label-line {
+  min-height: 18px;
+  margin: 10px 0 12px;
+}
+
+.label-line.is-over {
+  color: var(--over);
 }
 
 .cal-foods-line {

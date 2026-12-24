@@ -19,6 +19,7 @@ import {
   mergeFoodLog,
   parseFoodLog,
   pastAmounts,
+  putFood,
   removeItem,
   sanitizeFoodLog,
   searchFoods,
@@ -192,4 +193,19 @@ test('1.44.0: restoring adds days with no food here and never changes the others
   // Restored foods fill in a day's calories only where the phone has none
   const entries = fillFoodCalories({ [DAY]: { calories: 1900 }, '2026-12-19': { weightKg: 70 } }, log);
   assert.deepEqual(entries, { [DAY]: { calories: 1900 }, '2026-12-19': { weightKg: 70, calories: 66 } });
+});
+
+test('a food of your own is kept with its values, and correcting it leaves past days alone', () => {
+  const mine = { n: ' Granola bar ', u: 'piece', k: 180, p: 6, a: 1, s: 1, y: 1 };
+  let log = putFood(emptyFoodLog(), 'o:granola bar', mine);
+  assert.equal(getFood(log, 'o:granola bar').n, 'Granola bar');
+  log = addItems(log, '2026-12-23', [{ i: 'a', f: 'o:granola bar', a: 2, m: 3, t: null }], '2026-12-24').log;
+  log = putFood(log, 'o:granola bar', { ...mine, k: 200 });
+  log = addItems(log, '2026-12-24', [{ i: 'b', f: 'o:granola bar', a: 2, m: 3, t: null }], '2026-12-24').log;
+  assert.equal(log.days['2026-12-23'][0].k, 360);
+  assert.equal(log.days['2026-12-24'][0].k, 400);
+  assert.equal(searchFoods(log, 'granola bar')[0], 'o:granola bar');
+  assert.deepEqual(sanitizeFoodLog(JSON.parse(JSON.stringify(log))), log);
+  // Not a food: nothing changes
+  assert.equal(putFood(log, 'o:x', { n: '', k: 10 }), log);
 });

@@ -17,6 +17,7 @@ import {
   lastAmounts,
   parseFoodLog,
   pastAmounts,
+  putFood,
   rememberFood,
   removeItem,
   searchFoods,
@@ -91,7 +92,7 @@ export function mountFood(app) {
     search: $('food-search'),
     doneBtn: $('food-done-btn'),
     amountSheet: $('amount-sheet'),
-    amountBackdrop: $('amount-backdrop'),
+    overBackdrop: $('over-backdrop'),
     amountTitle: $('amount-title'),
     amountDelete: $('amount-delete-btn'),
     amountInput: $('amount-input'),
@@ -99,6 +100,15 @@ export function mountFood(app) {
     amountLine: $('amount-line'),
     amountMeals: $('amount-meals'),
     amountSave: $('amount-save-btn'),
+    labelSheet: $('label-sheet'),
+    labelName: $('label-name'),
+    labelUnits: $('label-units'),
+    labelKcal: $('label-kcal'),
+    labelProtein: $('label-protein'),
+    labelAmount: $('label-amount'),
+    labelAmountUnit: $('label-amount-unit'),
+    labelLine: $('label-line'),
+    labelSave: $('label-save-btn'),
     calLine: $('cal-foods-line'),
   };
 
@@ -168,7 +178,9 @@ export function mountFood(app) {
     if (app.guard('Add food')) return;
     const t = sheetDay === app.todayKey() ? nowMinutes() : null;
     const entries = foods.map(({ f, a }) => ({ f, a, m: sheetMeal, t, i: newId() }));
-    const { log: next, added } = addItems(log, sheetDay, entries, app.todayKey());
+    // A food of your own comes with its values, new or corrected; past days keep the calories they had
+    const base = foods.reduce((sum, { f, food }) => (food ? putFood(sum, f, food) : sum), log);
+    const { log: next, added } = addItems(base, sheetDay, entries, app.todayKey());
     if (added.length === 0) return;
     freshIds = new Set(added.map((item) => item.i));
     const what = added.length === 1
@@ -270,7 +282,7 @@ export function mountFood(app) {
   }
 
   // What each tile holds: { id, a the amount it would log, part its place in a typed line }, null for
-  // a free place, or { text } for a food of the line that wasn't found
+  // a free place, { text } for a food of the line that wasn't found, or { make: name } for a new food
   let shownTiles = [];
   let typedParts = []; // the foods of the typed line, as typed
   let typed = []; // and the ones found, ready to be added together
@@ -308,15 +320,15 @@ export function mountFood(app) {
     typedParts = parseTyped(query);
     typed = [];
     if (query === '') return getGrid(log).map(usual);
-    if (typedParts.length === 0) return findFoods(query).map(usual);
+    if (typedParts.length === 0) return [...findFoods(query, MAX_RESULTS - 1).map(usual), { make: query }];
     const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
     if (typedParts.length === 1) {
       const [part] = typedParts;
-      const foods = findFoods(part.text);
+      const foods = findFoods(part.text, MAX_RESULTS - 1);
       // A name can begin with a number too
       const named = findFoods(query, 2).filter((id) => !foods.includes(id));
       if (named.length === 0 && foods.length > 0) typed = [withAmount(foods[0], part)];
-      return [...foods.slice(0, MAX_RESULTS - named.length).map((id) => withAmount(id, part)), ...named.map(usual)];
+      return [...foods.slice(0, MAX_RESULTS - 1 - named.length).map((id) => withAmount(id, part)), ...named.map(usual), { make: part.text }];
     }
     const tiles = typedParts.map((part, n) => {
       const [id] = findFoods(part.text, 1);
@@ -337,7 +349,7 @@ export function mountFood(app) {
     const isSearch = query !== '';
     shownTiles = readTiles(query, lastAmounts(log));
     ui.sheet.classList.toggle('has-results', isSearch);
-    ui.none.hidden = !isSearch || shownTiles.length > 0;
+    ui.none.hidden = !isSearch || shownTiles.some((shown) => !shown.make);
     if (!ui.none.hidden) ui.none.textContent = noneText(query);
     ui.doneBtn.textContent = typed.length === 0 ? 'Done' : typed.length === 1 ? 'Add' : `Add ${typed.length}`;
     const tiles = shownTiles.map((shown, n) => {
@@ -346,6 +358,12 @@ export function mountFood(app) {
       tile.className = 'food-tile';
       tile.dataset.part = 'Food Tile';
       tile.dataset.n = String(n);
+      if (shown?.make) {
+        tile.classList.add('is-new');
+        tile.dataset.part = 'New Food Tile';
+        tile.append(span('food-tile-name', 'New food'), span('food-tile-amount', `“${shown.make}”`));
+        return tile;
+      }
       if (!shown?.id) {
         tile.classList.add('is-free');
         tile.disabled = true;
@@ -407,8 +425,8 @@ export function mountFood(app) {
   };
 
   function holeAt(x, y) {
-    return [...ui.tiles.children].find((tile) => {
-      if (tile.disabled) return false;
+    return [...ui.tiles.children].find((tile, n) => {
+      if (!shownTiles[n]?.id) return false;
       const hole = holeOf(tile);
       return Math.abs(x - hole.x) <= PICK_PX + 2 && y >= hole.y - 18 && y <= hole.y + 14;
     }) ?? null;
@@ -473,7 +491,7 @@ export function mountFood(app) {
   function beginDraw() {
     const tiles = [...ui.tiles.children];
     const frame = ui.lower.getBoundingClientRect();
-    const holes = tiles.map((tile) => (tile.disabled ? null : holeOf(tile)));
+    const holes = tiles.map((tile, n) => (shownTiles[n]?.id ? holeOf(tile) : null));
     touch.state = 'draw';
     touch.tile.classList.remove('is-pressed');
     touch.draw = { line: createLine(holes, tiles.indexOf(touch.tile)), tiles, holes, frame, rest: null };
@@ -551,7 +569,7 @@ export function mountFood(app) {
       if (!tile || touch) return false;
       touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, state: hole ? 'hole' : 'wait', haptics };
       tile.classList.add('is-pressed');
-      if (hole) return true;
+      if (hole || touch.shown.make) return true;
       touch.timer = setTimeout(() => {
         if (touch?.state === 'wait') beginSlide();
       }, HOLD_MS);
@@ -564,11 +582,11 @@ export function mountFood(app) {
       if (touch.state === 'hole' && Math.hypot(dx, dy) > DRAW_START_PX) beginDraw();
       if (touch.state === 'draw') drawTo(x, y);
       if (touch.state === 'wait') {
-        if (Math.abs(dx) > SLIDE_START_PX && Math.abs(dx) > Math.abs(dy)) {
+        if (Math.abs(dx) > SLIDE_START_PX && Math.abs(dx) > Math.abs(dy) && !touch.shown.make) {
           // The slide starts from here, so the first step still takes a full step of the finger
           touch.x += Math.sign(dx) * SLIDE_START_PX;
           beginSlide();
-        } else if (Math.abs(dy) > 24) {
+        } else if (Math.hypot(dx, dy) > 24) {
           // Moved off the food: letting go adds nothing
           clearTimeout(touch.timer);
           touch.state = 'off';
@@ -581,6 +599,10 @@ export function mountFood(app) {
       if (!touch) return;
       const { shown, state, slide, draw } = endTouch();
       if (cancelled || state === 'off') return;
+      if (shown.make) {
+        openLabel(shown.make);
+        return;
+      }
       const picked = draw ? draw.line.end().map((n) => shownTiles[n]) : [slide ? { ...shown, a: slide.amount } : shown];
       if (picked.length > 0) addTiles(picked); // none: the line reached no second food, or was taken back
     },
@@ -590,7 +612,9 @@ export function mountFood(app) {
   ui.tiles.addEventListener('click', (e) => {
     const tile = e.target.closest('.food-tile');
     if (!tile || e.detail !== 0) return;
-    addTiles([shownTiles[Number(tile.dataset.n)]]);
+    const shown = shownTiles[Number(tile.dataset.n)];
+    if (shown.make) openLabel(shown.make);
+    else addTiles([shown]);
   });
 
   // Logs the foods on some tiles. The rest of a typed line stays to be picked.
@@ -656,14 +680,46 @@ export function mountFood(app) {
     placeToast();
   }
 
-  /* One logged food: its amount and meal, over whatever is open */
-  let editing = null; // { day, item, meal, from }
+  /* A small sheet over whatever is open: one logged food, or a new one */
+  let over = null; // the sheet that is up
 
-  function readAmount() {
-    const text = ui.amountInput.value.trim().replace(',', '.');
-    const amount = Math.round(Number(text) * 100) / 100;
-    return text !== '' && Number.isFinite(amount) && amount > 0 && amount <= MAX_AMOUNT ? amount : null;
+  function openOver(sheet) {
+    app.hideToast();
+    over = sheet;
+    sheet.style.transition = '';
+    ui.overBackdrop.style.transition = '';
+    sheet.inert = false;
+    sheet.setAttribute('aria-hidden', 'false');
+    ui.overBackdrop.setAttribute('aria-hidden', 'false');
+    ui.overBackdrop.classList.add('is-open');
+    sheet.classList.add('is-open');
   }
+
+  function closeOver() {
+    if (!over) return;
+    const sheet = over;
+    over = null;
+    if (sheet.contains(document.activeElement)) document.activeElement.blur();
+    app.swallowClicks();
+    sheet.classList.remove('is-open');
+    sheet.setAttribute('aria-hidden', 'true');
+    sheet.inert = true;
+    ui.overBackdrop.classList.remove('is-open');
+    ui.overBackdrop.setAttribute('aria-hidden', 'true');
+    app.settle();
+  }
+
+  // A number typed by hand, or null if it isn't one between min and max
+  function readNumber(input, min, max) {
+    const text = input.value.trim().replace(',', '.');
+    const value = Math.round(Number(text) * 100) / 100;
+    return text !== '' && Number.isFinite(value) && value >= min && value <= max ? value : null;
+  }
+
+  /* One logged food: its amount and meal */
+  let editing = null; // { day, item, meal }
+
+  const readAmount = () => readNumber(ui.amountInput, 0.01, MAX_AMOUNT);
 
   function writeAmount(amount) {
     ui.amountInput.value = String(amount);
@@ -683,30 +739,10 @@ export function mountFood(app) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
     editing = { day, item, meal: item.m };
-    app.hideToast();
     ui.amountTitle.textContent = getFood(log, item.f).n;
     setMealTabs(ui.amountMeals, item.m);
     writeAmount(item.a);
-    ui.amountSheet.style.transition = '';
-    ui.amountBackdrop.style.transition = '';
-    ui.amountSheet.inert = false;
-    ui.amountSheet.setAttribute('aria-hidden', 'false');
-    ui.amountBackdrop.setAttribute('aria-hidden', 'false');
-    ui.amountBackdrop.classList.add('is-open');
-    ui.amountSheet.classList.add('is-open');
-  }
-
-  function closeAmount() {
-    if (!editing) return;
-    editing = null;
-    if (ui.amountSheet.contains(document.activeElement)) document.activeElement.blur();
-    app.swallowClicks();
-    ui.amountSheet.classList.remove('is-open');
-    ui.amountSheet.setAttribute('aria-hidden', 'true');
-    ui.amountSheet.inert = true;
-    ui.amountBackdrop.classList.remove('is-open');
-    ui.amountBackdrop.setAttribute('aria-hidden', 'true');
-    app.settle();
+    openOver(ui.amountSheet);
   }
 
   function saveAmount() {
@@ -716,7 +752,7 @@ export function mountFood(app) {
       app.shake(ui.amountInput);
       return;
     }
-    closeAmount();
+    closeOver();
     saveItem(day, item, { a: amount, m: meal });
   }
 
@@ -730,6 +766,101 @@ export function mountFood(app) {
       : `${food.n} changed to ${formatAmount(food, a)}.`;
     change(day, changeItem(log, day, item.i, { a, m }), message, dropped);
   }
+
+  /* A food of your own, from its label. The values are for 100 g, 100 ml or one piece, as printed,
+     and it is logged in the same step. Typing the name of one you made before brings back its values. */
+  const LABEL_UNITS = [{ u: 'g', per: 100 }, { u: 'ml', per: 100 }, { u: 'piece', per: 1 }];
+  let labelUnit = 0;
+  let labelCode = null; // the barcode it was read from, if any
+
+  function setLabelUnit(n) {
+    labelUnit = n;
+    ui.labelUnits.dataset.active = String(n);
+    ui.labelUnits.querySelectorAll('.seg-btn').forEach((tab, i) => {
+      tab.classList.toggle('is-active', i === n);
+      tab.setAttribute('aria-selected', String(i === n));
+    });
+    ui.labelAmountUnit.textContent = LABEL_UNITS[n].u === 'piece' ? 'pieces' : LABEL_UNITS[n].u;
+  }
+
+  function openLabel(name, code = null) {
+    labelCode = code;
+    ui.labelName.value = name.charAt(0).toUpperCase() + name.slice(1);
+    for (const input of [ui.labelKcal, ui.labelProtein, ui.labelAmount]) input.value = '';
+    setLabelUnit(0);
+    recallLabel();
+    renderLabel();
+    openOver(ui.labelSheet);
+    (name ? ui.labelKcal : ui.labelName).focus({ preventScroll: true });
+  }
+
+  // Counted by the piece it is a food of its own, so amounts logged in grams keep their meaning
+  function labelId(n = labelUnit) {
+    const base = labelCode ? `b:${labelCode}` : `o:${ui.labelName.value.trim().toLowerCase()}`;
+    return n === 0 ? base : `${base}/${LABEL_UNITS[n].u}`;
+  }
+
+  function recallLabel() {
+    if (ui.labelKcal.value.trim()) return;
+    const known = LABEL_UNITS.findIndex((_, n) => log.foods[labelId(n)]);
+    if (known < 0) return;
+    setLabelUnit(known);
+    const mine = log.foods[labelId()];
+    const { per } = LABEL_UNITS[known];
+    ui.labelKcal.value = String(Math.round(mine.k * per * 10) / 10);
+    ui.labelProtein.value = String(Math.round(mine.p * per * 10) / 10);
+    ui.labelAmount.value = String(usualAmount(labelId()));
+  }
+
+  // What the label says as a food, or the input that needs another look and why
+  function readLabel() {
+    const { u, per } = LABEL_UNITS[labelUnit];
+    const name = ui.labelName.value.trim();
+    const kcal = readNumber(ui.labelKcal, 0, 5000);
+    const protein = ui.labelProtein.value.trim() === '' ? 0 : readNumber(ui.labelProtein, 0, 1000);
+    const typedAmount = ui.labelAmount.value.trim();
+    const amount = typedAmount === '' ? per : readNumber(ui.labelAmount, 0.01, MAX_AMOUNT);
+    if (kcal === null) return { wrong: ui.labelKcal };
+    if (per === 100 && kcal > 910) return { wrong: ui.labelKcal, why: `No food has more than 900 kcal in 100 ${u}. The label may show kJ beside it.` };
+    if (protein === null) return { wrong: ui.labelProtein };
+    if (protein * 4 > kcal * 1.15 + 5) return { wrong: ui.labelProtein, why: `${protein} g of protein alone has ${Math.round(protein * 4)} kcal.` };
+    if (amount === null) return { wrong: ui.labelAmount };
+    const food = { n: name, u, k: kcal / per, p: protein / per, a: amount, s: u === 'piece' ? 1 : amount < 30 ? 1 : 5, y: 1 };
+    if (labelCode) food.c = labelCode;
+    return name ? { food, amount } : { food, amount, wrong: ui.labelName };
+  }
+
+  function renderLabel() {
+    const { food, amount, why } = readLabel();
+    ui.labelLine.classList.toggle('is-over', Boolean(why));
+    ui.labelLine.textContent = why ?? (food ? `${formatAmount(food, amount)}: ${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein` : '');
+    ui.labelAmount.placeholder = String(LABEL_UNITS[labelUnit].per);
+  }
+
+  function saveLabel() {
+    const { food, amount, wrong } = readLabel();
+    if (wrong) {
+      app.shake(wrong);
+      return;
+    }
+    const id = labelId();
+    closeOver();
+    logFoods([{ f: id, a: amount, food }]);
+  }
+
+  ui.labelUnits.addEventListener('click', (e) => {
+    const tab = e.target.closest('.seg-btn');
+    if (!tab) return;
+    setLabelUnit(Number(tab.dataset.per));
+    renderLabel();
+  });
+  ui.labelName.addEventListener('change', recallLabel);
+  ui.labelSheet.addEventListener('input', renderLabel);
+  ui.labelSheet.addEventListener('change', renderLabel);
+  ui.labelSheet.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveLabel();
+  });
+  ui.labelSave.addEventListener('click', saveLabel);
 
   function deleteItem(day, item) {
     if (app.guard('Delete food')) return;
@@ -825,11 +956,12 @@ export function mountFood(app) {
   ui.amountSave.addEventListener('click', saveAmount);
   ui.amountDelete.addEventListener('click', () => {
     const { day, item } = editing;
-    closeAmount();
+    closeOver();
     deleteItem(day, item);
   });
-  ui.amountBackdrop.addEventListener('click', closeAmount);
-  app.attachSheetDrag(ui.amountSheet, ui.amountBackdrop, closeAmount);
+  ui.overBackdrop.addEventListener('click', closeOver);
+  app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
+  app.attachSheetDrag(ui.labelSheet, ui.overBackdrop, closeOver);
 
   ui.addBtn.addEventListener('click', open);
   ui.prevDay.addEventListener('click', () => moveDay(-1));
@@ -875,12 +1007,12 @@ export function mountFood(app) {
   return {
     render,
     renderCard: () => (rowTouches.some((rows) => rows.isActive()) ? undefined : renderCard()),
-    closeAmount,
+    closeOver,
     setLift,
     placeToast,
     isShown,
-    isEditing: () => editing !== null,
-    sheets: { food: ui.sheet, amount: ui.amountSheet },
+    overSheet: () => over,
+    sheet: ui.sheet,
     getLog: () => log,
     // A restored backup or another open copy of Scale
     setLog(next, { keep = true } = {}) {
