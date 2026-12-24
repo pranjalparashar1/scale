@@ -433,3 +433,28 @@ export function rankFoods(log, query) {
 export function searchFoods(log, query, max = 8) {
   return rankFoods(log, query).slice(0, max).map((hit) => hit.id);
 }
+
+// Nutrition facts available offline for one food at an amount (zero middle dots)
+export function describeFood(id, food, amount) {
+  const counted = countedAmount(food, amount);
+  const per100 = food.u === 'g' || food.u === 'ml';
+  const source = food.y
+    ? 'Your food'
+    : id.startsWith('b:')
+      ? (food.c ? `Open Food Facts, ${food.c}` : 'Open Food Facts')
+      : id.startsWith('u:')
+        ? 'USDA FoodData Central'
+        : 'Everyday food';
+  return {
+    amountText: counted ? `${formatAmount(food, amount)}, ${counted}` : formatAmount(food, amount),
+    kcal: foodKcal(food, amount),
+    protein: foodProtein(food, amount),
+    rating: proteinRating(food.k * 100, food.p * 100),
+    perLabel: per100 ? `Per 100 ${food.u}` : `Per ${food.u}`,
+    perKcal: per100 ? Math.round(food.k * 100) : Math.round(food.k),
+    perProtein: per100 ? Math.round(food.p * 1000) / 10 : Math.round(food.p * 10) / 10,
+    density: food.k > 0 ? Math.round(((food.p / food.k) * 100) * 10) / 10 : null,
+    portion: food.w ? `1 ${food.o || food.u} is ${food.w} g` : null,
+    source,
+  };
+}

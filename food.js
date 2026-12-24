@@ -9,6 +9,7 @@ import {
   caloriesAfter,
   changeItem,
   countedAmount,
+  describeFood,
   emptyFoodLog,
   foodKcal,
   foodProtein,
@@ -103,6 +104,7 @@ export function mountFood(app) {
     options: $('food-options'),
     set: $('food-set'),
     setName: $('set-name'),
+    setDetails: $('set-details'),
     setCancel: $('set-cancel-btn'),
     setDelete: $('set-delete-btn'),
     bands: $('meal-bands'),
@@ -116,6 +118,11 @@ export function mountFood(app) {
     amountDelete: $('amount-delete-btn'),
     amountMeals: $('amount-meals'),
     amountSave: $('amount-save-btn'),
+    infoSheet: $('info-sheet'),
+    infoTitle: $('info-title'),
+    infoDelete: $('info-delete-btn'),
+    infoDetails: $('info-details'),
+    infoDone: $('info-done-btn'),
     scanBtn: $('food-scan-btn'),
     scanSheet: $('scan-sheet'),
     scanVideo: $('scan-video'),
@@ -531,7 +538,11 @@ export function mountFood(app) {
 
   // The button beside the search line: what it says is what it does
   function barAction() {
-    if (pending) return { name: pending.item ? 'Save' : 'Add', run: keepPending };
+    if (pending) {
+      if (pending.mode === 'details' && pending.item) return { name: 'Done', run: closeSet };
+      if (pending.mode === 'details') return { name: 'Add', run: keepPending };
+      return { name: pending.item ? 'Save' : 'Add', run: keepPending };
+    }
     if (typed.length > 0) return { name: typed.length === 1 ? 'Add' : `Add ${typed.length}`, run: addTyped };
     if (isSearching()) return { name: 'Cancel', run: endSearch, isQuiet: true };
     return { name: 'Done', run: app.closeSheets };
@@ -543,7 +554,9 @@ export function mountFood(app) {
     ui.sheet.classList.toggle('is-searching', isSearching());
     ui.sheet.classList.toggle('has-query', ui.search.value !== '');
     ui.sheet.classList.toggle('is-setting', pending !== null);
+    ui.sheet.classList.toggle('is-details', pending?.mode === 'details');
     ui.setDelete.hidden = !pending?.item;
+    ui.setCancel.hidden = Boolean(pending?.item && pending.mode === 'details');
     for (const row of ui.mealList.querySelectorAll('.food-row')) row.classList.toggle('is-set', row.dataset.id === pending?.item?.i);
     const { name, isQuiet = false } = barAction();
     ui.doneBtn.textContent = name;
@@ -670,9 +683,36 @@ export function mountFood(app) {
   let optionsAt = 0; // how far the foods were scrolled
   const setAmount = mountAmount('set', keepPending);
 
+  function renderDetails(container, id, amount) {
+    const food = getFood(log, id);
+    const info = describeFood(id, food, amount);
+    const hero = document.createElement('div');
+    hero.className = 'food-details-hero';
+    const summary = document.createElement('p');
+    summary.className = 'food-details-summary';
+    summary.textContent = `${formatCalories(info.kcal)} kcal, ${info.protein} g protein`;
+    hero.append(summary, setBalance(buildBalance(true), food.k * 100, food.p * 100));
+
+    const rows = document.createElement('div');
+    rows.className = 'food-details-rows';
+    const addRow = (label, value) => {
+      const row = document.createElement('div');
+      row.className = 'food-detail-row';
+      row.append(span('food-detail-label', label), span('food-detail-value', value));
+      rows.append(row);
+    };
+    addRow('Amount', info.amountText);
+    addRow(info.perLabel, `${formatCalories(info.perKcal)} kcal, ${info.perProtein} g protein`);
+    if (info.density !== null) addRow('Protein per 100 kcal', `${info.density} g`);
+    if (info.portion) addRow('Portion', info.portion);
+    addRow('Source', info.source);
+    container.replaceChildren(hero, rows);
+  }
+
   function openSet(shown) {
     if (!pending) optionsAt = ui.options.scrollTop;
-    pending = shown;
+    const mode = shown.mode || 'details';
+    pending = { ...shown, mode };
     stopPicking();
     app.hideToast();
     if (shown.item && ui.search.value !== '') {
@@ -681,7 +721,8 @@ export function mountFood(app) {
       renderOptions();
     }
     ui.setName.textContent = getFood(log, shown.id).n;
-    setAmount.open(shown.id, shown.a);
+    if (mode === 'details') renderDetails(ui.setDetails, shown.id, shown.a);
+    else setAmount.open(shown.id, shown.a);
     ui.search.blur();
     renderBar();
     if (!app.reduceMotion()) ui.set.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
@@ -696,12 +737,22 @@ export function mountFood(app) {
   }
 
   function keepPending() {
+    const shown = pending;
+    if (shown.mode === 'details' && !shown.item) {
+      pending = null;
+      if (ui.set.contains(document.activeElement)) document.activeElement.blur();
+      if (!addOptions([{ ...shown, a: shown.a }])) {
+        pending = shown;
+        return;
+      }
+      ui.options.scrollTop = optionsAt;
+      return;
+    }
     const a = setAmount.take();
     if (a === null) {
       app.shake(setAmount.input);
       return;
     }
-    const shown = pending;
     if (shown.item) {
       closeSet();
       saveItem(sheetDay, shown.item, { a });
@@ -726,7 +777,7 @@ export function mountFood(app) {
   function takeOption(shown, isAtOnce) {
     if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
     else if (isAtOnce) addOptions([shown]);
-    else openSet(shown);
+    else openSet({ ...shown, mode: 'details' });
   }
 
   ui.options.addEventListener('click', (e) => {
@@ -971,7 +1022,7 @@ export function mountFood(app) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
     if (isOpen()) {
-      openSet({ id: item.f, a: item.a, item });
+      openSet({ id: item.f, a: item.a, item, mode: 'dial' });
       return;
     }
     editing = { day, item, meal: item.m };
@@ -991,6 +1042,30 @@ export function mountFood(app) {
     closeOver();
     saveItem(day, item, { a: amount, m: meal });
   }
+
+  /* One logged food's nutrition details, opened by tapping its name */
+  let inspecting = null; // { day, item }
+
+  function openDetails(day, itemId) {
+    const item = itemsOn(day).find((entry) => entry.i === itemId);
+    if (!item) return;
+    if (isOpen()) {
+      openSet({ id: item.f, a: item.a, item, mode: 'details' });
+      return;
+    }
+    inspecting = { day, item };
+    ui.infoTitle.textContent = getFood(log, item.f).n;
+    renderDetails(ui.infoDetails, item.f, item.a);
+    openOver(ui.infoSheet);
+  }
+
+  ui.infoDone.addEventListener('click', closeOver);
+  ui.infoDelete.addEventListener('click', () => {
+    if (!inspecting) return;
+    const { day, item } = inspecting;
+    closeOver();
+    deleteItems(day, [item]);
+  });
 
   function saveItem(day, item, patch, dropped) {
     const { a, m } = { ...item, ...patch };
@@ -1053,7 +1128,7 @@ export function mountFood(app) {
       if (food) found = rememberFood(`b:${id}`, food);
     }
     closeOver();
-    if (found) openSet({ id: found, a: usualAmount(found) });
+    if (found) openSet({ id: found, a: usualAmount(found), mode: 'details' });
     else openLabel('', id);
   }
 
@@ -1311,8 +1386,14 @@ export function mountFood(app) {
       const ids = new Set(picking.ids);
       if (!ids.delete(row.dataset.id)) ids.add(row.dataset.id);
       if (row.dataset.id) pick(ids);
-    } else if (row.dataset.typed) app.openCalories(row.dataset.typed);
-    else openAmount(row.dataset.day, row.dataset.id);
+    } else if (row.dataset.typed) {
+      app.openCalories(row.dataset.typed);
+    } else {
+      const chip = row.querySelector('.food-amount')?.getBoundingClientRect();
+      const onAmount = Boolean(e.target.closest('.food-amount')) || (chip && e.detail !== 0 && e.clientX >= chip.left - 8 && e.clientX <= chip.right + 6);
+      if (onAmount) openAmount(row.dataset.day, row.dataset.id);
+      else openDetails(row.dataset.day, row.dataset.id);
+    }
   }
 
   /* The same row by finger: slide its amount, pull it left for its Delete button, or hold it and drop it on
@@ -1393,6 +1474,7 @@ export function mountFood(app) {
   });
   ui.overBackdrop.addEventListener('click', closeOver);
   app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
+  app.attachSheetDrag(ui.infoSheet, ui.overBackdrop, closeOver);
   app.attachSheetDrag(ui.labelSheet, ui.overBackdrop, closeOver);
   app.attachSheetDrag(ui.scanSheet, ui.overBackdrop, closeOver);
 
