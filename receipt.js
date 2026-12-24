@@ -101,9 +101,9 @@ export async function renderReceiptPng(data) {
   const topPad = 22;
   const bottomPad = 24;
   const contentW = paperW - padX * 2;
-  const rowH = 22;
-  const mealHeadH = 24;
-  const mealGap = 6;
+  const rowH = 19;
+  const mealHeadH = 21;
+  const mealGap = 4;
   const headH = 72;
   const emptyH = 52;
   const totalsRows = data.rating !== null ? 5 : 4;
