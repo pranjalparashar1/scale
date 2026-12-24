@@ -1300,7 +1300,7 @@ export function mountFood(app) {
         },
         end(isKept) {
           slide.close();
-          if (isKept && !slide.isOut) saveItem(row.dataset.day, item, { a: slide.amount });
+          if (isKept && !slide.isOut && itemOf(row)) saveItem(row.dataset.day, item, { a: slide.amount });
           else redraw();
         },
       };
@@ -1309,7 +1309,7 @@ export function mountFood(app) {
     ceiling: () => (list === ui.list ? 0 : ui.meals.getBoundingClientRect().bottom + 4),
     moved(rows, meal, held, top) {
       ui.bands.classList.remove('is-shown');
-      const items = rows.map(itemOf);
+      const items = rows.map(itemOf).filter(Boolean); // another open copy of Scale may have deleted one meanwhile
       const dropped = { id: held.dataset.id, top };
       if (meal === null || items.every((item) => item.m === meal)) {
         glide(redraw, dropped);
