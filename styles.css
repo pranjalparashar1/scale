@@ -1735,67 +1735,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Budget Meter inside Calorie Sheet (GPU scaleX + Solid Target Marker at 80%) */
-.budget-meter-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.budget-meter-track-wrap {
-  position: relative;
-  height: 12px;
-  display: flex;
-  align-items: center;
-}
-
-.budget-meter-track {
-  width: 100%;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  overflow: clip;
-}
-
-.budget-meter-fill {
-  height: 100%;
-  width: 100%;
-  border-radius: 3px;
-  background: var(--ok);
-  transform-origin: left center;
-  transform: scaleX(0);
-  transition: transform 200ms cubic-bezier(0.32, 0.72, 0, 1), background-color 180ms ease;
-}
-
-.budget-meter-fill.is-over {
-  background: var(--over);
-}
-
-.budget-meter-marker {
-  position: absolute;
-  left: 80%;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--text);
-  box-shadow: 0 0 0 1.5px var(--surface);
-  pointer-events: none;
-}
-
-.budget-meter-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
+/* Plain calorie status line inside the Calories tab */
 .budget-meter-label {
+  margin: 0;
+  min-height: 18px;
+  text-align: center;
+  font-size: 13px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
 
@@ -1805,10 +1752,6 @@ body {
 
 .budget-meter-label.is-over {
   color: var(--over);
-}
-
-.budget-meter-target {
-  color: var(--text-muted);
 }
 
 /* Save fills the sheet; Clear is a quiet text button beside Close */
@@ -3851,6 +3794,7 @@ html[data-toast] .food-meal-list::after {
 
 .cal-foods-line {
   margin: 4px 0 0;
+  text-align: center;
   font-size: 13px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;

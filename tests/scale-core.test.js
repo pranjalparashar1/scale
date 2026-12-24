@@ -182,30 +182,18 @@ test('sleep formatting, upsertEntry sleepHours, and sleep counts work cleanly', 
   assert.equal(entries['2026-12-18'], undefined);
 });
 
-test('computeBudgetMeter places target line at 80% and maps under, exact, and over states accurately', () => {
+test('computeBudgetMeter maps under, exact, and over states accurately', () => {
   const empty = computeBudgetMeter(null, 2000);
-  assert.equal(empty.isEmpty, true);
-  assert.equal(empty.fillScale, 0);
-  assert.equal(empty.targetFraction, 0.8);
+  assert.deepEqual(empty, { isEmpty: true, isOver: false, statusText: '' });
 
   const half = computeBudgetMeter(1000, 2000);
-  assert.equal(half.isOver, false);
-  assert.ok(Math.abs(half.fillScale - 0.4) < 1e-6);
-  assert.equal(half.statusText, '1,000 kcal under');
+  assert.deepEqual(half, { isEmpty: false, isOver: false, statusText: '1,000 kcal under' });
 
   const exact = computeBudgetMeter(2000, 2000);
-  assert.equal(exact.isOver, false);
-  assert.ok(Math.abs(exact.fillScale - 0.8) < 1e-6);
-  assert.equal(exact.statusText, 'Right on target');
+  assert.deepEqual(exact, { isEmpty: false, isOver: false, statusText: 'Right on target' });
 
   const over = computeBudgetMeter(2250, 2000);
-  assert.equal(over.isOver, true);
-  assert.ok(Math.abs(over.fillScale - 0.9) < 1e-6);
-  assert.equal(over.statusText, '250 kcal over');
-
-  const capped = computeBudgetMeter(3500, 2000);
-  assert.equal(capped.isOver, true);
-  assert.equal(capped.fillScale, 1);
+  assert.deepEqual(over, { isEmpty: false, isOver: true, statusText: '250 kcal over' });
 });
 
 test('computeCalorieBalanceBar scales surplus upward and deficit downward proportionally', () => {

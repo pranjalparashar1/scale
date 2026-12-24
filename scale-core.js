@@ -208,24 +208,17 @@ export function getSleepStatus(hours, target) {
 
 export function computeBudgetMeter(calories, target = DEFAULT_SETTINGS.calorieTarget) {
   const safeTarget = Number.isFinite(target) && target > 0 ? Math.round(target) : DEFAULT_SETTINGS.calorieTarget;
-  const targetFraction = 0.8; // Target line sits at 80% of track; remaining 20% shows overshoot up to 125%
-  const trackMax = safeTarget / targetFraction;
-  const targetText = `Target ${formatCalories(safeTarget)} kcal`;
 
   if (calories === null || calories === undefined || !Number.isFinite(calories)) {
     return {
-      fillScale: 0,
-      targetFraction,
       isOver: false,
       isEmpty: true,
       statusText: '',
-      targetText,
     };
   }
 
   const val = Math.max(0, Math.round(calories));
   const diff = val - safeTarget;
-  const fillScale = Math.min(1, Math.max(0, val / trackMax));
   const isOver = diff > 0;
   let statusText;
   if (diff < 0) {
@@ -237,12 +230,9 @@ export function computeBudgetMeter(calories, target = DEFAULT_SETTINGS.calorieTa
   }
 
   return {
-    fillScale,
-    targetFraction,
     isOver,
     isEmpty: false,
     statusText,
-    targetText,
   };
 }
 
