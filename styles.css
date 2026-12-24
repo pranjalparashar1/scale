@@ -228,6 +228,7 @@ html[data-kbd] :focus-visible {
 
 /* Top Bar */
 .top-bar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3722,6 +3723,296 @@ html[data-toast] .food-meal-list::after {
   }
 }
 
+/* Pull-to-print receipt slot in the top bar */
+.receipt-slot-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.receipt-slot-btn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.receipt-slot-btn.is-pressed {
+  transform: translate(-50%, -50%) scale(0.94);
+  transition: none;
+}
+
+.receipt-slot-paper {
+  position: absolute;
+  top: 3px;
+  width: 32px;
+  height: 2px;
+  border-radius: 0 0 1px 1px;
+  background: #f4f1ea;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.receipt-slot-btn.has-food .receipt-slot-paper {
+  opacity: 0.85;
+}
+
+/* Pull-to-print thermal receipt drawer */
+.receipt-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 68;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 280ms;
+}
+
+.receipt-drawer.is-pulling,
+.receipt-drawer.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s linear 0s;
+}
+
+.receipt-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.86);
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.receipt-drawer.is-open .receipt-bg {
+  opacity: 0.94;
+}
+
+.receipt-printer {
+  position: relative;
+  z-index: 2;
+  width: min(368px, calc(100% - 24px));
+  padding: max(12px, env(safe-area-inset-top)) 0 0;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.receipt-drawer.is-open .receipt-printer {
+  opacity: 1;
+}
+
+.receipt-printer-slot {
+  height: 14px;
+  border-radius: 7px;
+  background: #141416;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.92);
+}
+
+.receipt-stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  width: min(340px, calc(100% - 48px));
+  min-height: 0;
+  margin-top: -6px;
+  padding-bottom: 12px;
+  overflow: hidden;
+  scrollbar-width: none;
+  touch-action: none;
+}
+
+.receipt-stage::-webkit-scrollbar {
+  display: none;
+}
+
+.receipt-drawer.is-open .receipt-stage {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.receipt-paper {
+  position: relative;
+  width: 100%;
+  padding: 14px 16px 24px;
+  border-radius: 0 0 2px 2px;
+  background: #f4f1ea;
+  color: #111;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  transform: translate3d(0, -100%, 0);
+  -webkit-mask: radial-gradient(circle at 6px 100%, transparent 5.5px, #000 6px) bottom / 12px 100% repeat-x;
+  mask: radial-gradient(circle at 6px 100%, transparent 5.5px, #000 6px) bottom / 12px 100% repeat-x;
+  will-change: transform;
+}
+
+.receipt-drawer.is-torn .receipt-paper {
+  transform: translate3d(0, 26px, 0) rotate(-2deg) scale(0.96);
+  transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.receipt-perf {
+  height: 1px;
+  margin: -4px 0 12px;
+  border-top: 1px dashed #999;
+}
+
+.receipt-empty {
+  margin: 18px 0;
+  text-align: center;
+  font-size: 13px;
+  color: #555;
+}
+
+.receipt-drawer-meal {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-head + .receipt-drawer-meal {
+  padding-top: 8px;
+}
+
+.receipt-drawer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 48px;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 22px;
+  padding: 1.5px 0;
+  font-size: 13px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.receipt-drawer-row.is-typed {
+  grid-template-columns: minmax(0, 1fr) 48px;
+  margin-top: 4px;
+}
+
+.receipt-drawer-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.receipt-drawer-amount {
+  font-size: 12px;
+  color: #555;
+  white-space: nowrap;
+}
+
+.receipt-drawer-kcal {
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.receipt-line.is-under {
+  font-weight: 700;
+  color: #15803d;
+}
+
+.receipt-line.is-over {
+  font-weight: 700;
+  color: #c81e1e;
+}
+
+.receipt-line.is-protein {
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px dashed #999;
+}
+
+.receipt-status {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #555;
+}
+
+.receipt-actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(340px, calc(100% - 48px));
+  padding: 8px 0 max(20px, env(safe-area-inset-bottom));
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.receipt-drawer.is-open .receipt-actions {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.receipt-close-btn {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-button);
+  background: var(--toast);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  transition: transform 150ms ease;
+}
+
+.receipt-close-btn.is-pressed {
+  transform: scale(0.96);
+  transition: none;
+}
+
+.receipt-tear-btn {
+  flex: 1 1 0;
+  min-height: 44px;
+  border-radius: var(--radius-button);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .receipt-printer {
+    width: min(340px, calc(100% - 32px));
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+
+  .receipt-stage {
+    width: min(320px, calc(100% - 48px));
+  }
+
+  .receipt-actions {
+    width: min(320px, calc(100% - 48px));
+    padding: 6px 0 max(10px, env(safe-area-inset-bottom));
+  }
+}
+
 /* iOS Home Screen apps (viewport-fit=cover with a black-translucent status bar) can be told the
    screen is shorter than it is by the status bar's height, so anything pinned to the bottom or
    sized with inset: 0 stops short of the bottom edge, leaving the app showing under it. 100vh is
@@ -3731,9 +4022,14 @@ html[data-toast] .food-meal-list::after {
   .sheet-backdrop,
   .sheet-scroller,
   .photo-viewer,
+  .receipt-drawer,
   .update-curtain {
     bottom: auto;
     height: 100vh;
+  }
+
+  .receipt-printer {
+    padding-top: max(58px, calc(env(safe-area-inset-top) + 6px));
   }
 
   .sheet {
