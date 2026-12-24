@@ -6,6 +6,7 @@ import {
   computeBudgetMeter,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
+  sleepBarColour,
   formatAxisDate,
   formatCalorieDelta,
   formatCalories,
@@ -46,7 +47,7 @@ import {
 } from './scale-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.42.0';
+const APP_VERSION = '1.43.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -549,7 +550,8 @@ function renderWeightChart(series, dropDateKey = null) {
     parts.push('</g>');
   }
 
-  // Sleep bars rise from zero, with a line at the sleep target. A night not logged stays empty.
+  // Sleep bars rise from zero, with a line at the sleep target. A night not logged stays empty. A short
+  // night is grey to dark blue by how close it came; a night that met the target is the sleep blue.
   if (hasAnySleep) {
     // The label shares the narrow weight scale column, so 7h 30m is written 7h30 there
     const { sleepTargetHours } = persisted.settings;
@@ -566,8 +568,9 @@ function renderWeightChart(series, dropDateKey = null) {
     series.days.forEach((d, i) => {
       const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
       if (barH === 0) return;
+      const fill = sleepBarColour(d.sleepHours, sleepTargetHours) ?? 'var(--sleep)';
       parts.push(
-        `<rect x="${(xFor(i) - barW / 2).toFixed(1)}" y="${(sleepBaseY - barH).toFixed(1)}" width="${barW}" height="${barH}" rx="${barRx.toFixed(1)}" fill="var(--sleep)" />`,
+        `<rect x="${(xFor(i) - barW / 2).toFixed(1)}" y="${(sleepBaseY - barH).toFixed(1)}" width="${barW}" height="${barH}" rx="${barRx.toFixed(1)}" fill="${fill}" />`,
       );
     });
     parts.push('</g>');
