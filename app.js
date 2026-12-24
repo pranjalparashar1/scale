@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.64.9';
+const APP_VERSION = '1.64.10';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -63,7 +63,8 @@ const LAST_BACKUP_KEY = 'scale.v1.lastBackup';
 
 
 let lastError = null;
-let storageWarned = false;
+const unsaved = new Set(); // the storage keys whose last write failed
+const UNSAVED_TEXT = 'Couldn’t save. Check storage space.';
 let uiTestActive = false;
 let devModeInstance = null;
 let devModeLoading = false;
@@ -231,12 +232,13 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
   }
 }
 
-// A change to the food log that one tap can take back. Foods are added one after another, so it goes
-// sooner than the others.
-function offerUndo(message, undo) {
-  undoUntil = performance.now() + 2000;
-  showToast(message, {
-    duration: 2000,
+// Says what a change did, with one tap to take it back, or that it couldn't be saved. Foods are added
+// one after another, so theirs goes sooner. A new change replaces any undo still showing.
+function offerUndo(message, undo, ms = 2000) {
+  const duration = unsaved.size > 0 ? 4000 : ms;
+  undoUntil = performance.now() + duration;
+  showToast(unsaved.size > 0 ? UNSAVED_TEXT : message, {
+    duration,
     action: 'Undo',
     onClick: () => {
       undo();
@@ -337,12 +339,11 @@ function saveState(state) {
 function writeStorage(key, text) {
   try {
     localStorage.setItem(key, text);
+    unsaved.delete(key);
     requestDurableStorage();
   } catch {
-    if (!storageWarned) {
-      storageWarned = true;
-      showToast('Couldn’t save locally — check storage space.', { duration: 4000 });
-    }
+    unsaved.add(key);
+    showToast(UNSAVED_TEXT, { duration: 4000 });
   }
 }
 
@@ -1672,18 +1673,11 @@ function commitLogSheet() {
   renderAll(dropping ? dateKey : null);
   if (dropAt) dropStone();
 
-  // A new save replaces any undo still showing
-  undoUntil = performance.now() + 3000;
-  showToast(`${listFieldNames(Object.keys(patch))} saved.`, {
-    duration: 3000,
-    action: 'Undo',
-    onClick: () => {
-      persisted.entries = upsertEntry(persisted.entries, dateKey, before);
-      saveState(persisted);
-      renderAll();
-      refreshLogSheet();
-    },
-  });
+  offerUndo(`${listFieldNames(Object.keys(patch))} saved.`, () => {
+    persisted.entries = upsertEntry(persisted.entries, dateKey, before);
+    saveState(persisted);
+    renderAll();
+  }, 3000);
 }
 
 // "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
@@ -1725,17 +1719,11 @@ function clearLogSheetField() {
   renderAll();
 
   if (previous[field] === null) return;
-  undoUntil = performance.now() + 3000;
-  showToast(`${listFieldNames([field])} cleared.`, {
-    duration: 3000,
-    action: 'Undo',
-    onClick: () => {
-      persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
-      saveState(persisted);
-      renderAll();
-      refreshLogSheet();
-    },
-  });
+  offerUndo(`${listFieldNames([field])} cleared.`, () => {
+    persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
+    saveState(persisted);
+    renderAll();
+  }, 3000);
 }
 
 /* Daily check-in photos: a tick on the tile once taken; the photo opens only when tapped */
