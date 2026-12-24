@@ -39,8 +39,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Title | Month on the calendar; a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calendar View Menu | Yellow dropdown on the right of the calendar header. It names the view shown, Calories or Sleep, with a small arrow | `#cal-view-btn` in `index.html` |
-| Calendar View Select | Invisible native select laid over the Calendar View Menu; a tap opens the phone's own menu of Calories and Sleep | `#cal-view-select` in `index.html` |
+| Calendar View Menu | Yellow dropdown button on the right of the calendar header that opens the Calendar View Popover | `#cal-view-btn` in `index.html` |
+| Calendar View Popover | Custom in-app menu below Calendar View Menu for switching between Calories and Sleep | `#cal-view-menu` in `index.html` |
+| Calendar View Option | One selectable view row inside Calendar View Popover | `[data-cal-view]` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
