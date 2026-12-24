@@ -732,7 +732,7 @@ html[data-kbd] :focus-visible {
 }
 
 /* Calories or Sleep, on the right of the calendar header: a yellow button, and under it a dark see-through
-   menu with a tick at the view shown, while the days behind it dim */
+   menu as wide as the button, with a tick at the view shown, while the days behind it dim */
 .cal-view {
   min-width: 92px;
   margin-left: auto;
@@ -753,18 +753,22 @@ html[data-kbd] :focus-visible {
   inset: -7px 0;
 }
 
+/* The gap under it belongs to the first row while the menu is open */
+.cal-view.is-open .drop-btn::before {
+  bottom: 0;
+}
+
 .cal-view .drop-list {
   top: calc(100% + 8px);
+  left: 0;
   right: 0;
-  width: 160px;
-  border-radius: 14px;
-  overflow: hidden;
+  border-radius: var(--radius-tile);
   background: rgba(44, 44, 46, 0.82);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   opacity: 0;
   transform: scale(0.8);
-  transform-origin: calc(100% - 46px) 0;
+  transform-origin: top;
   transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
 }
 
@@ -776,10 +780,29 @@ html[data-kbd] :focus-visible {
 
 .cal-view .drop-option {
   position: relative;
-  height: 46px;
-  padding: 0 16px 0 40px;
+  height: 36px;
+  padding: 0 0 0 28px;
   color: var(--text);
-  font-size: 17px;
+  font-size: 13px;
+}
+
+/* 44 px to tap: the rows reach 8 px past the menu, up to the button and down */
+.cal-view .drop-option::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0 0;
+}
+
+.cal-view .drop-option:last-child::before {
+  inset: 0 0 -8px;
+}
+
+.cal-view .drop-option:first-child {
+  border-radius: var(--radius-tile) var(--radius-tile) 0 0;
+}
+
+.cal-view .drop-option:last-child {
+  border-radius: 0 0 var(--radius-tile) var(--radius-tile);
 }
 
 .cal-view .drop-option + .drop-option {
@@ -792,9 +815,9 @@ html[data-kbd] :focus-visible {
 
 .cal-view .drop-option svg {
   position: absolute;
-  left: 14px;
+  left: 10px;
   top: 50%;
-  margin-top: -7px;
+  margin-top: -6px;
   visibility: hidden;
 }
 
