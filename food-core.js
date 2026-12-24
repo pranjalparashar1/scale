@@ -392,6 +392,12 @@ export function singulars(word) {
   return forms;
 }
 
+// Whether a name has the typed words one after the other, the last of them perhaps not finished
+export function hasPhrase(name, text) {
+  const phrase = words(text).join(' ');
+  return phrase !== '' && ` ${words(name).join(' ')}`.includes(` ${phrase}`);
+}
+
 // How well a food fits, or null. It fits loosely when a word is only the beginning of one of the food's
 // other words: "kheer" of "kheera", which is another food altogether once "kheer" is all that was meant.
 function scoreFood(food, tokens, used) {
