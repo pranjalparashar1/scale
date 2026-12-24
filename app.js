@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.22';
+const APP_VERSION = '1.59.23';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1620,6 +1620,7 @@ for (const [mode, input] of Object.entries(logInputs)) {
 
 
 function commitLogSheet() {
+  settleDial();
   // Done on the Photos tab still saves anything typed on the other tabs
   if (logSheetMode === 'photos' && draftModes.size === 0) {
     closeSheets();
@@ -2865,6 +2866,7 @@ let dialShown = null; // hundredths under the needle now
 let dialAnchor = null; // hundredths of the weight the sheet opened on, where the dial holds
 let dialPos = 0; // hundredths under the needle, not rounded while moving
 let dialGlide = 0; // the glide's animation frame
+let dialRest = 0; // hundredths the glide will come to rest on
 let dialDrag = null; // { x, t, speed, raw, samples: [{ t, pos }], from: where it landed and what the dial showed, until it is sure to be a turn }
 
 function toHundredths(kg) {
@@ -2916,6 +2918,13 @@ function stopDialGlide() {
   dialGlide = 0;
 }
 
+// Ends a glide where it was going to rest, for a Save tapped before it got there
+function settleDial() {
+  if (!dialGlide) return;
+  stopDialGlide();
+  moveDial(dialRest);
+}
+
 // Rests the dial on a weight in hundredths (null: nothing typed), without writing the number
 function setDial(h) {
   stopDialGlide();
@@ -2962,6 +2971,7 @@ function glideDial(velocity) {
   const speed = Math.abs(velocity);
   const ms = Math.max(140, Math.min(1000, speed > 0.001 ? (3 * Math.abs(to - from)) / speed : 140));
   const t0 = performance.now();
+  dialRest = to;
   const step = (now) => {
     const t = Math.min(1, (now - t0) / ms);
     moveDial(from + (to - from) * (1 - (1 - t) ** 3));
