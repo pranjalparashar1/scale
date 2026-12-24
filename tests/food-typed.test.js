@@ -42,3 +42,15 @@ test('a line still being typed keeps the foods that are complete', () => {
 test('names with numbers and plain searches are not a typed line', () => {
   for (const line of ['maggi', '7up', 'coke 250ml can', 'milk 2% fat', '', '250', 'bread white']) assert.deepEqual(parseTyped(line), [], line);
 });
+
+test('numbers may be words or fractions', () => {
+  assert.equal(read('two eggs'), 'egg 2');
+  assert.equal(read('half cup rice'), 'rice 30');
+  assert.equal(read('half a cup of rice'), 'rice 30');
+  assert.equal(read('1/2 banana'), 'banana 0.5');
+  assert.equal(read('½ banana'), 'banana 0.5');
+  assert.equal(read('1½ roti'), 'roti 1.5');
+  assert.equal(read('three eggs 28 oil 55 rice'), 'egg 3, oil 28, rice 55');
+  assert.deepEqual(parseTyped('half'), []);
+  assert.deepEqual(parseTyped('1/0 banana'), []);
+});
