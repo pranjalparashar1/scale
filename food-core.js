@@ -368,11 +368,14 @@ export function mergeFoodLog(mine, backup) {
   return { log: merged, daysAdded };
 }
 
-// A day with foods but no calories, after a restore, takes the foods' total
+// After a restore, a day with foods but no calories takes the foods' total. Calories typed here that are
+// less than the backup's foods can't be that day's total, so they stay as typed beside them.
 export function fillFoodCalories(entries, log) {
   let next = entries;
   for (const [key, items] of Object.entries(log.days)) {
-    if (typeof next[key]?.calories !== 'number') next = upsertEntry(next, key, { calories: sumItems(items).kcal });
+    const { kcal } = sumItems(items);
+    const typed = next[key]?.calories ?? 0;
+    if (typeof next[key]?.calories !== 'number' || typed < kcal) next = upsertEntry(next, key, { calories: typed + kcal });
   }
   return next;
 }
