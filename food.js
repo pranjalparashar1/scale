@@ -295,15 +295,13 @@ export function mountFood(app) {
 
     // What was typed on the Calories tab beside the foods, so the card adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
-    const isReceipt = view === 'receipt' && (items.length > 0 || rest !== 0);
-    ui.list.classList.toggle('is-receipt', isReceipt);
     for (const el of [ui.top, ui.actions]) el.classList.toggle('has-food', items.length > 0);
     const rows = (list) => list.map((item) => buildRow(day, item));
     const group = (key, name, list, sum) => {
       const head = document.createElement('div');
       head.className = 'food-meal';
       head.dataset.meal = key;
-      head.append(span('food-meal-name', name), span('food-meal-kcal', isReceipt ? formatCalories(sum) : `${formatCalories(sum)} kcal`));
+      head.append(span('food-meal-name', name), span('food-meal-kcal', `${formatCalories(sum)} kcal`));
       return [head, ...rows(list)];
     };
     const parts = [];
@@ -319,43 +317,12 @@ export function mountFood(app) {
       row.append(span('food-name', 'Calories typed in'), span('food-kcal', formatCalories(rest)));
       parts.push(row);
     }
-    if (isReceipt) {
-      parts.unshift(receiptHead(day));
-      parts.push(receiptTotals(kcal + rest, protein, proteinRating(kcal, protein)));
-    }
     ui.list.replaceChildren(...parts);
     keepPicking(ui.list);
   }
 
-  /* The day as a receipt: the same rows on paper, so they still slide, swipe and move */
-  function receiptHead(day) {
-    const head = document.createElement('div');
-    head.className = 'receipt-head';
-    head.innerHTML = '<svg viewBox="0 0 26 18" aria-hidden="true"><path d="M13 8 17.5 17h-9Z" opacity="0.5" /><rect x="2" y="6" width="22" height="2.4" rx="1.2" /></svg>';
-    const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    head.append(span('receipt-name', 'Scale'), span('receipt-date', date));
-    return head;
-  }
-
-  function receiptTotals(total, protein, rating) {
-    const target = app.persisted.settings.calorieTarget;
-    const foot = document.createElement('div');
-    foot.className = 'receipt-totals';
-    const line = (name, value, className = '') => {
-      const row = span(`receipt-line ${className}`, '');
-      row.append(span('', name), span('', value));
-      foot.append(row);
-    };
-    line('Total', `${formatCalories(total)} kcal`, 'is-total');
-    line('Target', formatCalories(target));
-    line(total > target ? 'Over' : 'Left', formatCalories(Math.abs(target - total)));
-    line('Protein', `${Math.round(protein)} g`);
-    if (rating !== null) line('Protein rating', rating.toFixed(2));
-    return foot;
-  }
-
   /* How the card shows the day, remembered on this phone */
-  const VIEWS = { meal: 'By meal', time: 'By time', big: 'Biggest first', receipt: 'As a receipt' };
+  const VIEWS = { meal: 'By meal', time: 'By time', big: 'Biggest first' };
   let view = 'meal';
   try {
     const saved = localStorage.getItem(VIEW_KEY);

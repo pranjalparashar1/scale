@@ -204,7 +204,7 @@ export async function renderReceiptPng(data) {
       ctx.fillStyle = INK;
       ctx.font = `700 13px ${mono}`;
       ctx.textAlign = 'left';
-      ctx.fillText(group.name.toUpperCase(), left, y + mealHeadH / 2);
+      ctx.fillText(group.name, left, y + mealHeadH / 2);
       ctx.textAlign = 'right';
       ctx.fillText(formatNumber(group.kcal), right, y + mealHeadH / 2);
       y += mealHeadH;
