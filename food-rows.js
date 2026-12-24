@@ -1,9 +1,9 @@
 // Touching a logged food, in the food card and on the Add food screen:
 //   a tap opens it (a click, handled in food.js);
-//   holding its amount, then sliding sideways, changes the amount;
+//   holding its amount, then sliding up or down, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
 //   holding the row picks it up, to be dropped on another meal.
-// Moving up or down scrolls the list natively. The rows scroll, so no haptic switch can lie over them.
+// Moving up or down before that scrolls the list natively. The rows scroll, so no haptic switch can lie over them.
 
 const START_PX = 8; // movement that decides what a touch is
 const AMOUNT_HOLD_MS = 250; // the same as on the grid
@@ -15,7 +15,7 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 /* list: the scrolling list. on:
      canMove(row)                 false for rows that are not a food
-     amount(row).start() / .move(dx, y) / .end(save)
+     amount(row).start(x, y) / .move(x, y) / .end(save)
      meals()                      the four places to drop on, in meal order, and shows them
      ceiling()                    the highest the held row may go
      moved(row, meal | null, rowTop)
@@ -24,7 +24,7 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
      claimed()                    a touch became one of these, so it is no longer a tap
      ended(isSwipe) */
 export function attachRowTouch(list, on, { reduceMotion }) {
-  let touch = null; // { id, row, x, y, at the finger's x now, state: 'wait' | 'amount' | 'swipe' | 'lift' | 'shut', timer, onAmount, ... }
+  let touch = null; // { id, row, x, y, now the finger's place, at how far the row is pulled, state: 'wait' | 'amount' | 'swipe' | 'lift' | 'shut', timer, onAmount, ... }
   let open = null; // the row whose Delete button shows: { row, button }
   let isShutting = false; // this press only closed that row, so its click does nothing
 
@@ -37,9 +37,8 @@ export function attachRowTouch(list, on, { reduceMotion }) {
 
   function beginAmount() {
     claim('amount');
-    touch.x = touch.at; // a finger that trembled while it held still starts from the amount shown
     touch.amount = on.amount(touch.row);
-    touch.amount.start();
+    touch.amount.start(touch.now.x, touch.now.y); // from here, so one that trembled while it held changes nothing
   }
 
   /* The Delete button stands at the row's right end, under the finger's way out. It and the row
@@ -195,7 +194,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (touch || !e.isPrimary || e.button !== 0) return;
     const row = e.target.closest('.food-row');
     if (!row || !on.canMove(row)) return;
-    const landed = { x: e.clientX, time: e.timeStamp };
+    const landed = { x: e.clientX, y: e.clientY, time: e.timeStamp };
     if (isShutting) {
       touch = { id: e.pointerId, row, x: e.clientX, y: e.clientY, state: 'shut', landed };
       return;
@@ -203,7 +202,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     // The amount and a little around it, so a thumb finds it; the kcal on its right pulls the row
     const chip = row.querySelector('.food-amount').getBoundingClientRect();
     const onAmount = e.clientX >= chip.left - 12 && e.clientX <= chip.right + 6;
-    touch = { id: e.pointerId, row, x: e.clientX, at: e.clientX, y: e.clientY, state: 'wait', onAmount, landed };
+    touch = { id: e.pointerId, row, x: e.clientX, y: e.clientY, now: landed, state: 'wait', onAmount, landed };
     touch.timer = setTimeout(onAmount ? beginAmount : lift, onAmount ? AMOUNT_HOLD_MS : LIFT_MS);
   });
   // Once a touch is one of these, the list must not scroll with it as well
@@ -212,7 +211,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   }, { passive: false });
   list.addEventListener('pointermove', (e) => {
     if (!touch || e.pointerId !== touch.id) return;
-    touch.at = e.clientX;
+    touch.now = { x: e.clientX, y: e.clientY };
     const dx = e.clientX - touch.x;
     const dy = e.clientY - touch.y;
     if (touch.state === 'wait' || touch.state === 'shut') {
@@ -228,7 +227,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
         return;
       }
     }
-    if (touch.state === 'amount') touch.amount.move(e.clientX - touch.x, e.clientY);
+    if (touch.state === 'amount') touch.amount.move(e.clientX, e.clientY);
     if (touch.state === 'lift') moveGhost(e.clientX, e.clientY);
     if (touch.state === 'swipe') swipeTo(e.clientX, e.timeStamp);
   });

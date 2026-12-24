@@ -17,6 +17,7 @@ import {
   gridWith,
   groupByMeal,
   groupByTime,
+  isAside,
   lastAmounts,
   mealAt,
   mergeFoodLog,
@@ -107,7 +108,7 @@ test('1.44.0: the last amount is the newest one, and past amounts come most used
   assert.deepEqual(new Set(pastAmounts(log, 'rice')), new Set([55, 60, 70]));
 });
 
-test('1.44.0: sliding left is more, and it holds at the start and at amounts logged before', () => {
+test('1.44.0, 1.57.0: sliding up is more, and it holds at the start and at amounts logged before', () => {
   assert.deepEqual(slideAmount(55, 0, 5), { amount: 55, held: true, travel: 0 });
   assert.equal(slideAmount(55, -21, 5).amount, 60);
   assert.equal(slideAmount(55, 21, 5).amount, 50);
@@ -123,11 +124,20 @@ test('1.44.0: sliding left is more, and it holds at the start and at amounts log
   assert.equal(slideAmount(10, 4000, 5).amount, 5);
   assert.ok(slideAmount(4990, -4000, 5).amount <= 5000);
   let last = 0;
-  for (let dx = 0; dx > -300; dx -= 1) {
-    const { amount } = slideAmount(20, dx, 5, [30, 45]);
+  for (let dy = 0; dy > -300; dy -= 1) {
+    const { amount } = slideAmount(20, dy, 5, [30, 45]);
     assert.ok(amount >= last);
     last = amount;
   }
+});
+
+test('1.57.0: a finger that swings while it slides stays on, one that leaves to the side cancels', () => {
+  assert.equal(isAside(64, 0), false);
+  assert.equal(isAside(-65, 0), true);
+  assert.equal(isAside(100, -150), false, 'the arc of a thumb');
+  assert.equal(isAside(-130, 150), true);
+  // From the middle of a phone 375 px wide there is always a way out
+  assert.equal(isAside(187, 300), true);
 });
 
 test('1.44.0: the Add food screen opens on the meal of the hour, or the one just eaten', () => {

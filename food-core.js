@@ -247,6 +247,7 @@ export function pastAmounts(log, id, max = 5) {
 
 export const SLIDE_PX = 10; // finger travel for one step
 export const SLIDE_HOLD_PX = 22; // extra travel to leave an amount logged before
+const ASIDE_PX = 64;
 
 function nextAmount(amount, dir, step, stops) {
   const n = amount / step;
@@ -257,12 +258,12 @@ function nextAmount(amount, dir, step, stops) {
   return Math.round(next * 100) / 100;
 }
 
-// The amount under a finger that slid dx pixels: left is more, as on the weight dial. It holds at
-// the amount it started from and at amounts logged before. travel is how far the ruler moves.
-export function slideAmount(start, dx, step, stops = []) {
-  const dir = dx < 0 ? 1 : -1;
+// The amount under a finger that slid dy pixels: up is more. It holds at the amount it started from
+// and at amounts logged before. travel is how far the ruler moves, sideways, to the left for more.
+export function slideAmount(start, dy, step, stops = []) {
+  const dir = dy < 0 ? 1 : -1;
   const holds = new Set([...stops, start]);
-  let left = Math.abs(dx) - SLIDE_HOLD_PX / 2;
+  let left = Math.abs(dy) - SLIDE_HOLD_PX / 2;
   let amount = start;
   let travel = 0;
   if (left < 0) return { amount, held: true, travel: 0 };
@@ -278,6 +279,12 @@ export function slideAmount(start, dx, step, stops = []) {
       left -= SLIDE_HOLD_PX;
     }
   }
+}
+
+// Whether a finger sliding up or down has gone off to the side, which is how it gives up. The further
+// it has slid the more room it has, because a thumb swings in an arc.
+export function isAside(dx, dy) {
+  return Math.abs(dx) > ASIDE_PX + Math.abs(dy) * 0.4;
 }
 
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);

@@ -96,12 +96,15 @@ body {
   background: var(--bg);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 220ms ease;
+  /* Hidden, not only clear: over the whole app, a clear layer made Chromium scroll a list although the page had said no */
+  visibility: hidden;
+  transition: opacity 220ms ease, visibility 0s 220ms;
 }
 
 html[data-updating="1"] .update-curtain {
   opacity: 0.92;
-  pointer-events: none;
+  visibility: visible;
+  transition: opacity 220ms ease;
 }
 
 /* Calm Non-Red Toast (positioned above dock, never blocking top bar) */
@@ -2941,7 +2944,7 @@ html[data-toast] .food-meal-list {
   }
 }
 
-/* The amount under a sliding finger: above the grid, or above the row it belongs to (set in food.js) */
+/* The amount under a sliding finger: above the grid, or above or below the row it belongs to (set in food.js) */
 .food-slide {
   position: fixed;
   z-index: 75;
@@ -3006,7 +3009,7 @@ html[data-toast] .food-meal-list {
   background: var(--accent);
 }
 
-/* The finger has left the foods: letting go there logs nothing */
+/* The finger has left what it was setting: letting go there logs nothing */
 .is-out .food-slide-name,
 .is-out .food-slide-value,
 .is-out .food-slide-ruler {

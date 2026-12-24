@@ -50,5 +50,9 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 
 ## 2026-12-24: Touches that were not meant (`v1.54.0`)
 - **A gesture that can start by moving can also start by accident.** Sliding an amount began after 9 px sideways, so every thumb that slipped off a food logged it. A hold first (250 ms, within 10 px) leaves movement free to mean "never mind".
-- **Every gesture that saves on letting go needs a way out that shows itself before the finger lifts:** here, moving off the foods dims the amount and says "Let go to cancel."
+- **Every gesture that saves on letting go needs a way out that shows itself before the finger lifts:** here, moving off to the side (until v1.57.0, above or below the foods) dims the amount and says "Let go to cancel."
 - **Don't leave the drag-away rule to the browser's click.** It allows a drag inside a large button. Watch the finger from `pointerdown` and drop the click yourself.
+
+## 2026-12-24: An invisible layer that made a list scroll (`v1.57.0`)
+- **`opacity: 0` with `pointer-events: none` is not out of the way in Chromium.** The update curtain, a clear fixed layer over the whole app, sat on top when Chromium decided whether a touch may be stopped, so `preventDefault()` in the food list's `touchmove` was ignored (`cancelable` was false) and the list scrolled away under a held food. Found by hiding things one at a time. Give a layer that only shows sometimes `visibility: hidden` as well. Not known whether Safari does the same.
+- **A slide along the direction a list scrolls needs a hold first and a refusal on every `touchmove` after it.** `touch-action: none` on the amount would also work, but then no scroll could start on that column, right where a thumb scrolls.
