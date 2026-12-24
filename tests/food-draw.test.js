@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createLine } from '../food-draw.js';
+import { createLine, isSwipe } from '../food-draw.js';
 
 // The grid's own spacing at 402 px: holes 97 px apart across and 74 px down
 const COL = 97;
@@ -104,4 +104,16 @@ test('places without a food are never picked', () => {
   const line = createLine(gaps, 0);
   go(line, at(0), at(2));
   assert.deepEqual(line.end(), [0, 2]);
+});
+
+test('a swipe over a hole is told apart from a line drawn from it', () => {
+  // A finger that lands at a scrolling speed, read at 60 touches a second
+  assert.ok(isSwipe(16, 17));
+  assert.ok(isSwipe(40, 34));
+  // A line gathers speed from a still finger: 93 px to the next hole in 200 ms is 1, 5 and 14 px in
+  assert.ok(!isSwipe(1, 17));
+  assert.ok(!isSwipe(5, 34));
+  assert.ok(!isSwipe(14, 50));
+  // Once the finger has been down for a while, any speed is a line
+  assert.ok(!isSwipe(90, 120));
 });

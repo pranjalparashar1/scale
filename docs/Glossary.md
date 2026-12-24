@@ -56,7 +56,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Card | The second page of the Main Stage: the day's foods, meal by meal; its head shows above the dock on the first | `#food-card` in `index.html` |
 | Food Header | The card's head, with the day, kcal and protein; tapping it goes to the card and back | `#food-head` in `index.html` |
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
-| Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, sliding its amount changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
+| Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, holding its amount and sliding changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
 | Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
@@ -73,7 +73,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
-| Food Tile | One food on the grid: a tap logs the amount used last, a hold or a sideways slide sets it first | `.food-tile` built in `food.js` |
+| Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a sideways slide sets it first, dragging away does nothing | `.food-tile` built in `food.js` |
 | Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
 | Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |

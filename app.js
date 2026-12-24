@@ -49,7 +49,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.53.0';
+const APP_VERSION = '1.54.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2154,17 +2154,21 @@ document.addEventListener('pointerdown', () => {
   delete document.documentElement.dataset.kbd;
 }, { passive: true });
 
-/* Post-dismiss click-swallow guard (~300ms) */
+/* Clicks that do nothing: right after a sheet closes, and from a finger that dragged away */
 document.addEventListener('click', (e) => {
-  if (performance.now() < swallowClicksUntil) {
+  if (performance.now() < swallowClicksUntil || (landed?.dragged && e.detail !== 0)) {
     e.preventDefault();
     e.stopPropagation();
   }
 }, true);
 
-/* Pointer-Tracked Pressed State with Drag-Exit Cancellation + Web Animations Spring */
+/* Pointer-tracked pressed state. A finger that drags away lets the button go, and lifting it then
+   does nothing: iOS and this app's own large buttons would still click. TAP_PX is the movement at
+   which an iPhone list stops reading a touch as a tap. */
 let activePress = null;
+let landed = null; // where the last finger came down, and whether it has dragged since
 const PRESS_SLOP = 8;
+const TAP_PX = 10;
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 function isInsideWithSlop(rect, x, y) {
@@ -2183,6 +2187,7 @@ function clearActivePress() {
 }
 
 document.addEventListener('pointerdown', (e) => {
+  landed = { id: e.pointerId, x: e.clientX, y: e.clientY, dragged: false };
   const btn = e.target.closest?.('button:not(:disabled)');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   clearActivePress();
@@ -2191,6 +2196,10 @@ document.addEventListener('pointerdown', (e) => {
 });
 
 window.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' && e.pointerId === landed?.id && Math.hypot(e.clientX - landed.x, e.clientY - landed.y) > TAP_PX) {
+    landed.dragged = true;
+    clearActivePress();
+  }
   if (!activePress || e.pointerId !== activePress.pointerId) return;
   const inside = isInsideWithSlop(activePress.el.getBoundingClientRect(), e.clientX, e.clientY);
   activePress.el.classList.toggle('is-pressed', inside);
@@ -2646,7 +2655,8 @@ function hapticSwitch(hx) {
 }
 
 /* A drag that starts on a haptic switch: touch events for a finger (the switch needs them), pointer
-   events for a mouse or pen. Each callback gets the point; move can call haptics.tick(). */
+   events for a mouse or pen. Each callback gets the point, and start and move the event's time;
+   move can call haptics.tick(). */
 function attachDrag(host, hx, { start, move, end }) {
   const haptics = hapticSwitch(hx);
   let touchId = null;
@@ -2658,14 +2668,14 @@ function attachDrag(host, hx, { start, move, end }) {
   host.addEventListener('touchstart', (e) => {
     if (touchId !== null || e.touches.length !== 1) return;
     const t = e.changedTouches[0];
-    if (start(t.clientX, t.clientY, haptics) === false) return;
+    if (start(t.clientX, t.clientY, haptics, e.timeStamp) === false) return;
     touchId = t.identifier;
     haptics.land();
   }, { passive: true });
   host.addEventListener('touchmove', (e) => {
     const t = [...e.changedTouches].find((c) => c.identifier === touchId);
     if (!t) return;
-    move(t.clientX, t.clientY, haptics);
+    move(t.clientX, t.clientY, haptics, e.timeStamp);
     haptics.steer(t.clientX, t.clientY);
   }, { passive: true });
   for (const type of ['touchend', 'touchcancel']) {
@@ -2678,13 +2688,13 @@ function attachDrag(host, hx, { start, move, end }) {
   }
   host.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch' || e.button !== 0 || pointerId !== null) return;
-    if (start(e.clientX, e.clientY, haptics) === false) return;
+    if (start(e.clientX, e.clientY, haptics, e.timeStamp) === false) return;
     e.preventDefault();
     pointerId = e.pointerId;
     host.setPointerCapture(e.pointerId);
   });
   host.addEventListener('pointermove', (e) => {
-    if (e.pointerId === pointerId) move(e.clientX, e.clientY, haptics);
+    if (e.pointerId === pointerId) move(e.clientX, e.clientY, haptics, e.timeStamp);
   });
   for (const type of ['pointerup', 'pointercancel']) {
     host.addEventListener(type, (e) => {
@@ -3116,6 +3126,7 @@ food = mountFood({
   attachSheetDrag,
   registerStepper: (name, stepper) => { STEPPERS[name] = stepper; },
   reduceMotion,
+  TAP_PX,
   fitInput,
   shake: shakeElement,
   clearPress: clearActivePress,

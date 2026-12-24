@@ -10,11 +10,18 @@ export const PICK_PX = 20; // this close to a hole's centre takes the line
 export const LEAVE_PX = 28; // and this far lets it go again
 export const REST_MS = 180; // this long without moving is a rest
 export const REST_PX = 6; // a finger that rests still trembles this much
+const SWIPE_MS = 60; // a finger already this fast when it lands is swiping, not pointing at a hole
+const SWIPE_SPEED = 0.45; // px a ms
+const SWIPE_PX = 12;
 const PULL_PX = 38; // from here in, the end of the line leans towards the hole
 const TURN_DEG = 30; // less than this is carrying straight on
 const TRAIL_PX = 18; // the finger's direction is read over this much travel
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// Whether a finger that came down on a hole is only passing over it. Aiming at a hole ends in a
+// still finger, and a line drawn from there gathers speed; a swipe is at speed from the first moment.
+export const isSwipe = (distance, ms) => ms <= SWIPE_MS && distance > SWIPE_PX && distance > ms * SWIPE_SPEED;
 
 // How far along the way from a to b (0 to 1) it comes closest to p
 function nearestOnWay(a, b, p) {
