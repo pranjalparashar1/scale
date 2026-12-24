@@ -311,7 +311,6 @@ export function mountReceipt(app) {
   const stage = $('receipt-stage');
   const paper = $('receipt-paper');
   const body = $('receipt-body');
-  const statusEl = $('receipt-status');
   const tearBtn = $('receipt-tear-btn');
   const closeBtn = $('receipt-close-btn');
 
@@ -408,7 +407,6 @@ export function mountReceipt(app) {
     paper.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
     bg.style.opacity = (progress * 0.92).toFixed(3);
     printer.style.opacity = Math.min(1, progress * 1.4).toFixed(3);
-    statusEl.textContent = isPullOpen({ pull: pullPx, feedH, speed: 0 }) ? 'READY TO PRINT' : 'PULL TO PRINT';
   }
 
   function prepareDrawer() {
@@ -418,7 +416,6 @@ export function mountReceipt(app) {
     stage.scrollTop = 0;
     drawer.classList.remove('is-torn');
     tearBtn.textContent = 'Tear receipt';
-    statusEl.textContent = 'PULL TO PRINT';
     setHidden(false);
   }
 
@@ -452,7 +449,6 @@ export function mountReceipt(app) {
     paper.style.transform = 'translate3d(0, 0, 0)';
     bg.style.opacity = '';
     printer.style.opacity = '';
-    statusEl.textContent = 'PULL DOWN TO TEAR';
   }
 
   function close() {
@@ -530,7 +526,6 @@ export function mountReceipt(app) {
     state = 'torn';
     clearInlineStyles();
     drawer.classList.add('is-torn');
-    statusEl.textContent = 'TORN';
     tearBtn.textContent = 'Save image';
     exportReceiptImage();
   }
@@ -674,7 +669,6 @@ export function mountReceipt(app) {
     if (stageDrag.mode === 'tear') {
       stageDrag.stretch = calcTearStretch(dy);
       paper.style.transform = `translate3d(0, ${stageDrag.stretch}px, 0)`;
-      statusEl.textContent = stageDrag.stretch >= TEAR_THRESHOLD_PX ? 'RELEASE TO TEAR' : 'PULL DOWN TO TEAR';
     } else {
       const base = state === 'torn' ? 26 : 0;
       const rot = state === 'torn' ? ' rotate(-2deg) scale(0.96)' : '';
@@ -696,7 +690,6 @@ export function mountReceipt(app) {
       } else {
         paper.style.transition = `transform ${app.reduceMotion() ? 1 : 280}ms ${EASE}`;
         paper.style.transform = 'translate3d(0, 0, 0)';
-        statusEl.textContent = 'PULL DOWN TO TEAR';
       }
     } else if (!isCancelled && isRetractClosed({ dy: ended.dy, speed })) {
       close();
