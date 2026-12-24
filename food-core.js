@@ -438,13 +438,6 @@ export function searchFoods(log, query, max = 8) {
 export function describeFood(id, food, amount) {
   const counted = countedAmount(food, amount);
   const per100 = food.u === 'g' || food.u === 'ml';
-  const source = food.y
-    ? 'Your food'
-    : id.startsWith('b:')
-      ? (food.c ? `Open Food Facts, ${food.c}` : 'Open Food Facts')
-      : id.startsWith('u:')
-        ? 'USDA FoodData Central'
-        : 'Everyday food';
   return {
     amountText: counted ? `${formatAmount(food, amount)}, ${counted}` : formatAmount(food, amount),
     kcal: foodKcal(food, amount),
@@ -455,6 +448,6 @@ export function describeFood(id, food, amount) {
     perProtein: per100 ? Math.round(food.p * 1000) / 10 : Math.round(food.p * 10) / 10,
     density: food.k > 0 ? Math.round(((food.p / food.k) * 100) * 10) / 10 : null,
     portion: food.w ? `1 ${food.o || food.u} is ${food.w} g` : null,
-    source,
+    barcode: food.c || null,
   };
 }

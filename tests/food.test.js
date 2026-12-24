@@ -274,7 +274,7 @@ test('describeFood returns compact offline nutrition facts with no middle dots',
   assert.equal(egg.perKcal, 72);
   assert.equal(egg.perProtein, 6.3);
   assert.equal(egg.portion, '1 egg is 50 g');
-  assert.equal(egg.source, 'Everyday food');
+  assert.equal(egg.barcode, null);
   assert.equal(egg.density, 8.8);
 
   const milk = describeFood('milk', COMMON_FOODS.milk, 250);
@@ -283,21 +283,24 @@ test('describeFood returns compact offline nutrition facts with no middle dots',
   assert.equal(milk.perKcal, 61);
   assert.equal(milk.perProtein, 3.1);
   assert.equal(milk.portion, null);
+  assert.equal(milk.barcode, null);
 
   const usda = describeFood('u:tofu', { n: 'Tofu', u: 'g', k: 0.76, p: 0.08, a: 100, s: 10, w: 85, o: 'block' }, 170);
   assert.equal(usda.amountText, '170 g, 2 blocks');
   assert.equal(usda.portion, '1 block is 85 g');
-  assert.equal(usda.source, 'USDA FoodData Central');
+  assert.equal(usda.barcode, null);
 
   const packet = describeFood('b:8901234', { n: 'Protein shake', u: 'ml', k: 0.8, p: 0.1, a: 250, s: 50, c: '8901234' }, 250);
-  assert.equal(packet.source, 'Open Food Facts, 8901234');
+  assert.equal(packet.barcode, '8901234');
 
   const own = describeFood('m:1', { n: 'Homemade mix', u: 'g', k: 0, p: 0, a: 50, s: 5, y: 1 }, 50);
-  assert.equal(own.source, 'Your food');
+  assert.equal(own.barcode, null);
   assert.equal(own.density, null);
   assert.equal(own.rating, null);
 
   for (const d of [egg, milk, usda, packet, own]) {
-    assert.ok(!d.amountText.includes('·') && !d.source.includes('·'));
+    for (const s of [d.amountText, d.perLabel, d.portion, d.barcode]) {
+      assert.ok(!s || !s.includes('·'));
+    }
   }
 });
