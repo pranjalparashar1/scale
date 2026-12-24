@@ -17,6 +17,7 @@ import {
   getGrid,
   groupByMeal,
   groupByTime,
+  isAside,
   lastAmounts,
   parseFoodLog,
   pastAmounts,
@@ -42,7 +43,9 @@ const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const VIEW_KEY = 'scale.v1.foodView';
 const HOLD_MS = 250; // a finger that stays this long on a food sets its amount
 const DRAW_START_PX = 6;
-const OUT_PX = 36; // this far above or below what it touched, a finger has left it: letting go does nothing
+const OUT_PX = 36; // this far above or below the foods, a line has left them: letting go does nothing
+const READOUT_GAP = 72; // between the amount shown and the food, so a finger sliding up doesn't cover it
+const FINGER_PX = 36; // what a fingertip hides around the point it touches
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
 const MAX_RESULTS = 6; // what fits between the meals and the keyboard
 const MAX_TYPED = 8; // foods shown of a typed line; all of them are added
@@ -534,12 +537,12 @@ export function mountFood(app) {
     showDay(day);
   }
 
-  /* Touching a food: a tap logs the amount used last; holding it, then sliding sideways, sets the
-     amount first (left is more, as on the weight dial) and logs it on letting go. The hole at the
-     top of a food starts a line instead, which logs every food it reaches (food-draw.js).
-     Dragging away does nothing: before the hold any movement lets the food go, and after it, or
-     with a line, moving off the foods and letting go there. */
-  let touch = null; // { shown the food touched, tile, x, y, at the finger's x now, time, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', isOut, slide, draw, timer, haptics, box where the foods were }
+  /* Touching a food: a tap logs the amount used last; holding it, then sliding up or down, sets the
+     amount first (up is more) and logs it on letting go. The hole at the top of a food starts a line
+     instead, which logs every food it reaches (food-draw.js).
+     Dragging away does nothing: before the hold any movement lets the food go; after it, moving off
+     to the side and letting go there; with a line, moving above or below the foods. */
+  let touch = null; // { shown the food touched, tile, x, y, now the finger's place, time, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', isOut, slide, draw, timer, haptics, box where the foods were }
   let openedAt = 0;
 
   // The hole is small, so a finger may land up to a thumb's width around it
@@ -567,16 +570,29 @@ export function mountFood(app) {
 
   // Above what the finger is on, or over it where the screen ends. With the keyboard up, iOS may have
   // moved the page up under the screen's top edge (offsetTop), and the readout must not go with it.
-  function placeReadout(anchor) {
+  // A food too near the top for that has it below. Returns what to call with the finger's y as it
+  // moves: a finger that comes near the readout pushes it along, so it never covers the number.
+  function placeReadout(anchor, gap = 6) {
     const box = anchor.getBoundingClientRect();
-    const seenFrom = (window.visualViewport?.offsetTop ?? 0) + 8;
-    const top = Math.max(seenFrom, ui.stage.getBoundingClientRect().top - 40, box.top - ui.slide.offsetHeight - 6);
-    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
+    const height = ui.slide.offsetHeight;
+    const view = window.visualViewport;
+    const seenFrom = Math.max((view?.offsetTop ?? 0) + 8, ui.stage.getBoundingClientRect().top - 40);
+    const seenTo = (view ? view.offsetTop + view.height : window.innerHeight) - 8;
+    const isBelow = box.top - height - seenFrom < gap / 2 && box.bottom + gap + height <= seenTo;
+    const top = isBelow ? box.bottom + gap : Math.max(seenFrom, box.top - height - gap);
+    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px`, translate: '' });
     ui.slide.classList.add('is-shown');
+    return (y) => {
+      const px = isBelow
+        ? Math.max(0, Math.min(seenTo - height, y + FINGER_PX) - top)
+        : Math.min(0, Math.max(seenFrom, y - FINGER_PX - height) - top);
+      ui.slide.style.translate = `0 ${px.toFixed(1)}px`;
+    };
   }
 
-  /* The number and ruler shown while a finger sets an amount. anchor is what it stands above. */
-  function openSlide(id, from, anchor) {
+  /* The number and ruler shown while a finger that is at x0, y0 sets an amount: up is more, down is
+     less, and the ruler runs sideways as it does. anchor is what the readout stands above. */
+  function openSlide(id, from, anchor, x0, y0) {
     const food = getFood(log, id);
     const stops = pastAmounts(log, id);
     const show = (amount, travel) => {
@@ -593,20 +609,25 @@ export function mountFood(app) {
     ui.slide.classList.remove('is-line', 'is-out');
     ui.slideName.textContent = food.n;
     show(from, 0);
-    placeReadout(anchor);
+    const push = placeReadout(anchor, READOUT_GAP);
     const slide = {
       amount: from,
+      isOut: false, // the finger is off to the side, where letting go changes nothing
       // Returns whether the amount changed, which is when the phone ticks
-      move(dx) {
-        const { amount, travel } = slideAmount(from, dx, food.s, stops);
+      move(x, y) {
+        push(y);
+        const isOut = isAside(x - x0, y - y0);
+        if (isOut !== slide.isOut) {
+          slide.isOut = isOut;
+          showOut(isOut);
+          if (!isOut) show(slide.amount, last);
+        }
+        if (isOut) return false;
+        const { amount, travel } = slideAmount(from, y - y0, food.s, stops);
         const isNew = amount !== slide.amount;
         slide.amount = amount;
         show(amount, travel);
         return isNew;
-      },
-      out(isOut) {
-        showOut(isOut);
-        if (!isOut) show(slide.amount, last);
       },
       close: () => ui.slide.classList.remove('is-shown'),
     };
@@ -620,13 +641,11 @@ export function mountFood(app) {
     if (isOut) ui.slideLine.textContent = 'Let go to cancel.';
   }
 
-  const isBeyond = (box, y) => y < box.top - OUT_PX || y > box.bottom + OUT_PX;
-
   function beginSlide() {
     clearTimeout(touch.timer);
     touch.state = 'slide';
-    touch.x = touch.at; // a finger that trembled while it held still starts from the amount shown
-    touch.slide = openSlide(touch.shown.id, touch.shown.a, ui.grid);
+    // From where the finger is now, so one that trembled while it held still changes nothing
+    touch.slide = openSlide(touch.shown.id, touch.shown.a, ui.grid, touch.now.x, touch.now.y);
   }
 
   /* The line. The tiles stand still while it is drawn, so their holes are read once. */
@@ -719,7 +738,7 @@ export function mountFood(app) {
       const hole = holeAt(x, y);
       const tile = hole ?? tileAt(x, y);
       if (!tile || touch || performance.now() - openedAt < OPEN_MS) return false;
-      touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, at: x, time, state: hole ? 'hole' : 'wait', isOut: false, haptics, box: ui.grid.getBoundingClientRect() };
+      touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, now: { x, y }, time, state: hole ? 'hole' : 'wait', isOut: false, haptics, box: ui.grid.getBoundingClientRect() };
       tile.classList.add('is-pressed');
       // Among search results a hold on the hole sets the amount as well: those holes are in the middle
       // of wide foods, where a thumb lands
@@ -732,27 +751,25 @@ export function mountFood(app) {
     move(x, y, haptics, time) {
       if (!touch || touch.state === 'off') return;
       const distance = Math.hypot(x - touch.x, y - touch.y);
-      touch.at = x;
+      touch.now = { x, y };
       if (touch.state === 'wait' && distance > app.TAP_PX) letGo();
       if ((touch.state === 'hole' || touch.state === 'draw') && isSwipe(distance, time - touch.time)) letGo();
       if (touch.state === 'hole' && distance > DRAW_START_PX) beginDraw();
-      if (touch.state !== 'slide' && touch.state !== 'draw') return;
-
-      const isOut = isBeyond(touch.box, y);
+      if (touch.state === 'slide' && touch.slide.move(x, y)) haptics.tick();
+      if (touch.state !== 'draw') return;
+      const isOut = y < touch.box.top - OUT_PX || y > touch.box.bottom + OUT_PX;
       if (isOut !== touch.isOut) {
         touch.isOut = isOut;
-        if (touch.slide) touch.slide.out(isOut);
-        else showOut(isOut);
+        showOut(isOut);
       }
-      if (touch.state === 'draw') drawTo(x, y);
-      else if (!isOut && touch.slide.move(x - touch.x)) haptics.tick();
+      drawTo(x, y);
     },
     end(cancelled) {
       if (!touch) return;
       const { shown, state, slide, draw, isOut } = endTouch();
       const picked = draw ? draw.line.end().map((n) => shownTiles[n]) : [slide ? { ...shown, a: slide.amount } : shown];
       if (isTilesStale) renderTiles();
-      if (cancelled || isOut || state === 'off') return;
+      if (cancelled || isOut || slide?.isOut || state === 'off') return;
       if (shown.make) {
         openLabel(shown.code ? '' : shown.make, shown.code);
         return;
@@ -1156,24 +1173,18 @@ export function mountFood(app) {
     claimed: app.clearPress,
     amount(row) {
       const item = itemOf(row);
-      const box = row.getBoundingClientRect();
       let slide;
-      let isOut = false;
       return {
-        start: () => { slide = openSlide(item.f, item.a, row); },
-        move(dx, y) {
-          if (isBeyond(box, y) !== isOut) {
-            isOut = !isOut;
-            slide.out(isOut);
-          }
-          if (isOut || !slide.move(dx)) return;
+        start: (x, y) => { slide = openSlide(item.f, item.a, row, x, y); },
+        move(x, y) {
+          if (!slide.move(x, y)) return;
           const food = getFood(log, item.f);
           row.querySelector('.food-amount').textContent = formatAmount(food, slide.amount);
           row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, slide.amount));
         },
         end(isKept) {
           slide.close();
-          if (isKept && !isOut) saveItem(row.dataset.day, item, { a: slide.amount });
+          if (isKept && !slide.isOut) saveItem(row.dataset.day, item, { a: slide.amount });
           else redraw();
         },
       };
