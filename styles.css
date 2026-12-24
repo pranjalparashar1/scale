@@ -678,83 +678,156 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* Calories or Sleep: a yellow dropdown on the right of the calendar header. It names the view
-   shown and opens a custom in-app popover below it. */
-.cal-view-wrap {
+/* A dropdown opens out of its own button: the button is a tile, and the tile grows to hold the other
+   choices, in the same colour. What is shown now stays in the button, so no choice stands twice and none
+   needs a mark. The tile is as tall as it will ever be and slides out from behind the button, cut off at
+   the button's middle, so only its transform moves. */
+.drop {
+  --drop-h: 30px;
+  --drop-text: 12px;
+  --drop-gap: 4px;
+  --drop-pad: 12px;
+  --drop-radius: var(--radius-tile);
+  --drop-bg: var(--accent);
+  --drop-ink: var(--accent-text);
+  --drop-press: rgba(0, 0, 0, 0.12);
   position: relative;
-  margin-left: auto;
+  z-index: 3;
   flex-shrink: 0;
-}
-
-.cal-view-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 92px;
-  font-size: 12px;
-  font-weight: 650;
-  padding: 7px 12px;
-  border-radius: var(--radius-tile);
-  background: var(--accent);
-  color: var(--accent-text);
   transition: transform 150ms ease;
 }
 
-.cal-view-btn::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, 44px);
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
-
-.cal-view-btn.is-pressed {
+.drop:has(> .drop-btn.is-pressed) {
   transform: scale(0.96);
   transition: none;
 }
 
-.cal-view-btn svg {
-  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+.drop-btn {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  height: var(--drop-h);
+  padding: 0 var(--drop-pad);
+  border-radius: var(--drop-radius);
+  background: var(--drop-bg);
 }
 
-.cal-view-btn[aria-expanded="true"] svg {
+.drop-btn,
+.drop-option {
+  color: var(--drop-ink);
+  font-size: var(--drop-text);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.drop-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.drop-btn svg {
+  flex-shrink: 0;
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.drop.is-open .drop-btn svg {
   transform: rotate(180deg);
 }
 
-.cal-view-label {
-  display: inline-block;
-}
-
-.cal-view-menu {
+/* The word that was shown, on its way out */
+.drop-label-old {
   position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 40;
-  display: grid;
-  gap: 2px;
-  min-width: 112px;
-  padding: 4px;
-  border-radius: var(--radius-button);
-  background: var(--toast);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  transform-origin: right top;
-  opacity: 0;
-  visibility: hidden;
-  transform: translate3d(0, -4px, 0) scale(0.96);
-  pointer-events: none;
-  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 160ms;
+  left: var(--drop-pad);
+  line-height: var(--drop-h);
 }
 
-.cal-view-menu.is-open {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
+.drop-list {
+  position: absolute;
+  top: calc(var(--drop-h) / 2);
+  left: calc(var(--drop-gap) * -1);
+  right: calc(var(--drop-gap) * -1);
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 240ms;
+}
+
+/* The gap round the tile is the card's own colour, about as wide as the one between two days, so it needs no shadow */
+.drop-tile {
+  padding-top: calc(var(--drop-h) / 2);
+  border: solid var(--surface);
+  border-width: 0 var(--drop-gap) var(--drop-gap);
+  border-radius: 0 0 calc(var(--drop-radius) + var(--drop-gap)) calc(var(--drop-radius) + var(--drop-gap));
+  background: var(--drop-bg);
+  transform: translate3d(0, calc(var(--drop-h) / 2 + var(--drop-gap) - 100%), 0);
+  transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.drop.is-open .drop-list {
+  visibility: inherit;
   pointer-events: auto;
-  transition: opacity 150ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+  transition-delay: 0s;
+}
+
+.drop.is-open .drop-tile {
+  transform: none;
+  transition-duration: 320ms;
+}
+
+/* The same, growing upwards */
+.drop.is-up .drop-list {
+  top: auto;
+  bottom: calc(var(--drop-h) / 2);
+}
+
+.drop.is-up .drop-tile {
+  padding: 0 0 calc(var(--drop-h) / 2);
+  border-width: var(--drop-gap) var(--drop-gap) 0;
+  border-radius: calc(var(--drop-radius) + var(--drop-gap)) calc(var(--drop-radius) + var(--drop-gap)) 0 0;
+}
+
+.drop.is-up:not(.is-open) .drop-tile {
+  transform: translate3d(0, calc(100% - var(--drop-h) / 2 - var(--drop-gap)), 0);
+}
+
+.drop-option {
+  display: block;
+  width: 100%;
+  height: var(--drop-row, 44px);
+  padding: 0 var(--drop-pad);
+  border-radius: var(--drop-radius);
+  color: var(--drop-ink-other, var(--drop-ink));
+  text-align: left;
+}
+
+.drop-option[hidden] {
+  display: none;
+}
+
+.drop-option.is-pressed {
+  background: var(--drop-press);
+}
+
+/* Its word is moving into the button */
+.drop-option.is-picked {
+  visibility: hidden;
+}
+
+/* Calories or Sleep, on the right of the calendar header. Its one row is as tall as it takes to end level
+   with the first week (--drop-row, set as it opens), and a quarter of the card wide, which covers the last
+   two days on the widest phones too, so it doesn't leave slivers of days beside it */
+.cal-view {
+  min-width: max(92px, 25cqw);
+  margin-left: auto;
 }
 
 /* Narrow calendars (320 px phones): a shorter month name makes room for the Calories or Sleep button */
@@ -2407,100 +2480,27 @@ body {
   pointer-events: auto;
 }
 
-/* Only on the food page: on the first page the card's title is here */
-.food-view-wrap {
-  position: relative;
-  pointer-events: none;
-}
-
-.food-view-btn {
-  height: 44px;
-  margin: 0;
-  padding: 0 14px;
-  border-radius: var(--radius-button);
-  background: var(--toast);
-  color: var(--text);
-  font-size: 14px;
+/* How the card shows the day, only on the food page: on the first page the card's title is here.
+   As wide as its longest choice, so it never changes size */
+.food-view {
+  --drop-h: 44px;
+  --drop-text: 14px;
+  --drop-pad: 14px;
+  --drop-radius: var(--radius-button);
+  --drop-bg: var(--toast);
+  --drop-ink: var(--text);
+  --drop-ink-other: var(--text-dim);
+  --drop-press: var(--surface-3);
+  min-width: 136px;
   opacity: 0;
   visibility: hidden;
   transition: opacity 180ms ease, visibility 180ms, transform 150ms ease;
 }
 
-.food-view-btn.is-pressed {
-  transform: scale(0.96);
-  transition: none;
-}
-
-.food-view-btn svg {
-  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.food-view-btn[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
-.food-actions.is-shown.has-food .food-view-btn {
+.food-actions.is-shown.has-food:not(.has-pick-bar) .food-view {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-}
-
-.food-view-menu {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 6px);
-  z-index: 30;
-  display: grid;
-  gap: 2px;
-  min-width: 140px;
-  padding: 4px;
-  border-radius: var(--radius-button);
-  background: var(--toast);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  transform-origin: left bottom;
-  opacity: 0;
-  visibility: hidden;
-  transform: translate3d(0, 4px, 0) scale(0.96);
-  pointer-events: none;
-  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 160ms;
-}
-
-.food-view-menu.is-open {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  pointer-events: auto;
-  transition: opacity 140ms ease, transform 160ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
-}
-
-.food-view-option {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 38px;
-  padding: 0 12px;
-  border-radius: var(--radius-tile);
-  color: var(--text-dim);
-  font-size: 13px;
-  font-weight: 650;
-  text-align: left;
-  white-space: nowrap;
-  transition: background 120ms ease, color 120ms ease;
-}
-
-.food-view-menu .food-view-option {
-  font-size: 14px;
-}
-
-.food-view-option:active,
-.food-view-option.is-pressed {
-  background: var(--surface-3);
-  color: var(--text);
-}
-
-.food-view-option[aria-selected="true"] {
-  background: var(--accent);
-  color: var(--accent-text);
 }
 
 .food-list {

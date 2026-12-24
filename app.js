@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.71.0';
+const APP_VERSION = '1.72.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -96,10 +96,8 @@ const els = {
   calendarPanel: document.querySelector('.calendar-panel'),
   calMonth: $('cal-month'),
   yearGrid: $('year-grid'),
-  calViewWrap: $('cal-view-wrap'),
+  calView: $('cal-view'),
   calViewBtn: $('cal-view-btn'),
-  calViewLabel: $('cal-view-label'),
-  calViewMenu: $('cal-view-menu'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
@@ -1051,10 +1049,7 @@ function renderCalendar() {
   const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
   const isSleep = calendarView === 'sleep';
-  els.calViewLabel.textContent = isSleep ? 'Sleep' : 'Calories';
-  for (const opt of els.calViewMenu.querySelectorAll('.food-view-option')) {
-    opt.setAttribute('aria-selected', String(opt.dataset.calView === calendarView));
-  }
+  calView.show(isSleep ? 'sleep' : 'calories');
   els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
 
   // The short name is shown only where the header has to make room for Calories and Sleep
@@ -2668,65 +2663,106 @@ function rippleCalendar(oldFaces) {
   });
 }
 
-// The custom dropdown picks what the calendar shows; its label names the view shown
-let calViewMenuOpen = false;
-function setCalViewMenuOpen(open) {
-  if (calViewMenuOpen === open) return;
-  calViewMenuOpen = open;
-  els.calViewBtn.setAttribute('aria-expanded', String(open));
-  els.calViewMenu.classList.toggle('is-open', open);
-  els.calViewMenu.setAttribute('aria-hidden', String(!open));
-  els.calViewMenu.inert = !open;
+/* A dropdown that opens out of its own button (.drop in styles.css). The button says what is shown now
+   and the list holds only the other choices. The word picked moves from the list into the button while
+   the tile closes behind it. beforeOpen may set the row's height. */
+function attachDropdown(root, { name, onPick, beforeOpen }) {
+  const button = root.querySelector('.drop-btn');
+  const label = root.querySelector('.drop-label');
+  const list = root.querySelector('.drop-list');
+  const options = [...list.querySelectorAll('.drop-option')];
+  let shown = null;
+  let isOpen = false;
+
+  function show(value) {
+    const option = options.find((o) => o.dataset.value === value);
+    if (!option || value === shown) return;
+    shown = value;
+    label.textContent = option.textContent;
+    button.setAttribute('aria-label', `${name} ${option.textContent}`);
+  }
+
+  function setOpen(open) {
+    if (isOpen === open) return;
+    isOpen = open;
+    // Only here, so the list keeps its words while it closes
+    if (open) {
+      beforeOpen?.();
+      for (const option of options) {
+        option.hidden = option.dataset.value === shown;
+        option.classList.remove('is-picked');
+      }
+    }
+    root.classList.toggle('is-open', open);
+    button.setAttribute('aria-expanded', String(open));
+    list.inert = !open;
+  }
+
+  function pick(option) {
+    const from = option.getBoundingClientRect();
+    const to = label.getBoundingClientRect();
+    const dy = from.top + from.height / 2 - to.top - to.height / 2;
+    const oldWord = label.textContent;
+    const hadFocus = list.contains(document.activeElement);
+    option.classList.add('is-picked');
+    show(option.dataset.value);
+    setOpen(false);
+    if (hadFocus) button.focus({ preventScroll: true });
+    if (!reduceMotion() && label.animate) {
+      label.animate(
+        [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }],
+        { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+      );
+      const old = document.createElement('span');
+      old.className = 'drop-label-old';
+      old.setAttribute('aria-hidden', 'true');
+      old.textContent = oldWord;
+      button.append(old);
+      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'both' }).onfinish = () => old.remove();
+    }
+    onPick(option.dataset.value);
+  }
+
+  button.addEventListener('click', () => setOpen(!isOpen));
+  list.addEventListener('click', (e) => {
+    const option = e.target.closest('.drop-option');
+    if (option) pick(option);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!root.contains(e.target)) setOpen(false);
+  }, { capture: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !isOpen) return;
+    setOpen(false);
+    button.focus();
+  });
+  els.mainStage.addEventListener('scroll', () => setOpen(false), { passive: true });
+  return { show };
 }
 
-els.calViewBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  setCalViewMenuOpen(!calViewMenuOpen);
+const calView = attachDropdown(els.calView, {
+  name: 'Calendar shows',
+  // Down to the foot of the first week
+  beforeOpen() {
+    const week = els.calendarGrid.firstElementChild.getBoundingClientRect();
+    const btn = els.calViewBtn.getBoundingClientRect(); // from its middle, as it may still be pressed
+    const row = week.bottom - (btn.top + btn.bottom) / 2 - els.calViewBtn.offsetHeight / 2;
+    els.calView.style.setProperty('--drop-row', `${Math.max(44, row)}px`);
+  },
+  onPick(next) {
+    const animate = !reduceMotion() && Boolean(els.calView.animate);
+    els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
+    const inYear = yearShown !== null;
+    const oldFaces = animate && !inYear ? [...els.calendarGrid.children].map(readTileFace) : null;
+    const oldYear = animate && inYear ? holdOldYear() : null;
+    persisted.settings.calendarView = next;
+    saveState(persisted);
+    renderCalendar();
+    scheduleSpotlightEnd();
+    if (oldYear) rippleYear(oldYear);
+    else if (oldFaces) rippleCalendar(oldFaces);
+  },
 });
-
-els.calViewMenu.addEventListener('click', (e) => {
-  const opt = e.target.closest('[data-cal-view]');
-  if (!opt) return;
-  const next = opt.dataset.calView === 'sleep' ? 'sleep' : 'calories';
-  setCalViewMenuOpen(false);
-  if (next === persisted.settings.calendarView) return;
-  const animate = !reduceMotion() && Boolean(els.calViewLabel.animate);
-  els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
-  const inYear = yearShown !== null;
-  const oldFaces = animate && !inYear ? [...els.calendarGrid.children].map(readTileFace) : null;
-  const oldYear = animate && inYear ? holdOldYear() : null;
-  persisted.settings.calendarView = next;
-  saveState(persisted);
-  renderCalendar();
-  scheduleSpotlightEnd();
-  if (!animate) return;
-  // The new word rolls up into the button
-  els.calViewLabel.animate(
-    [
-      { opacity: 0, transform: 'translate3d(0, 110%, 0)' },
-      { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-    ],
-    { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
-  );
-  if (oldYear) rippleYear(oldYear);
-  else rippleCalendar(oldFaces);
-});
-
-document.addEventListener('pointerdown', (e) => {
-  if (calViewMenuOpen && !els.calViewWrap.contains(e.target)) setCalViewMenuOpen(false);
-}, { capture: true });
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && calViewMenuOpen) {
-    e.stopPropagation();
-    setCalViewMenuOpen(false);
-    els.calViewBtn.focus();
-  }
-});
-
-els.mainStage.addEventListener('scroll', () => {
-  if (calViewMenuOpen) setCalViewMenuOpen(false);
-}, { passive: true });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));
@@ -3344,6 +3380,7 @@ food = mountFood({
   closeSheets,
   openCalories: (day) => openLogSheet('calories', day),
   attachDrag,
+  attachDropdown,
   attachSheetDrag,
   reduceMotion,
   fitInput,
