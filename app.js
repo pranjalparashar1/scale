@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.64.2';
+const APP_VERSION = '1.64.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1478,6 +1478,7 @@ function updateBudgetMeter() {
   els.budgetMeterLabel.classList.toggle('is-ok', !meter.isEmpty && !meter.isOver);
   els.budgetMeterLabel.classList.toggle('is-over', meter.isOver);
   els.budgetMeterTarget.textContent = meter.targetText;
+  food?.renderCaloriesLine(logSheetDateKey, val);
 }
 
 function syncLogSheetFields() {
@@ -1501,7 +1502,6 @@ function syncLogSheetFields() {
     els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
   }
   updateBudgetMeter();
-  food?.renderCaloriesLine(logSheetDateKey);
 
   if (!draftModes.has('sleep')) {
     const times = getSleepTimes(persisted.entries, logSheetDateKey, persisted.settings.sleepTargetHours);
@@ -1644,7 +1644,7 @@ function commitLogSheet() {
     if (foodsKcal !== null && result.status === 'ok' && result.patch.calories < foodsKcal) {
       setLogSheetMode(mode);
       shakeElement(shakeTargets[mode]);
-      food.renderCaloriesLine(logSheetDateKey, true);
+      food.renderCaloriesLine(logSheetDateKey, result.patch.calories, true);
       return;
     }
     if (result.status === 'ok') {
@@ -2723,10 +2723,7 @@ els.sheetNextDay.addEventListener('click', () => {
   syncLogSheetFields();
 });
 
-els.calInput.addEventListener('input', () => {
-  updateBudgetMeter();
-  food.renderCaloriesLine(logSheetDateKey);
-});
+els.calInput.addEventListener('input', updateBudgetMeter);
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });

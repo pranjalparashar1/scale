@@ -1360,12 +1360,14 @@ export function mountFood(app) {
     syncToday(previous) {
       if (sheetDay === previous) sheetDay = app.todayKey();
     },
-    // The line on the Calories tab that says how much of the day is foods
-    renderCaloriesLine(day, isRefused = false) {
+    // The line on the Calories tab that says how much of the day is foods, once the number typed is another
+    renderCaloriesLine(day, typedKcal, isRefused = false) {
       const items = itemsOn(day);
+      const sum = sumItems(items).kcal;
       ui.calLine.hidden = items.length === 0;
+      ui.calLine.classList.toggle('is-same', typedKcal === sum);
       ui.calLine.classList.toggle('is-over', isRefused);
-      const kcal = formatCalories(sumItems(items).kcal);
+      const kcal = formatCalories(sum);
       const already = isRefused ? ' already' : '';
       ui.calLine.textContent = items.length === 1
         ? `The food logged is${already} ${kcal} kcal.`

@@ -3628,6 +3628,11 @@ html[data-toast] .food-meal-list::after {
   font-variant-numeric: tabular-nums;
 }
 
+/* Its space stays, so nothing moves while a number is typed */
+.cal-foods-line.is-same {
+  visibility: hidden;
+}
+
 .cal-foods-line.is-over {
   color: var(--over);
 }
