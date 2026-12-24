@@ -11,7 +11,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Scale Logo | Brand mark and title; tap 5 times to toggle Developer Mode | `#brand-trigger` in `index.html` |
 | Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
-| Main Stage | Non-scrolling vertical container for Weight and Calories cards | `#main-stage` in `index.html` |
+| Main Stage | Vertical scroller with two resting points: the Home Page and the Food Card | `#main-stage` in `index.html` |
+| Home Page | The first page: Weight Card and Calories Card | `#home-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
@@ -48,6 +49,37 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Log Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
 | Sleep Log Button | Opens Log Entry Sheet on Sleep tab | `#dock-sleep-btn` in `index.html` |
 
+## Food
+
+| Plain name | What it is | In code |
+| :--- | :--- | :--- |
+| Food Card | The second page of the Main Stage: the day's foods, meal by meal; its head shows above the dock on the first | `#food-card` in `index.html` |
+| Food Header | The card's head, with the day, kcal and protein; tapping it goes to the card and back | `#food-head` in `index.html` |
+| Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
+| Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet | `.food-row` built in `food.js` |
+| Typed Calories Row | The part of the day's calories typed as a number; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
+| Add Food Button | Opens the Add Food Screen; at the same place on both pages | `#add-food-btn` in `index.html` |
+| Add Food Screen | Tall sheet that logs foods to one day and meal | `#food-sheet` in `index.html` |
+| Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
+| Food Previous Day Button | Moves the Add Food Screen back one day | `#food-prev-day` in `index.html` |
+| Food Next Day Button | Moves the Add Food Screen forward one day | `#food-next-day` in `index.html` |
+| Food Day Total | The day's calories, at the top right of the Add Food Screen | `#food-day-sum` in `index.html` |
+| Meal Switcher | Breakfast, Lunch, Dinner and Snacks | `#food-meals` and `#amount-meals` in `index.html` |
+| Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
+| Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
+| Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
+| Food Tile | One food on the grid: a tap logs the amount used last, a hold or a sideways slide sets it first | `.food-tile` built in `food.js` |
+| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html` |
+| Food Search | Search line at the bottom of the Add Food Screen | `#food-search` in `index.html` |
+| Food Done Button | Closes the Add Food Screen; everything is already saved | `#food-done-btn` in `index.html` |
+| Food Amount Sheet | One logged food: its amount and meal, with Save and delete | `#amount-sheet` in `index.html` |
+| Delete Food Button | Deletes the food in the Food Amount Sheet | `#amount-delete-btn` in `index.html` |
+| Amount Minus Button | One step less; hold to repeat | `.step-btn` in `index.html` |
+| Amount Numeric Input | The amount in grams, millilitres or pieces | `#amount-input` in `index.html` |
+| Amount Plus Button | One step more; hold to repeat | `.step-btn` in `index.html` |
+| Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
+| Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |
+
 ## Log Entry Sheet
 
 | Plain name | What it is | In code |
@@ -70,6 +102,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Minus Button | Takes away 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="-1"]` in `index.html` |
 | Calories Plus Button | Adds 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="1"]` in `index.html` |
 | Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
+| Foods In Calories Line | Says how much of the day the logged foods add up to; red when a lower total is typed | `#cal-foods-line` in `index.html` |
 | Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
 | Sleep Input Pane | Bedtime ring with the bed and wake times beside it | `#pane-sleep` in `index.html` |
 | Bedtime Ring | 24-hour ring (0 at the top) whose blue arc runs from bed to wake; the hours slept sit in the middle | `#bed-ring` in `index.html` |

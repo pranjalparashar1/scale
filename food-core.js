@@ -1,0 +1,351 @@
+// The food log's pure logic: no DOM, no storage, so the tests can run it.
+//
+// The log is { foods, grid, days }:
+//   foods  id -> { n name, u unit ('g', 'ml' or a word such as 'egg'), k kcal in one unit,
+//          p protein grams in one unit, a usual amount, s step, w and o grams in one and its word }
+//   grid   the sixteen food ids on the Add food screen, or null until a food of your own is logged
+//   days   dateKey -> [{ i id, f food id, a amount, m meal 0 to 3, t minutes after midnight or null,
+//          k whole kcal, p protein grams }]
+// An item keeps its own kcal, so changing a food later never rewrites a past day.
+import { COMMON_FOODS, STARTER_GRID } from './food-common.js';
+import { upsertEntry } from './scale-core.js';
+
+export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
+export const GRID_SIZE = 16;
+export const MAX_AMOUNT = 5000;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function emptyFoodLog() {
+  return { foods: {}, grid: null, days: {} };
+}
+
+const isNumber = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+function cleanFood(food) {
+  if (!food || typeof food.n !== 'string' || !food.n.trim() || !isNumber(food.k, 0, 5000)) return null;
+  return {
+    ...food,
+    n: food.n.trim().slice(0, 80),
+    u: typeof food.u === 'string' && food.u ? food.u.slice(0, 20) : 'g',
+    p: isNumber(food.p, 0, 1000) ? food.p : 0,
+    a: isNumber(food.a, 0.1, MAX_AMOUNT) ? food.a : 100,
+    s: isNumber(food.s, 0.1, 1000) ? food.s : 5,
+  };
+}
+
+function cleanItem(item, foods) {
+  if (!item || typeof item.f !== 'string' || !foods[item.f] || !isNumber(item.a, 0.01, MAX_AMOUNT)) return null;
+  return {
+    i: String(item.i || ''),
+    f: item.f,
+    a: item.a,
+    m: Number.isInteger(item.m) && item.m >= 0 && item.m < MEALS.length ? item.m : 3,
+    t: isNumber(item.t, 0, 1439) ? Math.floor(item.t) : null,
+    k: isNumber(item.k, 0, 100000) ? Math.round(item.k) : foodKcal(foods[item.f], item.a),
+    p: isNumber(item.p, 0, 10000) ? item.p : foodProtein(foods[item.f], item.a),
+  };
+}
+
+// Reads a saved or backed-up log, dropping anything that isn't a food, a day or an item. Null if it isn't a log.
+export function sanitizeFoodLog(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const log = emptyFoodLog();
+  for (const [id, food] of Object.entries(raw.foods ?? {})) {
+    const clean = cleanFood(food);
+    if (clean) log.foods[id] = clean;
+  }
+  if (Array.isArray(raw.grid)) {
+    log.grid = Array.from({ length: GRID_SIZE }, (_, i) => {
+      const id = raw.grid[i];
+      return typeof id === 'string' && getFood(log, id) ? id : null;
+    });
+  }
+  for (const [key, items] of Object.entries(raw.days ?? {})) {
+    if (!DATE_RE.test(key) || !Array.isArray(items)) continue;
+    const seen = new Set();
+    const clean = [];
+    for (const item of items) {
+      const kept = cleanItem(item, log.foods);
+      if (!kept) continue;
+      while (!kept.i || seen.has(kept.i)) kept.i = `${kept.i}${clean.length}`;
+      seen.add(kept.i);
+      clean.push(kept);
+    }
+    if (clean.length > 0) log.days[key] = clean;
+  }
+  return log;
+}
+
+export function parseFoodLog(text) {
+  if (!text) return null;
+  try {
+    return sanitizeFoodLog(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+// A food you have logged, or one Scale knows
+export function getFood(log, id) {
+  return (Object.hasOwn(log.foods, id) && log.foods[id]) || (Object.hasOwn(COMMON_FOODS, id) && COMMON_FOODS[id]) || null;
+}
+
+export function getGrid(log) {
+  return log.grid ?? STARTER_GRID;
+}
+
+export function foodKcal(food, amount) {
+  return Math.round(food.k * amount);
+}
+
+export function foodProtein(food, amount) {
+  return Math.round(food.p * amount * 10) / 10;
+}
+
+export function sumItems(items) {
+  let kcal = 0;
+  let protein = 0;
+  for (const item of items ?? []) {
+    kcal += item.k;
+    protein += item.p;
+  }
+  return { kcal, protein: Math.round(protein * 10) / 10 };
+}
+
+// The part of a day's calories that was typed as a number, not logged as foods
+export function typedRest(calories, items) {
+  return typeof calories === 'number' ? calories - sumItems(items).kcal : 0;
+}
+
+// The day's new total when its foods change: the typed part stays as it was. Null means nothing is logged.
+export function caloriesAfter(calories, before, after) {
+  const total = typedRest(calories, before) + sumItems(after).kcal;
+  if ((after ?? []).length === 0 && total <= 0) return null;
+  return Math.max(0, total);
+}
+
+function pluralWord(word) {
+  if (/(s|x|ch|sh)$/.test(word)) return `${word}es`;
+  return `${word}s`;
+}
+
+const amountText = (a) => (Number.isInteger(a) ? String(a) : String(Math.round(a * 100) / 100));
+
+// "50 g", "200 ml", "1 egg", "4 eggs"
+export function formatAmount(food, amount) {
+  if (food.u === 'g' || food.u === 'ml') return `${amountText(amount)} ${food.u}`;
+  return `${amountText(amount)} ${amount === 1 ? food.u : pluralWord(food.u)}`;
+}
+
+// "2 slices" for 50 g of bread, or nothing when the amount isn't a whole number of them
+export function countedAmount(food, amount) {
+  if (!food.w || !food.o) return '';
+  const n = amount / food.w;
+  if (n < 0.5 || Math.abs(n - Math.round(n * 2) / 2) > 0.001) return '';
+  return `${amountText(n)} ${n <= 1 ? food.o : pluralWord(food.o)}`;
+}
+
+// The meal a clock time falls in, used only to pick the first one shown; it can always be changed
+export function mealAt(minutes) {
+  if (minutes < 4 * 60) return 3;
+  if (minutes < 11 * 60) return 0;
+  if (minutes < 16 * 60) return 1;
+  if (minutes < 19 * 60 + 30) return 3;
+  return 2;
+}
+
+// The meal the Add food screen opens on: the one you are still in the middle of, else the clock's;
+// on a past day, the first meal with nothing in it
+export function startingMeal(items, nowMinutes) {
+  const list = items ?? [];
+  if (nowMinutes === null) {
+    const used = new Set(list.map((item) => item.m));
+    const free = [0, 1, 2, 3].find((m) => !used.has(m));
+    return free ?? 3;
+  }
+  const last = list.reduce((best, item) => (item.t !== null && (!best || item.t >= best.t) ? item : best), null);
+  if (last && nowMinutes >= last.t && nowMinutes - last.t <= 45) return last.m;
+  return mealAt(nowMinutes);
+}
+
+export function groupByMeal(items) {
+  return MEALS.map((name, m) => {
+    const list = (items ?? []).filter((item) => item.m === m);
+    return { m, name, items: list, ...sumItems(list) };
+  }).filter((group) => group.items.length > 0);
+}
+
+// Every day from the newest back, so the first match is the latest
+const newestDays = (log) => Object.keys(log.days).sort().reverse();
+
+// How much of each food was logged last, and on which day it was: { id: { a, day } }
+export function lastAmounts(log) {
+  const last = {};
+  for (const day of newestDays(log)) {
+    const items = log.days[day];
+    for (let n = items.length - 1; n >= 0; n -= 1) {
+      const { f, a } = items[n];
+      if (!Object.hasOwn(last, f)) last[f] = { a, day };
+    }
+  }
+  return last;
+}
+
+// The amounts of a food logged most often, where the slide holds for a moment
+export function pastAmounts(log, id, max = 5) {
+  const counts = new Map();
+  for (const day of newestDays(log)) {
+    for (const item of log.days[day]) {
+      if (item.f === id) counts.set(item.a, (counts.get(item.a) ?? 0) + 1);
+    }
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, max).map(([a]) => a);
+}
+
+export const SLIDE_PX = 10; // finger travel for one step
+export const SLIDE_HOLD_PX = 22; // extra travel to leave an amount logged before
+
+function nextAmount(amount, dir, step, stops) {
+  const n = amount / step;
+  let next = dir > 0 ? (Math.floor(n + 1e-6) + 1) * step : (Math.ceil(n - 1e-6) - 1) * step;
+  for (const s of stops) {
+    if (dir > 0 ? s > amount + 1e-6 && s < next : s < amount - 1e-6 && s > next) next = s;
+  }
+  return Math.round(next * 100) / 100;
+}
+
+// The amount under a finger that slid dx pixels: left is more, as on the weight dial. It holds at
+// the amount it started from and at amounts logged before. travel is how far the ruler moves.
+export function slideAmount(start, dx, step, stops = []) {
+  const dir = dx < 0 ? 1 : -1;
+  const holds = new Set([...stops, start]);
+  let left = Math.abs(dx) - SLIDE_HOLD_PX / 2;
+  let amount = start;
+  let travel = 0;
+  if (left < 0) return { amount, held: true, travel: 0 };
+  for (;;) {
+    const next = nextAmount(amount, dir, step, holds);
+    if (next < Math.min(step, start) || next > MAX_AMOUNT) return { amount, held: holds.has(amount), travel: -dir * travel };
+    if (left < SLIDE_PX) return { amount, held: false, travel: -dir * (travel + left) };
+    left -= SLIDE_PX;
+    travel += SLIDE_PX;
+    amount = next;
+    if (holds.has(amount)) {
+      if (left < SLIDE_HOLD_PX) return { amount, held: true, travel: -dir * travel };
+      left -= SLIDE_HOLD_PX;
+    }
+  }
+}
+
+const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
+const GRID_IDLE_DAYS = 14;
+
+// Puts a newly logged food on the grid: in a free place, else in place of a food never logged (from
+// the end), else of the one unused the longest if that is over two weeks. Nothing else ever moves.
+export function gridWith(log, id, todayKey) {
+  const grid = [...getGrid(log)];
+  if (grid.includes(id)) return grid;
+  const last = lastAmounts(log);
+  let at = grid.indexOf(null);
+  for (let i = GRID_SIZE - 1; at < 0 && i >= 0; i -= 1) if (!last[grid[i]]) at = i;
+  if (at < 0) {
+    const oldest = grid.reduce((best, f, i) => (last[f].day < last[grid[best]].day ? i : best), 0);
+    if (daysBetween(last[grid[oldest]].day, todayKey) > GRID_IDLE_DAYS) at = oldest;
+  }
+  if (at >= 0) grid[at] = id;
+  return grid;
+}
+
+function withDay(log, day, items) {
+  const days = { ...log.days, [day]: items };
+  if (items.length === 0) delete days[day];
+  return { ...log, days };
+}
+
+// Logs foods on a day. Each entry is { f, a, m, t, i }; a food logged for the first time is kept
+// with the log, so the log can be read without Scale's own list.
+export function addItems(log, day, entries, todayKey) {
+  let next = log;
+  const added = [];
+  for (const entry of entries) {
+    const food = getFood(log, entry.f);
+    if (!food) continue;
+    const isNew = !lastAmounts(next)[entry.f];
+    if (!Object.hasOwn(next.foods, entry.f)) next = { ...next, foods: { ...next.foods, [entry.f]: { ...food } } };
+    if (isNew) next = { ...next, grid: gridWith(next, entry.f, todayKey) };
+    const item = { i: entry.i, f: entry.f, a: entry.a, m: entry.m, t: entry.t ?? null, k: foodKcal(food, entry.a), p: foodProtein(food, entry.a) };
+    added.push(item);
+    next = withDay(next, day, [...(next.days[day] ?? []), item]);
+  }
+  return { log: next, added };
+}
+
+export function changeItem(log, day, itemId, patch) {
+  const items = (log.days[day] ?? []).map((item) => {
+    if (item.i !== itemId) return item;
+    const next = { ...item, ...patch };
+    if (patch.a !== undefined && patch.a !== item.a) {
+      const food = getFood(log, item.f);
+      next.k = foodKcal(food, next.a);
+      next.p = foodProtein(food, next.a);
+    }
+    return next;
+  });
+  return withDay(log, day, items);
+}
+
+export function removeItem(log, day, itemId) {
+  return withDay(log, day, (log.days[day] ?? []).filter((item) => item.i !== itemId));
+}
+
+// Adds what a backup has and this log doesn't: foods, and whole days with no food logged here
+export function mergeFoodLog(mine, backup) {
+  const isFresh = Object.keys(mine.days).length === 0;
+  const merged = { foods: { ...backup.foods, ...mine.foods }, grid: isFresh ? backup.grid ?? mine.grid : mine.grid, days: { ...mine.days } };
+  let daysAdded = 0;
+  for (const [key, items] of Object.entries(backup.days)) {
+    if (merged.days[key]) continue;
+    merged.days[key] = items;
+    daysAdded += 1;
+  }
+  return { log: merged, daysAdded };
+}
+
+// A day with foods but no calories, after a restore, takes the foods' total
+export function fillFoodCalories(entries, log) {
+  let next = entries;
+  for (const [key, items] of Object.entries(log.days)) {
+    if (typeof next[key]?.calories !== 'number') next = upsertEntry(next, key, { calories: sumItems(items).kcal });
+  }
+  return next;
+}
+
+const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9%]+/).filter(Boolean);
+
+function scoreFood(food, tokens, used) {
+  const name = words(food.n);
+  const other = words(food.x ?? '');
+  let score = 0;
+  for (const token of tokens) {
+    const at = name.findIndex((w) => w.startsWith(token));
+    if (at >= 0) score += 10 - Math.min(at, 4) + (name[at] === token ? 4 : 0);
+    else if (other.some((w) => w.startsWith(token))) score += other.includes(token) ? 7 : 4;
+    else return 0;
+  }
+  return score + (used ? 3 : 0) - name.length * 0.3;
+}
+
+// The foods a typed word means, best first: names before other words, whole words before
+// beginnings, and foods logged before ahead of the rest
+export function searchFoods(log, query, max = 8) {
+  const tokens = words(query);
+  if (tokens.length === 0) return [];
+  const last = lastAmounts(log);
+  const all = { ...COMMON_FOODS, ...log.foods };
+  return Object.entries(all)
+    .map(([id, food]) => ({ id, score: scoreFood(food, tokens, Boolean(last[id])) }))
+    .filter((hit) => hit.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((hit) => hit.id);
+}

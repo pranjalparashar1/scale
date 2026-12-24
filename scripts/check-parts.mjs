@@ -52,10 +52,14 @@ const sw = fs.readFileSync('sw.js', 'utf8');
 if (!sw.includes('__BUILD__')) {
   errors.push('sw.js missing __BUILD__ placeholder');
 }
+const staged = fs.readFileSync('.github/workflows/pages.yml', 'utf8').match(/for item in ([^;]+);/)?.[1].split(/\s+/) ?? [];
 const requiredAssets = [
   'index.html',
   'styles.css',
   'scale-core.js',
+  'food-core.js',
+  'food-common.js',
+  'food.js',
   'photos.js',
   'backup.js',
   'app.js',
@@ -70,6 +74,10 @@ const requiredAssets = [
 for (const asset of requiredAssets) {
   if (!fs.existsSync(asset)) {
     errors.push(`Missing required file: ${asset}`);
+  }
+  // A file missing from the site makes the service worker's all-or-nothing install fail
+  if (!staged.includes(asset.split('/')[0])) {
+    errors.push(`pages.yml does not copy ${asset} to the site`);
   }
   if (!sw.includes(asset)) {
     errors.push(`sw.js PRECACHE_URLS missing asset: ${asset}`);

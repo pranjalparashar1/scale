@@ -1,0 +1,614 @@
+// The food log on screen: the food card under the graph and calendar, the Add food screen, and the
+// sheet for one logged food. The rules and sums are in food-core.js; app.js hands over what both share.
+import {
+  MAX_AMOUNT,
+  MEALS,
+  addItems,
+  caloriesAfter,
+  changeItem,
+  countedAmount,
+  emptyFoodLog,
+  foodKcal,
+  foodProtein,
+  formatAmount,
+  getFood,
+  getGrid,
+  groupByMeal,
+  lastAmounts,
+  parseFoodLog,
+  pastAmounts,
+  removeItem,
+  searchFoods,
+  slideAmount,
+  startingMeal,
+  sumItems,
+  typedRest,
+} from './food-core.js';
+import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
+
+export const FOOD_KEY = 'scale.v1.food';
+const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
+const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
+const HOLD_MS = 250; // a press this long on a food starts the amount slide, with or without moving
+const SLIDE_START_PX = 9; // so does moving this far sideways
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+
+function loadFoodLog() {
+  try {
+    const raw = localStorage.getItem(FOOD_KEY);
+    const saved = parseFoodLog(raw);
+    if (saved) {
+      if (Object.keys(saved.days).length > 0) localStorage.setItem(FOOD_BACKUP_KEY, JSON.stringify(saved));
+      return saved;
+    }
+    if (raw) localStorage.setItem(FOOD_DAMAGED_KEY, raw);
+    return parseFoodLog(localStorage.getItem(FOOD_BACKUP_KEY)) ?? emptyFoodLog();
+  } catch {
+    return emptyFoodLog();
+  }
+}
+
+export function mountFood(app) {
+  const $ = (id) => document.getElementById(id);
+  const ui = {
+    stage: $('main-stage'),
+    card: $('food-card'),
+    head: $('food-head'),
+    title: $('food-title'),
+    sum: $('food-sum'),
+    list: $('food-list'),
+    addBtn: $('add-food-btn'),
+    sheet: $('food-sheet'),
+    prevDay: $('food-prev-day'),
+    nextDay: $('food-next-day'),
+    dateLabel: $('food-date-label'),
+    daySum: $('food-day-sum'),
+    meals: $('food-meals'),
+    mealList: $('food-meal-list'),
+    lower: $('food-lower'),
+    slide: $('food-slide'),
+    slideName: $('food-slide-name'),
+    slideNumber: $('food-slide-number'),
+    slideUnit: $('food-slide-unit'),
+    slideLine: $('food-slide-line'),
+    slideTicks: $('food-slide-ticks'),
+    grid: $('food-grid'),
+    tiles: $('food-tiles'),
+    none: $('food-none'),
+    gridHx: $('food-grid-hx'),
+    search: $('food-search'),
+    doneBtn: $('food-done-btn'),
+    amountSheet: $('amount-sheet'),
+    amountBackdrop: $('amount-backdrop'),
+    amountTitle: $('amount-title'),
+    amountDelete: $('amount-delete-btn'),
+    amountInput: $('amount-input'),
+    amountUnit: $('amount-unit'),
+    amountLine: $('amount-line'),
+    amountMeals: $('amount-meals'),
+    amountSave: $('amount-save-btn'),
+    calLine: $('cal-foods-line'),
+  };
+
+  let log = loadFoodLog();
+  let sheetDay = app.todayKey(); // the day and meal the Add food screen adds to
+  let sheetMeal = 0;
+  let freshIds = new Set(); // rows to bring in with a movement at the next render
+  let serial = 0;
+
+  const newId = () => `${Date.now().toString(36)}${(serial++ % 1296).toString(36)}`;
+  const itemsOn = (day) => log.days[day] ?? [];
+  const nowMinutes = () => {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  };
+  const usualAmount = (id, last = lastAmounts(log)) => last[id]?.a ?? getFood(log, id).a;
+  const isOpen = () => app.activeSheet() === 'food';
+
+  /* Saving. Every change goes through here: the day's calories follow its foods, the typed part
+     stays, and one tap on Undo puts both back. */
+  function save() {
+    if (app.isTestMode()) return;
+    app.write(FOOD_KEY, JSON.stringify(log));
+  }
+
+  function setDayCalories(day, calories) {
+    app.persisted.entries = upsertEntry(app.persisted.entries, day, { calories });
+    app.saveState();
+  }
+
+  function change(day, next, message) {
+    const before = { log, calories: app.persisted.entries[day]?.calories ?? null };
+    const calories = caloriesAfter(before.calories, log.days[day], next.days[day]);
+    log = next;
+    save();
+    setDayCalories(day, calories);
+    app.renderAll();
+    app.offerUndo(message, () => {
+      log = before.log;
+      save();
+      setDayCalories(day, before.calories);
+      app.renderAll();
+    });
+  }
+
+  function logFoods(foods) {
+    if (app.guard('Add food')) return;
+    const t = sheetDay === app.todayKey() ? nowMinutes() : null;
+    const entries = foods.map(({ f, a }) => ({ f, a, m: sheetMeal, t, i: newId() }));
+    const { log: next, added } = addItems(log, sheetDay, entries, app.todayKey());
+    if (added.length === 0) return;
+    freshIds = new Set(added.map((item) => item.i));
+    const what = added.length === 1
+      ? `${getFood(next, added[0].f).n}, ${formatAmount(getFood(next, added[0].f), added[0].a)}, added`
+      : `${added.length} foods added`;
+    change(sheetDay, next, `${what}.`);
+    ui.mealList.scrollTop = ui.mealList.scrollHeight;
+  }
+
+  /* Rows, the same in the food card and on the Add food screen */
+  const span = (className, text) => {
+    const el = document.createElement('span');
+    el.className = className;
+    el.textContent = text;
+    return el;
+  };
+
+  function buildRow(day, item) {
+    const food = getFood(log, item.f);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'food-row';
+    row.dataset.part = 'Food Row';
+    row.dataset.day = day;
+    row.dataset.id = item.i;
+    row.append(span('food-name', food.n), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
+    row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal`);
+    if (freshIds.has(item.i) && !app.reduceMotion()) {
+      row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+    }
+    return row;
+  }
+
+  function dayTitle(day) {
+    const today = app.todayKey();
+    if (day === today) return 'Today’s food';
+    if (day === addDays(today, -1)) return 'Yesterday’s food';
+    return `Food on ${formatRelativeDay(day, today)}`;
+  }
+
+  // The food card on the main screen: the day the screen is about, meal by meal
+  function renderCard() {
+    const day = app.activeDay();
+    const items = itemsOn(day);
+    const { kcal, protein } = sumItems(items);
+    ui.title.textContent = dayTitle(day);
+    ui.sum.textContent = items.length > 0 ? `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein` : 'No food logged';
+
+    const parts = [];
+    for (const group of groupByMeal(items)) {
+      const head = document.createElement('div');
+      head.className = 'food-meal';
+      head.append(span('food-meal-name', group.name), span('food-meal-kcal', `${formatCalories(group.kcal)} kcal`));
+      parts.push(head, ...group.items.map((item) => buildRow(day, item)));
+    }
+    // What was typed on the Calories tab beside the foods, so the card adds up to the day's total
+    const rest = typedRest(app.persisted.entries[day]?.calories, items);
+    if (rest !== 0) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'food-row is-typed';
+      row.dataset.part = 'Typed Calories Row';
+      row.dataset.typed = day;
+      row.append(span('food-name', 'Calories typed in'), span('food-kcal', formatCalories(rest)));
+      parts.push(row);
+    }
+    ui.list.replaceChildren(...parts);
+  }
+
+  /* The Add food screen */
+  function setMealTabs(el, meal) {
+    el.dataset.active = String(meal);
+    for (const tab of el.querySelectorAll('.seg-btn')) {
+      const on = Number(tab.dataset.meal) === meal;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', String(on));
+    }
+  }
+
+  function renderSheet() {
+    const today = app.todayKey();
+    ui.dateLabel.textContent = formatRelativeDay(sheetDay, today);
+    ui.nextDay.disabled = sheetDay >= today;
+    const total = app.persisted.entries[sheetDay]?.calories;
+    ui.daySum.textContent = typeof total === 'number' ? `${formatCalories(total)} kcal` : '';
+    setMealTabs(ui.meals, sheetMeal);
+
+    const items = itemsOn(sheetDay).filter((item) => item.m === sheetMeal);
+    if (items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'food-empty';
+      empty.textContent = `Nothing logged for ${MEALS[sheetMeal].toLowerCase()}.`;
+      ui.mealList.replaceChildren(empty);
+    } else {
+      ui.mealList.replaceChildren(...items.map((item) => buildRow(sheetDay, item)));
+    }
+    renderTiles();
+  }
+
+  let shownTiles = []; // the food id on each tile, or null for a free place
+
+  function renderTiles() {
+    const query = ui.search.value.trim();
+    const isSearch = query !== '';
+    const last = lastAmounts(log);
+    shownTiles = isSearch ? searchFoods(log, query, 8) : getGrid(log);
+    ui.sheet.classList.toggle('has-results', isSearch);
+    ui.none.hidden = !isSearch || shownTiles.length > 0;
+    if (!ui.none.hidden) ui.none.textContent = `No food found for “${query}”.`;
+    const tiles = shownTiles.map((id, n) => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'food-tile';
+      tile.dataset.part = 'Food Tile';
+      tile.dataset.n = String(n);
+      const food = id && getFood(log, id);
+      if (!food) {
+        tile.classList.add('is-free');
+        tile.disabled = true;
+        tile.setAttribute('aria-hidden', 'true');
+        return tile;
+      }
+      const amount = formatAmount(food, usualAmount(id, last));
+      tile.append(span('food-tile-name', food.n), span('food-tile-amount', amount));
+      tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
+      return tile;
+    });
+    ui.tiles.replaceChildren(...tiles);
+    placeToast();
+  }
+
+  // The undo bar stands just above the foods to tap, and on the main screen above Add food
+  function placeToast() {
+    const raise = isOpen() ? ui.lower.offsetHeight - 86 + searchLift : app.activeSheet() ? 0 : 58;
+    document.documentElement.style.setProperty('--toast-raise', `${Math.max(0, Math.round(raise))}px`);
+  }
+
+  // Before the screen opens: today opens on the meal of the hour, a past day on its first empty meal
+  function prepare(day) {
+    sheetDay = day;
+    sheetMeal = startingMeal(itemsOn(day), day === app.todayKey() ? nowMinutes() : null);
+    ui.search.value = '';
+    renderSheet();
+    ui.mealList.scrollTop = ui.mealList.scrollHeight;
+  }
+
+  function open() {
+    prepare(app.activeDay());
+    app.openSheet('food');
+    placeToast();
+  }
+
+  function moveDay(step) {
+    const day = addDays(sheetDay, step);
+    if (day > app.todayKey()) return;
+    prepare(day);
+  }
+
+  /* Touching a food: a tap logs the amount used last; holding it, or sliding sideways from it,
+     sets the amount first (left is more, as on the weight dial) and logs it on letting go. */
+  let touch = null; // { id, tile, x, y, state: 'wait' | 'slide' | 'off', from, amount, stops, timer, haptics }
+
+  function tileAt(x, y) {
+    for (const tile of ui.tiles.children) {
+      if (tile.disabled) continue;
+      const r = tile.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return tile;
+    }
+    return null;
+  }
+
+  function showSlide(food, amount, travel) {
+    const [number, ...unit] = formatAmount(food, amount).split(' ');
+    ui.slideName.textContent = food.n;
+    ui.slideNumber.textContent = number;
+    ui.slideUnit.textContent = unit.join(' ');
+    const counted = countedAmount(food, amount);
+    ui.slideLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal`;
+    ui.slideTicks.style.transform = `translate3d(${(travel % 50).toFixed(1)}px, 0, 0)`;
+    ui.slide.classList.add('is-shown');
+  }
+
+  function beginSlide() {
+    clearTimeout(touch.timer);
+    touch.state = 'slide';
+    touch.from = usualAmount(touch.id);
+    touch.amount = touch.from;
+    touch.stops = pastAmounts(log, touch.id);
+    app.hideToast();
+    showSlide(getFood(log, touch.id), touch.amount, 0);
+  }
+
+  function moveSlide(x) {
+    const food = getFood(log, touch.id);
+    const { amount, travel } = slideAmount(touch.from, x - touch.x, food.s, touch.stops);
+    if (amount !== touch.amount) touch.haptics.tick();
+    touch.amount = amount;
+    showSlide(food, amount, travel);
+  }
+
+  function endTouch() {
+    clearTimeout(touch.timer);
+    touch.tile.classList.remove('is-pressed');
+    ui.slide.classList.remove('is-shown');
+    const ended = touch;
+    touch = null;
+    return ended;
+  }
+
+  app.attachDrag(ui.grid, ui.gridHx, {
+    start(x, y, haptics) {
+      const tile = tileAt(x, y);
+      if (!tile || touch) return false;
+      touch = { id: shownTiles[Number(tile.dataset.n)], tile, x, y, state: 'wait', haptics };
+      tile.classList.add('is-pressed');
+      touch.timer = setTimeout(() => {
+        if (touch?.state === 'wait') beginSlide();
+      }, HOLD_MS);
+      return true;
+    },
+    move(x, y) {
+      if (!touch) return;
+      const dx = x - touch.x;
+      const dy = y - touch.y;
+      if (touch.state === 'wait') {
+        if (Math.abs(dx) > SLIDE_START_PX && Math.abs(dx) > Math.abs(dy)) {
+          // The slide starts from here, so the first step still takes a full step of the finger
+          touch.x += Math.sign(dx) * SLIDE_START_PX;
+          beginSlide();
+        } else if (Math.abs(dy) > 24) {
+          // Moved off the food: letting go adds nothing
+          clearTimeout(touch.timer);
+          touch.state = 'off';
+          touch.tile.classList.remove('is-pressed');
+        }
+      }
+      if (touch.state === 'slide') moveSlide(x);
+    },
+    end(cancelled) {
+      if (!touch) return;
+      const { id, state, amount } = endTouch();
+      if (cancelled || state === 'off') return;
+      const picked = { f: id, a: state === 'slide' ? amount : usualAmount(id) };
+      if (isSearching()) ui.search.value = '';
+      logFoods([picked]);
+    },
+  });
+
+  // Keyboard and VoiceOver presses arrive as a click with no pointer behind them
+  ui.tiles.addEventListener('click', (e) => {
+    const tile = e.target.closest('.food-tile');
+    if (!tile || e.detail !== 0) return;
+    const id = shownTiles[Number(tile.dataset.n)];
+    logFoods([{ f: id, a: usualAmount(id) }]);
+  });
+
+  /* Search. While typing, the results stand where the grid was, over the keyboard. Touching one
+     keeps the keyboard up for the next word; touching anything else puts it away. */
+  let searchLift = 0;
+  const isSearching = () => document.activeElement === ui.search;
+
+  function keepKeyboard(e) {
+    if (isSearching() && e.target.closest('.food-grid')) e.preventDefault();
+  }
+  ui.grid.addEventListener('touchstart', keepKeyboard, { passive: false });
+  ui.grid.addEventListener('mousedown', keepKeyboard);
+
+  ui.sheet.addEventListener('pointerdown', (e) => {
+    if (isSearching() && !e.target.closest('.food-search, .food-grid')) ui.search.blur();
+  });
+  ui.search.addEventListener('focus', () => ui.sheet.classList.add('is-searching'));
+  ui.search.addEventListener('blur', () => {
+    ui.sheet.classList.remove('is-searching');
+    ui.search.value = '';
+    renderTiles();
+  });
+  ui.search.addEventListener('input', renderTiles);
+  ui.search.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    ui.search.blur();
+  });
+
+  // How far the keyboard covers the screen: the foods and the search line move up by it
+  function setLift(px) {
+    if (px === searchLift) return;
+    searchLift = px;
+    ui.sheet.style.setProperty('--search-lift', `${px}px`);
+    ui.mealList.scrollTop = ui.mealList.scrollHeight;
+    placeToast();
+  }
+
+  /* One logged food: its amount and meal, over whatever is open */
+  let editing = null; // { day, item, meal, from }
+
+  function readAmount() {
+    const text = ui.amountInput.value.trim().replace(',', '.');
+    const amount = Math.round(Number(text) * 100) / 100;
+    return text !== '' && Number.isFinite(amount) && amount > 0 && amount <= MAX_AMOUNT ? amount : null;
+  }
+
+  function writeAmount(amount) {
+    ui.amountInput.value = String(amount);
+    app.fitInput(ui.amountInput);
+    renderAmountLine();
+  }
+
+  function renderAmountLine() {
+    const food = getFood(log, editing.item.f);
+    const amount = readAmount() ?? 0;
+    const counted = countedAmount(food, amount);
+    ui.amountUnit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
+    ui.amountLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein`;
+  }
+
+  function openAmount(day, itemId) {
+    const item = itemsOn(day).find((entry) => entry.i === itemId);
+    if (!item) return;
+    editing = { day, item, meal: item.m };
+    app.hideToast();
+    ui.amountTitle.textContent = getFood(log, item.f).n;
+    setMealTabs(ui.amountMeals, item.m);
+    writeAmount(item.a);
+    ui.amountSheet.style.transition = '';
+    ui.amountBackdrop.style.transition = '';
+    ui.amountSheet.inert = false;
+    ui.amountSheet.setAttribute('aria-hidden', 'false');
+    ui.amountBackdrop.setAttribute('aria-hidden', 'false');
+    ui.amountBackdrop.classList.add('is-open');
+    ui.amountSheet.classList.add('is-open');
+  }
+
+  function closeAmount() {
+    if (!editing) return;
+    editing = null;
+    if (ui.amountSheet.contains(document.activeElement)) document.activeElement.blur();
+    app.swallowClicks();
+    ui.amountSheet.classList.remove('is-open');
+    ui.amountSheet.setAttribute('aria-hidden', 'true');
+    ui.amountSheet.inert = true;
+    ui.amountBackdrop.classList.remove('is-open');
+    ui.amountBackdrop.setAttribute('aria-hidden', 'true');
+    app.settle();
+  }
+
+  function saveAmount() {
+    const { day, item, meal } = editing;
+    const amount = readAmount();
+    if (amount === null) {
+      app.shake(ui.amountInput);
+      return;
+    }
+    closeAmount();
+    if (amount === item.a && meal === item.m) return;
+    if (app.guard('Change food')) return;
+    const food = getFood(log, item.f);
+    const next = changeItem(log, day, item.i, { a: amount, m: meal });
+    const message = amount === item.a
+      ? `${food.n} moved to ${MEALS[meal].toLowerCase()}.`
+      : `${food.n} changed to ${formatAmount(food, amount)}.`;
+    change(day, next, message);
+  }
+
+  function deleteItem(day, item) {
+    if (app.guard('Delete food')) return;
+    change(day, removeItem(log, day, item.i), `${getFood(log, item.f).n} deleted.`);
+  }
+
+  app.registerStepper('amount', {
+    get sizes() {
+      const { s, u } = getFood(log, editing.item.f);
+      return u === 'g' || u === 'ml' ? [s, s * 2, s * 10] : [s, s, s * 5];
+    },
+    min: 0,
+    max: MAX_AMOUNT,
+    read: () => readAmount() ?? 0,
+    write: (amount) => writeAmount(Math.round(amount * 100) / 100),
+    input: ui.amountInput,
+    isDraft: false,
+  });
+
+  function onRowClick(e) {
+    const row = e.target.closest('.food-row');
+    if (!row) return;
+    if (row.dataset.typed) app.openCalories(row.dataset.typed);
+    else openAmount(row.dataset.day, row.dataset.id);
+  }
+
+  ui.list.addEventListener('click', onRowClick);
+  ui.mealList.addEventListener('click', onRowClick);
+  ui.amountInput.addEventListener('input', renderAmountLine);
+  ui.amountInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveAmount();
+  });
+  ui.amountMeals.addEventListener('click', (e) => {
+    const tab = e.target.closest('.seg-btn');
+    if (!tab || !editing) return;
+    editing.meal = Number(tab.dataset.meal);
+    setMealTabs(ui.amountMeals, editing.meal);
+  });
+  ui.amountSave.addEventListener('click', saveAmount);
+  ui.amountDelete.addEventListener('click', () => {
+    const { day, item } = editing;
+    closeAmount();
+    deleteItem(day, item);
+  });
+  ui.amountBackdrop.addEventListener('click', closeAmount);
+  app.attachSheetDrag(ui.amountSheet, ui.amountBackdrop, closeAmount);
+
+  ui.addBtn.addEventListener('click', open);
+  ui.doneBtn.addEventListener('click', app.closeSheets);
+  ui.prevDay.addEventListener('click', () => moveDay(-1));
+  ui.nextDay.addEventListener('click', () => moveDay(1));
+  ui.meals.addEventListener('click', (e) => {
+    const tab = e.target.closest('.seg-btn');
+    if (!tab) return;
+    sheetMeal = Number(tab.dataset.meal);
+    renderSheet();
+  });
+
+  /* The page: pulling the card up is native scrolling; its head is also a button there and back */
+  const cardTop = () => ui.card.offsetTop;
+  const isShown = () => ui.stage.scrollTop > cardTop() / 2;
+
+  ui.head.addEventListener('click', () => {
+    ui.stage.scrollTo({ top: isShown() ? 0 : cardTop(), behavior: app.reduceMotion() ? 'auto' : 'smooth' });
+  });
+
+  let wasShown = false;
+  ui.stage.addEventListener('scroll', () => {
+    const shown = isShown();
+    if (shown === wasShown) return;
+    wasShown = shown;
+    app.onPage(shown);
+  }, { passive: true });
+
+  function render() {
+    renderCard();
+    if (isOpen()) renderSheet();
+    freshIds = new Set();
+  }
+
+  return {
+    render,
+    renderCard,
+    closeAmount,
+    setLift,
+    placeToast,
+    isShown,
+    isEditing: () => editing !== null,
+    sheets: { food: ui.sheet, amount: ui.amountSheet },
+    getLog: () => log,
+    // A restored backup or another open copy of Scale
+    setLog(next, { keep = true } = {}) {
+      log = next;
+      if (keep) save();
+    },
+    itemsOn,
+    // The day changed while the app stayed open
+    syncToday(previous) {
+      if (sheetDay === previous) sheetDay = app.todayKey();
+    },
+    // The line on the Calories tab that says how much of the day is foods
+    renderCaloriesLine(day, isRefused = false) {
+      const items = itemsOn(day);
+      ui.calLine.hidden = items.length === 0;
+      ui.calLine.classList.toggle('is-over', isRefused);
+      const kcal = formatCalories(sumItems(items).kcal);
+      const already = isRefused ? ' already' : '';
+      ui.calLine.textContent = items.length === 1
+        ? `The food logged is${already} ${kcal} kcal.`
+        : `The ${items.length} foods logged${already} add up to ${kcal} kcal.`;
+    },
+  };
+}
