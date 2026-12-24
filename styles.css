@@ -2473,6 +2473,215 @@ body {
   opacity: 1;
 }
 
+/* Several picked foods held at once: the one under the finger, with how many come along */
+.food-ghost[data-count]::before {
+  box-shadow: 0 6px 0 -1px #333, 0 7px 0 -1px #000, 0 13px 0 -2px #262626;
+}
+
+.food-ghost[data-count]::after {
+  content: attr(data-count);
+  position: absolute;
+  top: -14px;
+  right: -4px;
+  min-width: 26px;
+  padding: 0 7px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+}
+
+/* Picking several foods: a circle comes in beside each, in place of its balance */
+.food-select-btn {
+  display: block;
+  min-height: 44px;
+  margin: 0 -14px 0 auto; /* the word ends where the calories do */
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-dim);
+}
+
+.food-select-btn.is-pressed {
+  opacity: 0.6;
+}
+
+.is-picking .food-select-btn {
+  visibility: hidden;
+}
+
+/* 44 px wide for the finger, which picks as it goes down them and never scrolls (CIRCLE_W in food-rows.js) */
+.food-pick {
+  position: absolute;
+  inset: 0 auto 0 -4px;
+  width: 48px;
+  pointer-events: none;
+}
+
+.is-picking .food-pick {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.food-pick::before,
+.food-pick::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  opacity: 0;
+  transition: opacity 160ms ease, transform 200ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.food-pick::before {
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+  transform: scale(0.5);
+}
+
+.food-pick::after {
+  left: 12px;
+  width: 6px;
+  height: 11px;
+  margin-top: -7.5px;
+  border: solid var(--accent-text);
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(42deg) scale(0.5);
+}
+
+.is-picking .food-pick::before {
+  opacity: 1;
+  transform: none;
+}
+
+.is-picked .food-pick::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.is-picking .is-picked .food-pick::after {
+  opacity: 1;
+  transform: rotate(42deg);
+}
+
+.food-row .food-name {
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.is-picking .food-row[data-id] .food-name {
+  transform: translate3d(32px, 0, 0);
+}
+
+.is-picking .food-row .balance {
+  opacity: 0;
+}
+
+.is-picking .food-row.is-typed {
+  opacity: 0.4;
+}
+
+/* The bar while foods are picked, over what stands at that place otherwise */
+.has-pick-bar > :not(.pick-bar) {
+  visibility: hidden;
+}
+
+.pick-bar {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 160ms ease, transform 220ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 160ms;
+}
+
+.pick-bar.is-shown {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+  pointer-events: auto;
+}
+
+.pick-main,
+.pick-meals {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 6px;
+  background: var(--surface);
+}
+
+/* On the food card the list runs on behind it, so it covers the space around it as well */
+.food-actions .pick-main,
+.food-actions .pick-meals {
+  box-shadow: 0 1px 0 6px var(--surface);
+}
+
+.pick-bar:not(.is-moving) .pick-meals,
+.pick-bar.is-moving .pick-main {
+  display: none;
+}
+
+.pick-bar button {
+  flex: none;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.pick-bar button.is-pressed {
+  opacity: 0.6;
+}
+
+.pick-bar .pick-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: none;
+  color: var(--text-dim);
+  font-size: 24px;
+}
+
+.pick-text {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-bar .pick-delete-btn {
+  background: var(--over);
+  color: #fff;
+}
+
+.pick-bar.has-picks .pick-all-btn,
+.pick-bar:not(.has-picks) .pick-all-btn ~ button {
+  display: none;
+}
+
+.pick-bar .pick-meals button[data-meal] {
+  flex: 1 1 auto;
+  padding: 0 2px;
+  font-size: clamp(12px, 3.6vw, 14px);
+}
+
+.pick-bar button:disabled {
+  opacity: 0.35;
+}
+
 /* The four meals, over the list while a food is held */
 .meal-bands {
   position: fixed;
@@ -2574,6 +2783,21 @@ body {
 
 .is-receipt .food-row .balance {
   display: none;
+}
+
+.is-receipt .food-select-btn,
+.is-receipt .food-pick::before {
+  color: #555;
+  border-color: #555;
+}
+
+.is-receipt .is-picked .food-pick::before {
+  background: #111;
+  border-color: #111;
+}
+
+.is-receipt .food-pick::after {
+  border-color: #fff;
 }
 
 .is-receipt .food-row .food-amount {
@@ -2717,7 +2941,17 @@ html[data-toast] .food-meal-list {
   touch-action: none;
 }
 
+/* Nothing is added while logged foods are picked */
+.food-meal-list.is-picking ~ .food-lower .food-grid {
+  pointer-events: none;
+}
+
+.food-meal-list.is-picking ~ .food-lower .food-tiles {
+  opacity: 0.35;
+}
+
 .food-tiles {
+  transition: opacity 160ms ease;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: var(--tile-height);
@@ -2857,6 +3091,7 @@ html[data-toast] .food-meal-list {
 }
 
 .food-bar {
+  position: relative;
   display: flex;
   gap: 8px;
   margin-top: 10px;

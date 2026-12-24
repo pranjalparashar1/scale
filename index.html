@@ -394,7 +394,7 @@
         </div>
         <!-- The line drawn through the foods' holes -->
         <svg id="food-line" class="food-line" aria-hidden="true" data-part="Food Line"><polyline id="food-line-path" /></svg>
-        <div class="food-bar">
+        <div id="food-bar" class="food-bar">
           <input
             id="food-search"
             class="food-search"
@@ -423,6 +423,26 @@
       <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
       <span id="food-slide-line" class="food-slide-line"></span>
       <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
+    </div>
+
+    <!-- While several logged foods are picked, in place of the search line or of Add food (moved there by food.js) -->
+    <div id="pick-bar" class="pick-bar" data-part="Pick Bar">
+      <div class="pick-main">
+        <button id="pick-stop-btn" class="pick-icon-btn" type="button" aria-label="Stop picking foods" data-part="Stop Picking Button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+        <span id="pick-text" class="pick-text" aria-live="polite"></span>
+        <button id="pick-all-btn" class="pick-all-btn" type="button" data-part="Pick All Button">All</button>
+        <button id="pick-move-btn" type="button" data-part="Move Foods Button">Move</button>
+        <button id="pick-delete-btn" class="pick-delete-btn" type="button" data-part="Delete Foods Button">Delete</button>
+      </div>
+      <div id="pick-meals" class="pick-meals">
+        <button id="pick-back-btn" class="pick-icon-btn" type="button" aria-label="Back" data-part="Move Back Button">‹</button>
+        <button type="button" data-meal="0" data-part="Move To Meal Button">Breakfast</button>
+        <button type="button" data-meal="1" data-part="Move To Meal Button">Lunch</button>
+        <button type="button" data-meal="2" data-part="Move To Meal Button">Dinner</button>
+        <button type="button" data-meal="3" data-part="Move To Meal Button">Snacks</button>
+      </div>
     </div>
 
     <!-- The four meals, over the food card's list while a logged food is held -->
@@ -616,7 +636,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.57.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.58.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>

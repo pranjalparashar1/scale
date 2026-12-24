@@ -78,6 +78,10 @@ export function mountFood(app) {
     list: $('food-list'),
     addBtn: $('add-food-btn'),
     actions: $('food-actions'),
+    pickBar: $('pick-bar'),
+    pickText: $('pick-text'),
+    pickAll: $('pick-all-btn'),
+    pickMeals: $('pick-meals'),
     viewLabel: $('food-view-label'),
     viewSelect: $('food-view-select'),
     sheet: $('food-sheet'),
@@ -101,6 +105,7 @@ export function mountFood(app) {
     none: $('food-none'),
     gridHx: $('food-grid-hx'),
     bands: $('meal-bands'),
+    bar: $('food-bar'),
     search: $('food-search'),
     doneBtn: $('food-done-btn'),
     amountSheet: $('amount-sheet'),
@@ -254,7 +259,7 @@ export function mountFood(app) {
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-name', food.n), setBalance(buildBalance(), item.k, item.p), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
+    row.append(span('food-pick', ''), span('food-name', food.n), setBalance(buildBalance(), item.k, item.p), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
     row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal`);
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
@@ -309,7 +314,9 @@ export function mountFood(app) {
       parts.unshift(receiptHead(day));
       parts.push(receiptTotals(kcal + rest, protein, proteinRating(kcal, protein)));
     }
+    if (items.length > 1) parts.splice(isReceipt ? -1 : parts.length, 0, buildSelect(ui.list));
     ui.list.replaceChildren(...parts);
+    keepPicking(ui.list);
   }
 
   function clockTime(minutes) {
@@ -388,7 +395,9 @@ export function mountFood(app) {
       ui.mealList.replaceChildren(empty);
     } else {
       ui.mealList.replaceChildren(...items.map((item) => buildRow(sheetDay, item)));
+      if (items.length > 1) ui.mealList.append(buildSelect(ui.mealList));
     }
+    keepPicking(ui.mealList);
     renderTiles();
   }
 
@@ -519,6 +528,7 @@ export function mountFood(app) {
   // The screen opens on the meal of the hour, or for a past day on its first empty meal. After that
   // the meal only changes by its tabs, so it stays while the arrows change the day.
   function open() {
+    stopPicking();
     const day = app.activeDay();
     sheetMeal = startingMeal(itemsOn(day), day === app.todayKey() ? nowMinutes() : null);
     showDay(day);
@@ -1129,9 +1139,20 @@ export function mountFood(app) {
   });
   ui.labelSave.addEventListener('click', saveLabel);
 
-  function deleteItem(day, item) {
-    if (app.guard('Delete food')) return;
-    change(day, removeItem(log, day, item.i), `${getFood(log, item.f).n} deleted.`);
+  function deleteItems(day, items) {
+    if (items.length === 0 || app.guard('Delete food')) return;
+    const next = items.reduce((sum, item) => removeItem(sum, day, item.i), log);
+    change(day, next, `${items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`} deleted.`);
+  }
+
+  function moveItems(day, items, meal, dropped) {
+    if (items.length === 1) {
+      saveItem(day, items[0], { m: meal }, dropped);
+      return;
+    }
+    if (app.guard('Change food')) return;
+    const next = items.reduce((sum, item) => changeItem(sum, day, item.i, { m: meal }), log);
+    change(day, next, `${items.length} foods moved to ${MEALS[meal].toLowerCase()}.`, dropped);
   }
 
   app.registerStepper('amount', {
@@ -1147,10 +1168,104 @@ export function mountFood(app) {
     isDraft: false,
   });
 
+  /* Picking several logged foods. The word Select under two foods or more puts a circle beside each
+     food of that list, and a bar in place of what stands under it. It ends with the bar's cross, once
+     the foods are deleted or moved, and when the list shows another day or meal. */
+  let picking = null; // { list, host what the bar stands in place of, day, place the day and meal it began in, ids: Set of the picked items' }
+
+  const placeOf = (list) => (list === ui.list ? app.activeDay() : `${sheetDay} ${sheetMeal}`);
+  const pickedItems = () => itemsOn(picking.day).filter((item) => picking.ids.has(item.i));
+
+  function buildSelect(list) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'food-select-btn';
+    button.dataset.part = 'Select Foods Button';
+    button.textContent = 'Select';
+    button.addEventListener('click', () => {
+      stopPicking();
+      const [host, day] = list === ui.list ? [ui.actions, app.activeDay()] : [ui.bar, sheetDay];
+      picking = { list, host, day, place: placeOf(list), ids: new Set() };
+      list.classList.add('is-picking');
+      host.classList.add('has-pick-bar');
+      ui.pickBar.classList.remove('is-moving');
+      host.append(ui.pickBar);
+      void ui.pickBar.offsetWidth; // so it comes in from where it was put
+      ui.pickBar.classList.add('is-shown');
+      drawPicks();
+    });
+    return button;
+  }
+
+  function stopPicking() {
+    if (!picking) return;
+    const { list, host } = picking;
+    picking = null;
+    list.classList.remove('is-picking');
+    host.classList.remove('has-pick-bar');
+    ui.pickBar.classList.remove('is-shown');
+    drawCircles(list, new Set());
+  }
+
+  // A list drawn again keeps what was picked, as long as it is the same day and meal
+  function keepPicking(list) {
+    if (picking?.list !== list) return;
+    const here = new Set(itemsOn(picking.day).map((item) => item.i));
+    picking.ids = new Set([...picking.ids].filter((id) => here.has(id)));
+    if (placeOf(list) !== picking.place || !list.querySelector('.food-select-btn')) stopPicking();
+    else drawPicks();
+  }
+
+  function pick(ids) {
+    if (ids.size === picking.ids.size && [...ids].every((id) => picking.ids.has(id))) return;
+    picking.ids = ids;
+    drawPicks();
+  }
+
+  function drawCircles(list, ids) {
+    for (const row of list.querySelectorAll('.food-row[data-id]')) {
+      row.classList.toggle('is-picked', ids.has(row.dataset.id));
+      if (picking) row.setAttribute('aria-pressed', String(ids.has(row.dataset.id)));
+      else row.removeAttribute('aria-pressed');
+    }
+  }
+
+  function drawPicks() {
+    drawCircles(picking.list, picking.ids);
+    const items = pickedItems();
+    const n = items.length;
+    ui.pickBar.classList.toggle('has-picks', n > 0);
+    ui.pickText.textContent = n === 0 ? 'Tap the foods to pick.' : `${n} ${n === 1 ? 'food' : 'foods'}, ${formatCalories(sumItems(items).kcal)} kcal`;
+    ui.pickAll.textContent = `All ${picking.list.querySelectorAll('.food-row[data-id]').length}`;
+    for (const button of ui.pickMeals.querySelectorAll('[data-meal]')) button.disabled = items.every((item) => item.m === Number(button.dataset.meal));
+  }
+
+  ui.pickBar.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button || !picking) return;
+    const { day, list } = picking;
+    const items = pickedItems();
+    if (button.id === 'pick-stop-btn') stopPicking();
+    if (button === ui.pickAll) pick(new Set([...list.querySelectorAll('.food-row[data-id]')].map((row) => row.dataset.id)));
+    if (button.id === 'pick-move-btn' || button.id === 'pick-back-btn') ui.pickBar.classList.toggle('is-moving');
+    if (button.id === 'pick-delete-btn') {
+      stopPicking();
+      deleteItems(day, items);
+    }
+    if (button.dataset.meal) {
+      stopPicking();
+      moveItems(day, items, Number(button.dataset.meal));
+    }
+  });
+
   function onRowClick(e) {
     const row = e.target.closest('.food-row');
     if (!row) return;
-    if (row.dataset.typed) app.openCalories(row.dataset.typed);
+    if (picking) {
+      const ids = new Set(picking.ids);
+      if (!ids.delete(row.dataset.id)) ids.add(row.dataset.id);
+      if (row.dataset.id) pick(ids);
+    } else if (row.dataset.typed) app.openCalories(row.dataset.typed);
     else openAmount(row.dataset.day, row.dataset.id);
   }
 
@@ -1191,21 +1306,27 @@ export function mountFood(app) {
     },
     meals: () => (list === ui.list ? showBands() : [...ui.meals.querySelectorAll('.seg-btn')]),
     ceiling: () => (list === ui.list ? 0 : ui.meals.getBoundingClientRect().bottom + 4),
-    moved(row, meal, top) {
+    moved(rows, meal, held, top) {
       ui.bands.classList.remove('is-shown');
-      const item = itemOf(row);
-      const dropped = { id: item.i, top };
-      if (meal === null || meal === item.m) glide(redraw, dropped);
-      else saveItem(row.dataset.day, item, { m: meal }, dropped);
+      const items = rows.map(itemOf);
+      const dropped = { id: held.dataset.id, top };
+      if (meal === null || items.every((item) => item.m === meal)) {
+        glide(redraw, dropped);
+        return;
+      }
+      stopPicking();
+      moveItems(held.dataset.day, items, meal, dropped);
     },
+    picked: () => (picking?.list === list ? picking.ids : null),
+    pick,
     name: (row) => getFood(log, itemOf(row).f).n,
     deleted(row) {
       const item = itemOf(row);
-      if (item) deleteItem(row.dataset.day, item);
+      if (item) deleteItems(row.dataset.day, [item]);
     },
-    // A swipe leaves a button to tap at once, and only a mouse still clicks after it
-    ended(isSwipe) {
-      app.swallowClicks(isSwipe ? 60 : undefined);
+    // After a swipe or a run down the circles the next tap can come at once, and only a mouse still clicks
+    ended(isTapNext) {
+      app.swallowClicks(isTapNext ? 60 : undefined);
       if (isStale) redraw();
     },
   }, app));
@@ -1226,7 +1347,7 @@ export function mountFood(app) {
   ui.amountDelete.addEventListener('click', () => {
     const { day, item } = editing;
     closeOver();
-    deleteItem(day, item);
+    deleteItems(day, [item]);
   });
   ui.overBackdrop.addEventListener('click', closeOver);
   app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
@@ -1257,6 +1378,7 @@ export function mountFood(app) {
     if (shown === wasShown) return;
     wasShown = shown;
     ui.actions.classList.toggle('is-shown', shown);
+    if (!shown && picking?.list === ui.list) stopPicking();
     app.onPage(shown);
   }, { passive: true });
 
@@ -1283,6 +1405,7 @@ export function mountFood(app) {
     placeToast,
     isShown,
     overSheet: () => over,
+    isPicking: () => picking !== null,
     sheet: ui.sheet,
     getLog: () => log,
     // A restored backup or another open copy of Scale

@@ -59,6 +59,14 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, holding its amount and sliding up or down changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
+| Select Foods Button | The word Select under a list of two foods or more; starts picking several | `.food-select-btn` built in `food.js` |
+| Pick Bar | Stands in place of the search line or of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
+| Stop Picking Button | The cross at its left; lets all foods go | `#pick-stop-btn` in `index.html` |
+| Pick All Button | Picks every food in the list; there while none is picked | `#pick-all-btn` in `index.html` |
+| Move Foods Button | Shows the four meals to move the picked foods to | `#pick-move-btn` in `index.html` |
+| Move Back Button | From the four meals back to Move and Delete | `#pick-back-btn` in `index.html` |
+| Move To Meal Button | One of those meals; dimmed when all the picked foods are in it already | `.pick-meals` in `index.html` |
+| Delete Foods Button | Deletes the picked foods, with one Undo | `#pick-delete-btn` in `index.html` |
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
 | Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
