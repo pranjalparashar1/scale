@@ -4071,15 +4071,6 @@ html[data-toast] .food-meal-list::after {
   border-top: 1px dashed #999;
 }
 
-.receipt-status {
-  margin: 12px 0 0;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #555;
-}
-
 .receipt-actions {
   position: relative;
   z-index: 2;
