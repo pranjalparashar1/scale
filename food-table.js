@@ -3,7 +3,7 @@
 //   food-data/packets-1.txt  15,726 packets sold in India, barcode, name, kcal, protein, grams in a serving
 // Values are per 100 g. Each table stays text and only the lines shown become foods, so opening
 // them takes no time that shows. No DOM, so the tests can run it.
-import { words } from './food-core.js';
+import { singulars, words } from './food-core.js';
 
 const FILES = { usda: './food-data/usda-1.txt', packets: './food-data/packets-1.txt' };
 
@@ -51,34 +51,47 @@ const isLetter = (code) => (code >= 97 && code <= 122) || (code >= 48 && code <=
 function findWord(line, token, from, to) {
   let at = line.indexOf(token, from);
   while (at >= 0 && at < to) {
-    if (at === from || !isLetter(line.charCodeAt(at - 1))) return at;
+    if (at === 0 || !isLetter(line.charCodeAt(at - 1))) return at;
     at = line.indexOf(token, at + 1);
   }
   return -1;
 }
 
+// Where a word is, or the word it is the plural of, and whether it is there whole. A plural only
+// counts for a whole word (see singulars in food-core.js).
+function findToken(line, token, one, from, to) {
+  const isWholeAt = (at, length) => at + length >= to || !isLetter(line.charCodeAt(at + length));
+  const at = findWord(line, token, from, to);
+  if (at >= 0 && isWholeAt(at, token.length)) return { at, isWhole: true };
+  for (const form of one) {
+    for (let n = findWord(line, form, from, to); n >= 0; n = findWord(line, form, n + 1, to)) {
+      if (isWholeAt(n, form.length)) return { at: n, isWhole: true };
+    }
+  }
+  return at < 0 ? null : { at, isWhole: false };
+}
+
 // The best foods for a query: every word must begin a word of the name. Early words, whole words
 // and short names come first.
 export function searchTables(tables, query, max) {
-  const tokens = words(query);
+  const tokens = words(query).map((token) => ({ token, one: singulars(token) }));
   if (!tables || tokens.length === 0 || max <= 0) return [];
   const hits = [];
   for (const kind of ['usda', 'packets']) {
     const { folded, name } = tables[kind];
     for (let n = 0; n < folded.length; n += 1) {
       const line = folded[n];
-      if (!line.includes(tokens[0])) continue;
+      if (![tokens[0].token, ...tokens[0].one].some((form) => line.includes(form))) continue;
       const from = name === 0 ? 0 : line.indexOf('\t') + 1;
       const to = line.indexOf('\t', from);
       let score = (to - from) * 0.5;
-      for (const token of tokens) {
-        const at = findWord(line, token, from, to);
-        if (at < 0) {
+      for (const { token, one } of tokens) {
+        const hit = findToken(line, token, one, from, to);
+        if (!hit) {
           score = -1;
           break;
         }
-        const isWhole = at + token.length >= to || !isLetter(line.charCodeAt(at + token.length));
-        score += (at - from) + (isWhole ? 0 : 12);
+        score += (hit.at - from) + (hit.isWhole ? 0 : 12);
       }
       if (score >= 0) hits.push({ kind, n, score });
     }

@@ -28,6 +28,7 @@ import {
   removeItem,
   sanitizeFoodLog,
   searchFoods,
+  singulars,
   slideAmount,
   startingMeal,
   sumItems,
@@ -251,4 +252,13 @@ test('by the clock, foods close together are one sitting; by size, the biggest c
   assert.deepEqual(groupByTime([]), []);
   assert.equal(biggestFirst(items).map((x) => x.i).join(''), 'cbda');
   assert.equal(items[0].i, 'd'); // the log itself is not sorted
+});
+
+test('a plural finds the food it is the plural of', () => {
+  const log = emptyFoodLog();
+  const first = (query) => getFood(log, searchFoods(log, query, 1)[0])?.n;
+  for (const [query, name] of [['bananas', 'Banana'], ['rotis', 'Roti'], ['idlis', 'Idli'], ['dosas', 'Dosa'], ['potatoes', 'Potato'], ['eggs', 'Egg'], ['almonds', 'Almonds']]) assert.equal(first(query), name, query);
+  assert.deepEqual(singulars('berries'), ['berrie', 'berri', 'berry']);
+  assert.deepEqual(singulars('bus'), []);
+  assert.deepEqual(singulars('glass'), []);
 });

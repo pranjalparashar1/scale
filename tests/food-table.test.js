@@ -71,3 +71,9 @@ test('the tables that ship can be read: names, sane values, no barcode twice', (
     assert.ok(name && Number(kcal) <= 950 && Number(protein) <= 105, line);
   }
 });
+
+test('a plural finds a whole word only, and whole words come before beginnings', () => {
+  const tables = openTables('Rotisserie chicken\t200\t20\t\t\nRoti, plain\t297\t11\t\t\nBanana chips\t519\t2\t\t\nBananarama\t100\t1\t\t\n', '1\tMasala Roti\t300\t9\t\n');
+  assert.deepEqual(searchTables(tables, 'rotis', 5).map((hit) => hit.food.n), ['Roti, plain', 'Masala Roti', 'Rotisserie chicken']);
+  assert.deepEqual(searchTables(tables, 'bananas', 5).map((hit) => hit.food.n), ['Banana chips']);
+});

@@ -379,14 +379,26 @@ export function fillFoodCalories(entries, log) {
 
 export const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9%]+/).filter(Boolean);
 
+// A word that may be the plural of another, with that other word: "bananas" is also "banana". A plural
+// is a whole word, so what it stands for has to be a whole word of the name as well.
+export function singulars(word) {
+  if (word.length < 4 || !word.endsWith('s') || word.endsWith('ss')) return [];
+  const forms = [word.slice(0, -1)];
+  if (word.endsWith('es')) forms.push(word.slice(0, -2));
+  if (word.endsWith('ies')) forms.push(`${word.slice(0, -3)}y`);
+  return forms;
+}
+
 function scoreFood(food, tokens, used) {
   const name = words(food.n);
   const other = words(food.x ?? '');
   let score = 0;
   for (const token of tokens) {
-    const at = name.findIndex((w) => w.startsWith(token));
-    if (at >= 0) score += 10 - Math.min(at, 4) + (name[at] === token ? 4 : 0);
-    else if (other.some((w) => w.startsWith(token))) score += other.includes(token) ? 7 : 4;
+    const one = singulars(token);
+    const isWhole = (w) => w === token || one.includes(w);
+    const at = name.findIndex((w) => w.startsWith(token) || isWhole(w));
+    if (at >= 0) score += 10 - Math.min(at, 4) + (isWhole(name[at]) ? 4 : 0);
+    else if (other.some((w) => w.startsWith(token) || isWhole(w))) score += other.some(isWhole) ? 7 : 4;
     else return 0;
   }
   return score + (used ? 3 : 0) - name.length * 0.3;
