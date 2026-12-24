@@ -73,7 +73,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food View Menu | Chooses how the Food Card shows the day: by meal, by time, biggest first or as a receipt | `.food-view-btn` in `index.html` |
 | Food View Select | The native menu inside it | `#food-view-select` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; at the same place on both pages | `#add-food-btn` in `index.html` |
-| Add Food Screen | Tall sheet that logs foods to one day and meal | `#food-sheet` in `index.html` |
+| Add Food Screen | Tall sheet that logs foods to one day and meal; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
 | Food Previous Day Button | Moves the Add Food Screen back one day | `#food-prev-day` in `index.html` |
 | Food Next Day Button | Moves the Add Food Screen forward one day | `#food-next-day` in `index.html` |
@@ -82,7 +82,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
-| Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide up or down sets it first, dragging away does nothing | `.food-tile` built in `food.js` |
+| Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide up or down sets it first, dragging away logs nothing, and swiping down closes the screen | `.food-tile` built in `food.js` |
 | Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
 | Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |

@@ -19,6 +19,8 @@ import {
   formatWeightValue,
   formatWeightEntry,
   holdTier,
+  isPulledShut,
+  readPull,
   stepValue,
   getCalorieStatus,
   getSleepStatus,
@@ -442,4 +444,29 @@ test('hold to step grows like holding delete, and bigger steps land on round num
   assert.equal(stepValue(1200, -1, 100, true, 0, 25000), 1100);
   assert.equal(stepValue(5, -1, 10, false, 0, 25000), 0);
   assert.equal(stepValue(24990, 1, 500, true, 0, 25000), 25000);
+});
+
+test('a finger on a card pulls it only when it goes down more than sideways', () => {
+  assert.equal(readPull(0, 10), 'wait'); // may still be a tap
+  assert.equal(readPull(6, 7), 'wait');
+  assert.equal(readPull(0, 11), 'pull');
+  assert.equal(readPull(-9, 12), 'pull');
+  assert.equal(readPull(12, 12), 'other');
+  assert.equal(readPull(14, 3), 'other');
+  assert.equal(readPull(0, -20), 'other');
+});
+
+test('a pulled card closes far enough down or on a flick, and not on the way back up', () => {
+  const pull = { dy: 0, travel: 0, speed: 0, height: 800, room: 600, isHeader: false };
+  assert.equal(isPulledShut({ ...pull, dy: 100, travel: 110 }), false);
+  assert.equal(isPulledShut({ ...pull, dy: 111, travel: 121 }), true);
+  assert.equal(isPulledShut({ ...pull, dy: 90, travel: 100, height: 300 }), true); // a low card
+  assert.equal(isPulledShut({ ...pull, dy: 200, travel: 210, speed: -0.6 }), false);
+  assert.equal(isPulledShut({ ...pull, dy: 20, travel: 35, speed: 1 }), false); // a brush
+  assert.equal(isPulledShut({ ...pull, dy: 20, travel: 35, speed: 1, isHeader: true }), true);
+  assert.equal(isPulledShut({ ...pull, dy: 35, travel: 45, speed: 1 }), true);
+  assert.equal(isPulledShut({ ...pull, dy: 35, travel: 45, speed: 0.2 }), false);
+  // From Done, 44 px above the bottom of the screen
+  assert.equal(isPulledShut({ ...pull, dy: 15, travel: 25, speed: 1, room: 44 }), true);
+  assert.equal(isPulledShut({ ...pull, dy: 28, travel: 38, room: 44 }), true);
 });
