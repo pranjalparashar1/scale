@@ -2836,9 +2836,14 @@ html[data-toast] .food-meal-list {
   white-space: nowrap;
 }
 
-/* Results keep the keyboard, so touches go to them directly and not to the haptic switch */
+/* Results keep the keyboard, so touches don't go to the haptic switch. They go to the grid itself, which
+   stays in place through a whole touch while the results on it can be drawn again. */
 .has-results .food-grid .hx {
   display: none !important;
+}
+
+.has-results .food-tile {
+  pointer-events: none;
 }
 
 .food-none {
