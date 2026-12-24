@@ -3556,16 +3556,10 @@ html[data-toast] .food-meal-list::after {
   background: var(--surface-3);
 }
 
-.label-per {
-  margin: 12px 2px 8px;
-  font-size: 13px;
-  color: var(--text-dim);
-}
-
 /* .sheet, so these win over .seg-mode's four columns */
 .sheet .label-units {
   grid-template-columns: repeat(3, 1fr);
-  margin-bottom: 8px;
+  margin: 16px 0 8px;
 }
 
 .sheet .label-units .seg-thumb {
