@@ -2440,14 +2440,14 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 22px 0 2px;
+  padding: 12px 0 2px;
   font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
 
 .food-meal:first-child {
-  padding-top: 8px;
+  padding-top: 4px;
 }
 
 .food-meal-kcal {
@@ -2465,7 +2465,7 @@ body {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: 32px;
   font-size: 15px;
   text-align: left;
   font-variant-numeric: tabular-nums;
@@ -2485,7 +2485,7 @@ body {
 .food-amount {
   grid-column: -3;
   min-width: 70px;
-  padding: 5px 9px;
+  padding: 3px 8px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
   font-size: 13px;
@@ -2498,10 +2498,15 @@ body {
   position: absolute;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-button);
+  border-radius: 9px;
   background: var(--over);
   color: #fff;
   touch-action: pan-y;
+}
+
+.food-row-delete svg {
+  width: 18px;
+  height: 18px;
 }
 
 .food-row-delete.is-pressed {
@@ -2852,7 +2857,7 @@ body {
 
 .food-row.is-typed {
   grid-template-columns: minmax(0, 1fr) 52px;
-  margin-top: 8px;
+  margin-top: 4px;
   color: var(--text-dim);
 }
 
