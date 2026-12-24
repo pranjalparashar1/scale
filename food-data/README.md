@@ -5,6 +5,6 @@ Built by a script from the sources below; don't edit them by hand. Values are pe
 | File | Columns, separated by tabs | Source |
 | :--- | :--- | :--- |
 | `usda-1.txt` | name, kcal, protein, grams in a portion, the portion's word | [USDA FoodData Central](https://fdc.nal.usda.gov/), public domain |
-| `packets-1.txt` | barcode, name, kcal, protein, grams in a serving | [Open Food Facts](https://world.openfoodfacts.org/), products sold in India |
+| `packets-2.txt` | barcode, name, kcal, protein, grams in a serving | [Open Food Facts](https://world.openfoodfacts.org/), products sold in India |
 
-`packets-1.txt` is a database derived from Open Food Facts and is made available under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Its individual contents are under the [Database Contents Licence](https://opendatacommons.org/licenses/dbcl/1-0/). Entries whose calories don't fit their protein, carbohydrates and fat were left out.
+`packets-2.txt` is a database derived from Open Food Facts and is made available under the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Its individual contents are under the [Database Contents Licence](https://opendatacommons.org/licenses/dbcl/1-0/). Entries whose calories don't fit their protein, carbohydrates and fat were left out, and in `packets-2.txt` also 139 whose calories are far too few for what their name says they are, such as jaggery with 20 kcal in 100 g.
