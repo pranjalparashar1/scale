@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.2';
+const APP_VERSION = '1.59.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -413,10 +413,14 @@ function clearMarkerTimers() {
   markerClearTimer = 0;
 }
 
+// A sheet or the food card is about the day in view, so the day waits for it to close
+const isDayInUse = () => Boolean(activeSheet || food?.isShown() || food?.overSheet());
+
 function scheduleMarkerFade() {
   clearMarkerTimers();
   if (scrubbedIndex === null) return;
   markerFadeTimer = setTimeout(() => {
+    if (isDayInUse()) return;
     if (marker) marker.group.classList.add('is-fading');
     markerClearTimer = setTimeout(() => {
       scrubbedIndex = null;
@@ -432,14 +436,13 @@ function scheduleMarkerFade() {
 }
 
 // A day picked on the calendar lets go by itself after 10 s, fading out as the graph's marker does.
-// It waits while a sheet is open; closing the sheet starts the 10 s again.
 const SPOTLIGHT_MS = 10000;
 
 function scheduleSpotlightEnd() {
   clearTimeout(spotlightTimer);
   if (!selectedDateKey) return;
   spotlightTimer = setTimeout(() => {
-    if (activeSheet || food?.isShown() || food?.overSheet()) return;
+    if (isDayInUse()) return;
     if (marker) marker.group.classList.add('is-fading');
     spotlightTimer = setTimeout(() => {
       selectedDateKey = null;
@@ -448,10 +451,21 @@ function scheduleSpotlightEnd() {
   }, SPOTLIGHT_MS);
 }
 
-// The food card shows the picked day too, so the day stays while the card is up
-function onPage(foodShown) {
-  if (foodShown) clearTimeout(spotlightTimer);
+// The time a day has left starts again when a sheet or the food card closes
+function scheduleDayEnd() {
+  if (scrubbedIndex !== null) scheduleMarkerFade();
   else scheduleSpotlightEnd();
+}
+
+// The food card shows the day in view too, so the day stays while the card is up
+function onPage(foodShown) {
+  if (foodShown) {
+    clearMarkerTimers();
+    clearTimeout(spotlightTimer);
+    marker?.group.classList.remove('is-fading');
+  } else {
+    scheduleDayEnd();
+  }
 }
 
 function renderHeroReadout(series, activeIndex = null) {
@@ -1246,7 +1260,7 @@ function closeSheets() {
   }
   activeSheet = null;
   food?.placeToast();
-  scheduleSpotlightEnd();
+  scheduleDayEnd();
   if (pendingSwReload) {
     setTimeout(triggerPendingReload, 300);
   }
@@ -3245,9 +3259,9 @@ food = mountFood({
   shake: shakeElement,
   clearPress: clearActivePress,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
-  // A sheet of its own has closed: the picked day's 10 seconds start again, and a waiting update may load
+  // A sheet of its own has closed: the time the day in view has left starts again, and a waiting update may load
   settle: () => {
-    scheduleSpotlightEnd();
+    scheduleDayEnd();
     if (pendingSwReload) setTimeout(triggerPendingReload, 300);
   },
   onPage,
