@@ -43,7 +43,8 @@ Components use the custom properties on `:root` in `styles.css`:
 | Sheet title and entry day | `18px` / `650` |
 | Brand title | `17px` / `650` |
 | Food card title | `16px` / `650` |
-| Food row | `16px` / `400`, its amount `14px` on a tile, its kcal `16px` / `650` (`tabular-nums`) |
+| Meal heading over its foods | `17px` / `650`, its kcal `14px` / `400` dim |
+| Food row | `15px` / `400`, its amount `13px` dim on a tile, its kcal `14px` / `400` dim (`tabular-nums`) |
 | Food tile | `13px` / `650`, its amount `12px` dim |
 | Section heading / primary button | `14px` / `650` |
 | Stat value / segment label | `13px` / `650` |
