@@ -679,7 +679,13 @@ html[data-kbd] :focus-visible {
 }
 
 /* Calories or Sleep: a yellow dropdown on the right of the calendar header. It names the view
-   shown; an invisible native select laid over it opens the phone's own menu. */
+   shown and opens a custom in-app popover below it. */
+.cal-view-wrap {
+  position: relative;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .cal-view-btn {
   position: relative;
   display: inline-flex;
@@ -687,8 +693,6 @@ html[data-kbd] :focus-visible {
   justify-content: center;
   gap: 5px;
   min-width: 92px;
-  margin-left: auto;
-  flex-shrink: 0;
   font-size: 12px;
   font-weight: 650;
   padding: 7px 12px;
@@ -698,23 +702,57 @@ html[data-kbd] :focus-visible {
   transition: transform 150ms ease;
 }
 
-.cal-view-label {
-  display: inline-block;
-}
-
-.cal-view-select {
+.cal-view-btn::before {
+  content: '';
   position: absolute;
   left: 50%;
   top: 50%;
   width: max(100%, 44px);
   height: 44px;
   transform: translate(-50%, -50%);
-  margin: 0;
+}
+
+.cal-view-btn.is-pressed {
+  transform: scale(0.96);
+  transition: none;
+}
+
+.cal-view-btn svg {
+  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.cal-view-btn[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.cal-view-label {
+  display: inline-block;
+}
+
+.cal-view-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  min-width: 152px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--toast);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+  transform-origin: right top;
   opacity: 0;
-  font-size: 16px;
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: pointer;
+  visibility: hidden;
+  transform: translate3d(0, -6px, 0) scale(0.95);
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 180ms;
+}
+
+.cal-view-menu.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity 150ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
 }
 
 /* Narrow calendars (320 px phones): a shorter month name makes room for the Calories or Sleep button */

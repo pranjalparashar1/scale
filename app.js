@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.70.4';
+const APP_VERSION = '1.70.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -98,8 +98,10 @@ const els = {
   calendarPanel: document.querySelector('.calendar-panel'),
   calMonth: $('cal-month'),
   yearGrid: $('year-grid'),
+  calViewWrap: $('cal-view-wrap'),
+  calViewBtn: $('cal-view-btn'),
   calViewLabel: $('cal-view-label'),
-  calViewSelect: $('cal-view-select'),
+  calViewMenu: $('cal-view-menu'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
@@ -989,7 +991,7 @@ function holdOldYear() {
 // The Calories or Sleep ripple, month by month: each old month fades as the wave from the
 // button reaches it, at the speed the month's ripple uses
 function rippleYear(old) {
-  const btn = els.calViewSelect.getBoundingClientRect();
+  const btn = els.calViewBtn.getBoundingClientRect();
   const bx = btn.left + btn.width / 2;
   const by = btn.top + btn.height / 2;
   const months = [...old.children].map((m) => {
@@ -1052,7 +1054,9 @@ function renderCalendar() {
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
   const isSleep = calendarView === 'sleep';
   els.calViewLabel.textContent = isSleep ? 'Sleep' : 'Calories';
-  els.calViewSelect.value = calendarView;
+  for (const opt of els.calViewMenu.querySelectorAll('.food-view-option')) {
+    opt.setAttribute('aria-selected', String(opt.dataset.calView === calendarView));
+  }
   els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
 
   // The short name is shown only where the header has to make room for Calories and Sleep
@@ -2621,7 +2625,7 @@ const RIPPLE_NUDGE_PX = 3;
 const RIPPLE_FADE_MS = 140;
 
 function rippleCalendar(oldFaces) {
-  const button = els.calViewSelect.parentElement.getBoundingClientRect();
+  const button = els.calViewBtn.getBoundingClientRect();
   const originX = button.left + button.width / 2;
   const originY = button.top + button.height / 2;
   const tiles = [...els.calendarGrid.children];
@@ -2668,14 +2672,34 @@ function rippleCalendar(oldFaces) {
   });
 }
 
-// The dropdown picks what the calendar shows; its label names the view shown
-els.calViewSelect.addEventListener('change', () => {
+// The custom dropdown picks what the calendar shows; its label names the view shown
+let calViewMenuOpen = false;
+function setCalViewMenuOpen(open) {
+  if (calViewMenuOpen === open) return;
+  calViewMenuOpen = open;
+  els.calViewBtn.setAttribute('aria-expanded', String(open));
+  els.calViewMenu.classList.toggle('is-open', open);
+  els.calViewMenu.setAttribute('aria-hidden', String(!open));
+  els.calViewMenu.inert = !open;
+}
+
+els.calViewBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setCalViewMenuOpen(!calViewMenuOpen);
+});
+
+els.calViewMenu.addEventListener('click', (e) => {
+  const opt = e.target.closest('[data-cal-view]');
+  if (!opt) return;
+  const next = opt.dataset.calView === 'sleep' ? 'sleep' : 'calories';
+  setCalViewMenuOpen(false);
+  if (next === persisted.settings.calendarView) return;
   const animate = !reduceMotion() && Boolean(els.calViewLabel.animate);
   els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
   const inYear = yearShown !== null;
   const oldFaces = animate && !inYear ? [...els.calendarGrid.children].map(readTileFace) : null;
   const oldYear = animate && inYear ? holdOldYear() : null;
-  persisted.settings.calendarView = els.calViewSelect.value === 'sleep' ? 'sleep' : 'calories';
+  persisted.settings.calendarView = next;
   saveState(persisted);
   renderCalendar();
   scheduleSpotlightEnd();
@@ -2691,6 +2715,22 @@ els.calViewSelect.addEventListener('change', () => {
   if (oldYear) rippleYear(oldYear);
   else rippleCalendar(oldFaces);
 });
+
+document.addEventListener('pointerdown', (e) => {
+  if (calViewMenuOpen && !els.calViewWrap.contains(e.target)) setCalViewMenuOpen(false);
+}, { capture: true });
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && calViewMenuOpen) {
+    e.stopPropagation();
+    setCalViewMenuOpen(false);
+    els.calViewBtn.focus();
+  }
+});
+
+els.mainStage.addEventListener('scroll', () => {
+  if (calViewMenuOpen) setCalViewMenuOpen(false);
+}, { passive: true });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));
