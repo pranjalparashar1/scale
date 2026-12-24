@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.64.8';
+const APP_VERSION = '1.64.9';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -561,11 +561,11 @@ function renderWeightChart(series, dropDateKey = null) {
   els.chartEmpty.hidden = hasAnyData;
   if (!hasAnyData) {
     if (!series.isCurrent) {
-      els.emptyCopy.textContent = 'No weigh-ins this month.';
+      els.emptyCopy.textContent = 'No weight logged this month.';
     } else if (series.latestWeightKg !== null) {
-      els.emptyCopy.textContent = 'No weigh-ins in the last two weeks. Log one below to pick up again.';
+      els.emptyCopy.textContent = 'No weight logged in the last two weeks.';
     } else {
-      els.emptyCopy.textContent = 'Log this morning’s weight below to start your trend.';
+      els.emptyCopy.textContent = 'No weight logged yet.';
     }
   }
 
