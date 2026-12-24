@@ -39,9 +39,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Title | Month on the calendar; a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calendar View Menu | Yellow dropdown button on the right of the calendar header that opens the Calendar View Popover | `#cal-view-btn` in `index.html` |
-| Calendar View Popover | Custom in-app menu below Calendar View Menu for switching between Calories and Sleep | `#cal-view-menu` in `index.html` |
-| Calendar View Option | One selectable view row inside Calendar View Popover | `[data-cal-view]` in `index.html` |
+| Calendar View Menu | Yellow dropdown button on the right of the calendar header; it names what is shown and grows into the Calendar View Popover | `#cal-view-btn` in `index.html` |
+| Calendar View Popover | The lower part of the same yellow tile, with the choice that is not shown now (Calories or Sleep) | `#cal-view-list` in `index.html` |
+| Calendar View Option | One selectable view row inside Calendar View Popover | `#cal-view-list .drop-option` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
@@ -70,9 +70,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
 | Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
-| Food View Menu | Button that opens the Food View Popover to choose how the Food Card shows the day | `#food-view-btn` in `index.html` |
-| Food View Popover | Custom in-app menu above Food View Menu for By meal, By time, Biggest first, and As a receipt | `#food-view-menu` in `index.html` |
-| Food View Option | One selectable view row inside Food View Popover | `.food-view-option` in `index.html` |
+| Food View Menu | Dropdown button that says how the Food Card shows the day and grows up into the Food View Popover | `#food-view-btn` in `index.html` |
+| Food View Popover | The upper part of the same dark tile, with the three choices not shown now (of By meal, By time, Biggest first and As a receipt) | `#food-view-list` in `index.html` |
+| Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the same place on both pages | `#add-food-btn` in `index.html` |
 | Add Food Screen | Tall sheet that logs foods to one day and meal; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
