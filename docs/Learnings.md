@@ -47,3 +47,8 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-24: Reading a barcode on a phone (`v1.50.0`)
 - **Many poor frames beat one good photo.** On 481 real photos of packets, the best open reader (ZXing) read 40 and Scale's own 41; most photos were too blurred or too far for either. A live camera gives a try every tenth of a second at slightly different focus, distance and angle, so the reader can be simple. Compared on this computer, not on an iPhone.
 - **Test a reader upside down.** A line of light and dark runs read backwards must also begin with a light run; when the line ended in the dark it silently didn't, and those packets were never read.
+
+## 2026-12-24: Touches that were not meant (`v1.54.0`)
+- **A gesture that can start by moving can also start by accident.** Sliding an amount began after 9 px sideways, so every thumb that slipped off a food logged it. A hold first (250 ms, within 10 px) leaves movement free to mean "never mind".
+- **Every gesture that saves on letting go needs a way out that shows itself before the finger lifts:** here, moving off the foods dims the amount and says "Let go to cancel."
+- **Don't leave the drag-away rule to the browser's click.** It allows a drag inside a large button. Watch the finger from `pointerdown` and drop the click yourself.

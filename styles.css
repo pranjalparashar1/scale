@@ -2720,6 +2720,10 @@ html[data-toast] .food-meal-list {
   transition: none;
 }
 
+.food-line.is-out {
+  opacity: 0.3;
+}
+
 .food-line polyline {
   fill: none;
   stroke: var(--accent);
@@ -2935,6 +2939,18 @@ html[data-toast] .food-meal-list {
   background: var(--accent);
 }
 
+/* The finger has left the foods: letting go there logs nothing */
+.is-out .food-slide-name,
+.is-out .food-slide-value,
+.is-out .food-slide-ruler {
+  opacity: 0.3;
+}
+
+.is-out .food-slide-line {
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* While a line is drawn it names the foods in place of the ruler */
 .food-slide.is-line {
   padding: 12px 14px 10px;
@@ -2944,7 +2960,7 @@ html[data-toast] .food-meal-list {
   text-align: center;
 }
 
-.is-line .food-slide-line,
+.is-line:not(.is-out) .food-slide-line,
 .is-line .food-slide-ruler {
   display: none;
 }
