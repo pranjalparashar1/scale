@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.65.5';
+const APP_VERSION = '1.65.6';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -63,7 +63,6 @@ const LAST_BACKUP_KEY = 'scale.v1.lastBackup';
 
 
 let lastError = null;
-const unsaved = new Set(); // the storage keys whose last write failed
 const UNSAVED_TEXT = 'Couldn’t save. Check storage space.';
 let uiTestActive = false;
 let devModeInstance = null;
@@ -234,10 +233,10 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
 
 // Says what a change did, with one tap to take it back, or that it couldn't be saved. Foods are added
 // one after another, so theirs goes sooner. A new change replaces any undo still showing.
-function offerUndo(message, undo, ms = 2000) {
-  const duration = unsaved.size > 0 ? 4000 : ms;
+function offerUndo(message, undo, ms = 2000, isSaved = true) {
+  const duration = isSaved ? ms : 4000;
   undoUntil = performance.now() + duration;
-  showToast(unsaved.size > 0 ? UNSAVED_TEXT : message, {
+  showToast(isSaved ? message : UNSAVED_TEXT, {
     duration,
     action: 'Undo',
     onClick: () => {
@@ -332,18 +331,18 @@ function requestDurableStorage() {
 }
 
 function saveState(state) {
-  if (uiTestActive) return;
-  writeStorage(STORAGE_KEY, JSON.stringify(state));
+  if (uiTestActive) return true;
+  return writeStorage(STORAGE_KEY, JSON.stringify(state));
 }
 
 function writeStorage(key, text) {
   try {
     localStorage.setItem(key, text);
-    unsaved.delete(key);
     requestDurableStorage();
+    return true;
   } catch {
-    unsaved.add(key);
     showToast(UNSAVED_TEXT, { duration: 4000 });
+    return false;
   }
 }
 
@@ -1669,7 +1668,7 @@ function commitLogSheet() {
   const dateKey = logSheetDateKey;
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
   persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
-  saveState(persisted);
+  const isSaved = saveState(persisted);
   releaseDay();
   closeSheets();
   // A new or changed weight on a day the graph shows drops onto the line
@@ -1681,7 +1680,7 @@ function commitLogSheet() {
     persisted.entries = upsertEntry(persisted.entries, dateKey, before);
     saveState(persisted);
     renderAll();
-  }, 3000);
+  }, 3000, isSaved);
 }
 
 // "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
@@ -1709,7 +1708,7 @@ function clearLogSheetField() {
   // The calories of the day's foods stay
   const left = field === 'calories' ? foodCalories(dateKey) : null;
   persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: left });
-  saveState(persisted);
+  const isSaved = saveState(persisted);
   // A number typed on another tab is not saved yet, so the sheet stays open on it
   draftModes.delete(logSheetMode);
   const [unsaved] = draftModes;
@@ -1727,7 +1726,7 @@ function clearLogSheetField() {
     persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
     saveState(persisted);
     renderAll();
-  }, 3000);
+  }, 3000, isSaved);
 }
 
 /* Daily check-in photos: a tick on the tile once taken; the photo opens only when tapped */
