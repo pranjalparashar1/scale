@@ -19,7 +19,7 @@ Taken from the code. Where this file and the code disagree, the code wins. Updat
 ## 2. Colour Roles
 
 Components use the custom properties on `:root` in `styles.css`:
-- `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--toast` (solid `#1c1c1c`, so it stays readable over calendar tiles; since v1.42.0 the message tile has no border, 12 px corners and its action in yellow on the right)
+- `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--toast` (solid `#1c1c1c`, so it stays readable over calendar tiles; since v1.42.0 the message tile has no border, 12 px corners and its action in yellow on the right, a button as high as the tile and at least 76 px wide since v1.55.0; the rest of the tile only puts it away)
 - `--text`, `--text-dim`, `--text-muted`
 - `--border`, `--border-strong`
 - `--accent`, `--accent-text`

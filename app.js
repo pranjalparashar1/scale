@@ -49,7 +49,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.54.0';
+const APP_VERSION = '1.55.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -201,7 +201,8 @@ function hideToast() {
   }, 220);
 }
 
-// A message, and for one that can be acted on, the action's name in yellow on the right; the whole tile is the button
+// A message, and for one that can be acted on, a yellow button on the right. Tapping anywhere else on
+// the tile only puts it away.
 function showToast(message, { duration = 2600, onClick = null, action = '' } = {}) {
   if (!els.toast) return;
   clearTimeout(toastTimer);
@@ -210,8 +211,10 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
   text.className = 'toast-text';
   text.textContent = message;
   if (onClick && action) {
-    const act = document.createElement('span');
+    const act = document.createElement('button');
+    act.type = 'button';
     act.className = 'toast-action';
+    act.dataset.part = 'Toast Button';
     act.textContent = action;
     els.toast.replaceChildren(text, act);
   } else {
@@ -226,14 +229,15 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
   }
 }
 
-// A save or a delete that one tap can take back, for as long as the bar shows
+// A change to the food log that one tap can take back. Foods are added one after another, so it goes
+// sooner than the others.
 function offerUndo(message, undo) {
-  undoUntil = performance.now() + 3000;
-  showToast(message, { duration: 3000, action: 'Undo', onClick: undo });
+  undoUntil = performance.now() + 2000;
+  showToast(message, { duration: 2000, action: 'Undo', onClick: undo });
 }
 
-els.toast?.addEventListener('click', () => {
-  const fn = toastAction;
+els.toast?.addEventListener('click', (e) => {
+  const fn = e.target.closest('.toast-action') && toastAction;
   hideToast();
   if (fn) fn();
 });
@@ -2163,8 +2167,8 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* Pointer-tracked pressed state. A finger that drags away lets the button go, and lifting it then
-   does nothing: iOS and this app's own large buttons would still click. TAP_PX is the movement at
-   which an iPhone list stops reading a touch as a tap. */
+   does nothing: iOS and this app's own large buttons would still click. TAP_PX is about the movement
+   at which an iPhone list stops reading a touch as a tap. */
 let activePress = null;
 let landed = null; // where the last finger came down, and whether it has dragged since
 const PRESS_SLOP = 8;

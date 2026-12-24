@@ -114,13 +114,12 @@ html[data-updating="1"] .update-curtain {
   max-width: 476px;
   margin: 0 auto;
   z-index: 80;
-  /* A tile like the dock's buttons: no border, the same corners; the action's name in yellow on the right */
+  /* A tile like the dock's buttons: no border, the same corners; its button in yellow on the right */
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 16px;
   min-height: 50px;
-  padding: 10px 16px;
+  padding: 0 16px;
   border-radius: var(--radius-button);
   background: var(--toast);
   color: var(--text);
@@ -135,10 +134,25 @@ html[data-updating="1"] .update-curtain {
   transition: opacity 180ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+.toast-text {
+  align-self: center;
+  padding: 10px 0;
+}
+
+/* The full height of the tile and out to its edge, so the word itself is easy to hit */
 .toast-action {
   flex: none;
+  min-width: 76px;
+  margin-right: -16px;
+  padding: 0 16px;
   color: var(--accent);
+  font-size: 16px;
   font-weight: 650;
+  text-align: right;
+}
+
+.toast-action.is-pressed {
+  opacity: 0.6;
 }
 
 .toast.is-visible {
