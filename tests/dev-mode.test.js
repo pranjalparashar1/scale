@@ -88,7 +88,8 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.match(css, /--ok:\s*#22c55e;/);
   assert.match(css, /--over:\s*#ff3b30;/);
   assert.match(css, /aspect-ratio:\s*1\s*\/\s*1;/);
-  assert.match(css, /\.calendar-panel\s*\{[^}]*border:\s*none;/);
+  // Neither the calendar nor the food card has a border of its own or one from .panel
+  assert.doesNotMatch(css, /\.(panel|calendar-panel|food-card)\s*\{[^}]*border(-(top|right|bottom|left))?:/);
   assert.match(css, /\.dock-btn\s*\{[^}]*border:\s*none;/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
   assert.doesNotMatch(css, /\.cal-bar\b/);
