@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.13';
+const APP_VERSION = '1.59.14';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1709,8 +1709,16 @@ function clearLogSheetField() {
   const left = field === 'calories' ? foodCalories(dateKey) : null;
   persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: left });
   saveState(persisted);
-  releaseDay();
-  closeSheets();
+  // A number typed on another tab is not saved yet, so the sheet stays open on it
+  draftModes.delete(logSheetMode);
+  const [unsaved] = draftModes;
+  if (unsaved) {
+    setLogSheetMode(unsaved);
+    syncLogSheetFields();
+  } else {
+    releaseDay();
+    closeSheets();
+  }
   renderAll();
 
   if (previous[field] === null) return;
