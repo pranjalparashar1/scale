@@ -43,3 +43,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-24: Telling "go back" from "pass over" on a drawn line (`v1.46.0`)
 - **Position alone can't tell an undo from a crossing.** With targets in rows, the way to a third food often runs over one already picked. What separates them is what the finger does there: it rests, lifts or turns to go back, and carries on straight to cross. Compare the direction of travel over the last 18 px before the target with the direction over the last 18 px as it leaves, not the angle to the target's centre, which reads a crossing 15 px off centre as a turn.
 - **Test each step as a segment, not a point.** A fast finger moves 40 px or more between two touch events, so a small target must be tested against the line between them.
+
+## 2026-12-24: Reading a barcode on a phone (`v1.50.0`)
+- **Many poor frames beat one good photo.** On 481 real photos of packets, the best open reader (ZXing) read 40 and Scale's own 41; most photos were too blurred or too far for either. A live camera gives a try every tenth of a second at slightly different focus, distance and angle, so the reader can be simple. Compared on this computer, not on an iPhone.
+- **Test a reader upside down.** A line of light and dark runs read backwards must also begin with a light run; when the line ended in the dark it silently didn't, and those packets were never read.
