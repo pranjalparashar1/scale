@@ -58,6 +58,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, sliding its amount changes it, pulling it left deletes it, holding it picks it up | `.food-row` built in `food.js` |
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
+| Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Add Food Button | Opens the Add Food Screen; at the same place on both pages | `#add-food-btn` in `index.html` |
 | Add Food Screen | Tall sheet that logs foods to one day and meal | `#food-sheet` in `index.html` |

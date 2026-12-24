@@ -4,6 +4,7 @@ import { COMMON_FOODS, STARTER_GRID } from '../food-common.js';
 import {
   GRID_SIZE,
   addItems,
+  balanceTilt,
   caloriesAfter,
   changeItem,
   countedAmount,
@@ -19,6 +20,7 @@ import {
   mergeFoodLog,
   parseFoodLog,
   pastAmounts,
+  proteinRating,
   putFood,
   removeItem,
   sanitizeFoodLog,
@@ -208,4 +210,16 @@ test('a food of your own is kept with its values, and correcting it leaves past 
   assert.deepEqual(sanitizeFoodLog(JSON.parse(JSON.stringify(log))), log);
   // Not a food: nothing changes
   assert.equal(putFood(log, 'o:x', { n: '', k: 10 }), log);
+});
+
+test('the protein rating is grams for every ten kcal, and the balance tips with it', () => {
+  assert.equal(proteinRating(112, 15), 1.34);
+  assert.equal(proteinRating(120, 14), 1.17);
+  assert.equal(proteinRating(150, 15), 1);
+  assert.equal(proteinRating(884, 0), null);
+  assert.equal(proteinRating(0, 0), null);
+  assert.equal(balanceTilt(1), 0);
+  assert.ok(balanceTilt(0.5) < 0 && balanceTilt(1.4) > 0);
+  assert.equal(balanceTilt(9), 20);
+  assert.equal(balanceTilt(0), -20);
 });
