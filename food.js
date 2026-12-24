@@ -1226,6 +1226,7 @@ export function mountFood(app) {
     const [host, button, day] = isCard ? [ui.actions, ui.select, app.activeDay()] : [ui.bar, ui.mealSelect, sheetDay];
     picking = { list, host, button, day, place: placeOf(list), ids: new Set() };
     button.textContent = 'Cancel';
+    button.setAttribute('aria-pressed', 'true');
     list.classList.add('is-picking');
     host.classList.add('has-pick-bar');
     ui.pickBar.classList.remove('is-moving');
@@ -1247,6 +1248,7 @@ export function mountFood(app) {
     const { list, host, button } = picking;
     picking = null;
     button.textContent = 'Select';
+    button.setAttribute('aria-pressed', 'false');
     list.classList.remove('is-picking');
     host.classList.remove('has-pick-bar');
     ui.pickBar.classList.remove('is-shown');
