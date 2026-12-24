@@ -1,6 +1,6 @@
 // Touching a logged food, in the food card and on the Add food screen:
 //   a tap opens it (a click, handled in food.js);
-//   holding its amount, then sliding up or down, changes the amount;
+//   holding its amount, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
 //   holding the row lifts it, to be dropped on another meal.
 // While several foods are being picked, a tap picks one, a finger down the circles picks each food it

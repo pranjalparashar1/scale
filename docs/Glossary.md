@@ -57,7 +57,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Card | The second page of the Main Stage: the day's foods, meal by meal; its head shows above the dock on the first | `#food-card` in `index.html` |
 | Food Header | The card's head, with the day, kcal and protein; tapping it goes to the card and back | `#food-head` in `index.html` |
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
-| Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, holding its amount and sliding up or down changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
+| Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, holding its amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Select Foods Button | The word Select at the top right of a list of logged foods; starts picking several, and reads Cancel until that ends | `#food-select-btn` and `#food-meal-select-btn` in `index.html` |
 | Pick Bar | Stands in place of the search line or of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
@@ -82,7 +82,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Total | The chosen meal's calories, over its foods | `#food-meal-sum` in `index.html` |
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
-| Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide up or down sets it first, dragging away logs nothing, and swiping down closes the screen | `.food-tile` built in `food.js` |
+| Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide sideways sets it first, dragging away logs nothing, and swiping down closes the screen | `.food-tile` built in `food.js` |
 | Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
 | Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |
