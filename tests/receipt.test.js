@@ -8,6 +8,7 @@ import {
   isPullOpen,
   isRetractClosed,
   snapFeed,
+  scallopGeometry,
 } from '../receipt.js';
 
 test('snapFeed quantizes pull distances to discrete printer feed steps', () => {
@@ -52,4 +53,15 @@ test('isRetractClosed closes on upward travel or upward flick', () => {
   assert.equal(isRetractClosed({ dy: -30, speed: -0.6 }), true);
   assert.equal(isRetractClosed({ dy: -15, speed: -0.9 }), false);
   assert.equal(isRetractClosed({ dy: 40, speed: 0.5 }), false);
+});
+
+test('scallopGeometry fits symmetric notches strictly inside the paper width', () => {
+  for (const w of [300, 320, 340, 360, 375]) {
+    const { count, step, r } = scallopGeometry(w, 12, 5.5);
+    const firstLeft = 0.5 * step - r;
+    const lastRight = (count - 0.5) * step + r;
+    assert.ok(firstLeft > 0, `width ${w}: left edge ${firstLeft}`);
+    assert.ok(lastRight < w, `width ${w}: right edge ${lastRight} exceeds ${w}`);
+    assert.ok(Math.abs(firstLeft - (w - lastRight)) < 1e-9, `width ${w}: asymmetric margins`);
+  }
 });

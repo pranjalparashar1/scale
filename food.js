@@ -82,8 +82,10 @@ export function mountFood(app) {
     pickText: $('pick-text'),
     pickAll: $('pick-all-btn'),
     pickMeals: $('pick-meals'),
+    viewWrap: $('food-view-wrap'),
+    viewBtn: $('food-view-btn'),
     viewLabel: $('food-view-label'),
-    viewSelect: $('food-view-select'),
+    viewMenu: $('food-view-menu'),
     sheet: $('food-sheet'),
     prevDay: $('food-prev-day'),
     nextDay: $('food-next-day'),
@@ -361,15 +363,51 @@ export function mountFood(app) {
     const saved = localStorage.getItem(VIEW_KEY);
     if (Object.hasOwn(VIEWS, saved ?? '')) view = saved;
   } catch { /* no storage, so By meal */ }
-  ui.viewSelect.value = view;
-  ui.viewLabel.textContent = VIEWS[view];
-  ui.viewSelect.addEventListener('change', () => {
-    view = ui.viewSelect.value;
+  let viewMenuOpen = false;
+  function syncViewMenu() {
     ui.viewLabel.textContent = VIEWS[view];
+    for (const opt of ui.viewMenu.querySelectorAll('.food-view-option')) {
+      opt.setAttribute('aria-selected', String(opt.dataset.view === view));
+    }
+  }
+  function setViewMenuOpen(open) {
+    if (viewMenuOpen === open) return;
+    viewMenuOpen = open;
+    ui.viewBtn.setAttribute('aria-expanded', String(open));
+    ui.viewMenu.classList.toggle('is-open', open);
+    ui.viewMenu.setAttribute('aria-hidden', String(!open));
+    ui.viewMenu.inert = !open;
+  }
+  syncViewMenu();
+  ui.viewBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setViewMenuOpen(!viewMenuOpen);
+  });
+  ui.viewMenu.addEventListener('click', (e) => {
+    const opt = e.target.closest('.food-view-option');
+    if (!opt || !Object.hasOwn(VIEWS, opt.dataset.view ?? '')) return;
+    const next = opt.dataset.view;
+    setViewMenuOpen(false);
+    if (next === view) return;
+    view = next;
+    syncViewMenu();
     app.write(VIEW_KEY, view);
     ui.stage.scrollTo({ top: cardTop() });
     glide(renderCard);
   });
+  document.addEventListener('pointerdown', (e) => {
+    if (viewMenuOpen && !ui.viewWrap.contains(e.target)) setViewMenuOpen(false);
+  }, { capture: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && viewMenuOpen) {
+      e.stopPropagation();
+      setViewMenuOpen(false);
+      ui.viewBtn.focus();
+    }
+  });
+  ui.stage.addEventListener('scroll', () => {
+    if (viewMenuOpen) setViewMenuOpen(false);
+  }, { passive: true });
 
   /* The Add food screen */
   function setMealTabs(el, meal) {
