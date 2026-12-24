@@ -1419,6 +1419,7 @@ export function mountFood(app) {
     isShown,
     overSheet: () => over,
     isPicking: () => picking !== null,
+    stopPicking,
     // A finger is setting an amount, drawing a line or holding a food, or may still turn out to
     holdsFinger: () => (touch !== null && touch.state !== 'off') || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
