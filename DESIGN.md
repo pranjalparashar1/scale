@@ -11,7 +11,7 @@ Taken from the code. Where this file and the code disagree, the code wins. Updat
 | **Paper & Ink** | `#000000` / `#ffffff` |
 | **Accent** | Yellow `#fff200` |
 | **State colours** | Within target `#22c55e`, over target `#ff3b30`, each with a Display P3 version |
-| **Sleep** | Blue `#38bdf8`, used only for sleep: the graph's bars and, in the calendar's Sleep view, nights that reached the target (red when short) |
+| **Sleep** | Blue `#38bdf8`, used only for sleep: the graph's bars for nights that reached the target and, in the calendar's Sleep view, nights that reached the target (red when short). A short night's bar on the graph is `#212121` at half the target or less, then `#12354e` at 70% and `#5a82b3` from 90%, blended in OKLCH (Wada 67, v1.43.0) |
 | **Photo tick** | The within-target green, on a 26 px circle |
 | **Interface Font** | `system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif` |
 | **Icon Idea** | Balance beam over a solid triangular fulcrum |

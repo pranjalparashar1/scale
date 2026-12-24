@@ -10,6 +10,7 @@ import {
   computeBudgetMeter,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
+  sleepBarColour,
   formatCalorieDelta,
   formatDateKey,
   formatRelativeDay,
@@ -279,6 +280,20 @@ test('1.14.0: sleep bars start at zero and use one fixed scale', () => {
   assert.equal(computeSleepBarHeight(8, 48), 32);
   assert.equal(computeSleepBarHeight(4, 48), 16);
   assert.equal(computeSleepBarHeight(15, 48), 48);
+});
+
+test('1.43.0: a sleep bar is grey to dark blue by how close the night came, and the sleep blue once met', () => {
+  assert.equal(sleepBarColour(null, 8), null);
+  assert.equal(sleepBarColour(3, 8), '#212121');
+  assert.equal(sleepBarColour(4, 8), '#212121');
+  assert.equal(sleepBarColour(5.6, 8), '#12354e');
+  assert.equal(sleepBarColour(6.5, 8), '#395f85');
+  assert.equal(sleepBarColour(7.2, 8), '#5a82b3');
+  assert.equal(sleepBarColour(7.95, 8), '#5a82b3');
+  assert.equal(sleepBarColour(8, 8), null);
+  assert.equal(sleepBarColour(9, 8), null);
+  // The same rule as the calendar: met to the minute
+  assert.equal(sleepBarColour(7.5, 7.5), null);
 });
 
 test('1.14.2: weigh-ins are split into runs of days in a row and the gaps between them', () => {
