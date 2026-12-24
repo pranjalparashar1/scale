@@ -1177,8 +1177,7 @@ export function mountFood(app) {
     const items = pickedItems();
     const n = items.length;
     ui.pickBar.classList.toggle('has-picks', n > 0);
-    ui.pickText.textContent = n === 0 ? 'Tap the foods to pick.' : `${n} ${n === 1 ? 'food' : 'foods'}, ${formatCalories(sumItems(items).kcal)} kcal`;
-    ui.pickAll.textContent = `All ${picking.list.querySelectorAll('.food-row[data-id]').length}`;
+    ui.pickText.textContent = n === 0 ? '' : `${n} ${n === 1 ? 'food' : 'foods'}, ${formatCalories(sumItems(items).kcal)} kcal`;
     for (const button of ui.pickMeals.querySelectorAll('[data-meal]')) button.disabled = items.every((item) => item.m === Number(button.dataset.meal));
   }
 
