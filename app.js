@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.6';
+const APP_VERSION = '1.59.7';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1729,6 +1729,7 @@ const TICK_ICON =
   '<span class="photo-tick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 
 const photoSaving = new Set(); // keys being shrunk and stored
+let undoPhotoKey = null; // the photo deleted last, which Undo brings back
 let photoPick = null; // { kind, dateKey } waiting for the picker
 
 function renderPhotoSlots(freshKind = null) {
@@ -1764,6 +1765,9 @@ els.photoInput.addEventListener('change', async () => {
   els.photoInput.value = '';
   if (!file || !pick) return;
   const key = photoKey(pick.dateKey, pick.kind);
+  // A new photo takes the place of one just deleted, so there is nothing left to bring back
+  if (key === undoPhotoKey) hideToast();
+  undoPhotoKey = null;
   photoSaving.add(key);
   renderPhotoSlots();
   try {
@@ -2069,10 +2073,12 @@ els.photoDeleteBtn.addEventListener('click', async () => {
   closePhotoViewer();
   if (!record) return;
   undoUntil = performance.now() + 6000;
+  undoPhotoKey = key;
   showToast(`${PHOTO_NAMES[kind]} photo deleted.`, {
     duration: 6000,
     action: 'Undo',
     onClick: async () => {
+      if (photoIndex.has(key) || photoSaving.has(key)) return;
       try {
         await writePhoto(key, record);
         photoIndex.add(key);
