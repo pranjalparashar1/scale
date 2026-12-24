@@ -102,6 +102,7 @@ export function mountFood(app) {
     set: $('food-set'),
     setName: $('set-name'),
     setCancel: $('set-cancel-btn'),
+    setDelete: $('set-delete-btn'),
     bands: $('meal-bands'),
     bar: $('food-bar'),
     search: $('food-search'),
@@ -380,6 +381,8 @@ export function mountFood(app) {
     setMealTabs(ui.meals, sheetMeal);
 
     const items = itemsOn(sheetDay).filter((item) => item.m === sheetMeal);
+    // A logged food being changed can also be moved, deleted or slid to another amount from its row
+    if (pending?.item && !items.some((item) => item.i === pending.item.i && item.a === pending.item.a)) closeSet();
     if (items.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'food-empty';
@@ -526,7 +529,7 @@ export function mountFood(app) {
 
   // The button beside the search line: what it says is what it does
   function barAction() {
-    if (pending) return { name: 'Add', run: addPending };
+    if (pending) return { name: pending.item ? 'Save' : 'Add', run: keepPending };
     if (typed.length > 0) return { name: typed.length === 1 ? 'Add' : `Add ${typed.length}`, run: addTyped };
     if (isSearching()) return { name: 'Cancel', run: endSearch, isQuiet: true };
     return { name: 'Done', run: app.closeSheets };
@@ -538,6 +541,8 @@ export function mountFood(app) {
     ui.sheet.classList.toggle('is-searching', isSearching());
     ui.sheet.classList.toggle('has-query', ui.search.value !== '');
     ui.sheet.classList.toggle('is-setting', pending !== null);
+    ui.setDelete.hidden = !pending?.item;
+    for (const row of ui.mealList.querySelectorAll('.food-row')) row.classList.toggle('is-set', row.dataset.id === pending?.item?.i);
     const { name, isQuiet = false } = barAction();
     ui.doneBtn.textContent = name;
     ui.doneBtn.classList.toggle('is-quiet', isQuiet);
@@ -654,11 +659,11 @@ export function mountFood(app) {
     if (isOut) ui.slideLine.textContent = 'Let go to cancel.';
   }
 
-  /* The food being added: its amount on a dial, always at the same place above the search line. The
-     yellow button adds it, and Cancel goes back to the foods as they were. */
-  let pending = null; // the option it came from
+  /* The food being added, or a logged one being changed: its amount on a dial, always at the same place
+     above the search line. The yellow button keeps it, and Cancel goes back to the foods as they were. */
+  let pending = null; // the option it came from, or { id, a, item } for a logged food
   let optionsAt = 0; // how far the foods were scrolled
-  const setAmount = mountAmount('set', addPending);
+  const setAmount = mountAmount('set', keepPending);
 
   function openSet(shown) {
     if (!pending) optionsAt = ui.options.scrollTop;
@@ -680,7 +685,7 @@ export function mountFood(app) {
     ui.options.scrollTop = optionsAt;
   }
 
-  function addPending() {
+  function keepPending() {
     const a = setAmount.take();
     if (a === null) {
       app.shake(setAmount.input);
@@ -688,10 +693,16 @@ export function mountFood(app) {
     }
     const shown = pending;
     closeSet();
-    addOptions([{ ...shown, a }]);
+    if (shown.item) saveItem(sheetDay, shown.item, { a });
+    else addOptions([{ ...shown, a }]);
   }
 
   ui.setCancel.addEventListener('click', closeSet);
+  ui.setDelete.addEventListener('click', () => {
+    const { item } = pending;
+    closeSet();
+    deleteItems(sheetDay, [item]);
+  });
 
   function takeOption(shown, isAtOnce) {
     if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
@@ -865,13 +876,17 @@ export function mountFood(app) {
     };
   }
 
-  /* One logged food: its amount and meal */
+  /* One logged food, opened from the food card: its amount and meal */
   let editing = null; // { day, item, meal }
   const amountSheet = mountAmount('amount', saveAmount);
 
   function openAmount(day, itemId) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
+    if (isOpen()) {
+      openSet({ id: item.f, a: item.a, item });
+      return;
+    }
     editing = { day, item, meal: item.m };
     ui.amountTitle.textContent = getFood(log, item.f).n;
     setMealTabs(ui.amountMeals, item.m);

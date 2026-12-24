@@ -67,3 +67,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **Finding the food is the slow part, not logging it.** The grid, the line drawn through it and the slide on its tiles were built around how few touches a known food takes. The owner found drawing "pretty nice" but "hard to find the item", and asked why a food they never had was on it. A plain list of what they really log, and a search that looks like any other search, cost one tap more and are usable.
 - **Don't fill an empty place with an example.** Starter foods in the grid read as the app claiming "you eat this". An empty list says how it fills.
 - **A control you set by hand must not travel with the hand.** The amount's readout follows the finger's row, which was fine for one quick slide and wrong for setting a number. The dial now has one place, by the search line, and a Cancel you can see.
+
+## 2026-12-24: A mark on every row marks nothing (`v1.64.2`, `v1.64.10`)
+- **Show a badge only for the exception.** The protein balance stood on every logged food, grey and tipped nearly the same way on most, and the owner only read the one with a number. Kept for foods rated 1 or more, it points at something.
+- **Check that a warning is seen, not only that it is sent.** "Couldn't save" was raised inside the save and covered in the same instant by "Weight saved.", so a full phone claimed success. Anything that reports a result must ask the save how it went.
