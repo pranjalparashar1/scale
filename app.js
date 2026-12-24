@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.10';
+const APP_VERSION = '1.59.11';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2194,6 +2194,21 @@ els.restoreBtn.addEventListener('click', () => {
   els.restoreInput.click();
 });
 
+// Stores the restored days and foods, or throws and leaves both as they were when there is no room
+function storeRestored(state, log) {
+  const before = [STORAGE_KEY, FOOD_KEY].map((key) => [key, localStorage.getItem(key)]);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(FOOD_KEY, JSON.stringify(log));
+  } catch (err) {
+    for (const [key, text] of before) {
+      if (text === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, text);
+    }
+    throw err;
+  }
+}
+
 els.restoreInput.addEventListener('change', async () => {
   const file = els.restoreInput.files?.[0];
   els.restoreInput.value = '';
@@ -2203,13 +2218,14 @@ els.restoreInput.addEventListener('change', async () => {
     const { readBackup } = await import('./backup.js');
     const backup = await readBackup(await file.arrayBuffer());
     // A phone with nothing logged takes the backup's settings too; otherwise its own stay
-    if (Object.keys(persisted.entries).length === 0) persisted.settings = backup.state.settings;
+    const settings = Object.keys(persisted.entries).length === 0 ? backup.state.settings : persisted.settings;
     const { entries, daysAdded } = mergeMissingEntries(persisted.entries, backup.state.entries);
     // Foods on days this phone has none for; a day with no calories here takes its foods' total
     const restoredFood = mergeFoodLog(food.getLog(), backup.food);
-    persisted.entries = fillFoodCalories(entries, restoredFood.log);
-    saveState(persisted);
-    food.setLog(restoredFood.log);
+    const restored = { ...persisted, settings, entries: fillFoodCalories(entries, restoredFood.log) };
+    storeRestored(restored, restoredFood.log);
+    Object.assign(persisted, restored);
+    food.setLog(restoredFood.log, { keep: false });
     const have = new Set(await listPhotoKeys());
     let photosAdded = 0;
     for (const { key, record } of backup.photos) {
@@ -2239,7 +2255,7 @@ els.restoreInput.addEventListener('change', async () => {
         : err?.reason === 'newer'
           ? 'That backup is from a newer Scale. Update Scale, then try again.'
           : err?.name === 'QuotaExceededError'
-            ? 'Couldn’t restore everything. Check storage space.'
+            ? 'There isn’t room on this phone for all of that backup.'
             : 'That backup couldn’t be read.';
     showToast(message, { duration: 4000 });
     renderAll();
