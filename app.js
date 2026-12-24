@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.8';
+const APP_VERSION = '1.59.9';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -282,23 +282,30 @@ try {
 }
 
 /* Persistence */
+// Writes a copy at launch. When storage is full there is no copy, which is no reason to open empty.
+function keepCopy(key, text) {
+  try {
+    localStorage.setItem(key, text);
+  } catch {
+    // Ignore
+  }
+}
+
 function loadState() {
   const fresh = { settings: { ...DEFAULT_SETTINGS }, entries: {} };
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     const saved = raw ? parseSavedState(raw) : null;
     if (saved) {
-      if (Object.keys(saved.entries).length > 0) {
-        localStorage.setItem(BACKUP_KEY, JSON.stringify(saved));
-      }
+      if (Object.keys(saved.entries).length > 0) keepCopy(BACKUP_KEY, JSON.stringify(saved));
       return saved;
     }
 
     // Missing or unreadable: keep the damaged text aside and fall back to the last good copy
-    if (raw) localStorage.setItem(DAMAGED_KEY, raw);
+    if (raw) keepCopy(DAMAGED_KEY, raw);
     const backup = parseSavedState(localStorage.getItem(BACKUP_KEY));
     if (backup) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(backup));
+      keepCopy(STORAGE_KEY, JSON.stringify(backup));
       showToast('Your entries were restored from the last good copy.', { duration: 5000 });
       return backup;
     }
@@ -3268,6 +3275,7 @@ food = mountFood({
   isTestMode: () => uiTestActive,
   saveState: () => saveState(persisted),
   write: writeStorage,
+  keepCopy,
   guard: guardDomainMutation,
   renderAll,
   offerUndo,

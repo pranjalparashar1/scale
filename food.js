@@ -52,15 +52,15 @@ const MAX_TYPED = 8; // foods shown of a typed line; all of them are added
 const HOLE_Y = 10; // a hole's centre below the top of its food, as in styles.css
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
-function loadFoodLog() {
+function loadFoodLog(keepCopy) {
   try {
     const raw = localStorage.getItem(FOOD_KEY);
     const saved = parseFoodLog(raw);
     if (saved) {
-      if (Object.keys(saved.days).length > 0) localStorage.setItem(FOOD_BACKUP_KEY, JSON.stringify(saved));
+      if (Object.keys(saved.days).length > 0) keepCopy(FOOD_BACKUP_KEY, JSON.stringify(saved));
       return saved;
     }
-    if (raw) localStorage.setItem(FOOD_DAMAGED_KEY, raw);
+    if (raw) keepCopy(FOOD_DAMAGED_KEY, raw);
     return parseFoodLog(localStorage.getItem(FOOD_BACKUP_KEY)) ?? emptyFoodLog();
   } catch {
     return emptyFoodLog();
@@ -135,7 +135,7 @@ export function mountFood(app) {
     calLine: $('cal-foods-line'),
   };
 
-  let log = loadFoodLog();
+  let log = loadFoodLog(app.keepCopy);
   let sheetDay = app.todayKey(); // the day and meal the Add food screen adds to
   let sheetMeal = 0;
   let freshIds = new Set(); // rows to bring in with a movement at the next render
