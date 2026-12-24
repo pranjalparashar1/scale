@@ -71,6 +71,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
 | Food Tile | One food on the grid: a tap logs the amount used last, a hold or a sideways slide sets it first | `.food-tile` built in `food.js` |
 | Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
+| Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
+| Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |
+| Barcode Camera | What the camera sees; all of it is read | `#scan-video` in `index.html` |
+| Barcode Line | What to do, or what went wrong | `#scan-line` in `index.html` |
+| Barcode Photo Button | Reads the barcode from a photo instead | `#scan-photo-btn` in `index.html` |
+| Barcode Photo Picker | Hidden file input behind it | `#scan-photo` in `index.html` |
 | New Food Tile | The last search result: makes a food with the typed name | `.food-tile.is-new` built in `food.js` |
 | New Food Sheet | A food of your own from its label, logged in the same step | `#label-sheet` in `index.html` |
 | New Food Name | Its name | `#label-name` in `index.html` |

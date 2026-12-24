@@ -28,6 +28,8 @@ jobs:
           node --check food-draw.js
           node --check food-table.js
           node --check food-typed.js
+          node --check food-scan.js
+          node --check food-ean.js
           node --check photos.js
           node --check backup.js
           node --check app.js

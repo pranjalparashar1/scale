@@ -28,7 +28,7 @@ import {
 } from './food-core.js';
 import { PICK_PX, REST_MS, REST_PX, createLine } from './food-draw.js';
 import { attachRowTouch } from './food-rows.js';
-import { loadTables, searchTables } from './food-table.js';
+import { findPacket, loadTables, searchTables } from './food-table.js';
 import { parseTyped, typedAmount } from './food-typed.js';
 import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
 
@@ -100,6 +100,12 @@ export function mountFood(app) {
     amountLine: $('amount-line'),
     amountMeals: $('amount-meals'),
     amountSave: $('amount-save-btn'),
+    scanBtn: $('food-scan-btn'),
+    scanSheet: $('scan-sheet'),
+    scanVideo: $('scan-video'),
+    scanLine: $('scan-line'),
+    scanPhotoBtn: $('scan-photo-btn'),
+    scanPhoto: $('scan-photo'),
     labelSheet: $('label-sheet'),
     labelName: $('label-name'),
     labelUnits: $('label-units'),
@@ -320,6 +326,10 @@ export function mountFood(app) {
     typedParts = parseTyped(query);
     typed = [];
     if (query === '') return getGrid(log).map(usual);
+    if (/^\d{8,14}$/.test(query)) {
+      const packet = findPacket(tables, query);
+      return packet ? [usual(rememberFood(packet.id, packet.food))] : [{ make: query, code: query.replace(/^0+/, '') }];
+    }
     if (typedParts.length === 0) return [...findFoods(query, MAX_RESULTS - 1).map(usual), { make: query }];
     const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
     if (typedParts.length === 1) {
@@ -600,7 +610,7 @@ export function mountFood(app) {
       const { shown, state, slide, draw } = endTouch();
       if (cancelled || state === 'off') return;
       if (shown.make) {
-        openLabel(shown.make);
+        openLabel(shown.code ? '' : shown.make, shown.code);
         return;
       }
       const picked = draw ? draw.line.end().map((n) => shownTiles[n]) : [slide ? { ...shown, a: slide.amount } : shown];
@@ -613,7 +623,7 @@ export function mountFood(app) {
     const tile = e.target.closest('.food-tile');
     if (!tile || e.detail !== 0) return;
     const shown = shownTiles[Number(tile.dataset.n)];
-    if (shown.make) openLabel(shown.make);
+    if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
     else addTiles([shown]);
   });
 
@@ -699,6 +709,7 @@ export function mountFood(app) {
     if (!over) return;
     const sheet = over;
     over = null;
+    if (sheet === ui.scanSheet) endScan();
     if (sheet.contains(document.activeElement)) document.activeElement.blur();
     app.swallowClicks();
     sheet.classList.remove('is-open');
@@ -716,8 +727,8 @@ export function mountFood(app) {
     return text !== '' && Number.isFinite(value) && value >= min && value <= max ? value : null;
   }
 
-  /* One logged food: its amount and meal */
-  let editing = null; // { day, item, meal }
+  /* One logged food: its amount and meal. A scanned packet opens here too, before it is logged. */
+  let editing = null; // { day, item, meal }, day null for a food not logged yet
 
   const readAmount = () => readNumber(ui.amountInput, 0.01, MAX_AMOUNT);
 
@@ -738,7 +749,13 @@ export function mountFood(app) {
   function openAmount(day, itemId) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
+    showAmount(day, item);
+  }
+
+  function showAmount(day, item) {
     editing = { day, item, meal: item.m };
+    ui.amountDelete.hidden = day === null;
+    ui.amountSave.textContent = day === null ? 'Add' : 'Save';
     ui.amountTitle.textContent = getFood(log, item.f).n;
     setMealTabs(ui.amountMeals, item.m);
     writeAmount(item.a);
@@ -753,7 +770,10 @@ export function mountFood(app) {
       return;
     }
     closeOver();
-    saveItem(day, item, { a: amount, m: meal });
+    if (day === null) {
+      sheetMeal = meal;
+      logFoods([{ f: item.f, a: amount }]);
+    } else saveItem(day, item, { a: amount, m: meal });
   }
 
   function saveItem(day, item, patch, dropped) {
@@ -766,6 +786,90 @@ export function mountFood(app) {
       : `${food.n} changed to ${formatAmount(food, a)}.`;
     change(day, changeItem(log, day, item.i, { a, m }), message, dropped);
   }
+
+  /* The barcode of a packet. The camera and the reader are in food-scan.js, loaded when first used. */
+  let scan = null; // { stop, isWaiting } while the scan sheet is up
+  const scanner = () => import('./food-scan.js');
+
+  function endScan() {
+    scan?.stop?.();
+    scan = null;
+  }
+
+  async function beginScan() {
+    endScan();
+    const mine = { stop: null };
+    scan = mine;
+    ui.scanLine.textContent = 'Hold the barcode in front of the camera, about a hand’s width away.';
+    try {
+      const { startScan } = await scanner();
+      const { stop } = await startScan(ui.scanVideo, (code) => {
+        if (scan === mine) resolveCode(code, mine);
+      });
+      mine.stop = stop;
+      if (scan !== mine) stop(); // closed while the camera was starting
+    } catch (error) {
+      if (scan !== mine) return;
+      ui.scanLine.textContent = error?.name === 'NotAllowedError'
+        ? 'Scale is not allowed to use the camera. Allow it in the phone’s settings, or use a photo.'
+        : 'The camera did not start. Use a photo of the barcode.';
+    }
+  }
+
+  function openScan() {
+    openOver(ui.scanSheet);
+    beginScan();
+  }
+
+  // The food behind a barcode: one of yours, the table on the phone, Open Food Facts itself, or its label
+  async function resolveCode(code, mine) {
+    const id = code.replace(/^0+/, '');
+    const own = Object.keys(log.foods).find((f) => log.foods[f].c?.replace(/^0+/, '') === id);
+    let found = own ?? null;
+    if (!found) {
+      ui.scanLine.textContent = `Looking up ${code}.`;
+      const opened = tables ?? await loadTables().catch(() => null);
+      let food = findPacket(opened, code)?.food;
+      if (!food) {
+        const { lookUpPacket } = await scanner();
+        food = await lookUpPacket(code).catch(() => null);
+      }
+      if (scan !== mine) return; // closed meanwhile
+      if (food) found = rememberFood(`b:${id}`, food);
+    }
+    closeOver();
+    if (found) showAmount(null, { f: found, a: usualAmount(found), m: sheetMeal });
+    else openLabel('', id);
+  }
+
+  ui.scanBtn.addEventListener('click', openScan);
+  ui.scanPhotoBtn.addEventListener('click', () => {
+    endScan();
+    ui.scanPhoto.click();
+  });
+  ui.scanPhoto.addEventListener('cancel', () => {
+    if (over === ui.scanSheet) beginScan();
+  });
+  ui.scanPhoto.addEventListener('change', async () => {
+    const [file] = ui.scanPhoto.files;
+    ui.scanPhoto.value = '';
+    if (!file || over !== ui.scanSheet) return;
+    const mine = { stop: null };
+    scan = mine;
+    ui.scanLine.textContent = 'Reading the photo.';
+    const { readPhoto } = await scanner();
+    const code = await readPhoto(file).catch(() => null);
+    if (scan !== mine) return;
+    if (code) resolveCode(code, mine);
+    else {
+      await beginScan();
+      if (over === ui.scanSheet) ui.scanLine.textContent = 'No barcode was found in that photo. Try again closer, with the bars sharp.';
+    }
+  });
+  // The camera never runs behind the app
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && scan?.stop) closeOver();
+  });
 
   /* A food of your own, from its label. The values are for 100 g, 100 ml or one piece, as printed,
      and it is logged in the same step. Typing the name of one you made before brings back its values. */
@@ -833,7 +937,8 @@ export function mountFood(app) {
   function renderLabel() {
     const { food, amount, why } = readLabel();
     ui.labelLine.classList.toggle('is-over', Boolean(why));
-    ui.labelLine.textContent = why ?? (food ? `${formatAmount(food, amount)}: ${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein` : '');
+    const isUnknown = labelCode && !food && !why;
+    ui.labelLine.textContent = isUnknown ? 'Scale doesn’t know this packet yet. Copy its label once.' : why ?? (food ? `${formatAmount(food, amount)}: ${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein` : '');
     ui.labelAmount.placeholder = String(LABEL_UNITS[labelUnit].per);
   }
 
@@ -962,6 +1067,7 @@ export function mountFood(app) {
   ui.overBackdrop.addEventListener('click', closeOver);
   app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
   app.attachSheetDrag(ui.labelSheet, ui.overBackdrop, closeOver);
+  app.attachSheetDrag(ui.scanSheet, ui.overBackdrop, closeOver);
 
   ui.addBtn.addEventListener('click', open);
   ui.prevDay.addEventListener('click', () => moveDay(-1));
