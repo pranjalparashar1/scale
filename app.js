@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.67.2';
+const APP_VERSION = '1.67.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1752,8 +1752,9 @@ function renderPhotoSlots(freshKind = null) {
     if (slot.dataset.state !== state || kind === freshKind) {
       slot.dataset.state = state;
       slot.querySelector('.photo-glyph').innerHTML = state === 'done' ? TICK_ICON : CAMERA_ICON;
-      slot.querySelector('.photo-slot-sub').textContent =
-        state === 'saving' ? 'Saving…' : state === 'done' ? 'Tap to view' : '';
+      const sub = slot.querySelector('.photo-slot-sub');
+      sub.textContent = state === 'saving' ? 'Saving…' : '';
+      sub.hidden = state !== 'saving';
     }
     slot.classList.toggle('is-new', kind === freshKind);
     slot.setAttribute(
