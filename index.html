@@ -377,6 +377,8 @@
           <p id="food-none" class="food-none" hidden></p>
           <input id="food-grid-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
         </div>
+        <!-- The line drawn through the foods' holes -->
+        <svg id="food-line" class="food-line" aria-hidden="true" data-part="Food Line"><polyline id="food-line-path" /></svg>
         <div class="food-bar">
           <input
             id="food-search"
@@ -539,7 +541,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.45.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.46.0</button>
       </div>
     </section>
     </div>
