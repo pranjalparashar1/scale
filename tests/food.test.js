@@ -251,7 +251,8 @@ test('by the clock, foods close together are one sitting; by size, the biggest c
     [500, 'Breakfast', 150, 'ab'], [900, 'Lunch', 300, 'c'], [null, 'Breakfast', 90, 'd'],
   ]);
   items[2].m = 2;
-  assert.match(groupByTime(items)[0].name, /^Breakfast and /);
+  assert.equal(groupByTime(items)[0].name, 'Breakfast and dinner');
+  assert.equal(groupByTime([item('a', 500, 1), { ...item('b', 510, 1), m: 1 }, { ...item('c', 520, 1), m: 3 }])[0].name, 'Breakfast, lunch and snacks');
   assert.deepEqual(groupByTime([]), []);
   assert.equal(biggestFirst(items).map((x) => x.i).join(''), 'cbda');
   assert.equal(items[0].i, 'd'); // the log itself is not sorted
