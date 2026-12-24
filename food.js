@@ -455,7 +455,7 @@ export function mountFood(app) {
     return el;
   };
 
-  // Tapping the food opens its dial, and the plus logs the amount it shows at once
+  // Tapping the food shows its nutrition details, and the plus logs the amount it shows at once
   function buildOption(shown) {
     const row = document.createElement('div');
     row.className = 'food-option';

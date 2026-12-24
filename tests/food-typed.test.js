@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { emptyFoodLog, getFood, searchFoods } from '../food-core.js';
+import { emptyFoodLog, getFood, rankFoods } from '../food-core.js';
+
+const searchFoods = (log, query, max = 8) => rankFoods(log, query).slice(0, max).map((hit) => hit.id);
 import { parseTyped, typedAmount } from '../food-typed.js';
 
 // What a line logs, using Scale's own list of foods: "egg 3, oil 28"

@@ -26,7 +26,7 @@ import {
   putFood,
   removeItem,
   sanitizeFoodLog,
-  searchFoods,
+  rankFoods,
   singulars,
   slideAmount,
   startingMeal,
@@ -34,6 +34,8 @@ import {
   typedRest,
   usualFoods,
 } from '../food-core.js';
+
+const searchFoods = (log, query, max = 8) => rankFoods(log, query).slice(0, max).map((hit) => hit.id);
 
 const DAY = '2026-12-20';
 let serial = 0;
