@@ -3487,12 +3487,18 @@ html[data-toast] .food-meal-list::after {
   visibility: hidden;
 }
 
-/* Under Add food while the card only peeks; out from under it as the card is pulled up */
+/* Only on the food page, like Select beside it: on the first page Add food stands here */
 .food-head .balance {
   position: absolute;
   top: 0;
   bottom: 0;
   right: 76px;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.food-top.is-shown .food-head .balance {
+  opacity: 1;
 }
 
 .food-head .balance svg {
