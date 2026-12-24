@@ -54,3 +54,12 @@ test('numbers may be words or fractions', () => {
   assert.deepEqual(parseTyped('half'), []);
   assert.deepEqual(parseTyped('1/0 banana'), []);
 });
+
+test('one, two or three of a weighed food means portions, unless it is used by the gram', () => {
+  assert.equal(read('1 mango'), 'mango 150');
+  assert.equal(read('2 burger'), 'burger 290');
+  assert.equal(read('half mango'), 'mango 75');
+  assert.equal(read('4 mango'), 'mango 4');
+  assert.equal(read('1 g mango'), 'mango 1');
+  assert.equal(read('2 ghee 3 sugar'), 'ghee 2, sugar 3');
+});

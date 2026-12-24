@@ -75,8 +75,11 @@ export function parseTyped(line) {
     .filter(({ amount, text }) => text && amount > 0);
 }
 
+const PORTION_GRAMS = 40; // a food usually eaten in at least this much is counted by the portion
+
 // How much of a food that is, in the food's own unit. A bare small number of a food that comes in
-// pieces means pieces: "2 bread" is two slices, "50 bread" is 50 g.
+// pieces means pieces: "2 bread" is two slices, "50 bread" is 50 g. Up to 3 of any other food with a
+// usual amount that size means portions, since nobody weighs out 1 g of mango.
 export function typedAmount(food, { amount, unit }) {
   const isWeighed = food.u === 'g' || food.u === 'ml';
   let a = amount;
@@ -88,6 +91,8 @@ export function typedAmount(food, { amount, unit }) {
     if (isWeighed) a = amount * (food.w && singular(food.o ?? '') === unit.word ? food.w : food.a);
   } else if (isWeighed && food.w && food.o && amount <= 6) {
     a = amount * food.w;
+  } else if (isWeighed && food.a >= PORTION_GRAMS && amount <= 3) {
+    a = amount * food.a;
   }
   return Math.min(MAX_AMOUNT, Math.max(0.01, Math.round(a * 100) / 100));
 }
