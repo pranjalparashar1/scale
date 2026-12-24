@@ -1049,6 +1049,8 @@ export function mountFood(app) {
   const LABEL_UNITS = [{ u: 'g', per: 100 }, { u: 'ml', per: 100 }, { u: 'piece', per: 1 }];
   let labelUnit = 0;
   let labelCode = null; // the barcode it was read from, if any
+  let labelFilled = ''; // the values a food made before filled in, until one of them is typed over
+  const labelValues = () => [ui.labelKcal, ui.labelProtein, ui.labelAmount].map((input) => input.value.trim()).join(' ');
 
   function setLabelUnit(n) {
     labelUnit = n;
@@ -1062,6 +1064,7 @@ export function mountFood(app) {
 
   function openLabel(name, code = null) {
     labelCode = code;
+    labelFilled = '';
     ui.labelName.value = name.charAt(0).toUpperCase() + name.slice(1);
     for (const input of [ui.labelKcal, ui.labelProtein, ui.labelAmount]) input.value = '';
     setLabelUnit(0);
@@ -1077,8 +1080,9 @@ export function mountFood(app) {
     return n === 0 ? base : `${base}/${LABEL_UNITS[n].u}`;
   }
 
+  // Values typed by hand stay, as a correction of the food with that name
   function recallLabel() {
-    if (ui.labelKcal.value.trim()) return;
+    if (ui.labelKcal.value.trim() && labelValues() !== labelFilled) return;
     const known = LABEL_UNITS.findIndex((_, n) => log.foods[labelId(n)]);
     if (known < 0) return;
     setLabelUnit(known);
@@ -1087,6 +1091,7 @@ export function mountFood(app) {
     ui.labelKcal.value = String(Math.round(mine.k * per * 10) / 10);
     ui.labelProtein.value = String(Math.round(mine.p * per * 10) / 10);
     ui.labelAmount.value = String(usualAmount(labelId()));
+    labelFilled = labelValues();
   }
 
   // What the label says as a food, or the input that needs another look and why
