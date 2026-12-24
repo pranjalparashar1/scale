@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.7';
+const APP_VERSION = '1.59.8';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1751,9 +1751,9 @@ function renderPhotoSlots(freshKind = null) {
   }
 }
 
-function pickPhoto(kind) {
+function pickPhoto(kind, dateKey = logSheetDateKey) {
   if (guardDomainMutation(`Save ${kind} photo`)) return;
-  photoPick = { kind, dateKey: logSheetDateKey };
+  photoPick = { kind, dateKey };
   els.photoInput.value = '';
   els.photoInput.click();
 }
@@ -1847,6 +1847,10 @@ function tileTransform(kind) {
   return `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
 }
 
+function nameViewerDay() {
+  if (viewerKey) els.photoViewerDay.textContent = formatRelativeDay(viewerKey.split('/')[0], todayKey);
+}
+
 function setViewerBars(visible) {
   els.photoViewerTop.classList.toggle('is-visible', visible);
   els.photoViewerBottom.classList.toggle('is-visible', visible);
@@ -1886,7 +1890,7 @@ async function openPhotoViewer(kind) {
     return;
   }
   els.photoViewerKind.textContent = PHOTO_NAMES[kind];
-  els.photoViewerDay.textContent = formatRelativeDay(logSheetDateKey, todayKey);
+  nameViewerDay();
   holdViewerAnimations();
   els.photoViewerImg.style.transform = '';
   els.photoViewerImg.style.opacity = '';
@@ -2027,7 +2031,8 @@ window.addEventListener('resize', () => {
 
 els.photoViewerClose.addEventListener('click', () => closePhotoViewer());
 els.photoRetakeBtn.addEventListener('click', () => {
-  if (viewerKind) pickPhoto(viewerKind);
+  // The day of the photo on screen: the sheet behind it may have moved to a new day at midnight
+  if (viewerKind) pickPhoto(viewerKind, viewerKey.split('/')[0]);
 });
 
 let flipping = false;
@@ -3344,6 +3349,7 @@ function syncToday() {
     if (logSheetDateKey === previousKey && draftModes.size === 0) logSheetDateKey = todayKey;
     syncLogSheetFields();
   }
+  nameViewerDay();
   food.syncToday(previousKey);
   renderAll();
 }
