@@ -6,6 +6,8 @@ const WEIGHTS = { g: 1, gm: 1, gms: 1, gram: 1, grams: 1, ml: 1, kg: 1000, l: 10
 const SPOONS = { tbsp: 15, tablespoon: 15, tablespoons: 15, tsp: 5, teaspoon: 5, teaspoons: 5 };
 const COUNTS = ['slice', 'cup', 'piece', 'packet', 'pack', 'bowl', 'glass', 'scoop', 'bar'];
 const NUMBER = /^(\d+(?:\.\d+)?)([a-z]*)$/;
+const NUMBER_WORDS = { half: 0.5, quarter: 0.25, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+const FRACTIONS = { '½': '0.5', '¼': '0.25', '¾': '0.75' };
 
 const singular = (word) => (/(ss|x|ch|sh)es$/.test(word) ? word.slice(0, -2) : word.replace(/(?<!s)s$/, ''));
 
@@ -20,7 +22,14 @@ function readUnit(word) {
 // number with no food after it yet is left out: it is still being typed.
 export function parseTyped(line) {
   const tokens = line.toLowerCase().split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
-  const numbers = tokens.map((token) => {
+  // "half a cup of rice": the article after a number says nothing more
+  for (let n = tokens.length - 2; n > 0; n -= 1) if (/^an?$/.test(tokens[n]) && Object.hasOwn(NUMBER_WORDS, tokens[n - 1])) tokens.splice(n, 1);
+  const numbers = tokens.map((typed) => {
+    if (Object.hasOwn(NUMBER_WORDS, typed)) return { amount: NUMBER_WORDS[typed], unit: null };
+    const fraction = typed.match(/^(\d)\/(\d)$/);
+    if (fraction && fraction[2] !== '0') return { amount: fraction[1] / fraction[2], unit: null };
+    // "½" and "1½"
+    const token = typed.replace(/^(\d*)([½¼¾])/, (_, whole, part) => String(Number(whole) + Number(FRACTIONS[part])));
     const m = token.match(NUMBER);
     const unit = m && m[2] ? readUnit(m[2]) : null;
     return m && (!m[2] || unit) ? { amount: Number(m[1]), unit } : null;
