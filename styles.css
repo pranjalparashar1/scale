@@ -1944,7 +1944,7 @@ body {
 
 .setting-action-btn {
   flex: none;
-  min-width: 76px;
+  min-width: 88px;
   min-height: 44px;
   padding: 10px 16px;
   border-radius: var(--radius-button);
