@@ -39,8 +39,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Title | Month on the calendar; a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calendar View Menu | Yellow dropdown button on the right of the calendar header; it names what is shown and grows into the Calendar View Popover | `#cal-view-btn` in `index.html` |
-| Calendar View Popover | The lower part of the same yellow tile, with the choice that is not shown now (Calories or Sleep) | `#cal-view-list` in `index.html` |
+| Calendar View Menu | Yellow dropdown button on the right of the calendar header; it names what is shown and opens the Calendar View Popover | `#cal-view-btn` in `index.html` |
+| Calendar View Popover | Dark see-through menu under Calendar View Menu, Calories and Sleep, with a tick at the one shown | `#cal-view-list` in `index.html` |
 | Calendar View Option | One selectable view row inside Calendar View Popover | `#cal-view-list .drop-option` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |

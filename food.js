@@ -362,8 +362,20 @@ export function mountFood(app) {
   } catch { /* no storage, so By meal */ }
   app.attachDropdown(ui.view, {
     name: 'Food is shown',
-    onPick(next) {
+    onPick(next, { option, button, label, oldWord, dy }) {
       view = next;
+      option.classList.add('is-picked');
+      // The word moves from the list into the button while the tile closes behind it
+      if (!app.reduceMotion() && label.animate) {
+        label.animate(
+          [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }],
+          { duration: 240, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+        );
+        const old = span('drop-label-old', oldWord);
+        old.setAttribute('aria-hidden', 'true');
+        button.append(old);
+        old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'both' }).onfinish = () => old.remove();
+      }
       app.write(VIEW_KEY, view);
       ui.stage.scrollTo({ top: cardTop() });
       glide(renderCard);
