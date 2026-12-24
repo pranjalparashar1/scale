@@ -627,7 +627,7 @@ export function mountFood(app) {
   function beginDraw() {
     const tiles = [...ui.tiles.children];
     const frame = ui.lower.getBoundingClientRect();
-    const holes = tiles.map((tile, n) => (shownTiles[n]?.id ? holeOf(tile) : null));
+    const holes = tiles.map((tile, n) => (shownTiles[n]?.id && tile.offsetWidth > 0 ? holeOf(tile) : null));
     touch.state = 'draw';
     touch.tile.classList.remove('is-pressed');
     showOut(false);
@@ -774,8 +774,8 @@ export function mountFood(app) {
     ui.search.blur();
   }
 
-  /* Search. While typing, the results stand where the grid was, over the keyboard. Touching one
-     keeps the keyboard up for the next word; touching anything else puts it away. */
+  /* Search. While typing, the search line stands above its results, and those above the keyboard.
+     Touching a result keeps the keyboard up for the next word; touching anything else puts it away. */
   let searchLift = 0;
   const isSearching = () => document.activeElement === ui.search;
 

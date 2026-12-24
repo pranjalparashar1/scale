@@ -1986,8 +1986,8 @@ body {
    up height so the graph never slides under it */
 @media (orientation: portrait) and (max-height: 700px) {
   /* One line of name, so the hole takes no more height than the foods had before */
-  .sheet .food-tiles {
-    grid-auto-rows: 56px;
+  .sheet.food-sheet {
+    --tile-height: 56px;
   }
 
   .sheet .food-tile-name {
@@ -2051,13 +2051,31 @@ body {
 
   /* Two rows of eight foods leave room for the meal above them */
   .sheet.food-sheet {
+    --tile-height: 54px;
     max-width: 900px;
     padding-inline: max(12px, env(safe-area-inset-left));
   }
 
   .sheet .food-tiles {
     grid-template-columns: repeat(8, minmax(0, 1fr));
-    grid-auto-rows: 54px;
+  }
+
+  /* Next to a keyboard there is room for the search line and two rows */
+  .has-results.sheet.food-sheet .food-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sheet.is-searching .food-grid {
+    min-height: 0;
+  }
+
+  .sheet.is-searching .food-lower {
+    padding-bottom: 8px;
+  }
+
+  .sheet.is-searching .sheet-top,
+  .sheet.is-searching .seg-mode {
+    display: none;
   }
 
   .sheet .food-tile-name {
@@ -2589,6 +2607,7 @@ body {
 
 /* The Add food screen: the meal's list above, the foods and the search line by the thumb */
 .food-sheet {
+  --tile-height: 68px;
   display: flex;
   flex-direction: column;
   height: calc(100dvh - max(16px, calc(env(safe-area-inset-top) + 8px)));
@@ -2655,8 +2674,37 @@ html[data-toast] .food-meal-list {
   transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* While searching, the search line stands above the foods, so what is typed is always in view, with
+   its best match right under it. The room for three rows keeps it from moving as the results change.
+   The space at the bottom is for the bar iOS draws over the page on top of the keyboard, whose
+   height it doesn't report. */
 .is-searching .food-lower {
-  padding-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 60px;
+}
+
+.is-searching .food-bar {
+  order: -1;
+  margin: 0 0 10px;
+}
+
+.is-searching .food-search {
+  font-weight: 600;
+}
+
+.is-searching .food-scan-btn {
+  display: none;
+}
+
+.is-searching .food-grid {
+  min-height: calc(3 * var(--tile-height) + 12px);
+}
+
+@media (orientation: portrait) {
+  .is-searching:not(.has-results) .food-tile:nth-child(n + 13) {
+    display: none;
+  }
 }
 
 .food-grid {
@@ -2669,7 +2717,7 @@ html[data-toast] .food-meal-list {
 .food-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 68px;
+  grid-auto-rows: var(--tile-height);
   gap: 6px;
 }
 
