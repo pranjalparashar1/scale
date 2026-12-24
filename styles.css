@@ -678,9 +678,11 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* A dropdown: a button that names what is shown now, and a list of choices that attachDropdown in app.js
-   opens and closes. Calories or Sleep opens a menu under its button; the food card's grows out of it. */
+/* A dropdown: a button that names what is shown now, and a dark see-through menu as wide as the button, with
+   a tick at the choice shown, while what it changes dims behind it. attachDropdown in app.js opens and
+   closes it. The menu opens down unless the place it stands in says otherwise */
 .drop {
+  --corner: var(--radius-tile);
   position: relative;
   z-index: 3;
   flex-shrink: 0;
@@ -700,6 +702,7 @@ html[data-kbd] :focus-visible {
   justify-content: space-between;
   gap: 5px;
   width: 100%;
+  border-radius: var(--corner);
   font-weight: 650;
   white-space: nowrap;
 }
@@ -715,24 +718,67 @@ html[data-kbd] :focus-visible {
 
 .drop-list {
   position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  border-radius: var(--corner);
+  background: rgba(44, 44, 46, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
   visibility: hidden;
   pointer-events: none;
+  opacity: 0;
+  transform: scale(0.8);
+  transform-origin: top;
+  transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
 }
 
 .drop.is-open .drop-list {
   visibility: inherit;
   pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition: opacity 160ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
 }
 
 .drop-option {
+  position: relative;
   display: block;
   width: 100%;
+  color: var(--text);
   text-align: left;
   white-space: nowrap;
 }
 
-/* Calories or Sleep, on the right of the calendar header: a yellow button, and under it a dark see-through
-   menu as wide as the button, with a tick at the view shown, while the days behind it dim */
+.drop-option:first-child {
+  border-radius: var(--corner) var(--corner) 0 0;
+}
+
+.drop-option:last-child {
+  border-radius: 0 0 var(--corner) var(--corner);
+}
+
+.drop-option + .drop-option {
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.drop-option.is-pressed {
+  background: var(--surface-3);
+}
+
+.drop-option svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  margin-top: -6px;
+  visibility: hidden;
+}
+
+.drop-option.is-current svg {
+  visibility: inherit;
+}
+
+/* Calories or Sleep, on the right of the calendar header */
 .cal-view {
   min-width: 92px;
   margin-left: auto;
@@ -741,7 +787,6 @@ html[data-kbd] :focus-visible {
 .cal-view .drop-btn {
   height: 30px;
   padding: 0 12px;
-  border-radius: var(--radius-tile);
   background: var(--accent);
   color: var(--accent-text);
   font-size: 12px;
@@ -758,31 +803,9 @@ html[data-kbd] :focus-visible {
   bottom: 0;
 }
 
-.cal-view .drop-list {
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
-  border-radius: var(--radius-tile);
-  background: rgba(44, 44, 46, 0.82);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
-  opacity: 0;
-  transform: scale(0.8);
-  transform-origin: top;
-  transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
-}
-
-.cal-view.is-open .drop-list {
-  opacity: 1;
-  transform: none;
-  transition: opacity 160ms ease, transform 280ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
-}
-
 .cal-view .drop-option {
-  position: relative;
   height: 36px;
   padding: 0 0 0 28px;
-  color: var(--text);
   font-size: 13px;
 }
 
@@ -795,34 +818,6 @@ html[data-kbd] :focus-visible {
 
 .cal-view .drop-option:last-child::before {
   inset: 0 0 -8px;
-}
-
-.cal-view .drop-option:first-child {
-  border-radius: var(--radius-tile) var(--radius-tile) 0 0;
-}
-
-.cal-view .drop-option:last-child {
-  border-radius: 0 0 var(--radius-tile) var(--radius-tile);
-}
-
-.cal-view .drop-option + .drop-option {
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.14);
-}
-
-.cal-view .drop-option.is-pressed {
-  background: var(--surface-3);
-}
-
-.cal-view .drop-option svg {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  margin-top: -6px;
-  visibility: hidden;
-}
-
-.cal-view .drop-option.is-current svg {
-  visibility: inherit;
 }
 
 .cal-body {
@@ -2483,12 +2478,11 @@ body {
   pointer-events: auto;
 }
 
-/* How the card shows the day, only on the food page: on the first page the card's title is here.
-   The button is a tile, and the tile grows up to hold the other choices in the same grey. What is shown
-   now stays in the button, so no choice stands twice and none needs a mark. The tile is as tall as it will
-   ever be and slides out from behind the button, cut off at the button's middle, so only its transform
-   moves. As wide as its longest choice, so it never changes size */
+/* How the card shows the day, only on the food page: on the first page the card's title is here. Its menu
+   opens upward, away from the dock, and every row is the size of the button. As wide as its longest choice
+   with the tick, so it never changes size */
 .food-view {
+  --corner: var(--radius-button);
   min-width: 136px;
   opacity: 0;
   visibility: hidden;
@@ -2505,7 +2499,6 @@ body {
 .food-view .drop-option {
   height: 44px;
   padding: 0 14px;
-  border-radius: var(--radius-button);
   font-size: 14px;
 }
 
@@ -2514,63 +2507,29 @@ body {
   color: var(--text);
 }
 
-/* The word that was shown, on its way out */
-.food-view .drop-label-old {
-  position: absolute;
-  left: 14px;
-  line-height: 44px;
-}
-
 .food-view .drop-list {
-  bottom: 22px;
-  left: -4px;
-  right: -4px;
-  overflow: hidden;
-  transition: visibility 0s linear 240ms;
-}
-
-.food-view.is-open .drop-list {
-  transition-delay: 0s;
-}
-
-/* The gap round the tile is the card's own colour, so it needs no shadow */
-.food-view .drop-tile {
-  padding-bottom: 22px;
-  border: solid var(--surface);
-  border-width: 4px 4px 0;
-  border-radius: calc(var(--radius-button) + 4px) calc(var(--radius-button) + 4px) 0 0;
-  background: var(--toast);
-  transform: translate3d(0, calc(100% - 26px), 0);
-  transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.food-view.is-open .drop-tile {
-  transform: none;
-  transition-duration: 320ms;
+  top: auto;
+  bottom: calc(100% + 8px);
+  transform-origin: bottom;
 }
 
 .food-view .drop-option {
-  color: var(--text-dim);
-  font-weight: 650;
+  padding: 0 0 0 34px;
 }
 
-.food-view .drop-option.is-pressed {
-  background: var(--surface-3);
-}
-
-.food-view .drop-option.is-current {
-  display: none;
-}
-
-/* Its word is moving into the button */
-.food-view .drop-option.is-picked {
-  visibility: hidden;
+.food-view .drop-option svg {
+  left: 13px;
 }
 
 .food-list {
   position: relative;
   padding: 0 14px;
   overflow-x: clip;
+  transition: opacity 200ms ease;
+}
+
+.food-card:has(+ .food-actions > .food-view.is-open) .food-list {
+  opacity: 0.55;
 }
 
 .food-meal {
