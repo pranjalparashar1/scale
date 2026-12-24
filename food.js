@@ -224,7 +224,10 @@ export function mountFood(app) {
     const el = span('balance', '');
     el.dataset.part = 'Protein Balance';
     el.innerHTML = '<svg viewBox="0 0 26 18" aria-hidden="true"><path d="M13 8 17.5 17h-9Z" /><g><rect x="2" y="6" width="22" height="2.4" rx="1.2" /><circle cx="21.5" cy="4" r="3" /></g></svg>';
-    if (hasNumber) el.append(document.createElement('b'));
+    if (hasNumber) {
+      el.classList.add('has-number');
+      el.append(document.createElement('b'));
+    }
     return el;
   }
 

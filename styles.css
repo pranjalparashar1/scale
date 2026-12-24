@@ -2472,6 +2472,7 @@ body {
 }
 
 .food-amount {
+  grid-column: -3;
   min-width: 70px;
   padding: 5px 9px;
   border-radius: var(--radius-tile);
@@ -2807,6 +2808,7 @@ body {
 }
 
 .food-kcal {
+  grid-column: -2;
   font-size: 14px;
   color: var(--text-dim);
   text-align: right;
@@ -3066,14 +3068,6 @@ html[data-toast] .food-meal-list::after {
   -webkit-line-clamp: 2;
   line-height: 1.2;
   white-space: normal;
-}
-
-.food-option .balance:not(.is-good) {
-  display: none;
-}
-
-.food-option .food-kcal {
-  grid-column: 4;
 }
 
 .food-option-amount {
@@ -3485,6 +3479,11 @@ html[data-toast] .food-meal-list::after {
 
 .balance.is-none {
   visibility: hidden;
+}
+
+/* With no number beside it, it only points out a good one */
+.balance:not(.has-number, .is-good) {
+  display: none;
 }
 
 /* Only on the food page, like Select beside it: on the first page Add food stands here */
