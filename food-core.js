@@ -255,7 +255,8 @@ export const SLIDE_PX = 10; // finger travel for one step
 export const SLIDE_HOLD_PX = 22; // extra travel to leave an amount logged before
 const AWAY_PX = 64;
 
-function nextAmount(amount, dir, step, stops) {
+// One step up or down from an amount, stopping at the amounts in between that were logged before
+export function nextAmount(amount, dir, step, stops) {
   const n = amount / step;
   let next = dir > 0 ? (Math.floor(n + 1e-6) + 1) * step : (Math.ceil(n - 1e-6) - 1) * step;
   for (const s of stops) {

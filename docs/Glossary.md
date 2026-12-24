@@ -105,10 +105,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Done Button | Closes the Add Food Screen; everything is already saved. While a meal is typed in one line it reads Add 3 and logs its foods | `#food-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food: its amount and meal, with Save and delete | `#amount-sheet` in `index.html` |
 | Delete Food Button | Deletes the food in the Food Amount Sheet | `#amount-delete-btn` in `index.html` |
-| Amount Minus Button | One step less; hold to repeat | `.step-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces | `#amount-input` in `index.html` |
-| Amount Plus Button | One step more; hold to repeat | `.step-btn` in `index.html` |
 | Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
+| Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds at the dots: the amount it opened with and amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
 | Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |
 
 ## Log Entry Sheet

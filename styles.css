@@ -1550,7 +1550,28 @@ body {
   white-space: nowrap;
 }
 
-/* The weight the sheet opened on, where the dial holds */
+/* The ruler for a food's amount (food-dial.js): --tick is one step, with a taller line and a number at
+   every --every of them. It is drawn 160 steps at a time, with the numbers and dots placed on it. */
+.dial-ruler {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  will-change: transform;
+  background-repeat: repeat-x;
+  background-position: 0 4px;
+  background-image:
+    linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.85) 3px, rgba(255, 255, 255, 0.85) 5px, transparent 5px),
+    linear-gradient(90deg, transparent 3.25px, rgba(255, 255, 255, 0.28) 3.25px, rgba(255, 255, 255, 0.28) 4.75px, transparent 4.75px);
+  background-size: calc(var(--tick) * var(--every)) 24px, var(--tick) 11px;
+}
+
+.dial-ruler .dial-stop {
+  position: absolute;
+  height: 100%;
+}
+
+/* The weight or amount it opened on, where the dial holds */
 .dial-stop.is-anchor::before {
   content: '';
   position: absolute;
@@ -1597,7 +1618,8 @@ body {
 }
 
 /* The ruler is the way in; the line under the number shows only while typing */
-#pane-weight .hero-input:not(:focus) {
+#pane-weight .hero-input:not(:focus),
+.amount-value .hero-input:not(:focus) {
   border-bottom-color: transparent;
 }
 
@@ -3388,6 +3410,14 @@ html[data-toast] .food-meal-list {
   white-space: nowrap;
 }
 
+.amount-value {
+  padding-bottom: 0;
+}
+
+.amount-sheet .dial {
+  margin-bottom: 16px;
+}
+
 .amount-line {
   margin: 0 0 14px;
   text-align: center;
@@ -3475,17 +3505,24 @@ html[data-toast] .food-meal-list {
   width: 26px;
 }
 
-.amount-sheet > .balance {
+/* What an amount comes to, with the food's rating beside it */
+.amount-sum {
   display: flex;
+  align-items: center;
   justify-content: center;
-  margin: -8px 0 14px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
-.amount-sheet > .balance b {
+.amount-sum .amount-line {
+  margin: 0;
+}
+
+.amount-sum .balance b {
   font-size: 14px;
 }
 
-.amount-sheet > .balance.is-none {
+.amount-sum .balance.is-none {
   display: none;
 }
 

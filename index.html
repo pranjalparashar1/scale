@@ -478,28 +478,29 @@
           </svg>
         </button>
       </div>
-      <div class="input-hero-row has-steps">
-        <button type="button" class="step-btn" data-step="amount" data-dir="-1" aria-label="Less" data-part="Amount Minus Button">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
-        </button>
-        <div class="step-value">
-          <input
-            id="amount-input"
-            class="hero-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0"
-            aria-label="Amount"
-            data-part="Amount Numeric Input"
-          />
-          <span id="amount-unit" class="input-unit"></span>
-        </div>
-        <button type="button" class="step-btn" data-step="amount" data-dir="1" aria-label="More" data-part="Amount Plus Button">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
-        </button>
+      <div class="input-hero-row amount-value">
+        <input
+          id="amount-input"
+          class="hero-input"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0"
+          aria-label="Amount"
+          data-part="Amount Numeric Input"
+        />
+        <span id="amount-unit" class="input-unit"></span>
       </div>
-      <p id="amount-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
+      <div class="amount-sum">
+        <p id="amount-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
+      </div>
+      <div id="amount-dial" class="dial" data-part="Amount Dial">
+        <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
+          <div class="dial-ruler"></div>
+        </div>
+        <span class="dial-needle" aria-hidden="true"></span>
+        <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
+      </div>
       <div id="amount-meals" class="seg-control seg-mode" role="tablist" aria-label="Meal" data-active="0" data-part="Meal Switcher">
         <span class="seg-thumb" aria-hidden="true"></span>
         <button type="button" class="seg-btn" role="tab" data-meal="0" aria-selected="false" data-part="Meal Tab">Breakfast</button>
@@ -640,7 +641,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.61.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.62.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
