@@ -501,17 +501,19 @@ export function mountFood(app) {
     document.documentElement.style.setProperty('--toast-raise', `${Math.max(0, Math.round(raise))}px`);
   }
 
-  // Before the screen opens: today opens on the meal of the hour, a past day on its first empty meal
-  function prepare(day) {
+  function showDay(day) {
     sheetDay = day;
-    sheetMeal = startingMeal(itemsOn(day), day === app.todayKey() ? nowMinutes() : null);
     ui.search.value = '';
     renderSheet();
     ui.mealList.scrollTop = ui.mealList.scrollHeight;
   }
 
+  // The screen opens on the meal of the hour, or for a past day on its first empty meal. After that
+  // the meal only changes by its tabs, so it stays while the arrows change the day.
   function open() {
-    prepare(app.activeDay());
+    const day = app.activeDay();
+    sheetMeal = startingMeal(itemsOn(day), day === app.todayKey() ? nowMinutes() : null);
+    showDay(day);
     app.openSheet('food');
     placeToast();
     // After the sheet has slid up
@@ -521,7 +523,7 @@ export function mountFood(app) {
   function moveDay(step) {
     const day = addDays(sheetDay, step);
     if (day > app.todayKey()) return;
-    prepare(day);
+    showDay(day);
   }
 
   /* Touching a food: a tap logs the amount used last; holding it, or sliding sideways from it,
