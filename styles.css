@@ -1160,7 +1160,6 @@ body {
   max-width: 500px;
   margin: 0 auto;
   background: var(--surface);
-  border-top: 1px solid var(--border-strong);
   border-radius: 22px 22px 0 0;
   padding: 10px 18px max(22px, env(safe-area-inset-bottom));
   contain: layout style paint;
