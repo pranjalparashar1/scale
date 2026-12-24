@@ -170,7 +170,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | Settings Sheet | Bottom sheet for the daily calorie and sleep targets | `#settings-sheet` in `index.html` |
-| Close Settings Button | Dismisses Settings Sheet | `#settings-close-btn` in `index.html` |
 | Calorie Target Setting | Daily calorie budget row | `.setting-row` in `index.html` |
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |

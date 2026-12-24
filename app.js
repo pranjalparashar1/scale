@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.67.4';
+const APP_VERSION = '1.67.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -165,7 +165,6 @@ const els = {
   sheetSaveBtn: $('sheet-save-btn'),
   settingsSheet: $('settings-sheet'),
   settingsScroller: $('settings-scroller'),
-  settingsCloseBtn: $('settings-close-btn'),
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
@@ -2702,7 +2701,6 @@ els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiv
 els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', getActiveDateKey() || todayKey));
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
-els.settingsCloseBtn.addEventListener('click', closeSheets);
 els.backdrop.addEventListener('click', closeSheets);
 
 els.tabWeight.addEventListener('click', () => setLogSheetMode('weight'));
