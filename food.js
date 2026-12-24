@@ -690,7 +690,7 @@ export function mountFood(app) {
     hero.className = 'food-details-hero';
     const summary = document.createElement('p');
     summary.className = 'food-details-summary';
-    summary.textContent = `${formatCalories(info.kcal)} kcal, ${info.protein} g protein`;
+    summary.textContent = `${info.amountText}, ${formatCalories(info.kcal)} kcal, ${info.protein} g protein`;
     hero.append(summary, setBalance(buildBalance(true), food.k * 100, food.p * 100));
 
     const rows = document.createElement('div');
@@ -701,11 +701,10 @@ export function mountFood(app) {
       row.append(span('food-detail-label', label), span('food-detail-value', value));
       rows.append(row);
     };
-    addRow('Amount', info.amountText);
     addRow(info.perLabel, `${formatCalories(info.perKcal)} kcal, ${info.perProtein} g protein`);
     if (info.density !== null) addRow('Protein per 100 kcal', `${info.density} g`);
     if (info.portion) addRow('Portion', info.portion);
-    addRow('Source', info.source);
+    if (info.barcode) addRow('Barcode', info.barcode);
     container.replaceChildren(hero, rows);
   }
 
