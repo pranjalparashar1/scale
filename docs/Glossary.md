@@ -71,6 +71,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Typed Calories Row | The part of the day's calories typed as a number; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Menu | Chooses how the Food Card shows the day: by meal, by time, biggest first or as a receipt | `.food-view-btn` in `index.html` |
 | Food View Select | The native menu inside it | `#food-view-select` in `index.html` |
+| Receipt Slot | Recessed printer slot in the top bar; tap or pull down to feed today's thermal receipt | `#receipt-slot-btn` in `index.html` |
+| Receipt Drawer | Full-screen pull-to-print thermal receipt overlay with tear and share/save | `#receipt-drawer` in `index.html`, `receipt.js` |
+| Tear Receipt Button | Tears the printed receipt and shares or downloads it as a 3x PNG image | `#receipt-tear-btn` in `index.html` |
+| Close Receipt Button | Retracts and closes the Receipt Drawer | `#receipt-close-btn` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; at the same place on both pages | `#add-food-btn` in `index.html` |
 | Add Food Screen | Tall sheet that logs foods to one day and meal; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
