@@ -190,7 +190,10 @@ test('1.44.0: restoring adds days with no food here and never changes the others
   const { log, daysAdded } = mergeFoodLog(phone, backup);
   assert.equal(daysAdded, 1);
   assert.deepEqual(log.days[DAY], phone.days[DAY]);
-  assert.deepEqual(log.grid, phone.grid);
+  // The longer log's grid stays, whichever side it is on
+  assert.deepEqual(log.grid, backup.grid);
+  assert.deepEqual(mergeFoodLog(backup, phone).log.grid, backup.grid);
+  assert.deepEqual(mergeFoodLog(phone, phone).log.grid, phone.grid);
   assert.ok(log.foods.dates && log.foods.egg);
   // A phone with no food yet takes the backup's grid too
   assert.deepEqual(mergeFoodLog(emptyFoodLog(), backup).log.grid, backup.grid);

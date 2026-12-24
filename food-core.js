@@ -349,8 +349,9 @@ export function removeItem(log, day, itemId) {
 
 // Adds what a backup has and this log doesn't: foods, and whole days with no food logged here
 export function mergeFoodLog(mine, backup) {
-  const isFresh = Object.keys(mine.days).length === 0;
-  const merged = { foods: { ...backup.foods, ...mine.foods }, grid: isFresh ? backup.grid ?? mine.grid : mine.grid, days: { ...mine.days } };
+  // The grid is the one with more days of food behind it: a phone tried for a day takes the backup's
+  const isBackupLonger = Object.keys(backup.days).length > Object.keys(mine.days).length;
+  const merged = { foods: { ...backup.foods, ...mine.foods }, grid: isBackupLonger ? backup.grid ?? mine.grid : mine.grid, days: { ...mine.days } };
   let daysAdded = 0;
   for (const [key, items] of Object.entries(backup.days)) {
     if (merged.days[key]) continue;
