@@ -1709,7 +1709,7 @@ body {
 
 /* As wide as Wednesday morning, so the ring stays in place from day to day */
 .bed-times {
-  flex: 0 1 138px;
+  flex: 0 1 148px;
   display: flex;
   flex-direction: column;
   gap: 10px;
