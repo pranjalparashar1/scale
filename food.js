@@ -152,28 +152,28 @@ export function mountFood(app) {
   /* Saving. Every change goes through here: the day's calories follow its foods, the typed part
      stays, and one tap on Undo puts both back. */
   function save() {
-    if (app.isTestMode()) return;
-    app.write(FOOD_KEY, JSON.stringify(log));
+    if (app.isTestMode()) return true;
+    return app.write(FOOD_KEY, JSON.stringify(log));
   }
 
   function setDayCalories(day, calories) {
     app.persisted.entries = upsertEntry(app.persisted.entries, day, { calories });
-    app.saveState();
+    return app.saveState();
   }
 
   function change(day, next, message, dropped) {
     const before = { log, calories: app.persisted.entries[day]?.calories ?? null };
     const calories = caloriesAfter(before.calories, log.days[day], next.days[day]);
     log = next;
-    save();
-    setDayCalories(day, calories);
+    const foodSaved = save();
+    const stateSaved = setDayCalories(day, calories);
     glide(app.renderAll, dropped);
     app.offerUndo(message, () => {
       log = before.log;
       save();
       setDayCalories(day, before.calories);
       glide(app.renderAll);
-    });
+    }, 2000, foodSaved && stateSaved);
   }
 
   // Rows and meal names that end up elsewhere after a change glide there from where they were.
