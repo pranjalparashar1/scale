@@ -78,16 +78,23 @@ function fitText(ctx, text, maxWidth) {
   return lo > 0 ? text.slice(0, lo).trimEnd() + ellipsis : ellipsis;
 }
 
+export function scallopGeometry(w, toothW = 12, radius = 5.5) {
+  const count = Math.max(1, Math.round(w / toothW));
+  const step = w / count;
+  const r = Math.min(radius, step / 2 - 0.5);
+  return { count, step, r };
+}
+
 function traceScallopedPaper(ctx, x, y, w, h, toothW = 12, radius = 5.5) {
   ctx.beginPath();
   ctx.moveTo(x, y);
   ctx.lineTo(x + w, y);
   ctx.lineTo(x + w, y + h);
-  const count = Math.ceil(w / toothW);
+  const { count, step, r } = scallopGeometry(w, toothW, radius);
   for (let i = count - 1; i >= 0; i -= 1) {
-    const cx = x + i * toothW + toothW / 2;
-    ctx.lineTo(cx + radius, y + h);
-    ctx.arc(cx, y + h, radius, 0, Math.PI, true);
+    const cx = x + (i + 0.5) * step;
+    ctx.lineTo(cx + r, y + h);
+    ctx.arc(cx, y + h, r, 0, Math.PI, true);
   }
   ctx.lineTo(x, y + h);
   ctx.closePath();
