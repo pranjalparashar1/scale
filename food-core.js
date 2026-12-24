@@ -195,6 +195,12 @@ export function groupByMeal(items) {
   }).filter((group) => group.items.length > 0);
 }
 
+// "Breakfast", "Breakfast and lunch", "Breakfast, lunch and dinner"
+function mealsText(items) {
+  const names = groupByMeal(items).map((group, n) => (n === 0 ? group.name : group.name.toLowerCase()));
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+}
+
 const SITTING_GAP = 45; // minutes between two foods of one sitting
 
 // The day by the clock: foods logged close together are one sitting, named by when it began and the
@@ -209,7 +215,7 @@ export function groupByTime(items) {
   }
   const untimed = groupByMeal((items ?? []).filter((item) => item.t === null));
   return [
-    ...groups.map((group) => ({ ...group, name: groupByMeal(group.items).map((g) => g.name).join(' and '), kcal: sumItems(group.items).kcal })),
+    ...groups.map((group) => ({ ...group, name: mealsText(group.items), kcal: sumItems(group.items).kcal })),
     ...untimed.map(({ name, items: list, kcal }) => ({ start: null, name, items: list, kcal })),
   ];
 }
