@@ -72,7 +72,9 @@ export function mountFood(app) {
   const ui = {
     stage: $('main-stage'),
     card: $('food-card'),
+    top: $('food-top'),
     head: $('food-head'),
+    select: $('food-select-btn'),
     title: $('food-title'),
     sum: $('food-sum'),
     list: $('food-list'),
@@ -91,6 +93,9 @@ export function mountFood(app) {
     daySum: $('food-day-sum'),
     meals: $('food-meals'),
     mealList: $('food-meal-list'),
+    mealHead: $('food-meal-head'),
+    mealSum: $('food-meal-sum'),
+    mealSelect: $('food-meal-select-btn'),
     lower: $('food-lower'),
     slide: $('food-slide'),
     slideName: $('food-slide-name'),
@@ -288,7 +293,7 @@ export function mountFood(app) {
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
     const isReceipt = view === 'receipt' && (items.length > 0 || rest !== 0);
     ui.list.classList.toggle('is-receipt', isReceipt);
-    ui.actions.classList.toggle('has-food', items.length > 0);
+    for (const el of [ui.top, ui.actions]) el.classList.toggle('has-food', items.length > 0);
     const rows = (list) => list.map((item) => buildRow(day, item));
     const group = (key, name, list, sum) => {
       const head = document.createElement('div');
@@ -314,7 +319,6 @@ export function mountFood(app) {
       parts.unshift(receiptHead(day));
       parts.push(receiptTotals(kcal + rest, protein, proteinRating(kcal, protein)));
     }
-    if (items.length > 1) parts.splice(isReceipt ? -1 : parts.length, 0, buildSelect(ui.list));
     ui.list.replaceChildren(...parts);
     keepPicking(ui.list);
   }
@@ -395,8 +399,9 @@ export function mountFood(app) {
       ui.mealList.replaceChildren(empty);
     } else {
       ui.mealList.replaceChildren(...items.map((item) => buildRow(sheetDay, item)));
-      if (items.length > 1) ui.mealList.append(buildSelect(ui.mealList));
     }
+    ui.mealHead.classList.toggle('has-food', items.length > 0);
+    ui.mealSum.textContent = `${formatCalories(sumItems(items).kcal)} kcal`;
     keepPicking(ui.mealList);
     renderTiles();
   }
@@ -1171,39 +1176,40 @@ export function mountFood(app) {
     isDraft: false,
   });
 
-  /* Picking several logged foods. The word Select under two foods or more puts a circle beside each
-     food of that list, and a bar in place of what stands under it. It ends with the bar's cross, once
-     the foods are deleted or moved, and when the list shows another day or meal. */
-  let picking = null; // { list, host what the bar stands in place of, day, place the day and meal it began in, ids: Set of the picked items' }
+  /* Picking several logged foods. The word Select over a list puts a circle beside each of its foods,
+     and a bar in place of what stands under it. It ends with the same word, which reads Cancel
+     meanwhile, once the foods are deleted or moved, and when the list shows another day or meal. */
+  let picking = null; // { list, host what the bar stands in place of, button the Select that began it, day, place the day and meal it began in, ids: Set of the picked items' }
 
   const placeOf = (list) => (list === ui.list ? app.activeDay() : `${sheetDay} ${sheetMeal}`);
   const pickedItems = () => itemsOn(picking.day).filter((item) => picking.ids.has(item.i));
 
-  function buildSelect(list) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'food-select-btn';
-    button.dataset.part = 'Select Foods Button';
-    button.textContent = 'Select';
+  function startPicking(list) {
+    const isCard = list === ui.list;
+    const [host, button, day] = isCard ? [ui.actions, ui.select, app.activeDay()] : [ui.bar, ui.mealSelect, sheetDay];
+    picking = { list, host, button, day, place: placeOf(list), ids: new Set() };
+    button.textContent = 'Cancel';
+    list.classList.add('is-picking');
+    host.classList.add('has-pick-bar');
+    ui.pickBar.classList.remove('is-moving');
+    host.append(ui.pickBar);
+    void ui.pickBar.offsetWidth; // so it comes in from where it was put
+    ui.pickBar.classList.add('is-shown');
+    drawPicks();
+  }
+
+  for (const [button, list] of [[ui.select, ui.list], [ui.mealSelect, ui.mealList]]) {
     button.addEventListener('click', () => {
-      stopPicking();
-      const [host, day] = list === ui.list ? [ui.actions, app.activeDay()] : [ui.bar, sheetDay];
-      picking = { list, host, day, place: placeOf(list), ids: new Set() };
-      list.classList.add('is-picking');
-      host.classList.add('has-pick-bar');
-      ui.pickBar.classList.remove('is-moving');
-      host.append(ui.pickBar);
-      void ui.pickBar.offsetWidth; // so it comes in from where it was put
-      ui.pickBar.classList.add('is-shown');
-      drawPicks();
+      if (picking) stopPicking();
+      else startPicking(list);
     });
-    return button;
   }
 
   function stopPicking() {
     if (!picking) return;
-    const { list, host } = picking;
+    const { list, host, button } = picking;
     picking = null;
+    button.textContent = 'Select';
     list.classList.remove('is-picking');
     host.classList.remove('has-pick-bar');
     ui.pickBar.classList.remove('is-shown');
@@ -1215,7 +1221,7 @@ export function mountFood(app) {
     if (picking?.list !== list) return;
     const here = new Set(itemsOn(picking.day).map((item) => item.i));
     picking.ids = new Set([...picking.ids].filter((id) => here.has(id)));
-    if (placeOf(list) !== picking.place || !list.querySelector('.food-select-btn')) stopPicking();
+    if (placeOf(list) !== picking.place || !list.querySelector('.food-row[data-id]')) stopPicking();
     else drawPicks();
   }
 
@@ -1248,7 +1254,6 @@ export function mountFood(app) {
     if (!button || !picking) return;
     const { day, list } = picking;
     const items = pickedItems();
-    if (button.id === 'pick-stop-btn') stopPicking();
     if (button === ui.pickAll) pick(new Set([...list.querySelectorAll('.food-row[data-id]')].map((row) => row.dataset.id)));
     if (button.id === 'pick-move-btn' || button.id === 'pick-back-btn') ui.pickBar.classList.toggle('is-moving');
     if (button.id === 'pick-delete-btn') {
@@ -1380,7 +1385,7 @@ export function mountFood(app) {
     const shown = isShown();
     if (shown === wasShown) return;
     wasShown = shown;
-    ui.actions.classList.toggle('is-shown', shown);
+    for (const el of [ui.top, ui.actions]) el.classList.toggle('is-shown', shown);
     if (!shown && picking?.list === ui.list) stopPicking();
     app.onPage(shown);
   }, { passive: true });

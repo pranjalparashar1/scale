@@ -59,9 +59,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens the Food Amount Sheet, holding its amount and sliding up or down changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
-| Select Foods Button | The word Select under a list of two foods or more; starts picking several | `.food-select-btn` built in `food.js` |
+| Select Foods Button | The word Select at the top right of a list of logged foods; starts picking several, and reads Cancel until that ends | `#food-select-btn` and `#food-meal-select-btn` in `index.html` |
 | Pick Bar | Stands in place of the search line or of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
-| Stop Picking Button | The cross at its left; lets all foods go | `#pick-stop-btn` in `index.html` |
 | Pick All Button | Picks every food in the list; there while none is picked | `#pick-all-btn` in `index.html` |
 | Move Foods Button | Shows the four meals to move the picked foods to | `#pick-move-btn` in `index.html` |
 | Move Back Button | From the four meals back to Move and Delete | `#pick-back-btn` in `index.html` |
@@ -80,6 +79,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Day Total | The day's calories, at the top right of the Add Food Screen | `#food-day-sum` in `index.html` |
 | Meal Switcher | Breakfast, Lunch, Dinner and Snacks | `#food-meals` and `#amount-meals` in `index.html` |
 | Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
+| Meal Total | The chosen meal's calories, over its foods | `#food-meal-sum` in `index.html` |
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
 | Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide up or down sets it first, dragging away logs nothing, and swiping down closes the screen | `.food-tile` built in `food.js` |
