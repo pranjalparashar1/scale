@@ -35,7 +35,7 @@ import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, typedAmount } from './food-typed.js';
-import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
+import { addDays, formatCalories, formatClock, formatRelativeDay, upsertEntry } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
@@ -296,7 +296,7 @@ export function mountFood(app) {
     };
     const parts = [];
     if (view === 'big') parts.push(...rows(biggestFirst(items)));
-    else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? g.name : `${clockTime(g.start)}, ${g.name}`, g.items, g.kcal)));
+    else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? g.name : `${formatClock(g.start)}, ${g.name}`, g.items, g.kcal)));
     else groupByMeal(items).forEach((g) => parts.push(...group(`m${g.m}`, g.name, g.items, g.kcal)));
     if (rest !== 0) {
       const row = document.createElement('button');
@@ -313,10 +313,6 @@ export function mountFood(app) {
     }
     ui.list.replaceChildren(...parts);
     keepPicking(ui.list);
-  }
-
-  function clockTime(minutes) {
-    return new Date(2000, 0, 1, 0, minutes).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
 
   /* The day as a receipt: the same rows on paper, so they still slide, swipe and move */
