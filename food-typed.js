@@ -1,0 +1,84 @@
+// A meal typed or dictated in one line: "3 eggs 28 oil 55 rice", "2 slices of bread and 200 ml milk",
+// or with the amounts after the foods, "rice 55, oil 28". No DOM, so the tests can run it.
+import { MAX_AMOUNT } from './food-core.js';
+
+const WEIGHTS = { g: 1, gm: 1, gms: 1, gram: 1, grams: 1, ml: 1, kg: 1000, l: 1000, litre: 1000, litres: 1000, liter: 1000, liters: 1000 };
+const SPOONS = { tbsp: 15, tablespoon: 15, tablespoons: 15, tsp: 5, teaspoon: 5, teaspoons: 5 };
+const COUNTS = ['slice', 'cup', 'piece', 'packet', 'pack', 'bowl', 'glass', 'scoop', 'bar'];
+const NUMBER = /^(\d+(?:\.\d+)?)([a-z]*)$/;
+
+const singular = (word) => (/(ss|x|ch|sh)es$/.test(word) ? word.slice(0, -2) : word.replace(/(?<!s)s$/, ''));
+
+function readUnit(word) {
+  if (Object.hasOwn(WEIGHTS, word)) return { grams: WEIGHTS[word] };
+  if (Object.hasOwn(SPOONS, word)) return { grams: SPOONS[word] };
+  if (COUNTS.includes(singular(word))) return { word: singular(word) };
+  return null;
+}
+
+// The foods in the line, each { amount, unit, text, raw }, raw being the words it was typed with, or an empty list if it isn't such a line. A
+// number with no food after it yet is left out: it is still being typed.
+export function parseTyped(line) {
+  const tokens = line.toLowerCase().split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
+  const numbers = tokens.map((token) => {
+    const m = token.match(NUMBER);
+    const unit = m && m[2] ? readUnit(m[2]) : null;
+    return m && (!m[2] || unit) ? { amount: Number(m[1]), unit } : null;
+  });
+  if (!numbers.some(Boolean) || tokens.length < 2) return [];
+  const isAfter = !numbers[0] && (numbers.at(-1) || (readUnit(tokens.at(-1)) && numbers.at(-2)));
+  if (!numbers[0] && !isAfter) return [];
+
+  const parts = [];
+  let part = null;
+  tokens.forEach((token, n) => {
+    const number = numbers[n];
+    if (isAfter) {
+      if (!part) part = { text: [], raw: [] };
+      part.raw.push(token);
+      if (number) {
+        Object.assign(part, number);
+        parts.push(part);
+        part = null;
+        return;
+      }
+      // "rice 55 g": the unit belongs to the number before it
+      const unit = part.text.length === 0 && parts.length > 0 && numbers[n - 1] && !parts.at(-1).unit ? readUnit(token) : null;
+      if (unit) {
+        parts.at(-1).unit = unit;
+        parts.at(-1).raw.push(part.raw.pop());
+      } else part.text.push(token);
+      return;
+    }
+    if (number) {
+      part = { ...number, text: [], raw: [token] };
+      parts.push(part);
+      return;
+    }
+    part.raw.push(token);
+    const unit = part.text.length === 0 && !part.unit ? readUnit(token) : null;
+    // "1 bar" alone may be the food's own name, so a unit needs a food after it
+    if (unit && n + 1 < tokens.length && !numbers[n + 1]) part.unit = unit;
+    else part.text.push(token);
+  });
+  return parts
+    .map(({ amount, unit, text, raw }) => ({ amount, unit: unit ?? null, text: text.join(' '), raw: raw.join(' ') }))
+    .filter(({ amount, text }) => text && amount > 0);
+}
+
+// How much of a food that is, in the food's own unit. A bare small number of a food that comes in
+// pieces means pieces: "2 bread" is two slices, "50 bread" is 50 g.
+export function typedAmount(food, { amount, unit }) {
+  const isWeighed = food.u === 'g' || food.u === 'ml';
+  let a = amount;
+  if (unit?.grams) {
+    const grams = amount * unit.grams;
+    if (isWeighed) a = grams;
+    else a = food.w ? grams / food.w : amount;
+  } else if (unit?.word) {
+    if (isWeighed) a = amount * (food.w && singular(food.o ?? '') === unit.word ? food.w : food.a);
+  } else if (isWeighed && food.w && food.o && amount <= 6) {
+    a = amount * food.w;
+  }
+  return Math.min(MAX_AMOUNT, Math.max(0.01, Math.round(a * 100) / 100));
+}

@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { emptyFoodLog, getFood, searchFoods } from '../food-core.js';
+import { parseTyped, typedAmount } from '../food-typed.js';
+
+// What a line logs, using Scale's own list of foods: "egg 3, oil 28"
+const read = (line) => parseTyped(line).map((part) => {
+  const id = searchFoods(emptyFoodLog(), part.text, 1)[0];
+  return id ? `${id} ${typedAmount(getFood(emptyFoodLog(), id), part)}` : `? ${part.text}`;
+}).join(', ');
+
+test('amounts before the foods', () => {
+  assert.equal(read('3 eggs 28 oil 55 rice'), 'egg 3, oil 28, rice 55');
+  assert.equal(read('3 eggs, 28g oil and 55 grams of rice'), 'egg 3, oil 28, rice 55');
+  assert.equal(read('200 ml milk 2 roti 1.5 banana'), 'milk 200, roti 2, banana 1.5');
+  assert.equal(read('0.5 kg potato'), 'potato 500');
+  assert.equal(read('150 chicken cooked 100 dal'), 'chicken-cooked 150, dal 100');
+});
+
+test('amounts after the foods', () => {
+  assert.equal(read('rice 55, oil 28'), 'rice 55, oil 28');
+  assert.equal(read('rice 55 g oil 28 g'), 'rice 55, oil 28');
+  assert.equal(read('egg 3'), 'egg 3');
+});
+
+test('pieces, slices and spoons become the food’s own unit', () => {
+  assert.equal(read('2 slices of bread'), 'bread 50');
+  assert.equal(read('2 bread'), 'bread 50');
+  assert.equal(read('50 bread'), 'bread 50');
+  assert.equal(read('100 g egg'), 'egg 2');
+  assert.equal(read('1 tbsp oil 2 tsp sugar'), 'oil 15, sugar 10');
+  // No cup is known for dal, so a cup means its usual amount
+  assert.equal(read('2 cups dal'), 'dal 300');
+});
+
+test('a line still being typed keeps the foods that are complete', () => {
+  assert.equal(read('3 eggs 28'), 'egg 3');
+  assert.equal(read('3 '), '');
+  assert.equal(read('3 eggs 28 zzzz'), 'egg 3, ? zzzz');
+});
+
+test('names with numbers and plain searches are not a typed line', () => {
+  for (const line of ['maggi', '7up', 'coke 250ml can', 'milk 2% fat', '', '250', 'bread white']) assert.deepEqual(parseTyped(line), [], line);
+});

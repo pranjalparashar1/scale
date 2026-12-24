@@ -34,7 +34,7 @@ jobs:
       - name: Stage Pages artifact and stamp build SHA
         run: |
           mkdir -p _site
-          for item in index.html styles.css scale-core.js food-core.js food-common.js food.js food-rows.js food-draw.js food-table.js food-data photos.js backup.js app.js dev-mode.js debug-log.js sw.js manifest.webmanifest icons; do
+          for item in index.html styles.css scale-core.js food-core.js food-common.js food.js food-rows.js food-draw.js food-table.js food-typed.js food-data photos.js backup.js app.js dev-mode.js debug-log.js sw.js manifest.webmanifest icons; do
             if [ -e "$item" ]; then
               cp -r "$item" _site/
             fi

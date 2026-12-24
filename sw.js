@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   './food-rows.js',
   './food-draw.js',
   './food-table.js',
+  './food-typed.js',
   './photos.js',
   './backup.js',
   `./app.js?v=${BUILD}`,
