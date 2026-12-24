@@ -441,6 +441,8 @@ export function mountFood(app) {
     typed = [];
     if (query === '') return getGrid(log).map(usual);
     if (/^\d{8,14}$/.test(query)) {
+      const mine = ownPacket(query);
+      if (mine) return [usual(mine)];
       const packet = findPacket(tables, query);
       return packet ? [usual(rememberFood(packet.id, packet.food))] : [{ make: query, code: query.replace(/^0+/, '') }];
     }
@@ -460,6 +462,12 @@ export function mountFood(app) {
     });
     typed = tiles.filter((tile) => tile.id);
     return tiles.slice(0, MAX_TYPED);
+  }
+
+  // The food of yours with this barcode. Leading zeros differ between readers, so they don't count.
+  function ownPacket(code) {
+    const id = code.replace(/^0+/, '');
+    return Object.keys(log.foods).find((f) => log.foods[f].c?.replace(/^0+/, '') === id) ?? null;
   }
 
   function noneText(query) {
@@ -997,8 +1005,7 @@ export function mountFood(app) {
   // The food behind a barcode: one of yours, the table on the phone, Open Food Facts itself, or its label
   async function resolveCode(code, mine) {
     const id = code.replace(/^0+/, '');
-    const own = Object.keys(log.foods).find((f) => log.foods[f].c?.replace(/^0+/, '') === id);
-    let found = own ?? null;
+    let found = ownPacket(code);
     if (!found) {
       ui.scanLine.textContent = `Looking up ${code}.`;
       const opened = tables ?? await loadTables().catch(() => null);
