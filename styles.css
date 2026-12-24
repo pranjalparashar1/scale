@@ -2402,15 +2402,22 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 14px 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  padding: 22px 0 2px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .food-meal:first-child {
-  padding-top: 6px;
+  padding-top: 8px;
+}
+
+.food-meal-kcal {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .food-row {
@@ -2421,7 +2428,7 @@ body {
   gap: 10px;
   width: 100%;
   min-height: 44px;
-  font-size: 16px;
+  font-size: 15px;
   text-align: left;
   font-variant-numeric: tabular-nums;
   touch-action: pan-y;
@@ -2442,7 +2449,8 @@ body {
   padding: 5px 9px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
-  font-size: 14px;
+  font-size: 13px;
+  color: var(--text-dim);
   text-align: center;
 }
 
@@ -2772,8 +2780,9 @@ body {
 }
 
 .food-kcal {
+  font-size: 14px;
+  color: var(--text-dim);
   text-align: right;
-  font-weight: 650;
 }
 
 .food-row.is-typed {
@@ -2819,15 +2828,28 @@ body {
 
 .is-receipt .food-meal {
   padding: 12px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.is-receipt .food-meal-kcal {
+  font-size: 13px;
   font-weight: 700;
   color: #111;
-  text-transform: uppercase;
 }
 
 .is-receipt .food-row {
   grid-template-columns: minmax(0, 1fr) auto 48px;
   min-height: 34px;
   font-size: 13px;
+}
+
+.is-receipt .food-kcal {
+  font-size: 13px;
+  font-weight: 650;
+  color: #111;
 }
 
 .is-receipt .food-row .balance {
