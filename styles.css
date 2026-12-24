@@ -2191,11 +2191,14 @@ body {
 }
 
 .photo-slot-sub {
-  min-height: 16px;
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
   color: var(--text-muted);
+}
+
+.photo-slot-sub[hidden] {
+  display: none;
 }
 
 /* Off screen but still clickable from script; display: none can stop iOS opening the picker */
