@@ -2350,10 +2350,14 @@ body {
   align-content: center;
   width: 100%;
   height: var(--food-peek);
-  padding: 9px 128px 0 14px;
+  padding: 9px 68px 0 14px;
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--surface);
   text-align: left;
+}
+
+.food-top.is-shown .food-head {
+  padding-right: 148px;
 }
 
 .food-handle {
@@ -2397,8 +2401,11 @@ body {
 }
 
 .add-food-btn {
-  width: 112px;
+  display: grid;
+  place-items: center;
+  width: 44px;
   height: 44px;
+  padding: 0;
   margin-left: auto;
   pointer-events: auto;
 }
@@ -3352,8 +3359,8 @@ html[data-toast] .food-meal-list::after {
 }
 
 @media (max-width: 360px) {
-  .food-head {
-    padding-right: 116px;
+  .food-top.is-shown .food-head {
+    padding-right: 132px;
   }
 
   .food-head .balance {
@@ -3366,10 +3373,6 @@ html[data-toast] .food-meal-list::after {
 
   .food-sheet .sheet-top > .balance {
     display: none;
-  }
-
-  .add-food-btn {
-    width: 100px;
   }
 
 }
