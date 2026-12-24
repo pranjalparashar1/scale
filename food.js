@@ -25,7 +25,6 @@ import {
   putFood,
   rememberFood,
   removeItem,
-  searchFoods,
   slideAmount,
   startingMeal,
   sumItems,
@@ -33,7 +32,7 @@ import {
 } from './food-core.js';
 import { PICK_PX, REST_MS, REST_PX, createLine, isSwipe } from './food-draw.js';
 import { attachRowTouch } from './food-rows.js';
-import { findPacket, loadTables, searchTables } from './food-table.js';
+import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, typedAmount } from './food-typed.js';
 import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
 
@@ -423,16 +422,6 @@ export function mountFood(app) {
     });
   }
 
-  function findFoods(query, max = MAX_RESULTS) {
-    const known = searchFoods(log, query, max);
-    if (known.length === max) return known;
-    const names = new Set(known.map((id) => getFood(log, id).n.toLowerCase()));
-    const more = searchTables(tables, query, max + known.length)
-      .filter(({ id, food }) => !known.includes(id) && !names.has(food.n.toLowerCase()))
-      .map(({ id, food }) => rememberFood(id, food));
-    return [...known, ...more].slice(0, max);
-  }
-
   // The grid, or the results of a search. In a line such as "3 eggs 28 oil 55 rice" each food is
   // found by its own words and takes its own amount; with one amount, every result takes it.
   function readTiles(query, last) {
@@ -446,18 +435,18 @@ export function mountFood(app) {
       const packet = findPacket(tables, query);
       return packet ? [usual(rememberFood(packet.id, packet.food))] : [{ make: query, code: query.replace(/^0+/, '') }];
     }
-    if (typedParts.length === 0) return [...findFoods(query, MAX_RESULTS - 1).map(usual), { make: query }];
+    if (typedParts.length === 0) return [...findFoods(log, tables, query, MAX_RESULTS - 1).map(usual), { make: query }];
     const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
     if (typedParts.length === 1) {
       const [part] = typedParts;
-      const foods = findFoods(part.text, MAX_RESULTS - 1);
+      const foods = findFoods(log, tables, part.text, MAX_RESULTS - 1);
       // A name can begin with a number too
-      const named = findFoods(query, 2).filter((id) => !foods.includes(id));
+      const named = findFoods(log, tables, query, 2).filter((id) => !foods.includes(id));
       if (named.length === 0 && foods.length > 0) typed = [withAmount(foods[0], part)];
       return [...foods.slice(0, MAX_RESULTS - 1 - named.length).map((id) => withAmount(id, part)), ...named.map(usual), { make: part.text }];
     }
     const tiles = typedParts.map((part, n) => {
-      const [id] = findFoods(part.text, 1);
+      const [id] = findFoods(log, tables, part.text, 1);
       return id ? { ...withAmount(id, part), part: n } : { text: part.text };
     });
     typed = tiles.filter((tile) => tile.id);
