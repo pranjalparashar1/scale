@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.73.1';
+const APP_VERSION = '1.74.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2664,8 +2664,8 @@ function rippleCalendar(oldFaces) {
 }
 
 /* A dropdown (.drop in styles.css): the button says what is shown now, the list holds the choices. It
-   closes on a choice, a touch elsewhere, a scroll or Escape. onPick gets the choice, and where its word
-   was on the way to the button. */
+   closes on a choice, a touch elsewhere, a scroll or Escape. onPick gets a choice that changes what is
+   shown. */
 function attachDropdown(root, { name, onPick }) {
   const button = root.querySelector('.drop-btn');
   const label = root.querySelector('.drop-label');
@@ -2691,7 +2691,6 @@ function attachDropdown(root, { name, onPick }) {
         const isCurrent = option.dataset.value === shown;
         option.classList.toggle('is-current', isCurrent);
         option.setAttribute('aria-pressed', String(isCurrent));
-        option.classList.remove('is-picked');
       }
     }
     root.classList.toggle('is-open', open);
@@ -2700,15 +2699,23 @@ function attachDropdown(root, { name, onPick }) {
   }
 
   function pick(option) {
-    const from = option.getBoundingClientRect();
-    const to = label.getBoundingClientRect();
     const hadFocus = list.contains(document.activeElement);
-    const oldWord = label.textContent;
     const isNew = option.dataset.value !== shown;
     show(option.dataset.value);
     setOpen(false);
     if (hadFocus) button.focus({ preventScroll: true });
-    if (isNew) onPick(shown, { option, button, label, oldWord, dy: from.top + from.height / 2 - to.top - to.height / 2 });
+    if (!isNew) return;
+    const isAbove = option.getBoundingClientRect().top < button.getBoundingClientRect().top;
+    onPick(shown);
+    if (reduceMotion()) return;
+    // The new word rolls into the button from the side the menu is on
+    label.animate?.(
+      [
+        { opacity: 0, transform: `translate3d(0, ${isAbove ? -110 : 110}%, 0)` },
+        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
+      ],
+      { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
+    );
   }
 
   button.addEventListener('click', () => setOpen(!isOpen));
@@ -2730,7 +2737,7 @@ function attachDropdown(root, { name, onPick }) {
 
 const calView = attachDropdown(els.calView, {
   name: 'Calendar shows',
-  onPick(next, { label }) {
+  onPick(next) {
     const animate = !reduceMotion() && Boolean(els.calView.animate);
     els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
     const inYear = yearShown !== null;
@@ -2741,14 +2748,6 @@ const calView = attachDropdown(els.calView, {
     renderCalendar();
     scheduleSpotlightEnd();
     if (!animate) return;
-    // The new word rolls up into the button
-    label.animate(
-      [
-        { opacity: 0, transform: 'translate3d(0, 110%, 0)' },
-        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-      ],
-      { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' },
-    );
     if (oldYear) rippleYear(oldYear);
     else rippleCalendar(oldFaces);
   },
