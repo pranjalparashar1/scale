@@ -2307,10 +2307,14 @@ body {
   scroll-snap-align: start;
 }
 
-.food-head {
+.food-top {
   position: sticky;
   top: 0;
   z-index: 1;
+}
+
+.food-head {
+  position: relative;
   display: grid;
   align-content: center;
   width: 100%;
@@ -2504,23 +2508,57 @@ body {
   text-align: center;
 }
 
-/* Picking several foods: a circle comes in beside each, in place of its balance */
+/* Picking several foods: a circle comes in beside each, in place of its balance. The word that starts
+   and ends it stands over the list, as wide for Cancel as for Select, and ends where the calories do. */
 .food-select-btn {
-  display: block;
-  min-height: 44px;
-  margin: 0 -14px 0 auto; /* the word ends where the calories do */
+  width: 76px;
+  height: 44px;
   padding: 0 14px;
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text-dim);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+  visibility: hidden;
 }
 
 .food-select-btn.is-pressed {
   opacity: 0.6;
 }
 
-.is-picking .food-select-btn {
+.food-top .food-select-btn {
+  position: absolute;
+  top: calc(50% - 22px);
+  right: 0;
+}
+
+.food-top.is-shown.has-food .food-select-btn,
+.food-meal-head.has-food .food-select-btn {
+  visibility: visible;
+}
+
+/* Over the meal's foods on the Add food screen. It keeps its place on an empty meal, so nothing jumps
+   once a food is added. */
+.food-meal-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding-left: 4px;
+}
+
+.food-meal-head .food-select-btn {
+  margin-right: -10px;
+}
+
+.food-meal-sum {
   visibility: hidden;
+  font-size: 14px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.food-meal-head.has-food .food-meal-sum {
+  visibility: visible;
 }
 
 /* 44 px wide for the finger, which picks as it goes down them and never scrolls (CIRCLE_W in food-rows.js) */
@@ -2665,6 +2703,7 @@ body {
 .pick-text {
   flex: 1;
   align-self: center;
+  padding-left: 8px;
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
@@ -2795,7 +2834,6 @@ body {
   display: none;
 }
 
-.is-receipt .food-select-btn,
 .is-receipt .food-pick::before {
   color: #555;
   border-color: #555;
@@ -2869,6 +2907,7 @@ body {
 
 .food-day-sum {
   padding-right: 4px;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 650;
   color: var(--text-dim);
@@ -3177,6 +3216,18 @@ html[data-toast] .food-meal-list {
     padding-right: 116px;
   }
 
+  .food-head .balance {
+    gap: 4px;
+  }
+
+  .food-head .balance svg {
+    width: 22px;
+  }
+
+  .food-sheet .sheet-top > .balance {
+    display: none;
+  }
+
   .add-food-btn {
     width: 100px;
   }
@@ -3362,7 +3413,7 @@ html[data-toast] .food-meal-list {
   position: absolute;
   top: 0;
   bottom: 0;
-  right: 14px;
+  right: 76px;
 }
 
 .food-head .balance svg {
