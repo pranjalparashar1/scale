@@ -120,6 +120,18 @@ export function sumItems(items) {
   return { kcal, protein: Math.round(protein * 10) / 10 };
 }
 
+// The owner's own rating of a food: grams of protein for every ten kcal. 1 and over is good. Null
+// without protein to speak of. The day's rating is that of its foods together.
+export function proteinRating(kcal, protein) {
+  if (!(protein >= 0.5) || !(kcal > 0)) return null;
+  return Math.round((protein / (kcal / 10)) * 100) / 100;
+}
+
+// How far the balance tips for it, in degrees: level at 1, the protein end down above it, up below
+export function balanceTilt(rating) {
+  return Math.max(-20, Math.min(20, (rating - 1) * 30));
+}
+
 // The part of a day's calories that was typed as a number, not logged as foods
 export function typedRest(calories, items) {
   return typeof calories === 'number' ? calories - sumItems(items).kcal : 0;

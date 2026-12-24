@@ -4,6 +4,7 @@ import {
   MAX_AMOUNT,
   MEALS,
   addItems,
+  balanceTilt,
   caloriesAfter,
   changeItem,
   countedAmount,
@@ -17,6 +18,7 @@ import {
   lastAmounts,
   parseFoodLog,
   pastAmounts,
+  proteinRating,
   putFood,
   rememberFood,
   removeItem,
@@ -204,6 +206,36 @@ export function mountFood(app) {
     return el;
   };
 
+  /* The protein balance: Scale's own logo as the rating of a food or a day. The dot is the protein:
+     level at 1, and past it the protein end sinks and turns yellow. */
+  function buildBalance(hasNumber = false) {
+    const el = span('balance', '');
+    el.dataset.part = 'Protein Balance';
+    el.innerHTML = '<svg viewBox="0 0 26 18" aria-hidden="true"><path d="M13 8 17.5 17h-9Z" /><g><rect x="2" y="6" width="22" height="2.4" rx="1.2" /><circle cx="21.5" cy="4" r="3" /></g></svg>';
+    if (hasNumber) el.append(document.createElement('b'));
+    return el;
+  }
+
+  function setBalance(el, kcal, protein) {
+    const rating = proteinRating(kcal, protein);
+    el.classList.toggle('is-none', rating === null);
+    if (rating === null) return el;
+    el.classList.toggle('is-good', rating >= 1);
+    el.querySelector('g').style.transform = `rotate(${balanceTilt(rating).toFixed(1)}deg)`;
+    const number = el.querySelector('b');
+    if (number) number.textContent = rating.toFixed(2);
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', `Protein rating ${rating.toFixed(2)}`);
+    return el;
+  }
+
+  const cardBalance = buildBalance(true);
+  ui.head.append(cardBalance);
+  const sheetBalance = buildBalance();
+  ui.daySum.before(sheetBalance);
+  const amountBalance = buildBalance(true);
+  ui.amountLine.after(amountBalance);
+
   function buildRow(day, item) {
     const food = getFood(log, item.f);
     const row = document.createElement('button');
@@ -212,7 +244,7 @@ export function mountFood(app) {
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-name', food.n), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
+    row.append(span('food-name', food.n), setBalance(buildBalance(), item.k, item.p), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
     row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal`);
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
@@ -234,6 +266,8 @@ export function mountFood(app) {
     const { kcal, protein } = sumItems(items);
     ui.title.textContent = dayTitle(day);
     ui.sum.textContent = items.length > 0 ? `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein` : 'No food logged';
+
+    setBalance(cardBalance, kcal, protein);
 
     const parts = [];
     for (const group of groupByMeal(items)) {
@@ -273,6 +307,8 @@ export function mountFood(app) {
     ui.nextDay.disabled = sheetDay >= today;
     const total = app.persisted.entries[sheetDay]?.calories;
     ui.daySum.textContent = typeof total === 'number' ? `${formatCalories(total)} kcal` : '';
+    const day = sumItems(itemsOn(sheetDay));
+    setBalance(sheetBalance, day.kcal, day.protein);
     setMealTabs(ui.meals, sheetMeal);
 
     const items = itemsOn(sheetDay).filter((item) => item.m === sheetMeal);
@@ -386,7 +422,7 @@ export function mountFood(app) {
       const line = span('food-tile-amount', amount);
       // Foods with the same name differ in their calories, so results show them
       if (isSearch) line.append(span('food-tile-kcal', `${formatCalories(foodKcal(food, shown.a))} kcal`));
-      tile.append(span('food-hole', ''), span('food-tile-name', food.n), line);
+      tile.append(span('food-hole', ''), setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-tile-name', food.n), line);
       tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
       return tile;
     });
@@ -744,6 +780,7 @@ export function mountFood(app) {
     const counted = countedAmount(food, amount);
     ui.amountUnit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
     ui.amountLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein`;
+    setBalance(amountBalance, food.k * 100, food.p * 100);
   }
 
   function openAmount(day, itemId) {
