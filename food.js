@@ -675,6 +675,11 @@ export function mountFood(app) {
     pending = shown;
     stopPicking();
     app.hideToast();
+    if (shown.item && ui.search.value !== '') {
+      ui.search.value = '';
+      optionsAt = 0;
+      renderOptions();
+    }
     ui.setName.textContent = getFood(log, shown.id).n;
     setAmount.open(shown.id, shown.a);
     ui.search.blur();
@@ -839,6 +844,7 @@ export function mountFood(app) {
   ui.search.addEventListener('blur', renderBar);
   ui.clear.addEventListener('click', () => {
     ui.search.value = '';
+    ui.search.focus({ preventScroll: true });
     renderOptions();
   });
   let isTouching = false;
@@ -1163,8 +1169,14 @@ export function mountFood(app) {
       return;
     }
     const id = labelId();
+    const query = ui.search.value;
+    ui.search.value = '';
+    ui.search.blur();
     closeOver();
-    logFoods([{ f: id, a: amount, food }]);
+    if (!logFoods([{ f: id, a: amount, food }])) {
+      ui.search.value = query;
+      renderOptions();
+    }
   }
 
   ui.labelUnits.addEventListener('click', (e) => {
@@ -1427,10 +1439,15 @@ export function mountFood(app) {
     isStale = false;
   }
 
+  ui.sheet.addEventListener('transitionend', (e) => {
+    if (e.target === ui.sheet && !isOpen()) closeSet();
+  });
+
   return {
     render,
     renderCard: () => (rowTouches.some((rows) => rows.isActive()) ? undefined : renderCard()),
     closeOver,
+    closeSet,
     setLift,
     placeToast,
     isShown,
