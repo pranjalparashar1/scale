@@ -3,10 +3,12 @@
 // and readBackup keeps accepting every older version. tests/backup.test.js reads a real
 // version 1 file kept in tests/fixtures; never change that file, add a new one instead.
 // No DOM here, so the same code runs in the app and in the tests.
+import { emptyFoodLog, sanitizeFoodLog } from './food-core.js';
 import { parseSavedState } from './scale-core.js';
 
 export const BACKUP_FORMAT = 'scale-backup';
-export const BACKUP_VERSION = 1;
+// 1: numbers, settings and photos. 2: the food log as well (1.44.0).
+export const BACKUP_VERSION = 2;
 const MANIFEST = 'scale-backup.json';
 const PHOTO_KEY_RE = /^\d{4}-\d{2}-\d{2}\/(body|face)$/;
 
@@ -16,7 +18,7 @@ To put it back, open Scale, tap Settings, then Restore from backup, and choose t
 Restoring adds anything the phone is missing and never removes what is already there.
 
 The photos folder holds the daily check-in photos as ordinary JPEG files.
-scale-backup.json holds the weights, calories, sleep and settings.
+scale-backup.json holds the weights, calories, sleep, foods and settings.
 `;
 
 /* CRC-32, needed by the zip format */
@@ -156,7 +158,7 @@ function photoFileName(key) {
 }
 
 // Builds the backup's files. photos is [{ key, record }] with records as photos.js stores them.
-export function buildBackup({ state, photos, appVersion, now = new Date() }) {
+export function buildBackup({ state, food, photos, appVersion, now = new Date() }) {
   const encoder = new TextEncoder();
   const manifest = {
     format: BACKUP_FORMAT,
@@ -164,6 +166,7 @@ export function buildBackup({ state, photos, appVersion, now = new Date() }) {
     app: appVersion,
     savedAt: now.toISOString(),
     state: { settings: state.settings, entries: state.entries },
+    food: food ?? emptyFoodLog(),
     photos: photos.map(({ key, record }) => ({
       key,
       file: photoFileName(key),
@@ -188,7 +191,7 @@ export class BackupError extends Error {
   }
 }
 
-// Reads a backup of any version up to this one into { savedAt, state, photos: [{ key, record }] }
+// Reads a backup of any version up to this one into { savedAt, state, food, photos: [{ key, record }] }
 export async function readBackup(buffer) {
   let zip;
   try {
@@ -208,9 +211,10 @@ export async function readBackup(buffer) {
   }
   if (manifest.version > BACKUP_VERSION) throw new BackupError('newer');
 
-  // Version 1. A later version adds its own branch here and keeps this one.
+  // Version 1 has no foods; everything else is the same in version 2
   const state = parseSavedState(JSON.stringify(manifest.state ?? {}));
   if (!state) throw new BackupError('damaged');
+  const food = sanitizeFoodLog(manifest.food) ?? emptyFoodLog();
   const photos = [];
   for (const photo of Array.isArray(manifest.photos) ? manifest.photos : []) {
     if (!PHOTO_KEY_RE.test(photo?.key) || typeof photo.file !== 'string') continue;
@@ -232,5 +236,5 @@ export async function readBackup(buffer) {
       },
     });
   }
-  return { savedAt: manifest.savedAt, state, photos };
+  return { savedAt: manifest.savedAt, state, food, photos };
 }

@@ -45,9 +45,11 @@ import {
   splitWeightRuns,
   upsertEntry,
 } from './scale-core.js';
+import { FOOD_KEY, mountFood } from './food.js';
+import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.43.0';
+const APP_VERSION = '1.44.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -66,6 +68,7 @@ let devModeLoading = false;
 let debugLogInstance = null;
 let pendingSwReload = false;
 let swallowClicksUntil = 0;
+let food = null; // the food log on screen (food.js), mounted once everything it shares is set up
 
 /* DOM refs */
 const $ = (id) => document.getElementById(id);
@@ -77,6 +80,7 @@ const els = {
   heroWeight: $('hero-weight'),
   heroDate: $('hero-date'),
   mainStage: $('main-stage'),
+  homePage: $('home-page'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -187,6 +191,7 @@ let toastAction = null;
 function hideToast() {
   if (!els.toast) return;
   els.toast.classList.remove('is-visible');
+  delete document.documentElement.dataset.toast;
   toastAction = null;
   els.toast.classList.remove('is-actionable');
   setTimeout(() => {
@@ -214,10 +219,17 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
   }
   els.toast.classList.toggle('is-actionable', Boolean(onClick));
   els.toast.hidden = false;
+  document.documentElement.dataset.toast = '1';
   requestAnimationFrame(() => els.toast.classList.add('is-visible'));
   if (duration > 0) {
     toastTimer = setTimeout(hideToast, duration);
   }
+}
+
+// A save or a delete that one tap can take back, for as long as the bar shows
+function offerUndo(message, undo) {
+  undoUntil = performance.now() + 3000;
+  showToast(message, { duration: 3000, action: 'Undo', onClick: undo });
 }
 
 els.toast?.addEventListener('click', () => {
@@ -299,8 +311,12 @@ function requestDurableStorage() {
 
 function saveState(state) {
   if (uiTestActive) return;
+  writeStorage(STORAGE_KEY, JSON.stringify(state));
+}
+
+function writeStorage(key, text) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(key, text);
     requestDurableStorage();
   } catch {
     if (!storageWarned) {
@@ -328,7 +344,7 @@ let lastChartH = 0;
 let swRegistration = null;
 
 // Sheet state
-let activeSheet = null; // 'log' | 'settings' | null
+let activeSheet = null; // 'log' | 'settings' | 'food' | null
 let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep' | 'photos'
 let logSheetDateKey = todayKey;
 const draftModes = new Set(); // fields typed in but not saved yet
@@ -417,13 +433,19 @@ function scheduleSpotlightEnd() {
   clearTimeout(spotlightTimer);
   if (!selectedDateKey) return;
   spotlightTimer = setTimeout(() => {
-    if (activeSheet) return;
+    if (activeSheet || food?.isShown() || food?.isEditing()) return;
     if (marker) marker.group.classList.add('is-fading');
     spotlightTimer = setTimeout(() => {
       selectedDateKey = null;
       renderAll();
     }, 420);
   }, SPOTLIGHT_MS);
+}
+
+// The food card shows the picked day too, so the day stays while the card is up
+function onPage(foodShown) {
+  if (foodShown) clearTimeout(spotlightTimer);
+  else scheduleSpotlightEnd();
 }
 
 function renderHeroReadout(series, activeIndex = null) {
@@ -1044,6 +1066,7 @@ function renderActiveDay() {
   if (marker) renderMarker();
   renderSelection();
   renderDock();
+  food?.renderCard();
 }
 
 function renderDock() {
@@ -1110,6 +1133,7 @@ function renderAll(dropDateKey = null) {
   renderWeightChart(series, dropDateKey);
   renderCalendar();
   renderDock();
+  food?.render();
   devModeInstance?.refresh();
 }
 
@@ -1123,34 +1147,36 @@ function releaseDimFromScroll() {
   getComputedStyle(els.backdrop).opacity;
 }
 
-function clearSheetDragInline(sheetEl) {
+function clearSheetDragInline(sheetEl, backdrop = els.backdrop) {
   sheetEl.classList.remove('is-dragging');
   sheetEl.style.transform = '';
-  els.backdrop.classList.remove('is-dragging');
-  els.backdrop.style.opacity = '';
+  backdrop.classList.remove('is-dragging');
+  backdrop.style.opacity = '';
 }
 
 // A flicked sheet leaves on its own timing; every other open and close uses the stylesheet's
 function clearFlingTiming() {
-  els.logSheet.style.transition = '';
-  els.settingsSheet.style.transition = '';
+  for (const el of Object.values(sheetEls)) el.style.transition = '';
   els.backdrop.style.transition = '';
 }
 
-// What moves when a sheet opens or closes: the entry sheet itself, or the scroller Settings sits in
-const sheetMover = (which) => (which === 'log' ? els.logSheet : els.settingsScroller);
+const sheetEls = { log: els.logSheet, settings: els.settingsSheet, food: $('food-sheet') };
+// What moves when a sheet opens or closes: the sheet itself, or the scroller Settings sits in
+const sheetMover = (which) => (which === 'settings' ? els.settingsScroller : sheetEls[which]);
 let settingsTouched = false; // the finger has moved Settings since it opened
 
 function openSheet(which) {
   activeSheet = which;
-  const sheetEl = which === 'log' ? els.logSheet : els.settingsSheet;
-  const otherEl = which === 'log' ? els.settingsSheet : els.logSheet;
+  const sheetEl = sheetEls[which];
   clearFlingTiming();
 
-  clearSheetDragInline(otherEl);
-  sheetMover(which === 'log' ? 'settings' : 'log').classList.remove('is-open');
-  otherEl.setAttribute('aria-hidden', 'true');
-  otherEl.inert = true;
+  for (const [other, otherEl] of Object.entries(sheetEls)) {
+    if (other === which) continue;
+    clearSheetDragInline(otherEl);
+    sheetMover(other).classList.remove('is-open');
+    otherEl.setAttribute('aria-hidden', 'true');
+    otherEl.inert = true;
+  }
 
   releaseDimFromScroll();
   if (which === 'settings') {
@@ -1171,6 +1197,7 @@ function openSheet(which) {
   els.backdrop.setAttribute('aria-hidden', 'false');
   els.backdrop.classList.add('is-open');
   sheetMover(which).classList.add('is-open');
+  food?.placeToast();
 }
 
 let reloadRetryTimer = 0;
@@ -1179,7 +1206,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || (!document.hidden && (getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.isEditing() || (!document.hidden && (getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -1202,20 +1229,17 @@ function closeSheets() {
   swallowClicksUntil = performance.now() + 280;
 
   releaseDimFromScroll();
-  clearSheetDragInline(els.logSheet);
-  clearSheetDragInline(els.settingsSheet);
   els.backdrop.classList.remove('is-open');
   els.backdrop.setAttribute('aria-hidden', 'true');
-  els.logSheet.classList.remove('is-open');
-  els.logSheet.setAttribute('aria-hidden', 'true');
-  els.logSheet.inert = true;
-  els.settingsScroller.classList.remove('is-open');
-  els.settingsSheet.setAttribute('aria-hidden', 'true');
-  els.settingsSheet.inert = true;
-  if (document.activeElement && (els.logSheet.contains(document.activeElement) || els.settingsSheet.contains(document.activeElement))) {
-    document.activeElement.blur();
+  for (const [which, sheetEl] of Object.entries(sheetEls)) {
+    clearSheetDragInline(sheetEl);
+    sheetMover(which).classList.remove('is-open');
+    sheetEl.setAttribute('aria-hidden', 'true');
+    sheetEl.inert = true;
+    if (sheetEl.contains(document.activeElement)) document.activeElement.blur();
   }
   activeSheet = null;
+  food?.placeToast();
   scheduleSpotlightEnd();
   if (pendingSwReload) {
     setTimeout(triggerPendingReload, 300);
@@ -1233,10 +1257,13 @@ function coverHeight() {
 
 function syncKeyboardLift() {
   const vv = window.visualViewport;
-  const covered = activeSheet ? coverHeight() - vv.height - vv.offsetTop : 0;
+  const editingFood = food?.isEditing() ?? false;
+  const covered = activeSheet || editingFood ? coverHeight() - vv.height - vv.offsetTop : 0;
+  // The Add food screen is nearly as tall as the phone, so only its foods and search line move up
+  food?.setLift(covered > 80 && activeSheet === 'food' && !editingFood ? Math.round(covered) : 0);
   // Under 80 px is a browser toolbar moving, not a keyboard
-  const sheetEl = activeSheet === 'log' ? els.logSheet : els.settingsSheet;
-  const room = coverHeight() - sheetEl.offsetHeight;
+  const sheetEl = editingFood ? food.sheets.amount : sheetEls[activeSheet ?? 'log'];
+  const room = activeSheet === 'food' && !editingFood ? 0 : coverHeight() - sheetEl.offsetHeight;
   const next = covered > 80 ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
   if (next === keyboardLift) return;
   keyboardLift = next;
@@ -1270,7 +1297,7 @@ window.visualViewport?.addEventListener('resize', syncKeyboardLift);
 window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
 
 /* Interactive Swipe-to-Dismiss on Sheet Handle & Header */
-function attachSheetDrag(sheetEl) {
+function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) {
   let drag = null;
 
   sheetEl.addEventListener('pointerdown', (e) => {
@@ -1300,7 +1327,7 @@ function attachSheetDrag(sheetEl) {
     if (!drag.started) {
       drag.started = true;
       sheetEl.classList.add('is-dragging');
-      els.backdrop.classList.add('is-dragging');
+      backdrop.classList.add('is-dragging');
     }
 
     const now = performance.now();
@@ -1315,7 +1342,7 @@ function attachSheetDrag(sheetEl) {
     sheetEl.style.transform = `translate3d(0, ${(dy - keyboardLift).toFixed(1)}px, 0)`;
 
     const progress = Math.max(0, Math.min(1, dy / drag.height));
-    els.backdrop.style.opacity = String((1 - progress * 0.85).toFixed(3));
+    backdrop.style.opacity = String((1 - progress * 0.85).toFixed(3));
   });
 
   function endDrag(e) {
@@ -1330,11 +1357,11 @@ function attachSheetDrag(sheetEl) {
       const remaining = Math.max(0, height * 1.04 - dy + keyboardLift);
       const ms = Math.round(Math.max(140, Math.min(280, (2.25 * remaining) / vy)));
       sheetEl.style.transition = `transform ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
-      els.backdrop.style.transition = `opacity ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
+      backdrop.style.transition = `opacity ${ms}ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear ${ms}ms`;
     }
-    clearSheetDragInline(sheetEl);
+    clearSheetDragInline(sheetEl, backdrop);
     if (shouldDismiss) {
-      closeSheets();
+      close();
     }
   }
 
@@ -1343,6 +1370,7 @@ function attachSheetDrag(sheetEl) {
 }
 
 attachSheetDrag(els.logSheet);
+attachSheetDrag(sheetEls.food);
 
 function updateBudgetMeter() {
   const target = persisted.settings.calorieTarget;
@@ -1378,6 +1406,7 @@ function syncLogSheetFields() {
     els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
   }
   updateBudgetMeter();
+  food?.renderCaloriesLine(logSheetDateKey);
 
   if (!draftModes.has('sleep')) {
     const times = getSleepTimes(persisted.entries, logSheetDateKey, persisted.settings.sleepTargetHours);
@@ -1394,9 +1423,17 @@ function syncLogSheetFields() {
 function syncClearButton() {
   disarmReset();
   const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
-  const canClear = typeof persisted.entries[logSheetDateKey]?.[field] === 'number';
+  const saved = persisted.entries[logSheetDateKey]?.[field];
+  // Foods are deleted one by one; on the Calories tab reset clears what was typed beside them
+  const canClear = typeof saved === 'number' && !(field === 'calories' && saved === foodCalories(logSheetDateKey));
   els.sheetClearBtn.classList.toggle('is-hidden', !canClear);
   els.sheetClearBtn.disabled = !canClear;
+}
+
+// The kcal of the foods logged on a day, or null when there are none
+function foodCalories(dateKey) {
+  const items = food?.itemsOn(dateKey) ?? [];
+  return items.length > 0 ? sumItems(items).kcal : null;
 }
 
 // Reset takes two taps: the first asks "Tap again to reset" for 3 seconds, the second clears
@@ -1501,6 +1538,14 @@ function commitLogSheet() {
   let patch = {};
   for (const mode of modes) {
     const result = mode === 'sleep' ? readSleepRing() : parseLogInput(mode, logInputs[mode].value);
+    // The total typed includes the foods logged, so it can't be less than they add up to
+    const foodsKcal = mode === 'calories' ? foodCalories(logSheetDateKey) : null;
+    if (foodsKcal !== null && result.status === 'ok' && result.patch.calories < foodsKcal) {
+      setLogSheetMode(mode);
+      shakeElement(shakeTargets[mode]);
+      food.renderCaloriesLine(logSheetDateKey, true);
+      return;
+    }
     if (result.status === 'ok') {
       patch = { ...patch, ...result.patch };
     } else if (result.status === 'invalid') {
@@ -1561,7 +1606,9 @@ function clearLogSheetField() {
   const dateKey = logSheetDateKey;
   const previous = Object.fromEntries(fields.map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
 
-  persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: null });
+  // The calories of the day's foods stay
+  const left = field === 'calories' ? foodCalories(dateKey) : null;
+  persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: left });
   saveState(persisted);
   releaseDay();
   closeSheets();
@@ -1977,7 +2024,7 @@ async function makeBackupFile() {
     const record = await readPhoto(key);
     if (record) photos.push({ key, record });
   }
-  const parts = buildBackup({ state: persisted, photos, appVersion: APP_VERSION });
+  const parts = buildBackup({ state: persisted, food: food.getLog(), photos, appVersion: APP_VERSION });
   return new File(parts, `Scale backup ${todayKey}.zip`, { type: 'application/zip' });
 }
 
@@ -2047,8 +2094,11 @@ els.restoreInput.addEventListener('change', async () => {
     // A phone with nothing logged takes the backup's settings too; otherwise its own stay
     if (Object.keys(persisted.entries).length === 0) persisted.settings = backup.state.settings;
     const { entries, daysAdded } = mergeMissingEntries(persisted.entries, backup.state.entries);
-    persisted.entries = entries;
+    // Foods on days this phone has none for; a day with no calories here takes its foods' total
+    const restoredFood = mergeFoodLog(food.getLog(), backup.food);
+    persisted.entries = fillFoodCalories(entries, restoredFood.log);
     saveState(persisted);
+    food.setLog(restoredFood.log);
     const have = new Set(await listPhotoKeys());
     let photosAdded = 0;
     for (const { key, record } of backup.photos) {
@@ -2061,8 +2111,14 @@ els.restoreInput.addEventListener('change', async () => {
     renderAll();
     renderPhotoSlots();
     requestAnimationFrame(syncChartSize);
-    const added = [daysAdded && countText(daysAdded, 'day'), photosAdded && countText(photosAdded, 'photo')].filter(Boolean);
-    showToast(added.length ? `Restored ${added.join(' and ')}.` : 'This phone already has everything in that backup.', {
+    const foodDays = restoredFood.daysAdded;
+    const added = [
+      daysAdded && countText(daysAdded, 'day'),
+      foodDays && `food on ${countText(foodDays, 'day')}`,
+      photosAdded && countText(photosAdded, 'photo'),
+    ].filter(Boolean);
+    const list = added.length > 2 ? `${added.slice(0, -1).join(', ')} and ${added.at(-1)}` : added.join(' and ');
+    showToast(added.length ? `Restored ${list}.` : 'This phone already has everything in that backup.', {
       duration: 4000,
     });
   } catch (err) {
@@ -2090,6 +2146,7 @@ document.addEventListener('keydown', (e) => {
     document.documentElement.dataset.kbd = '1';
   }
   if (e.key === 'Escape' && viewerKind) closePhotoViewer();
+  else if (e.key === 'Escape' && food?.isEditing()) food.closeAmount();
   else if (e.key === 'Escape' && activeSheet) closeSheets();
 });
 
@@ -2172,10 +2229,33 @@ let isScrubbing = false;
 let scrubMoved = false;
 let scrubStartIdx = null;
 let scrubPrevIdx = null;
+let scrubWait = null; // a finger just landed: { e, timer }. It scrubs, unless it turns out to pull the page up
+
+const SCRUB_WAIT_MS = 90;
+const SCRUB_START_PX = 4;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
   const hasChartPoints = currentSeries && currentSeries.days.some((d) => d.weightKg !== null || d.sleepHours !== null || d.calories !== null);
-  if (!hasChartPoints) return;
+  if (!hasChartPoints || scrubWait || isScrubbing) return;
+  if (e.pointerType !== 'touch') {
+    beginScrub(e);
+    return;
+  }
+  scrubWait = { e, timer: setTimeout(() => beginScrub(e), SCRUB_WAIT_MS) };
+});
+
+function dropScrubWait() {
+  clearTimeout(scrubWait?.timer);
+  scrubWait = null;
+}
+
+// Once the finger scrubs, the page must not scroll with it as well
+els.chartWrap.addEventListener('touchmove', (e) => {
+  if (isScrubbing && e.cancelable) e.preventDefault();
+}, { passive: false });
+
+function beginScrub(e) {
+  dropScrubWait();
   clearMarkerTimers();
   clearTimeout(spotlightTimer);
   isScrubbing = true;
@@ -2189,9 +2269,14 @@ els.chartWrap.addEventListener('pointerdown', (e) => {
     scrubbedIndex = idx;
     renderActiveDay();
   }
-});
+}
 
 els.chartWrap.addEventListener('pointermove', (e) => {
+  if (scrubWait && e.pointerId === scrubWait.e.pointerId) {
+    const dx = Math.abs(e.clientX - scrubWait.e.clientX);
+    if (dx < SCRUB_START_PX || dx < Math.abs(e.clientY - scrubWait.e.clientY)) return;
+    beginScrub(scrubWait.e);
+  }
   if (!isScrubbing || !currentSeries) return;
   const idx = indexFromPointerEvent(e);
   if (idx !== null && idx !== scrubStartIdx) {
@@ -2214,8 +2299,14 @@ function endScrub() {
   scheduleMarkerFade();
 }
 
-els.chartWrap.addEventListener('pointerup', endScrub);
-els.chartWrap.addEventListener('pointercancel', endScrub);
+els.chartWrap.addEventListener('pointerup', () => {
+  if (scrubWait) beginScrub(scrubWait.e); // a quick tap
+  endScrub();
+});
+els.chartWrap.addEventListener('pointercancel', () => {
+  dropScrubWait();
+  endScrub();
+});
 
 /* Lazy-Loaded Developer Mode (5 taps on Scale Logo or Version Footer) */
 async function loadDevMode() {
@@ -2361,7 +2452,7 @@ els.calendarGrid.addEventListener('click', (e) => {
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
   if (!getActiveDateKey()) return;
-  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap')) return;
+  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap, #food-card')) return;
   releaseDay();
   renderAll();
 });
@@ -2484,7 +2575,10 @@ els.sheetNextDay.addEventListener('click', () => {
   syncLogSheetFields();
 });
 
-els.calInput.addEventListener('input', updateBudgetMeter);
+els.calInput.addEventListener('input', () => {
+  updateBudgetMeter();
+  food.renderCaloriesLine(logSheetDateKey);
+});
 els.weightInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') commitLogSheet();
 });
@@ -2914,6 +3008,7 @@ for (const [handle, part] of [[els.bedRingBed, 'bed'], [els.bedRingWake, 'wake']
 
 /* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
 // Calories step in whole kcal
+// A stepper with isDraft: false belongs to another sheet, so it leaves the entry sheet's drafts alone
 const STEPPERS = {
   calories: {
     sizes: [10, 100, 500],
@@ -2941,7 +3036,7 @@ function stepField(name, dir, tier) {
   if (next === current) return false;
   s.write(next);
   suggestedInputs.delete(s.input);
-  draftModes.add(name);
+  if (s.isDraft !== false) draftModes.add(name);
   fitInputs();
   return true;
 }
@@ -3001,6 +3096,37 @@ els.logSheet.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('#sheet-clear-btn')) disarmReset();
 });
 
+/* The food log: the card under the calendar, the Add food screen and the sheet for one food (food.js) */
+food = mountFood({
+  persisted,
+  todayKey: () => todayKey,
+  activeDay: () => getActiveDateKey() || todayKey,
+  activeSheet: () => activeSheet,
+  isTestMode: () => uiTestActive,
+  saveState: () => saveState(persisted),
+  write: writeStorage,
+  guard: guardDomainMutation,
+  renderAll,
+  offerUndo,
+  hideToast,
+  openSheet,
+  closeSheets,
+  openCalories: (day) => openLogSheet('calories', day),
+  attachDrag,
+  attachSheetDrag,
+  registerStepper: (name, stepper) => { STEPPERS[name] = stepper; },
+  reduceMotion,
+  fitInput,
+  shake: shakeElement,
+  swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
+  // A sheet of its own has closed: the picked day's 10 seconds start again, and a waiting update may load
+  settle: () => {
+    scheduleSpotlightEnd();
+    if (pendingSwReload) setTimeout(triggerPendingReload, 300);
+  },
+  onPage,
+});
+
 /* Settings Actions */
 function setCalorieTarget(nextTarget) {
   const clamped = Math.max(800, Math.min(8000, Math.round(nextTarget)));
@@ -3058,6 +3184,7 @@ function syncToday() {
     if (logSheetDateKey === previousKey && draftModes.size === 0) logSheetDateKey = todayKey;
     syncLogSheetFields();
   }
+  food.syncToday(previousKey);
   renderAll();
 }
 
@@ -3067,7 +3194,7 @@ let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-  } else if (!activeSheet && getActiveDateKey() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+  } else if (!activeSheet && !food.isEditing() && getActiveDateKey() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
     releaseDay();
     renderAll();
   }
@@ -3082,6 +3209,14 @@ document.addEventListener('visibilitychange', () => {
 
 /* Another open copy of Scale saved something: adopt it instead of overwriting it later */
 window.addEventListener('storage', (e) => {
+  if (e.key === FOOD_KEY && e.newValue) {
+    const log = parseFoodLog(e.newValue);
+    if (!log) return;
+    food.closeAmount();
+    food.setLog(log, { keep: false });
+    renderAll();
+    return;
+  }
   if (e.key !== STORAGE_KEY || !e.newValue) return;
   const incoming = parseSavedState(e.newValue);
   if (!incoming) return;

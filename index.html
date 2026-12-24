@@ -64,7 +64,10 @@
         </div>
       </header>
 
+      <!-- Two pages in one vertical scroller: the graph and calendar, and the food card under them,
+           whose top edge always shows above the dock -->
       <main class="main-stage" id="main-stage" data-part="Main Stage">
+        <div class="home-page" id="home-page" data-part="Home Page">
         <!-- Weight Trend Card -->
         <section class="panel weight-panel" aria-label="Weight trend" data-part="Weight Card">
           <div class="weight-header" data-part="Weight Header">
@@ -135,6 +138,19 @@
             <div id="year-grid" class="year-grid" hidden data-part="Year Grid"></div>
           </div>
         </section>
+        </div>
+
+        <!-- The day's food: only its head shows until the page is pulled up -->
+        <section class="panel food-card" id="food-card" aria-label="Food" data-part="Food Card">
+          <button id="food-head" class="food-head" type="button" data-part="Food Header">
+            <span class="food-handle" aria-hidden="true"></span>
+            <span id="food-title" class="food-title">Today’s food</span>
+            <span id="food-sum" class="food-sum"></span>
+          </button>
+          <div id="food-list" class="food-list" data-part="Food List"></div>
+        </section>
+
+        <button id="add-food-btn" class="primary-btn add-food-btn" type="button" data-part="Add Food Button">Add food</button>
       </main>
 
       <!-- Bottom Quick-Log Dock -->
@@ -259,6 +275,7 @@
                 <span id="budget-meter-label" class="budget-meter-label"></span>
                 <span id="budget-meter-target" class="budget-meter-target">Target 2,000 kcal</span>
               </div>
+              <p id="cal-foods-line" class="cal-foods-line" hidden data-part="Foods In Calories Line"></p>
             </div>
           </div>
         </div>
@@ -323,6 +340,122 @@
 
       <div class="sheet-footer">
         <button id="sheet-save-btn" class="primary-btn" type="button" data-part="Save Entry Button">Save</button>
+      </div>
+    </section>
+
+    <!-- Add food: a tall sheet with the meal's list above and a fixed grid of foods by the thumb -->
+    <section
+      id="food-sheet"
+      class="sheet food-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="food-date-label"
+      aria-hidden="true"
+      inert
+      data-part="Add Food Screen"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <div class="date-switcher" data-part="Food Date Switcher">
+          <button id="food-prev-day" class="mini-nav-btn" type="button" aria-label="Previous day" data-part="Food Previous Day Button">‹</button>
+          <h2 id="food-date-label" class="sheet-title sheet-date-label">Today</h2>
+          <button id="food-next-day" class="mini-nav-btn" type="button" aria-label="Next day" data-part="Food Next Day Button">›</button>
+        </div>
+        <span id="food-day-sum" class="food-day-sum" data-part="Food Day Total"></span>
+      </div>
+      <div id="food-meals" class="seg-control seg-mode" role="tablist" aria-label="Meal" data-active="0" data-part="Meal Switcher">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" role="tab" data-meal="0" aria-selected="false" data-part="Meal Tab">Breakfast</button>
+        <button type="button" class="seg-btn" role="tab" data-meal="1" aria-selected="false" data-part="Meal Tab">Lunch</button>
+        <button type="button" class="seg-btn" role="tab" data-meal="2" aria-selected="false" data-part="Meal Tab">Dinner</button>
+        <button type="button" class="seg-btn" role="tab" data-meal="3" aria-selected="false" data-part="Meal Tab">Snacks</button>
+      </div>
+      <div id="food-meal-list" class="food-list food-meal-list" data-part="Meal List"></div>
+      <div id="food-lower" class="food-lower">
+        <!-- Shown while a finger slides an amount: the number, and a ruler that moves with the finger -->
+        <div id="food-slide" class="food-slide" aria-live="polite" data-part="Amount Slide">
+          <span id="food-slide-name" class="food-slide-name"></span>
+          <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
+          <span id="food-slide-line" class="food-slide-line"></span>
+          <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
+        </div>
+        <div id="food-grid" class="food-grid" data-part="Food Grid">
+          <div id="food-tiles" class="food-tiles"></div>
+          <p id="food-none" class="food-none" hidden></p>
+          <input id="food-grid-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
+        </div>
+        <div class="food-bar">
+          <input
+            id="food-search"
+            class="food-search"
+            type="text"
+            inputmode="text"
+            enterkeyhint="done"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Search foods"
+            aria-label="Search foods"
+            data-part="Food Search"
+          />
+          <button id="food-done-btn" class="primary-btn food-done-btn" type="button" data-part="Food Done Button">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- One logged food: its amount and its meal. It opens over the Add food screen or the main screen -->
+    <div id="amount-backdrop" class="sheet-backdrop amount-backdrop" aria-hidden="true"></div>
+    <section
+      id="amount-sheet"
+      class="sheet amount-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="amount-title"
+      aria-hidden="true"
+      inert
+      data-part="Food Amount Sheet"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <h2 id="amount-title" class="sheet-title amount-title"></h2>
+        <button id="amount-delete-btn" class="icon-btn" type="button" aria-label="Delete this food" data-part="Delete Food Button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
+          </svg>
+        </button>
+      </div>
+      <div class="input-hero-row has-steps">
+        <button type="button" class="step-btn" data-step="amount" data-dir="-1" aria-label="Less" data-part="Amount Minus Button">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /></svg>
+        </button>
+        <div class="step-value">
+          <input
+            id="amount-input"
+            class="hero-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+            aria-label="Amount"
+            data-part="Amount Numeric Input"
+          />
+          <span id="amount-unit" class="input-unit"></span>
+        </div>
+        <button type="button" class="step-btn" data-step="amount" data-dir="1" aria-label="More" data-part="Amount Plus Button">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12" /><line x1="12" y1="5" x2="12" y2="19" /></svg>
+        </button>
+      </div>
+      <p id="amount-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
+      <div id="amount-meals" class="seg-control seg-mode" role="tablist" aria-label="Meal" data-active="0" data-part="Meal Switcher">
+        <span class="seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="seg-btn" role="tab" data-meal="0" aria-selected="false" data-part="Meal Tab">Breakfast</button>
+        <button type="button" class="seg-btn" role="tab" data-meal="1" aria-selected="false" data-part="Meal Tab">Lunch</button>
+        <button type="button" class="seg-btn" role="tab" data-meal="2" aria-selected="false" data-part="Meal Tab">Dinner</button>
+        <button type="button" class="seg-btn" role="tab" data-meal="3" aria-selected="false" data-part="Meal Tab">Snacks</button>
+      </div>
+      <div class="sheet-footer">
+        <button id="amount-save-btn" class="primary-btn" type="button" data-part="Save Amount Button">Save</button>
       </div>
     </section>
 
@@ -397,7 +530,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.43.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.44.0</button>
       </div>
     </section>
     </div>

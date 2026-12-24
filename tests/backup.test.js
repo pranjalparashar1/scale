@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BackupError, buildBackup, readBackup, readZip } from '../backup.js';
+import { addItems, emptyFoodLog } from '../food-core.js';
 import { mergeMissingEntries } from '../scale-core.js';
 
 const join = (parts) => Buffer.concat(parts.map((p) => Buffer.from(p)));
@@ -23,6 +24,30 @@ test('1.21.0: a backup written today reads back with every number and photo', as
     ['2026-12-01/face', 1080, 810, 6],
   ]);
   assert.deepEqual([...new Uint8Array(back.photos[0].record.bytes)], [...bytes]);
+});
+
+test('1.44.0: a backup holds the food log, and one from before it restores with none', async () => {
+  const { log } = addItems(emptyFoodLog(), '2026-12-01', [
+    { i: 'a', f: 'egg', a: 2, m: 0, t: 500 },
+    { i: 'b', f: 'rice', a: 60, m: 1, t: null },
+  ], '2026-12-01');
+  const state = { settings: {}, entries: { '2026-12-01': { calories: 362 } } };
+  const back = await readBackup(join(buildBackup({ state, food: log, photos: [], appVersion: '1.44.0' })));
+  assert.deepEqual(back.food, log);
+  const old = await readBackup(fs.readFileSync('tests/fixtures/scale-backup-v1.zip'));
+  assert.deepEqual(old.food, emptyFoodLog());
+});
+
+// Never change tests/fixtures/scale-backup-v2.zip either
+test('1.44.0: a version 2 backup file still restores', async () => {
+  const back = await readBackup(fs.readFileSync('tests/fixtures/scale-backup-v2.zip'));
+  assert.deepEqual(back.state.entries['2026-12-20'], { weightKg: 74.1, calories: 862 });
+  assert.deepEqual(back.food.days['2026-12-20'].map((i) => [i.f, i.a, i.m, i.t, i.k]), [
+    ['egg', 2, 0, 505, 143],
+    ['rice', 60, 1, 810, 219],
+  ]);
+  assert.equal(back.food.foods.egg.n, 'Egg');
+  assert.equal(back.food.grid.length, 16);
 });
 
 // Never change tests/fixtures/scale-backup-v1.zip. Every later Scale must restore it.
