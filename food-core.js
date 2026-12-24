@@ -4,15 +4,16 @@
 //   foods  id -> { n name, u unit ('g', 'ml' or a word such as 'egg'), k kcal in one unit,
 //          p protein grams in one unit, a usual amount, s step, w and o grams in one and its word,
 //          c barcode, y 1 if you made it from a label }
-//   grid   the sixteen food ids on the Add food screen, or null until a food of your own is logged
+//   grid   sixteen food ids, from when foods stood in a grid (to v1.63.0), or null. Kept as it is, in case
+//          the grid comes back (shelved/README.md)
 //   days   dateKey -> [{ i id, f food id, a amount, m meal 0 to 3, t minutes after midnight or null,
 //          k whole kcal, p protein grams }]
 // An item keeps its own kcal, so changing a food later never rewrites a past day.
-import { COMMON_FOODS, STARTER_GRID } from './food-common.js';
+import { COMMON_FOODS } from './food-common.js';
 import { upsertEntry } from './scale-core.js';
 
 export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
-export const GRID_SIZE = 16;
+const GRID_SIZE = 16;
 export const MAX_AMOUNT = 5000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -96,10 +97,6 @@ export function rememberFood(id, food) {
 // A food you have logged, one Scale knows, or one just found
 export function getFood(log, id) {
   return (Object.hasOwn(log.foods, id) && log.foods[id]) || (Object.hasOwn(COMMON_FOODS, id) && COMMON_FOODS[id]) || found.get(id) || null;
-}
-
-export function getGrid(log) {
-  return log.grid ?? STARTER_GRID;
 }
 
 export function foodKcal(food, amount) {
@@ -251,6 +248,21 @@ export function pastAmounts(log, id, max = 5) {
   return [...counts].sort((a, b) => b[1] - a[1]).slice(0, max).map(([a]) => a);
 }
 
+const RECENT_DAYS = 60; // days with food on them, so what you ate a season ago makes room
+
+// The foods you log most, for one meal: the most often in that meal first, then the most often in
+// any, and of two the same the one logged last. Only foods you have logged, never one Scale suggests.
+export function usualFoods(log, meal) {
+  const foods = new Map();
+  for (const day of newestDays(log).slice(0, RECENT_DAYS)) {
+    for (const item of [...log.days[day]].reverse()) {
+      const count = foods.get(item.f) ?? { here: 0, all: 0 };
+      foods.set(item.f, { here: count.here + (item.m === meal ? 1 : 0), all: count.all + 1 });
+    }
+  }
+  return [...foods].sort(([, a], [, b]) => b.here - a.here || b.all - a.all).map(([id]) => id);
+}
+
 export const SLIDE_PX = 10; // finger travel for one step
 export const SLIDE_HOLD_PX = 22; // extra travel to leave an amount logged before
 const AWAY_PX = 64;
@@ -294,25 +306,6 @@ export function isAway(dx, dy) {
   return Math.abs(dy) > AWAY_PX + Math.abs(dx) * 0.4;
 }
 
-const daysBetween = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000);
-const GRID_IDLE_DAYS = 14;
-
-// Puts a newly logged food on the grid: in a free place, else in place of a food never logged (from
-// the end), else of the one unused the longest if that is over two weeks. Nothing else ever moves.
-export function gridWith(log, id, todayKey) {
-  const grid = [...getGrid(log)];
-  if (grid.includes(id)) return grid;
-  const last = lastAmounts(log);
-  let at = grid.indexOf(null);
-  for (let i = GRID_SIZE - 1; at < 0 && i >= 0; i -= 1) if (!last[grid[i]]) at = i;
-  if (at < 0) {
-    const oldest = grid.reduce((best, f, i) => (last[f].day < last[grid[best]].day ? i : best), 0);
-    if (daysBetween(last[grid[oldest]].day, todayKey) > GRID_IDLE_DAYS) at = oldest;
-  }
-  if (at >= 0) grid[at] = id;
-  return grid;
-}
-
 // Keeps a food of your own with the log. Logged items keep the calories they had.
 export function putFood(log, id, food) {
   const clean = cleanFood(food);
@@ -327,15 +320,13 @@ function withDay(log, day, items) {
 
 // Logs foods on a day. Each entry is { f, a, m, t, i }; a food logged for the first time is kept
 // with the log, so the log can be read without Scale's own list.
-export function addItems(log, day, entries, todayKey) {
+export function addItems(log, day, entries) {
   let next = log;
   const added = [];
   for (const entry of entries) {
     const food = getFood(log, entry.f);
     if (!food) continue;
-    const isNew = !lastAmounts(next)[entry.f];
     if (!Object.hasOwn(next.foods, entry.f)) next = { ...next, foods: { ...next.foods, [entry.f]: { ...food } } };
-    if (isNew) next = { ...next, grid: gridWith(next, entry.f, todayKey) };
     const item = { i: entry.i, f: entry.f, a: entry.a, m: entry.m, t: entry.t ?? null, k: foodKcal(food, entry.a), p: foodProtein(food, entry.a) };
     added.push(item);
     next = withDay(next, day, [...(next.days[day] ?? []), item]);

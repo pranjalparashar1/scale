@@ -14,7 +14,6 @@ import {
   foodProtein,
   formatAmount,
   getFood,
-  getGrid,
   groupByMeal,
   groupByTime,
   hasPhrase,
@@ -30,6 +29,7 @@ import {
   startingMeal,
   sumItems,
   typedRest,
+  usualFoods,
 } from './food-core.js';
 import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
@@ -41,12 +41,10 @@ export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
 const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const VIEW_KEY = 'scale.v1.foodView';
-const HOLD_MS = 250; // a finger that stays this long on a food sets its amount
 const READOUT_GAP = 12; // between the amount shown and the food under the finger
 const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
-const MAX_RESULTS = 6; // what fits between the meals and the keyboard
-const MAX_TYPED = 8; // foods shown of a typed line; all of them are added
+const MAX_RESULTS = 12;
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 function loadFoodLog(keepCopy) {
@@ -100,13 +98,14 @@ export function mountFood(app) {
     slideUnit: $('food-slide-unit'),
     slideLine: $('food-slide-line'),
     slideTicks: $('food-slide-ticks'),
-    grid: $('food-grid'),
-    tiles: $('food-tiles'),
-    none: $('food-none'),
-    gridHx: $('food-grid-hx'),
+    options: $('food-options'),
+    set: $('food-set'),
+    setName: $('set-name'),
+    setCancel: $('set-cancel-btn'),
     bands: $('meal-bands'),
     bar: $('food-bar'),
     search: $('food-search'),
+    clear: $('food-clear-btn'),
     doneBtn: $('food-done-btn'),
     amountSheet: $('amount-sheet'),
     overBackdrop: $('over-backdrop'),
@@ -195,19 +194,20 @@ export function mountFood(app) {
   }
 
   function logFoods(foods) {
-    if (app.guard('Add food')) return;
+    if (app.guard('Add food')) return false;
     const t = sheetDay === app.todayKey() ? nowMinutes() : null;
     const entries = foods.map(({ f, a }) => ({ f, a, m: sheetMeal, t, i: newId() }));
     // A food of your own comes with its values, new or corrected; past days keep the calories they had
     const base = foods.reduce((sum, { f, food }) => (food ? putFood(sum, f, food) : sum), log);
-    const { log: next, added } = addItems(base, sheetDay, entries, app.todayKey());
-    if (added.length === 0) return;
+    const { log: next, added } = addItems(base, sheetDay, entries);
+    if (added.length === 0) return false;
     freshIds = new Set(added.map((item) => item.i));
     const what = added.length === 1
       ? `${getFood(next, added[0].f).n}, ${formatAmount(getFood(next, added[0].f), added[0].a)}, added`
       : `${added.length} foods added`;
     change(sheetDay, next, `${what}.`);
     ui.mealList.scrollTop = ui.mealList.scrollHeight;
+    return true;
   }
 
   /* Rows, the same in the food card and on the Add food screen */
@@ -392,12 +392,14 @@ export function mountFood(app) {
     ui.mealHead.classList.toggle('has-food', items.length > 0);
     ui.mealSum.textContent = `${formatCalories(sumItems(items).kcal)} kcal`;
     keepPicking(ui.mealList);
-    renderTiles();
+    renderOptions();
   }
 
-  // What each tile holds: { id, a the amount it would log, part its place in a typed line }, null for
-  // a free place, { text } for a food of the line that wasn't found, or { make: name } for a new food
-  let shownTiles = [];
+  /* The foods to add: the ones you log most, or the results of a search. What each row holds:
+     { id, a the amount it would log, part its place in a typed line }, { text } for a food of the
+     line that wasn't found, or { make: name } for a new food. */
+  let shownOptions = [];
+  let usualIds = []; // the foods logged most, in an order that stays while the screen shows one meal
   let typedParts = []; // the foods of the typed line, as typed
   let typed = []; // and the ones found, ready to be added together
 
@@ -413,17 +415,27 @@ export function mountFood(app) {
       tables = opened;
       tablesState = 'open';
     }, () => { tablesState = 'missing'; }).then(() => {
-      if (isOpen() && ui.search.value.trim() && !touch) renderTiles();
+      if (isOpen() && ui.search.value.trim()) renderOptions();
     });
   }
 
-  // The grid, or the results of a search. In a line such as "3 eggs 28 oil 55 rice" each food is
-  // found by its own words and takes its own amount; with one amount, every result takes it.
-  function readTiles(query, last) {
-    const usual = (id) => id && { id, a: usualAmount(id, last) };
+  // Foods logged for the first time join at the end, so nothing moves under a finger
+  function refreshUsual() {
+    const now = usualFoods(log, sheetMeal);
+    const kept = usualIds.filter((id) => now.includes(id));
+    usualIds = [...kept, ...now.filter((id) => !kept.includes(id))];
+  }
+
+  // In a line such as "3 eggs 28 oil 55 rice" each food is found by its own words and takes its own
+  // amount; with one amount, every result takes it.
+  function readOptions(query, last) {
+    const usual = (id) => ({ id, a: usualAmount(id, last) });
     typedParts = parseTyped(query);
     typed = [];
-    if (query === '') return getGrid(log).map(usual);
+    if (query === '') {
+      refreshUsual();
+      return usualIds.map(usual);
+    }
     if (/^\d{8,14}$/.test(query)) {
       const mine = ownPacket(query);
       if (mine) return [usual(mine)];
@@ -440,12 +452,12 @@ export function mountFood(app) {
       if (named.length === 0 && foods.length > 0) typed = [withAmount(foods[0], part)];
       return [...named.map(usual), ...foods.slice(0, MAX_RESULTS - 1 - named.length).map((id) => withAmount(id, part)), { make: part.text }];
     }
-    const tiles = typedParts.map((part, n) => {
+    const options = typedParts.map((part, n) => {
       const [id] = findFoods(log, tables, part.text, 1);
       return id ? { ...withAmount(id, part), part: n } : { text: part.text };
     });
-    typed = tiles.filter((tile) => tile.id);
-    return tiles.slice(0, MAX_TYPED);
+    typed = options.filter((option) => option.id);
+    return options;
   }
 
   // The food of yours with this barcode. Leading zeros differ between readers, so they don't count.
@@ -454,65 +466,104 @@ export function mountFood(app) {
     return Object.keys(log.foods).find((f) => log.foods[f].c?.replace(/^0+/, '') === id) ?? null;
   }
 
-  function noneText(query) {
-    if (tablesState === 'opening') return 'Opening the food tables.';
-    const none = `No food found for “${query}”.`;
-    return tablesState === 'missing' ? `${none} The large food tables need the internet once.` : none;
+  // Why a search may have found less than there is
+  const TABLES_TEXT = { opening: 'Opening the food tables.', missing: 'The large food tables need the internet once.' };
+
+  const button = (className, part, ...children) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = className;
+    el.dataset.part = part;
+    el.append(...children);
+    return el;
+  };
+
+  // Tapping the food opens its dial, and the plus logs the amount it shows at once
+  function buildOption(shown) {
+    const row = document.createElement('div');
+    row.className = 'food-option';
+    if (shown.make) {
+      row.classList.add('is-new');
+      row.append(button('food-option-main', 'New Food Row', span('food-name', 'New food'), span('food-option-amount', `“${shown.make}”`)));
+      return row;
+    }
+    if (!shown.id) {
+      row.classList.add('is-missing');
+      row.append(span('food-name', shown.text), span('food-option-amount', 'Not found'));
+      return row;
+    }
+    const food = getFood(log, shown.id);
+    const amount = formatAmount(food, shown.a);
+    const kcal = foodKcal(food, shown.a);
+    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-option-amount', amount), span('food-kcal', formatCalories(kcal)));
+    main.setAttribute('aria-label', `${food.n}, ${amount}, ${kcal} kcal`);
+    const plus = button('food-plus-btn', 'Add At Once Button');
+    plus.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>';
+    plus.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
+    row.append(main, plus);
+    return row;
   }
 
-  let isTilesStale = false; // the foods changed under a finger, so they wait for it to lift
+  let shownQuery = null;
 
-  function renderTiles() {
-    isTilesStale = touch !== null;
-    if (isTilesStale) return;
+  function renderOptions() {
     const query = ui.search.value.trim();
-    const isSearch = query !== '';
-    shownTiles = readTiles(query, lastAmounts(log));
-    ui.sheet.classList.toggle('has-results', isSearch);
-    ui.none.hidden = !isSearch || shownTiles.some((shown) => !shown.make);
-    if (!ui.none.hidden) ui.none.textContent = noneText(query);
-    ui.doneBtn.textContent = typed.length === 0 ? 'Done' : typed.length === 1 ? 'Add' : `Add ${typed.length}`;
-    const tiles = shownTiles.map((shown, n) => {
-      const tile = document.createElement('button');
-      tile.type = 'button';
-      tile.className = 'food-tile';
-      tile.dataset.part = 'Food Tile';
-      tile.dataset.n = String(n);
-      if (shown?.make) {
-        tile.classList.add('is-new');
-        tile.dataset.part = 'New Food Tile';
-        tile.append(span('food-tile-name', 'New food'), span('food-tile-amount', `“${shown.make}”`));
-        return tile;
-      }
-      if (!shown?.id) {
-        tile.classList.add('is-free');
-        tile.disabled = true;
-        if (shown) tile.append(span('food-tile-name', shown.text), span('food-tile-amount', 'Not found'));
-        else tile.setAttribute('aria-hidden', 'true');
-        return tile;
-      }
-      const food = getFood(log, shown.id);
-      const amount = formatAmount(food, shown.a);
-      const line = span('food-tile-amount', amount);
-      // Foods with the same name differ in their calories, so results show them
-      if (isSearch) line.append(span('food-tile-kcal', `${formatCalories(foodKcal(food, shown.a))} kcal`));
-      tile.append(setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-tile-name', food.n), line);
-      tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
-      return tile;
-    });
-    ui.tiles.replaceChildren(...tiles);
-    placeToast();
+    shownOptions = readOptions(query, lastAmounts(log));
+    const parts = shownOptions.map(buildOption);
+    const isFound = shownOptions.some((shown) => !shown.make);
+    const text = query === '' && !isFound ? 'The foods you log will be listed here. Search to add the first one.' : !isFound && TABLES_TEXT[tablesState];
+    ui.options.classList.toggle('is-empty', parts.length === 0);
+    if (text) {
+      const none = document.createElement('p');
+      none.className = 'food-empty';
+      none.textContent = text;
+      parts.unshift(none);
+    }
+    ui.options.replaceChildren(...parts);
+    if (query !== shownQuery) ui.options.scrollTop = 0;
+    shownQuery = query;
+    renderBar();
   }
 
-  // The undo bar stands just above the foods to tap, and on the main screen above Add food
+  // The button beside the search line: what it says is what it does
+  function barAction() {
+    if (pending) return { name: 'Add', run: addPending };
+    if (typed.length > 0) return { name: typed.length === 1 ? 'Add' : `Add ${typed.length}`, run: addTyped };
+    if (isSearching()) return { name: 'Cancel', run: endSearch, isQuiet: true };
+    return { name: 'Done', run: app.closeSheets };
+  }
+
+  function renderBar() {
+    const isMoving = isSearching() !== ui.sheet.classList.contains('is-searching') && isOpen();
+    const from = isMoving ? ui.bar.offsetTop : 0;
+    ui.sheet.classList.toggle('is-searching', isSearching());
+    ui.sheet.classList.toggle('has-query', ui.search.value !== '');
+    ui.sheet.classList.toggle('is-setting', pending !== null);
+    const { name, isQuiet = false } = barAction();
+    ui.doneBtn.textContent = name;
+    ui.doneBtn.classList.toggle('is-quiet', isQuiet);
+    placeToast();
+    if (isMoving && !app.reduceMotion()) moveBar(from - ui.bar.offsetTop);
+  }
+
+  // The search line glides between its two places, by the thumb and under the meals, and the foods fade in
+  function moveBar(dy) {
+    ui.bar.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
+    if (!pending) ui.options.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+  }
+
+  // The undo bar stands just above the foods to tap, or while searching just above the keyboard, and on
+  // the main screen above Add food
   function placeToast() {
-    const raise = isOpen() ? ui.lower.offsetHeight - 86 + searchLift : app.activeSheet() ? 0 : 58;
+    const inSheet = () => (isSearching() ? searchLift - 26 : ui.lower.offsetHeight - 86 + searchLift);
+    const raise = isOpen() ? inSheet() : app.activeSheet() ? 0 : 58;
     document.documentElement.style.setProperty('--toast-raise', `${Math.max(0, Math.round(raise))}px`);
   }
 
   function showDay(day) {
     sheetDay = day;
     ui.search.value = '';
+    usualIds = [];
     renderSheet();
     ui.mealList.scrollTop = ui.mealList.scrollHeight;
   }
@@ -521,13 +572,14 @@ export function mountFood(app) {
   // the meal only changes by its tabs, so it stays while the arrows change the day.
   function open() {
     stopPicking();
+    closeSet();
     const day = app.activeDay();
     sheetMeal = startingMeal(itemsOn(day), day === app.todayKey() ? nowMinutes() : null);
     showDay(day);
     app.openSheet('food');
     placeToast();
+    ui.options.scrollTop = 0;
     // A second tap meant for Add food must not land on what slides under the finger
-    openedAt = performance.now();
     app.swallowClicks(OPEN_MS);
     // After the sheet has slid up
     setTimeout(openTables, 500);
@@ -539,26 +591,9 @@ export function mountFood(app) {
     showDay(day);
   }
 
-  /* Touching a food: a tap logs the amount used last; holding it, then sliding sideways, sets the
-     amount first (left is more) and logs it on letting go.
-     Dragging away logs nothing: before the hold any movement lets the food go, and one that goes
-     down pulls the whole screen shut (attachSheetDrag in app.js); after it, moving up or down and
-     letting go there. */
-  let touch = null; // { shown the food touched, tile, x, y, now the finger's place, state: 'wait' | 'slide' | 'off', slide, timer }
-  let openedAt = 0;
-
-  function tileAt(x, y) {
-    for (const tile of ui.tiles.children) {
-      if (tile.disabled) continue;
-      const r = tile.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return tile;
-    }
-    return null;
-  }
-
-  // Above what the finger is on, or over it where the screen ends. With the keyboard up, iOS may have
-  // moved the page up under the screen's top edge (offsetTop), and the readout must not go with it.
-  // A food too near the top for that has it below. It stays there, whatever the finger does.
+  // Above the food the finger is on, or below one too near the top. It stays there, whatever the finger
+  // does. With the keyboard up, iOS may have moved the page up under the screen's top edge (offsetTop),
+  // and the readout must not go with it.
   function placeReadout(anchor) {
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
@@ -620,126 +655,128 @@ export function mountFood(app) {
     if (isOut) ui.slideLine.textContent = 'Let go to cancel.';
   }
 
-  function beginSlide() {
-    clearTimeout(touch.timer);
-    touch.state = 'slide';
-    // From where the finger is now, so one that trembled while it held still changes nothing
-    touch.slide = openSlide(touch.shown.id, touch.shown.a, ui.grid, touch.now.x, touch.now.y);
+  /* The food being added: its amount on a dial, always at the same place above the search line. The
+     yellow button adds it, and Cancel goes back to the foods as they were. */
+  let pending = null; // the option it came from
+  let optionsAt = 0; // how far the foods were scrolled
+  const setAmount = mountAmount('set', addPending);
+
+  function openSet(shown) {
+    if (!pending) optionsAt = ui.options.scrollTop;
+    pending = shown;
+    stopPicking();
+    app.hideToast();
+    ui.search.blur();
+    ui.setName.textContent = getFood(log, shown.id).n;
+    setAmount.open(shown.id, shown.a);
+    renderBar();
+    if (!app.reduceMotion()) ui.set.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
   }
 
-  function endTouch() {
-    clearTimeout(touch.timer);
-    touch.tile.classList.remove('is-pressed');
-    touch.slide?.close();
-    const ended = touch;
-    touch = null;
-    return ended;
+  function closeSet() {
+    if (!pending) return;
+    pending = null;
+    if (ui.set.contains(document.activeElement)) document.activeElement.blur();
+    renderBar();
+    ui.options.scrollTop = optionsAt;
   }
 
-  // The finger dragged away: nothing is logged, whatever it does next
-  function letGo() {
-    clearTimeout(touch.timer);
-    touch.state = 'off';
-    touch.tile.classList.remove('is-pressed');
+  function addPending() {
+    const a = setAmount.take();
+    if (a === null) {
+      app.shake(setAmount.input);
+      return;
+    }
+    const shown = pending;
+    closeSet();
+    addOptions([{ ...shown, a }]);
   }
 
-  app.attachDrag(ui.grid, ui.gridHx, {
-    start(x, y) {
-      const tile = tileAt(x, y);
-      if (!tile || touch || performance.now() - openedAt < OPEN_MS) return false;
-      touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, now: { x, y }, state: 'wait' };
-      tile.classList.add('is-pressed');
-      if (touch.shown.make) return true;
-      touch.timer = setTimeout(() => {
-        if (touch?.state === 'wait') beginSlide();
-      }, HOLD_MS);
-      return true;
-    },
-    move(x, y, haptics) {
-      if (!touch || touch.state === 'off') return;
-      touch.now = { x, y };
-      if (touch.state === 'wait' && Math.hypot(x - touch.x, y - touch.y) > app.TAP_PX) letGo();
-      if (touch.state === 'slide' && touch.slide.move(x, y)) haptics.tick();
-    },
-    end(cancelled) {
-      if (!touch) return;
-      const { shown, state, slide } = endTouch();
-      if (isTilesStale) renderTiles();
-      if (cancelled || slide?.isOut || state === 'off') return;
-      if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
-      else addTiles([slide ? { ...shown, a: slide.amount } : shown]);
-    },
-  });
+  ui.setCancel.addEventListener('click', closeSet);
 
-  // Keyboard and VoiceOver presses arrive as a click with no pointer behind them
-  ui.tiles.addEventListener('click', (e) => {
-    const tile = e.target.closest('.food-tile');
-    if (!tile || e.detail !== 0) return;
-    const shown = shownTiles[Number(tile.dataset.n)];
+  function takeOption(shown, isAtOnce) {
     if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
-    else addTiles([shown]);
-  });
-
-  // Logs the foods on some tiles. The rest of a typed line stays to be picked.
-  function addTiles(tiles) {
-    const parts = tiles.map((tile) => tile.part);
-    ui.search.value = typedParts.length > 1 ? typedParts.filter((_, n) => !parts.includes(n)).map((part) => part.raw).join(' ') : '';
-    logFoods(tiles.map(({ id, a }) => ({ f: id, a })));
+    else if (isAtOnce) addOptions([shown]);
+    else openSet(shown);
   }
 
-  function addTyped(foods) {
-    addTiles(foods);
+  ui.options.addEventListener('click', (e) => {
+    const pressed = e.target.closest('button');
+    const row = pressed?.closest('.food-option');
+    if (row) takeOption(shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)], pressed.matches('.food-plus-btn'));
+  });
+
+  // Logs some of the foods shown, unless they can't be saved. The rest of a typed line stays to be picked.
+  function addOptions(options) {
+    const parts = options.map((option) => option.part);
+    const query = ui.search.value;
+    ui.search.value = typedParts.length > 1 ? typedParts.filter((_, n) => !parts.includes(n)).map((part) => part.raw).join(' ') : '';
+    const isLogged = logFoods(options.map(({ id, a }) => ({ f: id, a })));
+    if (!isLogged) ui.search.value = query;
+    return isLogged;
+  }
+
+  function addTyped() {
+    if (addOptions(typed)) endSearch();
+  }
+
+  /* Search. Its line stands under the meals with the foods found below it, out of the keyboard's way.
+     It lasts while the line has the keyboard or any words in it, so putting the keyboard away leaves
+     the results to look through. A tap on them keeps the keyboard up for the next word, and scrolling
+     them puts it away. */
+  let searchLift = 0;
+  const hasKeyboard = () => document.activeElement === ui.search;
+  const isSearching = () => !pending && (hasKeyboard() || ui.search.value.trim() !== '');
+
+  function endSearch() {
     ui.search.value = '';
     ui.search.blur();
+    renderOptions();
   }
 
-  /* Search. While typing, the search line stands above its results, and those above the keyboard.
-     Touching a result keeps the keyboard up for the next word; touching anything else puts it away. */
-  let searchLift = 0;
-  const isSearching = () => document.activeElement === ui.search;
-
-  function keepKeyboard(e) {
-    if (isSearching() && e.target.closest('.food-grid')) e.preventDefault();
-  }
-  ui.grid.addEventListener('touchstart', keepKeyboard, { passive: false });
-  ui.grid.addEventListener('touchmove', keepKeyboard, { passive: false });
-  ui.grid.addEventListener('mousedown', keepKeyboard);
-
-  let pressedTyped = []; // the typed line as Done was pressed, in case the press takes the focus from it
+  ui.sheet.addEventListener('mousedown', (e) => {
+    if (hasKeyboard() && e.target.closest('.food-lower, .seg-btn') && !e.target.closest('input')) e.preventDefault();
+  });
   ui.sheet.addEventListener('pointerdown', (e) => {
-    const isDone = Boolean(e.target.closest('.food-done-btn'));
-    pressedTyped = isDone ? typed : [];
-    if (isDone && typed.length > 0) return;
-    if (isSearching() && !e.target.closest('.food-search, .food-grid')) ui.search.blur();
+    if (hasKeyboard() && !e.target.closest('.food-lower, .seg-btn')) ui.search.blur();
   });
-  ui.doneBtn.addEventListener('mousedown', (e) => {
-    if (typed.length > 0) e.preventDefault();
+  ui.doneBtn.addEventListener('click', () => barAction().run());
+  ui.search.addEventListener('focus', () => {
+    closeSet();
+    stopPicking();
+    renderBar();
   });
-  ui.doneBtn.addEventListener('click', () => {
-    const foods = typed.length > 0 ? typed : pressedTyped;
-    pressedTyped = [];
-    if (foods.length > 0) addTyped(foods);
-    else app.closeSheets();
-  });
-  ui.search.addEventListener('focus', () => ui.sheet.classList.add('is-searching'));
-  ui.search.addEventListener('blur', () => {
-    ui.sheet.classList.remove('is-searching');
+  ui.search.addEventListener('blur', renderBar);
+  ui.clear.addEventListener('click', () => {
     ui.search.value = '';
-    renderTiles();
+    renderOptions();
   });
-  ui.search.addEventListener('input', renderTiles);
+  let isTouching = false;
+  for (const type of ['touchstart', 'touchend', 'touchcancel']) {
+    ui.options.addEventListener(type, () => { isTouching = type === 'touchstart'; }, { passive: true });
+  }
+  ui.options.addEventListener('scroll', () => {
+    if (isTouching && hasKeyboard() && ui.search.value.trim()) ui.search.blur();
+  }, { passive: true });
+  ui.search.addEventListener('input', () => {
+    app.hideToast();
+    renderOptions();
+  });
   ui.search.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    if (typed.length > 0) addTyped(typed);
+    if (typed.length > 0) addTyped();
     else ui.search.blur();
   });
 
-  // How far the keyboard covers the screen: the foods and the search line move up by it
-  function setLift(px) {
+  // How far the keyboard covers the screen, and how far iOS moved the page up under the screen's top edge
+  // to show the line being typed in. The search and a typed amount make room for both.
+  function setLift(px, top) {
+    ui.sheet.style.setProperty('--view-top', `${top}px`);
     if (px === searchLift) return;
     searchLift = px;
     ui.sheet.style.setProperty('--search-lift', `${px}px`);
+    ui.sheet.classList.toggle('has-lift', px > 0);
     ui.mealList.scrollTop = ui.mealList.scrollHeight;
     placeToast();
   }
@@ -829,20 +866,14 @@ export function mountFood(app) {
     };
   }
 
-  /* One logged food: its amount and meal. A scanned packet opens here too, before it is logged. */
-  let editing = null; // { day, item, meal }, day null for a food not logged yet
+  /* One logged food: its amount and meal */
+  let editing = null; // { day, item, meal }
   const amountSheet = mountAmount('amount', saveAmount);
 
   function openAmount(day, itemId) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
-    showAmount(day, item);
-  }
-
-  function showAmount(day, item) {
     editing = { day, item, meal: item.m };
-    ui.amountDelete.hidden = day === null;
-    ui.amountSave.textContent = day === null ? 'Add' : 'Save';
     ui.amountTitle.textContent = getFood(log, item.f).n;
     setMealTabs(ui.amountMeals, item.m);
     amountSheet.open(item.f, item.a);
@@ -857,10 +888,7 @@ export function mountFood(app) {
       return;
     }
     closeOver();
-    if (day === null) {
-      sheetMeal = meal;
-      logFoods([{ f: item.f, a: amount }]);
-    } else saveItem(day, item, { a: amount, m: meal });
+    saveItem(day, item, { a: amount, m: meal });
   }
 
   function saveItem(day, item, patch, dropped) {
@@ -924,7 +952,7 @@ export function mountFood(app) {
       if (food) found = rememberFood(`b:${id}`, food);
     }
     closeOver();
-    if (found) showAmount(null, { f: found, a: usualAmount(found), m: sheetMeal });
+    if (found) openSet({ id: found, a: usualAmount(found) });
     else openLabel('', id);
   }
 
@@ -1084,6 +1112,10 @@ export function mountFood(app) {
 
   function startPicking(list) {
     const isCard = list === ui.list;
+    if (!isCard) {
+      closeSet();
+      endSearch();
+    }
     const [host, button, day] = isCard ? [ui.actions, ui.select, app.activeDay()] : [ui.bar, ui.mealSelect, sheetDay];
     picking = { list, host, button, day, place: placeOf(list), ids: new Set() };
     button.textContent = 'Cancel';
@@ -1263,6 +1295,8 @@ export function mountFood(app) {
     const tab = e.target.closest('.seg-btn');
     if (!tab) return;
     sheetMeal = Number(tab.dataset.meal);
+    usualIds = [];
+    ui.options.scrollTop = 0;
     renderSheet();
   });
 
@@ -1310,7 +1344,7 @@ export function mountFood(app) {
     isPicking: () => picking !== null,
     stopPicking,
     // A finger is setting an amount or holding a food, or may still turn out to
-    holdsFinger: () => amountSheet.isHeld() || (touch !== null && touch.state !== 'off') || rowTouches.some((rows) => rows.holdsFinger()),
+    holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
     getLog: () => log,
     // A restored backup or another open copy of Scale

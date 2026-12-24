@@ -81,15 +81,18 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
 | Meal Total | The chosen meal's calories, over its foods | `#food-meal-sum` in `index.html` |
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
-| Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
-| Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide sideways sets it first, dragging away logs nothing, and swiping down closes the screen | `.food-tile` built in `food.js` |
+| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line | `#food-options` in `index.html` |
+| Food To Add | One of them, with the amount used last and its kcal: a tap opens its dial, a hold and then a slide sideways sets the amount without it | `.food-option-main` built in `food.js` |
+| Add At Once Button | The plus at its right end; logs the amount the row shows, in one tap | `.food-plus-btn` built in `food.js` |
+| Food Being Added | The tapped food's amount, on a dial that stands still right above the search line, in place of the list; Add logs it | `#food-set` in `index.html` |
+| Cancel Adding Button | Puts that dial away with nothing logged | `#set-cancel-btn` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
 | Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |
 | Barcode Camera | What the camera sees; all of it is read | `#scan-video` in `index.html` |
 | Barcode Line | What to do, or what went wrong | `#scan-line` in `index.html` |
 | Barcode Photo Button | Reads the barcode from a photo instead | `#scan-photo-btn` in `index.html` |
 | Barcode Photo Picker | Hidden file input behind it | `#scan-photo` in `index.html` |
-| New Food Tile | The last search result: makes a food with the typed name | `.food-tile.is-new` built in `food.js` |
+| New Food Row | The last line under a search: makes a food with the typed name | `.food-option.is-new` built in `food.js` |
 | New Food Sheet | A food of your own from its label, logged in the same step | `#label-sheet` in `index.html` |
 | New Food Name | Its name | `#label-name` in `index.html` |
 | Label Unit Switcher | Whether the label's values are for 100 g, 100 ml or one piece | `#label-units` in `index.html` |
@@ -100,8 +103,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | New Food Line | What that amount comes to, or what can't be right | `#label-line` in `index.html` |
 | Add New Food Button | Keeps the food and logs it | `#label-save-btn` in `index.html` |
 | Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html` |
-| Food Search | Search line at the bottom of the Add Food Screen; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
-| Food Done Button | Closes the Add Food Screen; everything is already saved. While a meal is typed in one line it reads Add 3 and logs its foods | `#food-done-btn` in `index.html` |
+| Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
+| Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
+| Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is being added, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food: its amount and meal, with Save and delete | `#amount-sheet` in `index.html` |
 | Delete Food Button | Deletes the food in the Food Amount Sheet | `#amount-delete-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces | `#amount-input` in `index.html` |
