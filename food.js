@@ -1096,7 +1096,7 @@ export function mountFood(app) {
     else openAmount(row.dataset.day, row.dataset.id);
   }
 
-  /* The same row by finger: slide its amount, pull it left to delete it, or hold it and drop it on
+  /* The same row by finger: slide its amount, pull it left for its Delete button, or hold it and drop it on
      another meal (food-rows.js). In the card the four meals cover the list for that moment, so none
      needs a scroll; on the Add food screen the meal tabs are right there. */
   const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
@@ -1140,12 +1140,14 @@ export function mountFood(app) {
       if (meal === null || meal === item.m) glide(redraw, dropped);
       else saveItem(row.dataset.day, item, { m: meal }, dropped);
     },
+    name: (row) => getFood(log, itemOf(row).f).n,
     deleted(row) {
       const item = itemOf(row);
       if (item) deleteItem(row.dataset.day, item);
     },
-    ended() {
-      app.swallowClicks();
+    // A swipe leaves a button to tap at once, and only a mouse still clicks after it
+    ended(isSwipe) {
+      app.swallowClicks(isSwipe ? 60 : undefined);
       if (isStale) redraw();
     },
   }, app));

@@ -2344,6 +2344,7 @@ body {
 }
 
 .food-list {
+  position: relative;
   padding: 0 14px;
   overflow-x: clip;
 }
@@ -2396,20 +2397,19 @@ body {
   text-align: center;
 }
 
-/* Comes in from the right as the row is pulled left; red once letting go deletes */
+/* Comes in from the right as the row is pulled left, and stays until it is tapped or anything else is touched */
 .food-row-delete {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(100% + 14px);
-  display: flex;
-  align-items: center;
-  font-weight: 650;
-  color: var(--text-dim);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-button);
+  background: var(--over);
+  color: #fff;
+  touch-action: pan-y;
 }
 
-.food-row.is-going .food-row-delete {
-  color: var(--over);
+.food-row-delete.is-pressed {
+  opacity: 0.7;
 }
 
 .food-row.is-away {
@@ -2552,11 +2552,6 @@ body {
 .is-receipt .food-row.is-typed {
   grid-template-columns: minmax(0, 1fr) 48px;
   color: #111;
-}
-
-.is-receipt .food-row-delete {
-  font-family: var(--font-ui);
-  color: #555;
 }
 
 .receipt-totals {
