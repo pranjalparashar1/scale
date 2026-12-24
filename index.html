@@ -372,13 +372,6 @@
       </div>
       <div id="food-meal-list" class="food-list food-meal-list" data-part="Meal List"></div>
       <div id="food-lower" class="food-lower">
-        <!-- Shown while a finger slides an amount: the number, and a ruler that moves with the finger -->
-        <div id="food-slide" class="food-slide" aria-live="polite" data-part="Amount Slide">
-          <span id="food-slide-name" class="food-slide-name"></span>
-          <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
-          <span id="food-slide-line" class="food-slide-line"></span>
-          <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
-        </div>
         <div id="food-grid" class="food-grid" data-part="Food Grid">
           <div id="food-tiles" class="food-tiles"></div>
           <p id="food-none" class="food-none" hidden></p>
@@ -403,6 +396,22 @@
         </div>
       </div>
     </section>
+
+    <!-- Shown while a finger slides an amount: the number, and a ruler that moves with the finger -->
+    <div id="food-slide" class="food-slide" aria-live="polite" data-part="Amount Slide">
+      <span id="food-slide-name" class="food-slide-name"></span>
+      <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
+      <span id="food-slide-line" class="food-slide-line"></span>
+      <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
+    </div>
+
+    <!-- The four meals, over the food card's list while a logged food is held -->
+    <div id="meal-bands" class="meal-bands" aria-hidden="true" data-part="Meal Bands">
+      <span>Breakfast</span>
+      <span>Lunch</span>
+      <span>Dinner</span>
+      <span>Snacks</span>
+    </div>
 
     <!-- One logged food: its amount and its meal. It opens over the Add food screen or the main screen -->
     <div id="amount-backdrop" class="sheet-backdrop amount-backdrop" aria-hidden="true"></div>
@@ -530,7 +539,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.44.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.45.0</button>
       </div>
     </section>
     </div>

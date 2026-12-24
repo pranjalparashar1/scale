@@ -60,6 +60,7 @@ const requiredAssets = [
   'food-core.js',
   'food-common.js',
   'food.js',
+  'food-rows.js',
   'photos.js',
   'backup.js',
   'app.js',

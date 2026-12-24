@@ -2292,6 +2292,7 @@ body {
 
 .food-list {
   padding: 0 14px;
+  overflow-x: clip;
 }
 
 .food-meal {
@@ -2320,6 +2321,7 @@ body {
   font-size: 16px;
   text-align: left;
   font-variant-numeric: tabular-nums;
+  touch-action: pan-y;
 }
 
 .food-row.is-pressed {
@@ -2333,8 +2335,94 @@ body {
 }
 
 .food-amount {
+  min-width: 56px;
+  padding: 5px 9px;
+  border-radius: var(--radius-tile);
+  background: var(--surface-2);
   font-size: 14px;
+  text-align: center;
+}
+
+/* Comes in from the right as the row is pulled left; red once letting go deletes */
+.food-row-delete {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(100% + 14px);
+  display: flex;
+  align-items: center;
+  font-weight: 650;
   color: var(--text-dim);
+}
+
+.food-row.is-going .food-row-delete {
+  color: var(--over);
+}
+
+.food-row.is-away {
+  opacity: 0;
+}
+
+/* A held row, following the finger over everything */
+.food-ghost {
+  position: fixed;
+  z-index: 75;
+  pointer-events: none;
+}
+
+.food-ghost::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -14px;
+  border-radius: var(--radius-button);
+  background: var(--toast);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.food-ghost.is-lifted::before {
+  opacity: 1;
+}
+
+/* The four meals, over the list while a food is held */
+.meal-bands {
+  position: fixed;
+  z-index: 30;
+  display: grid;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 0 6px;
+  background: var(--bg);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease, visibility 0s 160ms;
+}
+
+.meal-bands.is-shown {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+
+.meal-bands > span {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--text-dim);
+}
+
+.meal-bands > .is-drop,
+.food-sheet .seg-btn.is-drop {
+  background: var(--accent);
+  color: #000;
+}
+
+.food-sheet .seg-btn.is-drop {
+  border-radius: var(--radius-tile);
 }
 
 .food-kcal {
@@ -2539,12 +2627,10 @@ html[data-toast] .food-meal-list {
   }
 }
 
-/* The amount under a sliding finger: always at the same place, above the foods */
+/* The amount under a sliding finger: above the grid, or above the row it belongs to (set in food.js) */
 .food-slide {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(100% + 2px);
+  position: fixed;
+  z-index: 75;
   display: grid;
   justify-items: center;
   overflow: clip;

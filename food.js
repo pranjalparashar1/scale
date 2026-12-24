@@ -24,6 +24,7 @@ import {
   sumItems,
   typedRest,
 } from './food-core.js';
+import { attachRowTouch } from './food-rows.js';
 import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
@@ -76,6 +77,7 @@ export function mountFood(app) {
     tiles: $('food-tiles'),
     none: $('food-none'),
     gridHx: $('food-grid-hx'),
+    bands: $('meal-bands'),
     search: $('food-search'),
     doneBtn: $('food-done-btn'),
     amountSheet: $('amount-sheet'),
@@ -117,18 +119,38 @@ export function mountFood(app) {
     app.saveState();
   }
 
-  function change(day, next, message) {
+  function change(day, next, message, dropped) {
     const before = { log, calories: app.persisted.entries[day]?.calories ?? null };
     const calories = caloriesAfter(before.calories, log.days[day], next.days[day]);
     log = next;
     save();
     setDayCalories(day, calories);
-    app.renderAll();
+    glide(app.renderAll, dropped);
     app.offerUndo(message, () => {
       log = before.log;
       save();
       setDayCalories(day, before.calories);
-      app.renderAll();
+      glide(app.renderAll);
+    });
+  }
+
+  // Rows and meal names that end up elsewhere after a change glide there from where they were.
+  // dropped is a row let go in mid-air: { id, top }.
+  function glide(update, dropped) {
+    if (app.reduceMotion()) {
+      update();
+      return;
+    }
+    const lists = [ui.list, ui.mealList];
+    const parts = () => lists.map((list) => new Map([...list.querySelectorAll('[data-id], [data-meal]')].map((el) => [el.dataset.id ?? el.dataset.meal, el])));
+    const before = parts().map((map) => new Map([...map].map(([key, el]) => [key, el.offsetTop])));
+    update();
+    parts().forEach((map, n) => {
+      for (const [key, el] of map) {
+        const from = key === dropped?.id ? dropped.top - el.getBoundingClientRect().top + el.offsetTop : before[n].get(key);
+        const dy = from === undefined ? 0 : from - el.offsetTop;
+        if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
+      }
     });
   }
 
@@ -189,6 +211,7 @@ export function mountFood(app) {
     for (const group of groupByMeal(items)) {
       const head = document.createElement('div');
       head.className = 'food-meal';
+      head.dataset.meal = `m${group.m}`;
       head.append(span('food-meal-name', group.name), span('food-meal-kcal', `${formatCalories(group.kcal)} kcal`));
       parts.push(head, ...group.items.map((item) => buildRow(day, item)));
     }
@@ -297,7 +320,7 @@ export function mountFood(app) {
 
   /* Touching a food: a tap logs the amount used last; holding it, or sliding sideways from it,
      sets the amount first (left is more, as on the weight dial) and logs it on letting go. */
-  let touch = null; // { id, tile, x, y, state: 'wait' | 'slide' | 'off', from, amount, stops, timer, haptics }
+  let touch = null; // { id, tile, x, y, state: 'wait' | 'slide' | 'off', slide, timer, haptics }
 
   function tileAt(x, y) {
     for (const tile of ui.tiles.children) {
@@ -308,39 +331,50 @@ export function mountFood(app) {
     return null;
   }
 
-  function showSlide(food, amount, travel) {
-    const [number, ...unit] = formatAmount(food, amount).split(' ');
+  /* The number and ruler shown while a finger sets an amount. anchor is what it stands above. */
+  function openSlide(id, from, anchor) {
+    const food = getFood(log, id);
+    const stops = pastAmounts(log, id);
+    const show = (amount, travel) => {
+      const [number, ...unit] = formatAmount(food, amount).split(' ');
+      ui.slideNumber.textContent = number;
+      ui.slideUnit.textContent = unit.join(' ');
+      const counted = countedAmount(food, amount);
+      ui.slideLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal`;
+      ui.slideTicks.style.transform = `translate3d(${(travel % 50).toFixed(1)}px, 0, 0)`;
+    };
+    app.hideToast();
     ui.slideName.textContent = food.n;
-    ui.slideNumber.textContent = number;
-    ui.slideUnit.textContent = unit.join(' ');
-    const counted = countedAmount(food, amount);
-    ui.slideLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal`;
-    ui.slideTicks.style.transform = `translate3d(${(travel % 50).toFixed(1)}px, 0, 0)`;
+    show(from, 0);
+    const box = anchor.getBoundingClientRect();
+    const top = Math.max(ui.stage.getBoundingClientRect().top - 40, box.top - ui.slide.offsetHeight - 6);
+    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
+    const slide = {
+      amount: from,
+      // Returns whether the amount changed, which is when the phone ticks
+      move(dx) {
+        const { amount, travel } = slideAmount(from, dx, food.s, stops);
+        const isNew = amount !== slide.amount;
+        slide.amount = amount;
+        show(amount, travel);
+        return isNew;
+      },
+      close: () => ui.slide.classList.remove('is-shown'),
+    };
+    return slide;
   }
 
   function beginSlide() {
     clearTimeout(touch.timer);
     touch.state = 'slide';
-    touch.from = usualAmount(touch.id);
-    touch.amount = touch.from;
-    touch.stops = pastAmounts(log, touch.id);
-    app.hideToast();
-    showSlide(getFood(log, touch.id), touch.amount, 0);
-  }
-
-  function moveSlide(x) {
-    const food = getFood(log, touch.id);
-    const { amount, travel } = slideAmount(touch.from, x - touch.x, food.s, touch.stops);
-    if (amount !== touch.amount) touch.haptics.tick();
-    touch.amount = amount;
-    showSlide(food, amount, travel);
+    touch.slide = openSlide(touch.id, usualAmount(touch.id), ui.grid);
   }
 
   function endTouch() {
     clearTimeout(touch.timer);
     touch.tile.classList.remove('is-pressed');
-    ui.slide.classList.remove('is-shown');
+    touch.slide?.close();
     const ended = touch;
     touch = null;
     return ended;
@@ -373,13 +407,13 @@ export function mountFood(app) {
           touch.tile.classList.remove('is-pressed');
         }
       }
-      if (touch.state === 'slide') moveSlide(x);
+      if (touch.state === 'slide' && touch.slide.move(x - touch.x)) touch.haptics.tick();
     },
     end(cancelled) {
       if (!touch) return;
-      const { id, state, amount } = endTouch();
+      const { id, state, slide } = endTouch();
       if (cancelled || state === 'off') return;
-      const picked = { f: id, a: state === 'slide' ? amount : usualAmount(id) };
+      const picked = { f: id, a: state === 'slide' ? slide.amount : usualAmount(id) };
       if (isSearching()) ui.search.value = '';
       logFoods([picked]);
     },
@@ -490,14 +524,18 @@ export function mountFood(app) {
       return;
     }
     closeAmount();
-    if (amount === item.a && meal === item.m) return;
+    saveItem(day, item, { a: amount, m: meal });
+  }
+
+  function saveItem(day, item, patch, dropped) {
+    const { a, m } = { ...item, ...patch };
+    if (a === item.a && m === item.m) return;
     if (app.guard('Change food')) return;
     const food = getFood(log, item.f);
-    const next = changeItem(log, day, item.i, { a: amount, m: meal });
-    const message = amount === item.a
-      ? `${food.n} moved to ${MEALS[meal].toLowerCase()}.`
-      : `${food.n} changed to ${formatAmount(food, amount)}.`;
-    change(day, next, message);
+    const message = a === item.a
+      ? `${food.n} moved to ${MEALS[m].toLowerCase()}.`
+      : `${food.n} changed to ${formatAmount(food, a)}.`;
+    change(day, changeItem(log, day, item.i, { a, m }), message, dropped);
   }
 
   function deleteItem(day, item) {
@@ -524,6 +562,60 @@ export function mountFood(app) {
     if (row.dataset.typed) app.openCalories(row.dataset.typed);
     else openAmount(row.dataset.day, row.dataset.id);
   }
+
+  /* The same row by finger: slide its amount, pull it left to delete it, or hold it and drop it on
+     another meal (food-rows.js). In the card the four meals cover the list for that moment, so none
+     needs a scroll; on the Add food screen the meal tabs are right there. */
+  const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
+  const mealBands = [...ui.bands.children];
+
+  function showBands() {
+    const stage = ui.stage.getBoundingClientRect();
+    const top = Math.max(stage.top, ui.card.getBoundingClientRect().top) + ui.head.offsetHeight;
+    Object.assign(ui.bands.style, { top: `${top}px`, left: `${stage.left}px`, width: `${stage.width}px`, height: `${stage.bottom - top}px` });
+    ui.bands.classList.add('is-shown');
+    return mealBands;
+  }
+
+  const rowTouches = [ui.list, ui.mealList].map((list) => attachRowTouch(list, {
+    canMove: (row) => Boolean(row.dataset.id),
+    claimed: app.clearPress,
+    amount(row) {
+      const item = itemOf(row);
+      let slide;
+      return {
+        start: () => { slide = openSlide(item.f, item.a, row); },
+        move(dx) {
+          if (!slide.move(dx)) return;
+          const food = getFood(log, item.f);
+          row.querySelector('.food-amount').textContent = formatAmount(food, slide.amount);
+          row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, slide.amount));
+        },
+        end(isKept) {
+          slide.close();
+          if (isKept) saveItem(row.dataset.day, item, { a: slide.amount });
+          else redraw();
+        },
+      };
+    },
+    meals: () => (list === ui.list ? showBands() : [...ui.meals.querySelectorAll('.seg-btn')]),
+    ceiling: () => (list === ui.list ? 0 : ui.meals.getBoundingClientRect().bottom + 4),
+    moved(row, meal, top) {
+      ui.bands.classList.remove('is-shown');
+      const item = itemOf(row);
+      const dropped = { id: item.i, top };
+      if (meal === null || meal === item.m) glide(redraw, dropped);
+      else saveItem(row.dataset.day, item, { m: meal }, dropped);
+    },
+    deleted(row) {
+      const item = itemOf(row);
+      if (item) deleteItem(row.dataset.day, item);
+    },
+    ended() {
+      app.swallowClicks();
+      if (isStale) redraw();
+    },
+  }, app));
 
   ui.list.addEventListener('click', onRowClick);
   ui.mealList.addEventListener('click', onRowClick);
@@ -573,15 +665,24 @@ export function mountFood(app) {
     app.onPage(shown);
   }, { passive: true });
 
+  let isStale = false; // something changed while a finger held a row, so the rows wait for it to lift
+
   function render() {
+    isStale = rowTouches.some((rows) => rows.isActive());
+    if (isStale) return;
+    redraw();
+  }
+
+  function redraw() {
     renderCard();
     if (isOpen()) renderSheet();
     freshIds = new Set();
+    isStale = false;
   }
 
   return {
     render,
-    renderCard,
+    renderCard: () => (rowTouches.some((rows) => rows.isActive()) ? undefined : renderCard()),
     closeAmount,
     setLift,
     placeToast,
