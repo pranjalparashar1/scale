@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.5';
+const APP_VERSION = '1.59.6';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -235,7 +235,14 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
 // sooner than the others.
 function offerUndo(message, undo) {
   undoUntil = performance.now() + 2000;
-  showToast(message, { duration: 2000, action: 'Undo', onClick: undo });
+  showToast(message, {
+    duration: 2000,
+    action: 'Undo',
+    onClick: () => {
+      undo();
+      refreshLogSheet();
+    },
+  });
 }
 
 els.toast?.addEventListener('click', (e) => {
@@ -1498,6 +1505,11 @@ function syncLogSheetFields() {
   fitInputs();
 }
 
+// After an undo, an entry sheet that is open shows what is stored now. Numbers typed but not saved stay.
+function refreshLogSheet() {
+  if (activeSheet === 'log') syncLogSheetFields();
+}
+
 // Reset is offered only when the tab in view has something saved for this day
 function syncClearButton() {
   disarmReset();
@@ -1659,6 +1671,7 @@ function commitLogSheet() {
       persisted.entries = upsertEntry(persisted.entries, dateKey, before);
       saveState(persisted);
       renderAll();
+      refreshLogSheet();
     },
   });
 }
@@ -1702,6 +1715,7 @@ function clearLogSheetField() {
       persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
       saveState(persisted);
       renderAll();
+      refreshLogSheet();
     },
   });
 }
@@ -3361,7 +3375,7 @@ window.addEventListener('storage', (e) => {
   const incoming = parseSavedState(e.newValue);
   if (!incoming) return;
   Object.assign(persisted, incoming);
-  if (activeSheet === 'log') syncLogSheetFields();
+  refreshLogSheet();
   renderAll();
 });
 
