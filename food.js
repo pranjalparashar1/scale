@@ -28,6 +28,7 @@ import {
 import { PICK_PX, REST_MS, REST_PX, createLine } from './food-draw.js';
 import { attachRowTouch } from './food-rows.js';
 import { loadTables, searchTables } from './food-table.js';
+import { parseTyped, typedAmount } from './food-typed.js';
 import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
@@ -37,6 +38,7 @@ const HOLD_MS = 250; // a press this long on a food starts the amount slide, wit
 const SLIDE_START_PX = 9; // so does moving this far sideways
 const DRAW_START_PX = 6;
 const MAX_RESULTS = 6; // what fits between the meals and the keyboard
+const MAX_TYPED = 8; // foods shown of a typed line; all of them are added
 const HOLE_Y = 10; // a hole's centre below the top of its food, as in styles.css
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
@@ -267,7 +269,11 @@ export function mountFood(app) {
     renderTiles();
   }
 
-  let shownTiles = []; // the food id on each tile, or null for a free place
+  // What each tile holds: { id, a the amount it would log, part its place in a typed line }, null for
+  // a free place, or { text } for a food of the line that wasn't found
+  let shownTiles = [];
+  let typedParts = []; // the foods of the typed line, as typed
+  let typed = []; // and the ones found, ready to be added together
 
   /* Searching looks at your foods and the everyday ones first, then at the two large tables. The
      tables are fetched when the Add food screen first opens, and stay on the phone after that. */
@@ -285,13 +291,39 @@ export function mountFood(app) {
     });
   }
 
-  function findFoods(query) {
-    const known = searchFoods(log, query, MAX_RESULTS);
+  function findFoods(query, max = MAX_RESULTS) {
+    const known = searchFoods(log, query, max);
+    if (known.length === max) return known;
     const names = new Set(known.map((id) => getFood(log, id).n.toLowerCase()));
-    const more = searchTables(tables, query, MAX_RESULTS + known.length)
+    const more = searchTables(tables, query, max + known.length)
       .filter(({ id, food }) => !known.includes(id) && !names.has(food.n.toLowerCase()))
       .map(({ id, food }) => rememberFood(id, food));
-    return [...known, ...more].slice(0, MAX_RESULTS);
+    return [...known, ...more].slice(0, max);
+  }
+
+  // The grid, or the results of a search. In a line such as "3 eggs 28 oil 55 rice" each food is
+  // found by its own words and takes its own amount; with one amount, every result takes it.
+  function readTiles(query, last) {
+    const usual = (id) => id && { id, a: usualAmount(id, last) };
+    typedParts = parseTyped(query);
+    typed = [];
+    if (query === '') return getGrid(log).map(usual);
+    if (typedParts.length === 0) return findFoods(query).map(usual);
+    const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
+    if (typedParts.length === 1) {
+      const [part] = typedParts;
+      const foods = findFoods(part.text);
+      // A name can begin with a number too
+      const named = findFoods(query, 2).filter((id) => !foods.includes(id));
+      if (named.length === 0 && foods.length > 0) typed = [withAmount(foods[0], part)];
+      return [...foods.slice(0, MAX_RESULTS - named.length).map((id) => withAmount(id, part)), ...named.map(usual)];
+    }
+    const tiles = typedParts.map((part, n) => {
+      const [id] = findFoods(part.text, 1);
+      return id ? { ...withAmount(id, part), part: n } : { text: part.text };
+    });
+    typed = tiles.filter((tile) => tile.id);
+    return tiles.slice(0, MAX_TYPED);
   }
 
   function noneText(query) {
@@ -303,29 +335,29 @@ export function mountFood(app) {
   function renderTiles() {
     const query = ui.search.value.trim();
     const isSearch = query !== '';
-    const last = lastAmounts(log);
-    shownTiles = isSearch ? findFoods(query) : getGrid(log);
+    shownTiles = readTiles(query, lastAmounts(log));
     ui.sheet.classList.toggle('has-results', isSearch);
     ui.none.hidden = !isSearch || shownTiles.length > 0;
     if (!ui.none.hidden) ui.none.textContent = noneText(query);
-    const tiles = shownTiles.map((id, n) => {
+    ui.doneBtn.textContent = typed.length === 0 ? 'Done' : typed.length === 1 ? 'Add' : `Add ${typed.length}`;
+    const tiles = shownTiles.map((shown, n) => {
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'food-tile';
       tile.dataset.part = 'Food Tile';
       tile.dataset.n = String(n);
-      const food = id && getFood(log, id);
-      if (!food) {
+      if (!shown?.id) {
         tile.classList.add('is-free');
         tile.disabled = true;
-        tile.setAttribute('aria-hidden', 'true');
+        if (shown) tile.append(span('food-tile-name', shown.text), span('food-tile-amount', 'Not found'));
+        else tile.setAttribute('aria-hidden', 'true');
         return tile;
       }
-      const usual = usualAmount(id, last);
-      const amount = formatAmount(food, usual);
+      const food = getFood(log, shown.id);
+      const amount = formatAmount(food, shown.a);
       const line = span('food-tile-amount', amount);
       // Foods with the same name differ in their calories, so results show them
-      if (isSearch) line.append(span('food-tile-kcal', `${formatCalories(foodKcal(food, usual))} kcal`));
+      if (isSearch) line.append(span('food-tile-kcal', `${formatCalories(foodKcal(food, shown.a))} kcal`));
       tile.append(span('food-hole', ''), span('food-tile-name', food.n), line);
       tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
       return tile;
@@ -366,7 +398,7 @@ export function mountFood(app) {
   /* Touching a food: a tap logs the amount used last; holding it, or sliding sideways from it,
      sets the amount first (left is more, as on the weight dial) and logs it on letting go. The hole
      at the top of a food starts a line instead, which logs every food it reaches (food-draw.js). */
-  let touch = null; // { id, tile, x, y, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', slide, draw, timer, haptics }
+  let touch = null; // { shown the food touched, tile, x, y, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', slide, draw, timer, haptics }
 
   // The hole is small, so a finger may land up to a thumb's width around it
   const holeOf = (tile) => {
@@ -434,7 +466,7 @@ export function mountFood(app) {
   function beginSlide() {
     clearTimeout(touch.timer);
     touch.state = 'slide';
-    touch.slide = openSlide(touch.id, usualAmount(touch.id), ui.grid);
+    touch.slide = openSlide(touch.shown.id, touch.shown.a, ui.grid);
   }
 
   /* The line. The tiles stand still while it is drawn, so their holes are read once. */
@@ -484,9 +516,8 @@ export function mountFood(app) {
   function showPicks() {
     const { line, tiles } = touch.draw;
     tiles.forEach((tile, n) => tile.classList.toggle('is-picked', line.picks.includes(n)));
-    const last = lastAmounts(log);
-    const foods = line.picks.map((n) => getFood(log, shownTiles[n]));
-    const kcal = line.picks.reduce((sum, n, i) => sum + foodKcal(foods[i], usualAmount(shownTiles[n], last)), 0);
+    const foods = line.picks.map((n) => getFood(log, shownTiles[n].id));
+    const kcal = line.picks.reduce((sum, n, i) => sum + foodKcal(foods[i], shownTiles[n].a), 0);
     ui.slide.classList.toggle('is-shown', foods.length > 1);
     if (foods.length < 2) return;
     ui.slide.classList.add('is-line');
@@ -518,7 +549,7 @@ export function mountFood(app) {
       const hole = holeAt(x, y);
       const tile = hole ?? tileAt(x, y);
       if (!tile || touch) return false;
-      touch = { id: shownTiles[Number(tile.dataset.n)], tile, x, y, state: hole ? 'hole' : 'wait', haptics };
+      touch = { shown: shownTiles[Number(tile.dataset.n)], tile, x, y, state: hole ? 'hole' : 'wait', haptics };
       tile.classList.add('is-pressed');
       if (hole) return true;
       touch.timer = setTimeout(() => {
@@ -548,12 +579,10 @@ export function mountFood(app) {
     },
     end(cancelled) {
       if (!touch) return;
-      const { id, state, slide, draw } = endTouch();
+      const { shown, state, slide, draw } = endTouch();
       if (cancelled || state === 'off') return;
-      const ids = draw ? draw.line.end().map((n) => shownTiles[n]) : [id];
-      if (ids.length === 0) return; // the line reached no second food, or was taken back
-      if (isSearching()) ui.search.value = '';
-      logFoods(ids.map((f) => ({ f, a: slide ? slide.amount : usualAmount(f) })));
+      const picked = draw ? draw.line.end().map((n) => shownTiles[n]) : [slide ? { ...shown, a: slide.amount } : shown];
+      if (picked.length > 0) addTiles(picked); // none: the line reached no second food, or was taken back
     },
   });
 
@@ -561,9 +590,21 @@ export function mountFood(app) {
   ui.tiles.addEventListener('click', (e) => {
     const tile = e.target.closest('.food-tile');
     if (!tile || e.detail !== 0) return;
-    const id = shownTiles[Number(tile.dataset.n)];
-    logFoods([{ f: id, a: usualAmount(id) }]);
+    addTiles([shownTiles[Number(tile.dataset.n)]]);
   });
+
+  // Logs the foods on some tiles. The rest of a typed line stays to be picked.
+  function addTiles(tiles) {
+    const parts = tiles.map((tile) => tile.part);
+    ui.search.value = typedParts.length > 1 ? typedParts.filter((_, n) => !parts.includes(n)).map((part) => part.raw).join(' ') : '';
+    logFoods(tiles.map(({ id, a }) => ({ f: id, a })));
+  }
+
+  function addTyped(foods) {
+    addTiles(foods);
+    ui.search.value = '';
+    ui.search.blur();
+  }
 
   /* Search. While typing, the results stand where the grid was, over the keyboard. Touching one
      keeps the keyboard up for the next word; touching anything else puts it away. */
@@ -576,8 +617,21 @@ export function mountFood(app) {
   ui.grid.addEventListener('touchstart', keepKeyboard, { passive: false });
   ui.grid.addEventListener('mousedown', keepKeyboard);
 
+  let pressedTyped = []; // the typed line as Done was pressed, in case the press takes the focus from it
   ui.sheet.addEventListener('pointerdown', (e) => {
+    const isDone = Boolean(e.target.closest('.food-done-btn'));
+    pressedTyped = isDone ? typed : [];
+    if (isDone && typed.length > 0) return;
     if (isSearching() && !e.target.closest('.food-search, .food-grid')) ui.search.blur();
+  });
+  ui.doneBtn.addEventListener('mousedown', (e) => {
+    if (typed.length > 0) e.preventDefault();
+  });
+  ui.doneBtn.addEventListener('click', () => {
+    const foods = typed.length > 0 ? typed : pressedTyped;
+    pressedTyped = [];
+    if (foods.length > 0) addTyped(foods);
+    else app.closeSheets();
   });
   ui.search.addEventListener('focus', () => ui.sheet.classList.add('is-searching'));
   ui.search.addEventListener('blur', () => {
@@ -589,7 +643,8 @@ export function mountFood(app) {
   ui.search.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    ui.search.blur();
+    if (typed.length > 0) addTyped(typed);
+    else ui.search.blur();
   });
 
   // How far the keyboard covers the screen: the foods and the search line move up by it
@@ -777,7 +832,6 @@ export function mountFood(app) {
   app.attachSheetDrag(ui.amountSheet, ui.amountBackdrop, closeAmount);
 
   ui.addBtn.addEventListener('click', open);
-  ui.doneBtn.addEventListener('click', app.closeSheets);
   ui.prevDay.addEventListener('click', () => moveDay(-1));
   ui.nextDay.addEventListener('click', () => moveDay(1));
   ui.meals.addEventListener('click', (e) => {
