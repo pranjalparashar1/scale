@@ -1243,6 +1243,20 @@ body {
   scroll-snap-align: end;
 }
 
+/* On a phone held sideways Settings is taller than the screen: it opens at its top and scrolls
+   inside, and a swipe down from there still closes it */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sheet-scroller > .sheet {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  .sheet-scroller > .sheet::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .sheet-handle {
   position: relative;
   width: 40px;
