@@ -44,6 +44,8 @@ const VIEW_KEY = 'scale.v1.foodView';
 const READOUT_GAP = 12; // between the amount shown and the food under the finger
 const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
+const OPTION_HOLD_MS = 250; // same hold as logged rows
+const OPTION_START_PX = 8; // movement that cancels the hold so scrolling or pulling works
 const MAX_RESULTS = 12;
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
@@ -417,7 +419,7 @@ export function mountFood(app) {
       tables = opened;
       tablesState = 'open';
     }, () => { tablesState = 'missing'; }).then(() => {
-      if (isOpen() && ui.search.value.trim()) renderOptions();
+      if (isOpen() && ui.search.value.trim() && optionTouch?.state !== 'slide') renderOptions();
     });
   }
 
@@ -714,6 +716,72 @@ export function mountFood(app) {
     const pressed = e.target.closest('button');
     const row = pressed?.closest('.food-option');
     if (row) takeOption(shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)], pressed.matches('.food-plus-btn'));
+  });
+
+  // Hold a food in the list or search results and slide sideways to set its amount before logging
+  let optionTouch = null; // { id, row, shown, x, y, now, state: 'wait' | 'slide', timer, slide }
+  const optionAt = (row) => shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)];
+
+  function beginOptionSlide() {
+    if (!optionTouch || !optionTouch.row.isConnected) {
+      optionTouch = null;
+      return;
+    }
+    clearTimeout(optionTouch.timer);
+    optionTouch.state = 'slide';
+    optionTouch.row.setPointerCapture?.(optionTouch.id);
+    app.clearPress();
+    optionTouch.slide = openSlide(optionTouch.shown.id, optionTouch.shown.a, optionTouch.row, optionTouch.now.x, optionTouch.now.y);
+  }
+
+  function endOptionSlide(cancelled) {
+    if (!optionTouch) return;
+    clearTimeout(optionTouch.timer);
+    const t = optionTouch;
+    optionTouch = null;
+    if (t.state !== 'slide') return;
+    t.slide.close();
+    app.swallowClicks(60);
+    if (!cancelled && !t.slide.isOut) addOptions([{ ...t.shown, a: t.slide.amount }]);
+    else renderOptions();
+  }
+
+  ui.options.addEventListener('pointerdown', (e) => {
+    if (optionTouch || !e.isPrimary || e.button !== 0) return;
+    const main = e.target.closest('.food-option-main');
+    const row = main?.closest('.food-option');
+    const shown = row && optionAt(row);
+    if (!shown?.id) return;
+    optionTouch = { id: e.pointerId, row, shown, x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
+    optionTouch.timer = setTimeout(beginOptionSlide, OPTION_HOLD_MS);
+  });
+  ui.options.addEventListener('touchmove', (e) => {
+    if (optionTouch?.state === 'slide' && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  ui.options.addEventListener('pointermove', (e) => {
+    if (!optionTouch || e.pointerId !== optionTouch.id) return;
+    optionTouch.now = { x: e.clientX, y: e.clientY };
+    if (optionTouch.state === 'wait') {
+      if (Math.hypot(e.clientX - optionTouch.x, e.clientY - optionTouch.y) >= OPTION_START_PX) {
+        clearTimeout(optionTouch.timer);
+        optionTouch = null;
+      }
+      return;
+    }
+    if (optionTouch.state === 'slide' && optionTouch.slide.move(e.clientX, e.clientY)) {
+      const food = getFood(log, optionTouch.shown.id);
+      optionTouch.row.querySelector('.food-option-amount').textContent = formatAmount(food, optionTouch.slide.amount);
+      optionTouch.row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, optionTouch.slide.amount));
+    }
+  });
+  ui.options.addEventListener('pointerup', (e) => {
+    if (e.pointerId === optionTouch?.id) endOptionSlide(false);
+  });
+  ui.options.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === optionTouch?.id) endOptionSlide(true);
+  });
+  ui.options.addEventListener('contextmenu', (e) => {
+    if (optionTouch) e.preventDefault();
   });
 
   // Logs some of the foods shown, unless they can't be saved. The rest of a typed line stays to be picked.
@@ -1357,7 +1425,7 @@ export function mountFood(app) {
     isPicking: () => picking !== null,
     stopPicking,
     // A finger is setting an amount or holding a food, or may still turn out to
-    holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || rowTouches.some((rows) => rows.holdsFinger()),
+    holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
     getLog: () => log,
     // A restored backup or another open copy of Scale
