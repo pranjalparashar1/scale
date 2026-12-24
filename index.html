@@ -469,6 +469,42 @@
           <button id="food-done-btn" class="primary-btn food-done-btn" type="button" data-part="Food Done Button">Done</button>
         </div>
       </div>
+      <!-- Inline Barcode Scan subview (replaces Add food content instead of nesting a modal) -->
+      <div id="food-scan" class="food-subview food-scan" hidden data-part="Barcode Sheet">
+        <div class="food-set-top">
+          <h3 id="scan-title" class="sheet-title">Scan a barcode</h3>
+          <button id="scan-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Scan Button">Cancel</button>
+        </div>
+        <video id="scan-video" class="scan-video" playsinline muted autoplay aria-label="Camera" data-part="Barcode Camera"></video>
+        <p id="scan-line" class="amount-line scan-line" aria-live="polite" data-part="Barcode Line"></p>
+        <div class="sheet-footer">
+          <button id="scan-photo-btn" class="scan-photo-btn" type="button" data-part="Barcode Photo Button">Use a photo</button>
+          <input id="scan-photo" class="photo-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true" data-part="Barcode Photo Picker" />
+        </div>
+      </div>
+      <!-- Inline New Food subview (replaces Add food content instead of nesting a modal) -->
+      <div id="food-label" class="food-subview food-label" hidden data-part="New Food Sheet">
+        <div class="food-set-top">
+          <h3 id="label-title" class="sheet-title">New food</h3>
+          <button id="label-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel New Food Button">Cancel</button>
+        </div>
+        <input id="label-name" class="label-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Name" aria-label="Name" data-part="New Food Name" />
+        <div id="label-units" class="seg-control seg-mode label-units" role="tablist" aria-label="The values are for" data-active="0" data-part="Label Unit Switcher">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button type="button" class="seg-btn" role="tab" data-per="0" aria-selected="true" data-part="Label Unit Tab">Per 100 g</button>
+          <button type="button" class="seg-btn" role="tab" data-per="1" aria-selected="false" data-part="Label Unit Tab">Per 100 ml</button>
+          <button type="button" class="seg-btn" role="tab" data-per="2" aria-selected="false" data-part="Label Unit Tab">Per piece</button>
+        </div>
+        <div class="label-fields">
+          <label class="label-field"><span>Calories</span><span class="label-value"><input id="label-kcal" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-part="New Food Calories" /> kcal</span></label>
+          <label class="label-field"><span>Protein</span><span class="label-value"><input id="label-protein" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-part="New Food Protein" /> g</span></label>
+          <label class="label-field"><span>You had</span><span class="label-value"><input id="label-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="100" data-part="New Food Amount" /> <span id="label-amount-unit">g</span></span></label>
+        </div>
+        <p id="label-line" class="amount-line label-line" aria-live="polite" data-part="New Food Line"></p>
+        <div class="sheet-footer">
+          <button id="label-save-btn" class="primary-btn" type="button" data-part="Add New Food Button">Add</button>
+        </div>
+      </div>
     </section>
 
     <!-- Shown while a finger slides an amount: the number, and a ruler that moves with the finger -->
@@ -586,62 +622,6 @@
       </div>
     </section>
 
-    <!-- The barcode camera -->
-    <section
-      id="scan-sheet"
-      class="sheet over-sheet scan-sheet"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="scan-title"
-      aria-hidden="true"
-      inert
-      data-part="Barcode Sheet"
-    >
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-top">
-        <h2 id="scan-title" class="sheet-title">Scan a barcode</h2>
-      </div>
-      <video id="scan-video" class="scan-video" playsinline muted autoplay aria-label="Camera" data-part="Barcode Camera"></video>
-      <p id="scan-line" class="amount-line scan-line" aria-live="polite" data-part="Barcode Line"></p>
-      <div class="sheet-footer">
-        <button id="scan-photo-btn" class="scan-photo-btn" type="button" data-part="Barcode Photo Button">Use a photo</button>
-        <input id="scan-photo" class="photo-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true" data-part="Barcode Photo Picker" />
-      </div>
-    </section>
-
-    <!-- A food of your own, from its label -->
-    <section
-      id="label-sheet"
-      class="sheet over-sheet label-sheet"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="label-title"
-      aria-hidden="true"
-      inert
-      data-part="New Food Sheet"
-    >
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-top">
-        <h2 id="label-title" class="sheet-title">New food</h2>
-      </div>
-      <input id="label-name" class="label-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Name" aria-label="Name" data-part="New Food Name" />
-      <div id="label-units" class="seg-control seg-mode label-units" role="tablist" aria-label="The values are for" data-active="0" data-part="Label Unit Switcher">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" class="seg-btn" role="tab" data-per="0" aria-selected="true" data-part="Label Unit Tab">Per 100 g</button>
-        <button type="button" class="seg-btn" role="tab" data-per="1" aria-selected="false" data-part="Label Unit Tab">Per 100 ml</button>
-        <button type="button" class="seg-btn" role="tab" data-per="2" aria-selected="false" data-part="Label Unit Tab">Per piece</button>
-      </div>
-      <div class="label-fields">
-        <label class="label-field"><span>Calories</span><span class="label-value"><input id="label-kcal" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-part="New Food Calories" /> kcal</span></label>
-        <label class="label-field"><span>Protein</span><span class="label-value"><input id="label-protein" type="text" inputmode="decimal" autocomplete="off" placeholder="0" data-part="New Food Protein" /> g</span></label>
-        <label class="label-field"><span>You had</span><span class="label-value"><input id="label-amount" type="text" inputmode="decimal" autocomplete="off" placeholder="100" data-part="New Food Amount" /> <span id="label-amount-unit">g</span></span></label>
-      </div>
-      <p id="label-line" class="amount-line label-line" aria-live="polite" data-part="New Food Line"></p>
-      <div class="sheet-footer">
-        <button id="label-save-btn" class="primary-btn" type="button" data-part="Add New Food Button">Add</button>
-      </div>
-    </section>
-
     <!-- Settings Bottom Sheet: it sits in its own scroller, so dragging it down is native scrolling -->
     <div id="settings-scroller" class="sheet-scroller">
     <div class="sheet-scroller-gap" aria-hidden="true"></div>
@@ -707,7 +687,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.67.8</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.68.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
