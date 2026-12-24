@@ -393,10 +393,7 @@ export function mountFood(app) {
     // A logged food being changed can also be moved, deleted or slid to another amount from its row
     if (pending?.item && !items.some((item) => item.i === pending.item.i && item.a === pending.item.a)) closeSet();
     if (items.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'food-empty';
-      empty.textContent = `Nothing logged for ${MEALS[sheetMeal].toLowerCase()}.`;
-      ui.mealList.replaceChildren(empty);
+      ui.mealList.replaceChildren();
     } else {
       ui.mealList.replaceChildren(...items.map((item) => buildRow(sheetDay, item)));
     }
@@ -1090,7 +1087,7 @@ export function mountFood(app) {
     endScan();
     const mine = { stop: null };
     scan = mine;
-    ui.scanLine.textContent = 'Hold the barcode in front of the camera, about a hand’s width away.';
+    ui.scanLine.textContent = '';
     try {
       const { startScan } = await scanner();
       const { stop } = await startScan(ui.scanVideo, (code) => {
@@ -1231,8 +1228,7 @@ export function mountFood(app) {
   function renderLabel() {
     const { food, amount, why } = readLabel();
     ui.labelLine.classList.toggle('is-over', Boolean(why));
-    const isUnknown = labelCode && !food && !why;
-    ui.labelLine.textContent = isUnknown ? 'Scale doesn’t know this packet yet. Copy its label once.' : why ?? (food ? `${formatAmount(food, amount)}: ${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein` : '');
+    ui.labelLine.textContent = why ?? (food ? `${formatAmount(food, amount)}: ${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein` : '');
     ui.labelAmount.placeholder = String(LABEL_UNITS[labelUnit].per);
   }
 
