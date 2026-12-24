@@ -851,7 +851,7 @@ export function mountFood(app) {
   ui.labelUnits.addEventListener('click', (e) => {
     const tab = e.target.closest('.seg-btn');
     if (!tab) return;
-    setLabelUnit(Number(tab.dataset.unit));
+    setLabelUnit(Number(tab.dataset.per));
     renderLabel();
   });
   ui.labelName.addEventListener('change', recallLabel);
