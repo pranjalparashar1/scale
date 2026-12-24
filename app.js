@@ -49,7 +49,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.48.0';
+const APP_VERSION = '1.49.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -433,7 +433,7 @@ function scheduleSpotlightEnd() {
   clearTimeout(spotlightTimer);
   if (!selectedDateKey) return;
   spotlightTimer = setTimeout(() => {
-    if (activeSheet || food?.isShown() || food?.isEditing()) return;
+    if (activeSheet || food?.isShown() || food?.overSheet()) return;
     if (marker) marker.group.classList.add('is-fading');
     spotlightTimer = setTimeout(() => {
       selectedDateKey = null;
@@ -1206,7 +1206,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.isEditing() || (!document.hidden && (getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || (!document.hidden && (getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -1257,13 +1257,13 @@ function coverHeight() {
 
 function syncKeyboardLift() {
   const vv = window.visualViewport;
-  const editingFood = food?.isEditing() ?? false;
-  const covered = activeSheet || editingFood ? coverHeight() - vv.height - vv.offsetTop : 0;
+  const over = food?.overSheet() ?? null;
+  const covered = activeSheet || over ? coverHeight() - vv.height - vv.offsetTop : 0;
   // The Add food screen is nearly as tall as the phone, so only its foods and search line move up
-  food?.setLift(covered > 80 && activeSheet === 'food' && !editingFood ? Math.round(covered) : 0);
+  food?.setLift(covered > 80 && activeSheet === 'food' && !over ? Math.round(covered) : 0);
   // Under 80 px is a browser toolbar moving, not a keyboard
-  const sheetEl = editingFood ? food.sheets.amount : sheetEls[activeSheet ?? 'log'];
-  const room = activeSheet === 'food' && !editingFood ? 0 : coverHeight() - sheetEl.offsetHeight;
+  const sheetEl = over ?? sheetEls[activeSheet ?? 'log'];
+  const room = activeSheet === 'food' && !over ? 0 : coverHeight() - sheetEl.offsetHeight;
   const next = covered > 80 ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
   if (next === keyboardLift) return;
   keyboardLift = next;
@@ -2146,7 +2146,7 @@ document.addEventListener('keydown', (e) => {
     document.documentElement.dataset.kbd = '1';
   }
   if (e.key === 'Escape' && viewerKind) closePhotoViewer();
-  else if (e.key === 'Escape' && food?.isEditing()) food.closeAmount();
+  else if (e.key === 'Escape' && food?.overSheet()) food.closeOver();
   else if (e.key === 'Escape' && activeSheet) closeSheets();
 });
 
@@ -3195,7 +3195,7 @@ let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-  } else if (!activeSheet && !food.isEditing() && getActiveDateKey() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+  } else if (!activeSheet && !food.overSheet() && getActiveDateKey() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
     releaseDay();
     renderAll();
   }
@@ -3213,7 +3213,7 @@ window.addEventListener('storage', (e) => {
   if (e.key === FOOD_KEY && e.newValue) {
     const log = parseFoodLog(e.newValue);
     if (!log) return;
-    food.closeAmount();
+    food.closeOver();
     food.setLog(log, { keep: false });
     renderAll();
     return;

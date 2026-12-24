@@ -2,7 +2,8 @@
 //
 // The log is { foods, grid, days }:
 //   foods  id -> { n name, u unit ('g', 'ml' or a word such as 'egg'), k kcal in one unit,
-//          p protein grams in one unit, a usual amount, s step, w and o grams in one and its word }
+//          p protein grams in one unit, a usual amount, s step, w and o grams in one and its word,
+//          c barcode, y 1 if you made it from a label }
 //   grid   the sixteen food ids on the Add food screen, or null until a food of your own is logged
 //   days   dateKey -> [{ i id, f food id, a amount, m meal 0 to 3, t minutes after midnight or null,
 //          k whole kcal, p protein grams }]
@@ -261,6 +262,12 @@ export function gridWith(log, id, todayKey) {
   }
   if (at >= 0) grid[at] = id;
   return grid;
+}
+
+// Keeps a food of your own with the log. Logged items keep the calories they had.
+export function putFood(log, id, food) {
+  const clean = cleanFood(food);
+  return clean ? { ...log, foods: { ...log.foods, [id]: clean } } : log;
 }
 
 function withDay(log, day, items) {
