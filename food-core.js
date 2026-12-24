@@ -392,32 +392,40 @@ export function singulars(word) {
   return forms;
 }
 
+// How well a food fits, or null. It fits loosely when a word is only the beginning of one of the food's
+// other words: "kheer" of "kheera", which is another food altogether once "kheer" is all that was meant.
 function scoreFood(food, tokens, used) {
   const name = words(food.n);
   const other = words(food.x ?? '');
   let score = 0;
+  let isLoose = false;
   for (const token of tokens) {
     const one = singulars(token);
     const isWhole = (w) => w === token || one.includes(w);
     const at = name.findIndex((w) => w.startsWith(token) || isWhole(w));
     if (at >= 0) score += 10 - Math.min(at, 4) + (isWhole(name[at]) ? 4 : 0);
-    else if (other.some((w) => w.startsWith(token) || isWhole(w))) score += other.some(isWhole) ? 7 : 4;
-    else return 0;
+    else if (other.some(isWhole)) score += 7;
+    else if (other.some((w) => w.startsWith(token))) {
+      score += 4;
+      isLoose = true;
+    } else return null;
   }
-  return score + (used ? 3 : 0) - name.length * 0.3;
+  return { score: score + (used ? 3 : 0) - name.length * 0.3, isLoose };
 }
 
 // The foods a typed word means, best first: names before other words, whole words before
 // beginnings, and foods logged before ahead of the rest
-export function searchFoods(log, query, max = 8) {
+export function rankFoods(log, query) {
   const tokens = words(query);
   if (tokens.length === 0) return [];
   const last = lastAmounts(log);
   const all = { ...COMMON_FOODS, ...log.foods };
   return Object.entries(all)
-    .map(([id, food]) => ({ id, score: scoreFood(food, tokens, Boolean(last[id])) }))
+    .map(([id, food]) => ({ id, ...scoreFood(food, tokens, Boolean(last[id])) }))
     .filter((hit) => hit.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, max)
-    .map((hit) => hit.id);
+    .sort((a, b) => b.score - a.score);
+}
+
+export function searchFoods(log, query, max = 8) {
+  return rankFoods(log, query).slice(0, max).map((hit) => hit.id);
 }

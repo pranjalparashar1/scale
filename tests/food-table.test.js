@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { getFood, emptyFoodLog, rememberFood, addItems, sanitizeFoodLog } from '../food-core.js';
-import { findPacket, loadTables, openTables, searchTables } from '../food-table.js';
+import { findFoods, findPacket, loadTables, openTables, searchTables } from '../food-table.js';
 
 const usda = ['Bread, white\t266\t8.9\t25\tslice', 'Butter, whipped\t718\t0.5\t9', 'Crème fraîche\t292\t2.4\t30', 'Peanut butter, smooth\t598\t22.2\t32', 'Peanuts, raw\t567\t25.8\t28', ''].join('\n');
 const packets = ['8900000000017\tacme peanut butter\t610\t24\t30', '96385074\tAcme Butter Biscuits\t480\t7\t12', '8900000000024\tAcme soya chunks\t345\t52\t500', '8900000000031\tACME PEANUT BUTTER\t600\t23', ''].join('\n');
@@ -27,7 +27,7 @@ test('numbers and barcodes in a line are not searched', () => {
 
 test('a line becomes a food with values per gram', () => {
   const [bread] = searchTables(tables, 'bread white', 1);
-  assert.deepEqual(bread, { id: 'u:bread, white', food: { n: 'Bread, white', u: 'g', k: 2.66, p: 0.089, a: 25, s: 1, w: 25, o: 'slice' } });
+  assert.deepEqual(bread, { id: 'u:bread, white', isWhole: true, food: { n: 'Bread, white', u: 'g', k: 2.66, p: 0.089, a: 25, s: 1, w: 25, o: 'slice' } });
   // A whole pack given as one serving is not a usual amount
   assert.equal(searchTables(tables, 'soya', 1)[0].food.a, 100);
 });
@@ -80,4 +80,15 @@ test('a plural finds a whole word only, and whole words come before beginnings',
   const tables = openTables('Rotisserie chicken\t200\t20\t\t\nRoti, plain\t297\t11\t\t\nBanana chips\t519\t2\t\t\nBananarama\t100\t1\t\t\n', '1\tMasala Roti\t300\t9\t\n');
   assert.deepEqual(searchTables(tables, 'rotis', 5).map((hit) => hit.food.n), ['Roti, plain', 'Masala Roti', 'Rotisserie chicken']);
   assert.deepEqual(searchTables(tables, 'bananas', 5).map((hit) => hit.food.n), ['Banana chips']);
+});
+
+test('a food whose other name only begins with the word comes after the tables’ foods with that word', () => {
+  const tables = openTables('Rice kheer\t130\t3\n', '1\tKheer\t120\t3\n2\tChawla biscuits\t450\t6\n');
+  const log = emptyFoodLog();
+  const names = (query) => findFoods(log, tables, query, 4).map((id) => getFood(log, id).n);
+  assert.deepEqual(names('kheer'), ['Kheer', 'Rice kheer', 'Cucumber']);
+  assert.equal(names('kheera')[0], 'Cucumber');
+  assert.equal(names('chaw')[0], 'Rice, raw'); // chawal, still being typed
+  assert.equal(names('chaw').at(-1), 'Chawla biscuits');
+  assert.equal(findFoods(log, null, 'egg', 1)[0], 'egg');
 });
