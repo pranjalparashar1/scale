@@ -514,7 +514,7 @@ export function mountFood(app) {
     shownOptions = readOptions(query, lastAmounts(log));
     const parts = shownOptions.map(buildOption);
     const isFound = shownOptions.some((shown) => !shown.make);
-    const text = query === '' && !isFound ? 'The foods you log will be listed here. Search to add the first one.' : !isFound && TABLES_TEXT[tablesState];
+    const text = query === '' && !isFound ? 'Search to add your first food.' : !isFound && TABLES_TEXT[tablesState];
     ui.options.classList.toggle('is-empty', parts.length === 0);
     if (text) {
       const none = document.createElement('p');
