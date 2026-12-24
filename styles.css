@@ -2305,14 +2305,42 @@ body {
 }
 
 /* It stands at the same place on both pages: just above the dock, on the right */
-.add-food-btn {
+.food-actions {
   position: sticky;
   z-index: 2;
   bottom: 7px;
-  display: block;
+  display: flex;
+  justify-content: space-between;
+  height: 44px;
+  margin: -51px 7px 0;
+  pointer-events: none;
+}
+
+.add-food-btn {
   width: 112px;
   height: 44px;
-  margin: -51px 7px 0 auto;
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+/* Only on the food page: on the first page the card's title is here */
+.food-view-btn {
+  height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  background: var(--toast);
+  color: var(--text);
+  font-size: 14px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease, visibility 180ms;
+}
+
+.food-actions.is-shown.has-food .food-view-btn {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .food-list {
@@ -2459,6 +2487,95 @@ body {
   grid-template-columns: minmax(0, 1fr) 52px;
   margin-top: 8px;
   color: var(--text-dim);
+}
+
+/* The day as a receipt: the same rows, on paper */
+.food-list.is-receipt {
+  margin: 8px 14px 0;
+  padding: 18px 16px 26px;
+  background: #f4f1ea;
+  color: #111;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  /* The torn edge */
+  -webkit-mask: radial-gradient(circle at 6px 100%, transparent 5.5px, #000 6px) bottom / 12px 100% repeat-x;
+  mask: radial-gradient(circle at 6px 100%, transparent 5.5px, #000 6px) bottom / 12px 100% repeat-x;
+}
+
+.receipt-head {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #999;
+}
+
+.receipt-head svg {
+  width: 34px;
+}
+
+.receipt-name {
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.receipt-date {
+  font-size: 12px;
+  color: #555;
+}
+
+.is-receipt .food-meal {
+  padding: 12px 0 0;
+  font-weight: 700;
+  color: #111;
+  text-transform: uppercase;
+}
+
+.is-receipt .food-row {
+  grid-template-columns: minmax(0, 1fr) auto 48px;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.is-receipt .food-row .balance {
+  display: none;
+}
+
+.is-receipt .food-row .food-amount {
+  min-width: 0;
+  padding: 3px 0;
+  background: none;
+  font-size: 12px;
+  color: #555;
+}
+
+.is-receipt .food-row.is-typed {
+  grid-template-columns: minmax(0, 1fr) 48px;
+  color: #111;
+}
+
+.is-receipt .food-row-delete {
+  font-family: var(--font-ui);
+  color: #555;
+}
+
+.receipt-totals {
+  display: grid;
+  gap: 3px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 2px solid #111;
+  font-size: 13px;
+}
+
+.receipt-line {
+  display: flex;
+  justify-content: space-between;
+}
+
+.receipt-line.is-total {
+  font-size: 16px;
+  font-weight: 700;
 }
 
 /* The Add food screen: the meal's list above, the foods and the search line by the thumb */

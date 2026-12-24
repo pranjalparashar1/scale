@@ -5,6 +5,7 @@ import {
   GRID_SIZE,
   addItems,
   balanceTilt,
+  biggestFirst,
   caloriesAfter,
   changeItem,
   countedAmount,
@@ -15,6 +16,7 @@ import {
   getGrid,
   gridWith,
   groupByMeal,
+  groupByTime,
   lastAmounts,
   mealAt,
   mergeFoodLog,
@@ -222,4 +224,18 @@ test('the protein rating is grams for every ten kcal, and the balance tips with 
   assert.ok(balanceTilt(0.5) < 0 && balanceTilt(1.4) > 0);
   assert.equal(balanceTilt(9), 20);
   assert.equal(balanceTilt(0), -20);
+});
+
+test('by the clock, foods close together are one sitting; by size, the biggest comes first', () => {
+  const item = (i, t, k) => ({ i, f: 'egg', a: 1, m: 0, t, k, p: 1 });
+  const items = [item('d', null, 90), item('b', 520, 100), item('a', 500, 50), item('c', 900, 300)];
+  items[3].m = 1;
+  assert.deepEqual(groupByTime(items).map((g) => [g.start, g.name, g.kcal, g.items.map((x) => x.i).join('')]), [
+    [500, 'Breakfast', 150, 'ab'], [900, 'Lunch', 300, 'c'], [null, 'Breakfast', 90, 'd'],
+  ]);
+  items[2].m = 2;
+  assert.match(groupByTime(items)[0].name, /^Breakfast and /);
+  assert.deepEqual(groupByTime([]), []);
+  assert.equal(biggestFirst(items).map((x) => x.i).join(''), 'cbda');
+  assert.equal(items[0].i, 'd'); // the log itself is not sorted
 });

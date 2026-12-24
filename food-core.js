@@ -195,6 +195,29 @@ export function groupByMeal(items) {
   }).filter((group) => group.items.length > 0);
 }
 
+const SITTING_GAP = 45; // minutes between two foods of one sitting
+
+// The day by the clock: foods logged close together are one sitting, named by when it began and the
+// meals in it. Foods logged on a later day have no time, so they come last, by meal.
+export function groupByTime(items) {
+  const timed = (items ?? []).filter((item) => item.t !== null).sort((a, b) => a.t - b.t);
+  const groups = [];
+  for (const item of timed) {
+    const last = groups.at(-1);
+    if (last && item.t - last.items.at(-1).t <= SITTING_GAP) last.items.push(item);
+    else groups.push({ start: item.t, items: [item] });
+  }
+  const untimed = groupByMeal((items ?? []).filter((item) => item.t === null));
+  return [
+    ...groups.map((group) => ({ ...group, name: groupByMeal(group.items).map((g) => g.name).join(' and '), kcal: sumItems(group.items).kcal })),
+    ...untimed.map(({ name, items: list, kcal }) => ({ start: null, name, items: list, kcal })),
+  ];
+}
+
+export function biggestFirst(items) {
+  return [...(items ?? [])].sort((a, b) => b.k - a.k);
+}
+
 // Every day from the newest back, so the first match is the latest
 const newestDays = (log) => Object.keys(log.days).sort().reverse();
 
