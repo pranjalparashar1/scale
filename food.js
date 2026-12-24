@@ -18,7 +18,7 @@ import {
   groupByMeal,
   groupByTime,
   hasPhrase,
-  isAside,
+  isAway,
   lastAmounts,
   parseFoodLog,
   pastAmounts,
@@ -44,8 +44,8 @@ const VIEW_KEY = 'scale.v1.foodView';
 const HOLD_MS = 250; // a finger that stays this long on a food sets its amount
 const DRAW_START_PX = 6;
 const OUT_PX = 36; // this far above or below the foods, a line has left them: letting go does nothing
-const READOUT_GAP = 72; // between the amount shown and the food, so a finger sliding up doesn't cover it
-const FINGER_PX = 36; // what a fingertip hides around the point it touches
+const READOUT_GAP = 12; // between the amount shown and the food under the finger
+const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
 const MAX_RESULTS = 6; // what fits between the meals and the keyboard
 const MAX_TYPED = 8; // foods shown of a typed line; all of them are added
@@ -550,12 +550,12 @@ export function mountFood(app) {
     showDay(day);
   }
 
-  /* Touching a food: a tap logs the amount used last; holding it, then sliding up or down, sets the
-     amount first (up is more) and logs it on letting go. The hole at the top of a food starts a line
+  /* Touching a food: a tap logs the amount used last; holding it, then sliding sideways, sets the
+     amount first (left is more) and logs it on letting go. The hole at the top of a food starts a line
      instead, which logs every food it reaches (food-draw.js).
      Dragging away logs nothing: before the hold any movement lets the food go, and one that goes
-     down pulls the whole screen shut (attachSheetDrag in app.js); after it, moving off to the side
-     and letting go there; with a line, moving above or below the foods. */
+     down pulls the whole screen shut (attachSheetDrag in app.js); after it, moving up or down and
+     letting go there; with a line, moving above or below the foods. */
   let touch = null; // { shown the food touched, tile, x, y, now the finger's place, time, state: 'wait' | 'slide' | 'off' | 'hole' | 'draw', isOut, slide, draw, timer, haptics, box where the foods were }
   let openedAt = 0;
 
@@ -584,28 +584,21 @@ export function mountFood(app) {
 
   // Above what the finger is on, or over it where the screen ends. With the keyboard up, iOS may have
   // moved the page up under the screen's top edge (offsetTop), and the readout must not go with it.
-  // A food too near the top for that has it below. Returns what to call with the finger's y as it
-  // moves: a finger that comes near the readout pushes it along, so it never covers the number.
+  // A food too near the top for that has it below. It stays there, whatever the finger does.
   function placeReadout(anchor, gap = 6) {
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
     const view = window.visualViewport;
     const seenFrom = Math.max((view?.offsetTop ?? 0) + 8, ui.stage.getBoundingClientRect().top - 40);
     const seenTo = (view ? view.offsetTop + view.height : window.innerHeight) - 8;
-    const isBelow = box.top - height - seenFrom < gap / 2 && box.bottom + gap + height <= seenTo;
-    const top = isBelow ? box.bottom + gap : Math.max(seenFrom, box.top - height - gap);
-    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px`, translate: '' });
+    const isBelow = box.top - height < seenFrom && box.bottom + HAND_PX + height <= seenTo;
+    const top = isBelow ? box.bottom + HAND_PX : Math.max(seenFrom, box.top - height - gap);
+    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
-    return (y) => {
-      const px = isBelow
-        ? Math.max(0, Math.min(seenTo - height, y + FINGER_PX) - top)
-        : Math.min(0, Math.max(seenFrom, y - FINGER_PX - height) - top);
-      ui.slide.style.translate = `0 ${px.toFixed(1)}px`;
-    };
   }
 
-  /* The number and ruler shown while a finger that is at x0, y0 sets an amount: up is more, down is
-     less, and the ruler runs sideways as it does. anchor is what the readout stands above. */
+  /* The number and ruler shown while a finger that is at x0, y0 sets an amount: the ruler goes with
+     the finger, so left is more, as on the weight dial. anchor is what the readout stands above. */
   function openSlide(id, from, anchor, x0, y0) {
     const food = getFood(log, id);
     const stops = pastAmounts(log, id);
@@ -623,21 +616,20 @@ export function mountFood(app) {
     ui.slide.classList.remove('is-line', 'is-out');
     ui.slideName.textContent = food.n;
     show(from, 0);
-    const push = placeReadout(anchor, READOUT_GAP);
+    placeReadout(anchor, READOUT_GAP);
     const slide = {
       amount: from,
-      isOut: false, // the finger is off to the side, where letting go changes nothing
+      isOut: false, // the finger went up or down, where letting go changes nothing
       // Returns whether the amount changed, which is when the phone ticks
       move(x, y) {
-        push(y);
-        const isOut = isAside(x - x0, y - y0);
+        const isOut = isAway(x - x0, y - y0);
         if (isOut !== slide.isOut) {
           slide.isOut = isOut;
           showOut(isOut);
           if (!isOut) show(slide.amount, last);
         }
         if (isOut) return false;
-        const { amount, travel } = slideAmount(from, y - y0, food.s, stops);
+        const { amount, travel } = slideAmount(from, x - x0, food.s, stops);
         const isNew = amount !== slide.amount;
         slide.amount = amount;
         show(amount, travel);
