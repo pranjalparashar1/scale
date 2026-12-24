@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.65.1';
+const APP_VERSION = '1.65.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1294,14 +1294,17 @@ function coverHeight() {
 function syncKeyboardLift() {
   const vv = window.visualViewport;
   const over = food?.overSheet() ?? null;
-  const covered = activeSheet || over ? coverHeight() - vv.height - vv.offsetTop : 0;
+  const keyboardHeight = activeSheet || over ? coverHeight() - vv.height : 0;
+  const covered = Math.max(0, keyboardHeight - vv.offsetTop);
+  // Under 80 px is a browser toolbar moving, not a keyboard. Check total keyboard height so
+  // iOS scrolling the visual viewport down (large vv.offsetTop) never zeroes out Add food's lift.
+  const hasKeyboard = keyboardHeight > 80;
   // The Add food screen is nearly as tall as the phone, so it makes room within itself
-  const isTyping = covered > 80 && activeSheet === 'food' && !over;
-  food?.setLift(isTyping ? Math.round(covered) : 0, isTyping ? Math.round(vv.offsetTop) : 0);
-  // Under 80 px is a browser toolbar moving, not a keyboard
+  const isTyping = hasKeyboard && activeSheet === 'food' && !over;
+  food?.setLift(isTyping ? Math.round(covered) : 0, isTyping ? Math.round(vv.offsetTop) : 0, isTyping);
   const sheetEl = over ?? sheetEls[activeSheet ?? 'log'];
   const room = activeSheet === 'food' && !over ? 0 : coverHeight() - sheetEl.offsetHeight;
-  const next = covered > 80 ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
+  const next = hasKeyboard ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
   if (next === keyboardLift) return;
   keyboardLift = next;
   document.documentElement.style.setProperty('--keyboard-lift', `${next}px`);

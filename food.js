@@ -849,12 +849,13 @@ export function mountFood(app) {
 
   // How far the keyboard covers the screen, and how far iOS moved the page up under the screen's top edge
   // to show the line being typed in. The search and a typed amount make room for both.
-  function setLift(px, top) {
+  function setLift(px, top, isOpen = px > 0 || top > 0) {
     ui.sheet.style.setProperty('--view-top', `${top}px`);
-    if (px === searchLift) return;
+    const wasOpen = ui.sheet.classList.contains('has-lift');
+    if (px === searchLift && isOpen === wasOpen) return;
     searchLift = px;
     ui.sheet.style.setProperty('--search-lift', `${px}px`);
-    ui.sheet.classList.toggle('has-lift', px > 0);
+    ui.sheet.classList.toggle('has-lift', isOpen);
     ui.mealList.scrollTop = ui.mealList.scrollHeight;
     placeToast();
   }
