@@ -2357,7 +2357,7 @@ body {
 }
 
 .food-top.is-shown .food-head {
-  padding-right: 148px;
+  padding-right: 176px;
 }
 
 .food-handle {
@@ -2558,23 +2558,48 @@ body {
 /* Picking several foods: a circle comes in beside each, in place of its balance. The word that starts
    and ends it stands over the list, as wide for Cancel as for Select, and ends where the calories do. */
 .food-select-btn {
-  width: 76px;
-  height: 44px;
-  padding: 0 14px;
-  font-size: 15px;
-  font-weight: 600;
-  text-align: right;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text);
+  text-align: center;
   visibility: hidden;
+  transition: transform 150ms ease;
+}
+
+.food-select-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
 }
 
 .food-select-btn.is-pressed {
-  opacity: 0.6;
+  background: var(--surface-3);
+  transform: scale(0.96);
+  transition: none;
+}
+
+.food-select-btn[aria-pressed="true"] {
+  background: var(--surface-3);
 }
 
 .food-top .food-select-btn {
   position: absolute;
-  top: calc(50% - 22px);
-  right: 0;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+}
+
+.food-top .food-select-btn.is-pressed {
+  transform: translateY(-50%) scale(0.96);
 }
 
 .food-top.is-shown.has-food .food-select-btn,
@@ -2594,7 +2619,7 @@ body {
 }
 
 .food-meal-head .food-select-btn {
-  margin-right: -10px;
+  margin-right: 0;
 }
 
 .food-meal-sum {
@@ -3360,7 +3385,7 @@ html[data-toast] .food-meal-list::after {
 
 @media (max-width: 360px) {
   .food-top.is-shown .food-head {
-    padding-right: 132px;
+    padding-right: 156px;
   }
 
   .food-head .balance {
@@ -3544,7 +3569,7 @@ html[data-toast] .food-meal-list::after {
   position: absolute;
   top: 0;
   bottom: 0;
-  right: 76px;
+  right: 94px;
   opacity: 0;
   transition: opacity 180ms ease;
 }
