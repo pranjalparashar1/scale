@@ -17,6 +17,7 @@ import {
   lastAmounts,
   parseFoodLog,
   pastAmounts,
+  rememberFood,
   removeItem,
   searchFoods,
   slideAmount,
@@ -26,6 +27,7 @@ import {
 } from './food-core.js';
 import { PICK_PX, REST_MS, REST_PX, createLine } from './food-draw.js';
 import { attachRowTouch } from './food-rows.js';
+import { loadTables, searchTables } from './food-table.js';
 import { addDays, formatCalories, formatRelativeDay, upsertEntry } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
@@ -34,6 +36,7 @@ const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const HOLD_MS = 250; // a press this long on a food starts the amount slide, with or without moving
 const SLIDE_START_PX = 9; // so does moving this far sideways
 const DRAW_START_PX = 6;
+const MAX_RESULTS = 6; // what fits between the meals and the keyboard
 const HOLE_Y = 10; // a hole's centre below the top of its food, as in styles.css
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
@@ -266,14 +269,45 @@ export function mountFood(app) {
 
   let shownTiles = []; // the food id on each tile, or null for a free place
 
+  /* Searching looks at your foods and the everyday ones first, then at the two large tables. The
+     tables are fetched when the Add food screen first opens, and stay on the phone after that. */
+  let tables = null;
+  let tablesState = 'none'; // 'none' | 'opening' | 'open' | 'missing'
+
+  function openTables() {
+    if (tablesState === 'opening' || tablesState === 'open') return;
+    tablesState = 'opening';
+    loadTables().then((opened) => {
+      tables = opened;
+      tablesState = 'open';
+    }, () => { tablesState = 'missing'; }).then(() => {
+      if (isOpen() && ui.search.value.trim() && !touch) renderTiles();
+    });
+  }
+
+  function findFoods(query) {
+    const known = searchFoods(log, query, MAX_RESULTS);
+    const names = new Set(known.map((id) => getFood(log, id).n.toLowerCase()));
+    const more = searchTables(tables, query, MAX_RESULTS + known.length)
+      .filter(({ id, food }) => !known.includes(id) && !names.has(food.n.toLowerCase()))
+      .map(({ id, food }) => rememberFood(id, food));
+    return [...known, ...more].slice(0, MAX_RESULTS);
+  }
+
+  function noneText(query) {
+    if (tablesState === 'opening') return 'Opening the food tables.';
+    const none = `No food found for “${query}”.`;
+    return tablesState === 'missing' ? `${none} The large food tables need the internet once.` : none;
+  }
+
   function renderTiles() {
     const query = ui.search.value.trim();
     const isSearch = query !== '';
     const last = lastAmounts(log);
-    shownTiles = isSearch ? searchFoods(log, query, 8) : getGrid(log);
+    shownTiles = isSearch ? findFoods(query) : getGrid(log);
     ui.sheet.classList.toggle('has-results', isSearch);
     ui.none.hidden = !isSearch || shownTiles.length > 0;
-    if (!ui.none.hidden) ui.none.textContent = `No food found for “${query}”.`;
+    if (!ui.none.hidden) ui.none.textContent = noneText(query);
     const tiles = shownTiles.map((id, n) => {
       const tile = document.createElement('button');
       tile.type = 'button';
@@ -287,8 +321,12 @@ export function mountFood(app) {
         tile.setAttribute('aria-hidden', 'true');
         return tile;
       }
-      const amount = formatAmount(food, usualAmount(id, last));
-      tile.append(span('food-hole', ''), span('food-tile-name', food.n), span('food-tile-amount', amount));
+      const usual = usualAmount(id, last);
+      const amount = formatAmount(food, usual);
+      const line = span('food-tile-amount', amount);
+      // Foods with the same name differ in their calories, so results show them
+      if (isSearch) line.append(span('food-tile-kcal', `${formatCalories(foodKcal(food, usual))} kcal`));
+      tile.append(span('food-hole', ''), span('food-tile-name', food.n), line);
       tile.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
       return tile;
     });
@@ -315,6 +353,8 @@ export function mountFood(app) {
     prepare(app.activeDay());
     app.openSheet('food');
     placeToast();
+    // After the sheet has slid up
+    setTimeout(openTables, 500);
   }
 
   function moveDay(step) {
