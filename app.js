@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.59.23';
+const APP_VERSION = '1.59.24';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3337,6 +3337,10 @@ food = mountFood({
 
 /* Settings Actions */
 function setCalorieTarget(nextTarget) {
+  if (guardDomainMutation('Change calorie target')) {
+    renderAll(); // shows the target it keeps
+    return;
+  }
   const clamped = Math.max(800, Math.min(8000, Math.round(nextTarget)));
   persisted.settings.calorieTarget = clamped;
   saveState(persisted);
@@ -3355,6 +3359,7 @@ els.targetInput.addEventListener('change', () => {
 });
 
 function setSleepTarget(nextHours) {
+  if (guardDomainMutation('Change sleep target')) return;
   persisted.settings.sleepTargetHours = clampSleepTarget(nextHours);
   saveState(persisted);
   renderAll();
