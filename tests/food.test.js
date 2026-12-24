@@ -211,6 +211,8 @@ test('1.44.0: restoring adds days with no food here and never changes the others
   // Restored foods fill in a day's calories only where the phone has none
   const entries = fillFoodCalories({ [DAY]: { calories: 1900 }, '2026-12-19': { weightKg: 70 } }, log);
   assert.deepEqual(entries, { [DAY]: { calories: 1900 }, '2026-12-19': { weightKg: 70, calories: 66 } });
+  // Calories typed on the phone that are less than the restored foods stay beside them
+  assert.deepEqual(fillFoodCalories({ '2026-12-19': { calories: 20 } }, log)['2026-12-19'], { calories: 86 });
 });
 
 test('a food of your own is kept with its values, and correcting it leaves past days alone', () => {
