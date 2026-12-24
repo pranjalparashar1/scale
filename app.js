@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.61.0';
+const APP_VERSION = '1.62.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3185,7 +3185,6 @@ for (const [handle, part] of [[els.bedRingBed, 'bed'], [els.bedRingWake, 'wake']
 
 /* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
 // Calories step in whole kcal
-// A stepper with isDraft: false belongs to another sheet, so it leaves the entry sheet's drafts alone
 const STEPPERS = {
   calories: {
     sizes: [10, 100, 500],
@@ -3213,7 +3212,7 @@ function stepField(name, dir, tier) {
   if (next === current) return false;
   s.write(next);
   suggestedInputs.delete(s.input);
-  if (s.isDraft !== false) draftModes.add(name);
+  draftModes.add(name);
   fitInputs();
   return true;
 }
@@ -3244,7 +3243,7 @@ document.querySelectorAll('.step-btn').forEach((btn) => {
     stopHold();
     stepTouch = null;
     const startedAt = performance.now();
-    const { input, isDraft } = STEPPERS[name];
+    const { input } = STEPPERS[name];
     const text = input.value;
     const wasDraft = draftModes.has(name);
     if (!stepField(name, dir, 0)) return;
@@ -3254,7 +3253,7 @@ document.querySelectorAll('.step-btn').forEach((btn) => {
       undo() {
         input.value = text;
         input.dispatchEvent(new Event('input', { bubbles: true }));
-        if (isDraft !== false && !wasDraft) draftModes.delete(name);
+        if (!wasDraft) draftModes.delete(name);
       },
     };
     stepTouch = press;
@@ -3320,7 +3319,6 @@ food = mountFood({
   openCalories: (day) => openLogSheet('calories', day),
   attachDrag,
   attachSheetDrag,
-  registerStepper: (name, stepper) => { STEPPERS[name] = stepper; },
   reduceMotion,
   TAP_PX,
   fitInput,

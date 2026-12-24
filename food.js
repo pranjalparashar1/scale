@@ -32,6 +32,7 @@ import {
   typedRest,
 } from './food-core.js';
 import { PICK_PX, REST_MS, REST_PX, createLine, isSwipe } from './food-draw.js';
+import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, typedAmount } from './food-typed.js';
@@ -117,9 +118,6 @@ export function mountFood(app) {
     overBackdrop: $('over-backdrop'),
     amountTitle: $('amount-title'),
     amountDelete: $('amount-delete-btn'),
-    amountInput: $('amount-input'),
-    amountUnit: $('amount-unit'),
-    amountLine: $('amount-line'),
     amountMeals: $('amount-meals'),
     amountSave: $('amount-save-btn'),
     scanBtn: $('food-scan-btn'),
@@ -253,9 +251,6 @@ export function mountFood(app) {
   ui.head.append(cardBalance);
   const sheetBalance = buildBalance();
   ui.daySum.before(sheetBalance);
-  const amountBalance = buildBalance(true);
-  ui.amountLine.after(amountBalance);
-
   function buildRow(day, item) {
     const food = getFood(log, item.f);
     const row = document.createElement('button');
@@ -894,25 +889,57 @@ export function mountFood(app) {
     return text !== '' && Number.isFinite(value) && value >= min && value <= max ? value : null;
   }
 
+  /* An amount to set: a number to type, what it comes to, and the dial under it. save is what the
+     keyboard's Done does. */
+  function mountAmount(name, save) {
+    const [input, unit, line, host] = ['input', 'unit', 'line', 'dial'].map((part) => $(`${name}-${part}`));
+    const balance = buildBalance(true);
+    line.after(balance);
+    let food = null;
+    const read = () => readNumber(input, 0.01, MAX_AMOUNT);
+
+    function render() {
+      const amount = read() ?? 0;
+      const counted = countedAmount(food, amount);
+      unit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
+      line.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein`;
+    }
+
+    function write(amount) {
+      input.value = String(amount);
+      app.fitInput(input);
+      render();
+    }
+
+    const dial = createDial(host, { attachDrag: app.attachDrag, changed: write, text: (amount) => formatAmount(food, amount) });
+    input.addEventListener('input', () => {
+      const amount = read();
+      if (amount !== null) dial.set(amount);
+      render();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') save();
+    });
+    return {
+      input,
+      isHeld: dial.isHeld,
+      open(id, amount) {
+        food = getFood(log, id);
+        dial.open(food, amount, pastAmounts(log, id));
+        write(amount);
+        setBalance(balance, food.k * 100, food.p * 100);
+      },
+      // Null if what was typed is no amount
+      take() {
+        dial.settle();
+        return read();
+      },
+    };
+  }
+
   /* One logged food: its amount and meal. A scanned packet opens here too, before it is logged. */
   let editing = null; // { day, item, meal }, day null for a food not logged yet
-
-  const readAmount = () => readNumber(ui.amountInput, 0.01, MAX_AMOUNT);
-
-  function writeAmount(amount) {
-    ui.amountInput.value = String(amount);
-    app.fitInput(ui.amountInput);
-    renderAmountLine();
-  }
-
-  function renderAmountLine() {
-    const food = getFood(log, editing.item.f);
-    const amount = readAmount() ?? 0;
-    const counted = countedAmount(food, amount);
-    ui.amountUnit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
-    ui.amountLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein`;
-    setBalance(amountBalance, food.k * 100, food.p * 100);
-  }
+  const amountSheet = mountAmount('amount', saveAmount);
 
   function openAmount(day, itemId) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
@@ -926,15 +953,15 @@ export function mountFood(app) {
     ui.amountSave.textContent = day === null ? 'Add' : 'Save';
     ui.amountTitle.textContent = getFood(log, item.f).n;
     setMealTabs(ui.amountMeals, item.m);
-    writeAmount(item.a);
+    amountSheet.open(item.f, item.a);
     openOver(ui.amountSheet);
   }
 
   function saveAmount() {
     const { day, item, meal } = editing;
-    const amount = readAmount();
+    const amount = amountSheet.take();
     if (amount === null) {
-      app.shake(ui.amountInput);
+      app.shake(amountSheet.input);
       return;
     }
     closeOver();
@@ -1155,19 +1182,6 @@ export function mountFood(app) {
     change(day, next, `${items.length} foods moved to ${MEALS[meal].toLowerCase()}.`, dropped);
   }
 
-  app.registerStepper('amount', {
-    get sizes() {
-      const { s, u } = getFood(log, editing.item.f);
-      return u === 'g' || u === 'ml' ? [s, s * 2, s * 10] : [s, s, s * 5];
-    },
-    min: 0,
-    max: MAX_AMOUNT,
-    read: () => readAmount() ?? 0,
-    write: (amount) => writeAmount(Math.round(amount * 100) / 100),
-    input: ui.amountInput,
-    isDraft: false,
-  });
-
   /* Picking several logged foods. The word Select over a list puts a circle beside each of its foods,
      and a bar in place of what stands under it. It ends with the same word, which reads Cancel
      meanwhile, once the foods are deleted or moved, and when the list shows another day or meal. */
@@ -1333,10 +1347,6 @@ export function mountFood(app) {
 
   ui.list.addEventListener('click', onRowClick);
   ui.mealList.addEventListener('click', onRowClick);
-  ui.amountInput.addEventListener('input', renderAmountLine);
-  ui.amountInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') saveAmount();
-  });
   ui.amountMeals.addEventListener('click', (e) => {
     const tab = e.target.closest('.seg-btn');
     if (!tab || !editing) return;
@@ -1408,7 +1418,7 @@ export function mountFood(app) {
     isPicking: () => picking !== null,
     stopPicking,
     // A finger is setting an amount, drawing a line or holding a food, or may still turn out to
-    holdsFinger: () => (touch !== null && touch.state !== 'off') || rowTouches.some((rows) => rows.holdsFinger()),
+    holdsFinger: () => amountSheet.isHeld() || (touch !== null && touch.state !== 'off') || rowTouches.some((rows) => rows.holdsFinger()),
     sheet: ui.sheet,
     getLog: () => log,
     // A restored backup or another open copy of Scale
