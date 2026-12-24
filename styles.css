@@ -2107,10 +2107,23 @@ body {
     padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 8px));
   }
 
-  /* The same for an amount being typed: its number, until the keyboard is put away */
-  .is-setting.has-lift .food-bar,
-  .is-setting.has-lift .food-set .dial {
+  /* While typing an amount in landscape, hide the dial and search controls but keep Save/Add reachable */
+  .sheet.is-setting.has-lift .food-lower {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .is-setting.has-lift .food-set .dial,
+  .is-setting.has-lift .food-search-box,
+  .is-setting.has-lift .food-scan-btn {
     display: none;
+  }
+
+  .is-setting.has-lift .food-bar {
+    margin-top: 6px;
+  }
+
+  .is-setting.has-lift .food-done-btn {
+    width: 100%;
   }
 }
 
