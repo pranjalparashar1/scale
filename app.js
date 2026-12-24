@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.67.7';
+const APP_VERSION = '1.67.8';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -669,12 +669,12 @@ function renderWeightChart(series, dropDateKey = null) {
     }
     for (const p of alone) {
       lineParts.push(
-        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
+        `<rect x="${(p.x - 2).toFixed(1)}" y="${(p.y - 2).toFixed(1)}" width="4" height="4" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
       );
     }
   } else if (pts.length === 1) {
     lineParts.push(
-      `<circle cx="${pts[0].x.toFixed(1)}" cy="${pts[0].y.toFixed(1)}" r="3" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
+      `<rect x="${(pts[0].x - 3).toFixed(1)}" y="${(pts[0].y - 3).toFixed(1)}" width="6" height="6" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
     );
   }
 
@@ -721,10 +721,6 @@ function renderWeightChart(series, dropDateKey = null) {
     } else if (bar.kind === 'exact') {
       parts.push(
         `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - 1.5).toFixed(1)}" width="${barW.toFixed(1)}" height="3" rx="1.5" fill="var(--ok)" />`,
-      );
-    } else {
-      parts.push(
-        `<circle cx="${x.toFixed(1)}" cy="${calBaseY.toFixed(1)}" r="1.2" fill="rgba(255,255,255,0.14)" />`,
       );
     }
   });
