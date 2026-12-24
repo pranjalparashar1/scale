@@ -75,7 +75,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Receipt Drawer | Full-screen pull-to-print thermal receipt overlay with tear and share/save | `#receipt-drawer` in `index.html`, `receipt.js` |
 | Tear Receipt Button | Tears the printed receipt and shares or downloads it as a 3x PNG image | `#receipt-tear-btn` in `index.html` |
 | Close Receipt Button | Retracts and closes the Receipt Drawer | `#receipt-close-btn` in `index.html` |
-| Add Food Button | Opens the Add Food Screen; at the same place on both pages | `#add-food-btn` in `index.html` |
+| Add Food Button | Opens the Add Food Screen; a compact plus icon at the same place on both pages | `#add-food-btn` in `index.html` |
 | Add Food Screen | Tall sheet that logs foods to one day and meal; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
 | Food Previous Day Button | Moves the Add Food Screen back one day | `#food-prev-day` in `index.html` |
