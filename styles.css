@@ -3139,10 +3139,24 @@ html[data-toast] .food-meal-list::after {
 }
 
 .food-set-top h3 {
+  flex: 1;
   margin: 0;
   padding-left: 4px;
   font-size: 18px;
   font-weight: 650;
+}
+
+.food-set-delete {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-dim);
+}
+
+.food-set-delete[hidden] {
+  display: none;
 }
 
 .food-set-cancel {
@@ -3153,8 +3167,15 @@ html[data-toast] .food-meal-list::after {
   font-weight: 600;
 }
 
+.food-set-delete.is-pressed,
 .food-set-cancel.is-pressed {
   opacity: 0.6;
+}
+
+/* The logged food the dial belongs to */
+.food-row.is-set .food-amount {
+  background: var(--surface-3);
+  color: var(--text);
 }
 
 .food-set .amount-value {
