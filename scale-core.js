@@ -158,7 +158,7 @@ export function getSleepTimes(entries, dateKey, targetHours = DEFAULT_SETTINGS.s
   return fromHours(getStartingValue(entries, 'sleepHours', dateKey) ?? targetHours);
 }
 
-// What the ring says under each time, for the night that ends on dateKey
+// What the ring says over each time, for the night that ends on dateKey
 export function describeSleepTimes(bed, wake, dateKey, todayKey) {
   const isToday = dateKey === todayKey;
   const day = FULL_WEEKDAYS[parseDateKey(dateKey).getDay()];

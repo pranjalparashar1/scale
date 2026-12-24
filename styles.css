@@ -1710,7 +1710,9 @@ body {
   pointer-events: none;
 }
 
+/* As wide as Wednesday morning, so the ring stays in place from day to day */
 .bed-times {
+  flex: 0 1 122px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1734,12 +1736,6 @@ body {
   line-height: 1.1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
-}
-
-.bed-time-day {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
 }
 
 /* Budget Meter inside Calorie Sheet (GPU scaleX + Solid Target Marker at 80%) */
