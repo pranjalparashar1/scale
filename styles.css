@@ -1940,6 +1940,10 @@ body {
   color: var(--text-muted);
 }
 
+.setting-sub[hidden] {
+  display: none;
+}
+
 .setting-action-btn {
   flex: none;
   min-width: 88px;

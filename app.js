@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.67.3';
+const APP_VERSION = '1.67.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2119,12 +2119,14 @@ function renderBackupStatus() {
     at = 0;
   }
   if (!at) {
-    els.backupStatus.textContent = 'Not saved yet.';
+    els.backupStatus.textContent = '';
+    els.backupStatus.hidden = true;
     return;
   }
   const day = new Date(at);
   const sameYear = day.getFullYear() === today.getFullYear();
   const label = day.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(sameYear ? {} : { year: 'numeric' }) });
+  els.backupStatus.hidden = false;
   els.backupStatus.textContent = `Last saved on ${label}.`;
 }
 
@@ -2219,7 +2221,7 @@ els.restoreInput.addEventListener('change', async () => {
   const file = els.restoreInput.files?.[0];
   els.restoreInput.value = '';
   if (!file || backupBusy) return;
-  setBackupBusy(true, els.restoreBtn, 'Choose');
+  setBackupBusy(true, els.restoreBtn, 'Restore');
   try {
     const { readBackup } = await import('./backup.js');
     const backup = await readBackup(await file.arrayBuffer());
@@ -2267,7 +2269,7 @@ els.restoreInput.addEventListener('change', async () => {
     renderAll();
     renderPhotoSlots();
   } finally {
-    setBackupBusy(false, els.restoreBtn, 'Choose');
+    setBackupBusy(false, els.restoreBtn, 'Restore');
   }
 });
 
