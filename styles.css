@@ -338,7 +338,6 @@ html[data-kbd] :focus-visible {
 /* Panels */
 .panel {
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius-panel);
   padding: 10px 12px 9px;
 }
@@ -350,7 +349,6 @@ html[data-kbd] :focus-visible {
   display: flex;
   flex-direction: column;
   background: transparent;
-  border: none;
   border-radius: 0;
   padding: 0 2px 4px;
 }
@@ -603,7 +601,6 @@ html[data-kbd] :focus-visible {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  border: none;
   overflow: clip;
   padding: 9px 11px 10px;
 }
@@ -2323,7 +2320,6 @@ body {
   display: flow-root;
   min-height: 100%;
   padding: 0 0 64px;
-  border-bottom: none;
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   scroll-snap-align: start;
 }
@@ -2339,7 +2335,7 @@ body {
   display: grid;
   align-content: center;
   width: 100%;
-  height: calc(var(--food-peek) - 1px);
+  height: var(--food-peek);
   padding: 9px 128px 0 14px;
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--surface);
