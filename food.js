@@ -124,12 +124,14 @@ export function mountFood(app) {
     infoDetails: $('info-details'),
     infoDone: $('info-done-btn'),
     scanBtn: $('food-scan-btn'),
-    scanSheet: $('scan-sheet'),
+    scanView: $('food-scan'),
+    scanCancel: $('scan-cancel-btn'),
     scanVideo: $('scan-video'),
     scanLine: $('scan-line'),
     scanPhotoBtn: $('scan-photo-btn'),
     scanPhoto: $('scan-photo'),
-    labelSheet: $('label-sheet'),
+    labelView: $('food-label'),
+    labelCancel: $('label-cancel-btn'),
     labelName: $('label-name'),
     labelUnits: $('label-units'),
     labelKcal: $('label-kcal'),
@@ -592,6 +594,7 @@ export function mountFood(app) {
   function open() {
     stopPicking();
     closeSet();
+    closeSub();
     const day = app.activeDay();
     sheetMeal = startingMeal(itemsOn(day), day === app.todayKey() ? nowMinutes() : null);
     showDay(day);
@@ -944,7 +947,6 @@ export function mountFood(app) {
     if (!over) return;
     const sheet = over;
     over = null;
-    if (sheet === ui.scanSheet) endScan();
     if (sheet.contains(document.activeElement)) document.activeElement.blur();
     app.swallowClicks();
     sheet.classList.remove('is-open');
@@ -952,6 +954,34 @@ export function mountFood(app) {
     sheet.inert = true;
     ui.overBackdrop.classList.remove('is-open');
     ui.overBackdrop.setAttribute('aria-hidden', 'true');
+    app.settle();
+  }
+
+  /* Inline subviews inside Add food (Barcode scan and New food), avoiding nested modals */
+  let subview = null; // 'scan' | 'label' | null
+
+  function openSub(kind) {
+    if (subview === 'scan' && kind !== 'scan') endScan();
+    subview = kind;
+    stopPicking();
+    app.hideToast();
+    ui.search.blur();
+    ui.sheet.classList.toggle('is-scanning', kind === 'scan');
+    ui.sheet.classList.toggle('is-labeling', kind === 'label');
+    ui.scanView.hidden = kind !== 'scan';
+    ui.labelView.hidden = kind !== 'label';
+  }
+
+  function closeSub() {
+    if (!subview) return;
+    const active = subview === 'scan' ? ui.scanView : ui.labelView;
+    if (subview === 'scan') endScan();
+    if (active.contains(document.activeElement)) document.activeElement.blur();
+    subview = null;
+    ui.sheet.classList.remove('is-scanning', 'is-labeling');
+    ui.scanView.hidden = true;
+    ui.labelView.hidden = true;
+    placeToast();
     app.settle();
   }
 
@@ -1104,7 +1134,7 @@ export function mountFood(app) {
   }
 
   function openScan() {
-    openOver(ui.scanSheet);
+    openSub('scan');
     beginScan();
   }
 
@@ -1123,23 +1153,27 @@ export function mountFood(app) {
       if (scan !== mine) return; // closed meanwhile
       if (food) found = rememberFood(`b:${id}`, food);
     }
-    closeOver();
-    if (found) openSet({ id: found, a: usualAmount(found), mode: 'details' });
-    else openLabel('', id);
+    if (found) {
+      closeSub();
+      openSet({ id: found, a: usualAmount(found), mode: 'details' });
+    } else {
+      openLabel('', id);
+    }
   }
 
   ui.scanBtn.addEventListener('click', openScan);
+  ui.scanCancel.addEventListener('click', closeSub);
   ui.scanPhotoBtn.addEventListener('click', () => {
     endScan();
     ui.scanPhoto.click();
   });
   ui.scanPhoto.addEventListener('cancel', () => {
-    if (over === ui.scanSheet) beginScan();
+    if (subview === 'scan') beginScan();
   });
   ui.scanPhoto.addEventListener('change', async () => {
     const [file] = ui.scanPhoto.files;
     ui.scanPhoto.value = '';
-    if (!file || over !== ui.scanSheet) return;
+    if (!file || subview !== 'scan') return;
     const mine = { stop: null };
     scan = mine;
     ui.scanLine.textContent = 'Reading the photo.';
@@ -1149,12 +1183,12 @@ export function mountFood(app) {
     if (code) resolveCode(code, mine);
     else {
       await beginScan();
-      if (over === ui.scanSheet) ui.scanLine.textContent = 'No barcode was found in that photo. Try again closer, with the bars sharp.';
+      if (subview === 'scan') ui.scanLine.textContent = 'No barcode was found in that photo. Try again closer, with the bars sharp.';
     }
   });
   // The camera never runs behind the app
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && scan?.stop) closeOver();
+    if (document.hidden && scan?.stop) closeSub();
   });
 
   /* A food of your own, from its label. The values are for 100 g, 100 ml or one piece, as printed,
@@ -1183,7 +1217,7 @@ export function mountFood(app) {
     setLabelUnit(0);
     recallLabel();
     renderLabel();
-    openOver(ui.labelSheet);
+    openSub('label');
     (name ? ui.labelKcal : ui.labelName).focus({ preventScroll: true });
   }
 
@@ -1242,7 +1276,7 @@ export function mountFood(app) {
     const query = ui.search.value;
     ui.search.value = '';
     ui.search.blur();
-    closeOver();
+    closeSub();
     if (!logFoods([{ f: id, a: amount, food }])) {
       ui.search.value = query;
       renderOptions();
@@ -1255,10 +1289,11 @@ export function mountFood(app) {
     setLabelUnit(Number(tab.dataset.per));
     renderLabel();
   });
+  ui.labelCancel.addEventListener('click', closeSub);
   ui.labelName.addEventListener('change', recallLabel);
-  ui.labelSheet.addEventListener('input', renderLabel);
-  ui.labelSheet.addEventListener('change', renderLabel);
-  ui.labelSheet.addEventListener('keydown', (e) => {
+  ui.labelView.addEventListener('input', renderLabel);
+  ui.labelView.addEventListener('change', renderLabel);
+  ui.labelView.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') saveLabel();
   });
   ui.labelSave.addEventListener('click', saveLabel);
@@ -1470,8 +1505,6 @@ export function mountFood(app) {
   ui.overBackdrop.addEventListener('click', closeOver);
   app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
   app.attachSheetDrag(ui.infoSheet, ui.overBackdrop, closeOver);
-  app.attachSheetDrag(ui.labelSheet, ui.overBackdrop, closeOver);
-  app.attachSheetDrag(ui.scanSheet, ui.overBackdrop, closeOver);
 
   ui.addBtn.addEventListener('click', open);
   ui.prevDay.addEventListener('click', () => moveDay(-1));
@@ -1519,7 +1552,10 @@ export function mountFood(app) {
   }
 
   ui.sheet.addEventListener('transitionend', (e) => {
-    if (e.target === ui.sheet && !isOpen()) closeSet();
+    if (e.target === ui.sheet && !isOpen()) {
+      closeSet();
+      closeSub();
+    }
   });
 
   return {
@@ -1527,10 +1563,13 @@ export function mountFood(app) {
     renderCard: () => (rowTouches.some((rows) => rows.isActive()) ? undefined : renderCard()),
     closeOver,
     closeSet,
+    closeSub,
+    stopScan: endScan,
     setLift,
     placeToast,
     isShown,
     overSheet: () => over,
+    hasSub: () => subview !== null,
     isPicking: () => picking !== null,
     stopPicking,
     // A finger is setting an amount or holding a food, or may still turn out to

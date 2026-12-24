@@ -89,16 +89,18 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food To Add | One of them, with the amount used last and its kcal: a tap opens its nutrition details, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Add At Once Button | The plus at its right end; logs the amount the row shows, in one tap | `.food-plus-btn` built in `food.js` |
 | Food Being Added | Right above the search line, in place of the list: shows a food's nutrition details with Add (or Done and a bin for a logged food), or the amount dial with Save when a logged food's amount is tapped | `#food-set` in `index.html` |
-| Food Details | Compact nutrition details stored for a food: calories, protein, protein rating, per 100 g/ml or piece, protein per 100 kcal, portion weight, and source/barcode | `#set-details` and `#info-details` in `index.html` |
+| Food Details | Compact nutrition details stored for a food: amount, calories, protein, protein rating, per 100 g/ml or piece, protein per 100 kcal, portion weight, and barcode when present | `#set-details` and `#info-details` in `index.html` |
 | Cancel Adding Button | Puts that details or dial panel away with nothing logged | `#set-cancel-btn` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
-| Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |
+| Barcode Sheet | Inline live camera view inside Add Food Screen, until a barcode is read | `#food-scan` in `index.html` |
+| Cancel Scan Button | Closes the inline Barcode Sheet and returns to Add Food | `#scan-cancel-btn` in `index.html` |
 | Barcode Camera | What the camera sees; all of it is read | `#scan-video` in `index.html` |
 | Barcode Line | What to do, or what went wrong | `#scan-line` in `index.html` |
 | Barcode Photo Button | Reads the barcode from a photo instead | `#scan-photo-btn` in `index.html` |
 | Barcode Photo Picker | Hidden file input behind it | `#scan-photo` in `index.html` |
 | New Food Row | The last line under a search: makes a food with the typed name | `.food-option.is-new` built in `food.js` |
-| New Food Sheet | A food of your own from its label, logged in the same step | `#label-sheet` in `index.html` |
+| New Food Sheet | Inline form inside Add Food Screen for a food of your own from its label, logged in the same step | `#food-label` in `index.html` |
+| Cancel New Food Button | Closes the inline New Food Sheet and returns to Add Food | `#label-cancel-btn` in `index.html` |
 | New Food Name | Its name | `#label-name` in `index.html` |
 | Label Unit Switcher | Whether the label's values are for 100 g, 100 ml or one piece | `#label-units` in `index.html` |
 | Label Unit Tab | One choice in the Label Unit Switcher | `.seg-btn` in `index.html` |

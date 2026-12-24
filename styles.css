@@ -2129,6 +2129,14 @@ body {
   .is-setting.has-lift .food-done-btn {
     width: 100%;
   }
+
+  .sheet .food-subview {
+    grid-area: 2 / 1 / -1 / -1;
+  }
+
+  .food-sheet.is-scanning .scan-video {
+    max-height: 44vh;
+  }
 }
 
 /* Photos Pane: two tiles that show a tick once taken; the photo itself opens only on tap */
@@ -3468,9 +3476,58 @@ html[data-toast] .food-meal-list::after {
   object-fit: cover;
 }
 
-.sheet .scan-line {
-  min-height: 36px;
-  margin: 12px 0;
+.food-subview {
+  display: none;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  flex-direction: column;
+  padding: 0 6px max(20px, env(safe-area-inset-bottom));
+}
+
+.food-subview[hidden] {
+  display: none;
+}
+
+.food-sheet.is-scanning .sheet-top,
+.food-sheet.is-scanning .seg-mode,
+.food-sheet.is-scanning .food-meal-head,
+.food-sheet.is-scanning .food-meal-list,
+.food-sheet.is-scanning .food-lower,
+.food-sheet.is-labeling .sheet-top,
+.food-sheet.is-labeling .seg-mode,
+.food-sheet.is-labeling .food-meal-head,
+.food-sheet.is-labeling .food-meal-list,
+.food-sheet.is-labeling .food-lower {
+  display: none;
+}
+
+.food-sheet.is-scanning .food-scan,
+.food-sheet.is-labeling .food-label {
+  display: flex;
+}
+
+.food-sheet.is-open.is-labeling {
+  transform: translate3d(0, var(--view-top, 0px), 0);
+}
+
+.food-sheet.is-labeling .food-label {
+  padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 12px));
+}
+
+.food-subview .food-set-top {
+  margin-bottom: 10px;
+}
+
+.food-subview .sheet-footer {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.food-scan .scan-line {
+  min-height: 20px;
+  margin: 10px 0;
 }
 
 .scan-photo-btn {

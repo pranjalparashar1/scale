@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.67.8';
+const APP_VERSION = '1.68.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1272,7 +1272,11 @@ function closeSheets() {
   }
   activeSheet = null;
   food?.stopPicking();
-  if (reduceMotion()) food?.closeSet();
+  food?.stopScan();
+  if (reduceMotion()) {
+    food?.closeSet();
+    food?.closeSub();
+  }
   food?.placeToast();
   scheduleDayEnd();
   if (pendingSwReload) {
@@ -1349,7 +1353,7 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
   function land(target, x, y, t) {
     pull = null;
     if (!sheetEl.classList.contains('is-open')) return false;
-    const list = target.closest('.food-list, .food-options');
+    const list = target.closest('.food-list, .food-options, .food-subview');
     if (list && list.scrollTop >= 1) return false;
     pull = {
       x,
@@ -2278,6 +2282,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && receipt?.isOpen()) receipt.close();
   else if (e.key === 'Escape' && viewerKind) closePhotoViewer();
   else if (e.key === 'Escape' && food?.overSheet()) food.closeOver();
+  else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
   else if (e.key === 'Escape' && activeSheet) closeSheets();
 });
 
