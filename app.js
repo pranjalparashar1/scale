@@ -52,7 +52,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 import { mountReceipt } from './receipt.js';
 
-const APP_VERSION = '1.68.0';
+const APP_VERSION = '1.69.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -158,9 +158,7 @@ const els = {
   bedTimeDay: $('bed-time-day'),
   wakeTime: $('wake-time'),
   wakeTimeDay: $('wake-time-day'),
-  budgetMeterFill: $('budget-meter-fill'),
   budgetMeterLabel: $('budget-meter-label'),
-  budgetMeterTarget: $('budget-meter-target'),
   sheetClearBtn: $('sheet-clear-btn'),
   sheetSaveBtn: $('sheet-save-btn'),
   settingsSheet: $('settings-sheet'),
@@ -1478,12 +1476,9 @@ function updateBudgetMeter() {
   const raw = els.calInput.value.replace(/[^\d]/g, '');
   const val = raw === '' ? null : Number(raw);
   const meter = computeBudgetMeter(val, target);
-  els.budgetMeterFill.style.transform = `scaleX(${meter.fillScale.toFixed(3)})`;
-  els.budgetMeterFill.classList.toggle('is-over', meter.isOver);
   els.budgetMeterLabel.textContent = meter.statusText;
   els.budgetMeterLabel.classList.toggle('is-ok', !meter.isEmpty && !meter.isOver);
   els.budgetMeterLabel.classList.toggle('is-over', meter.isOver);
-  els.budgetMeterTarget.textContent = meter.targetText;
   food?.renderCaloriesLine(logSheetDateKey, val);
 }
 

@@ -143,9 +143,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
 | Calories Minus Button | Takes away 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="-1"]` in `index.html` |
 | Calories Plus Button | Adds 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="1"]` in `index.html` |
-| Calorie Budget Meter | Live daily budget progress bar with target marker | `.budget-meter-wrap` in `index.html` |
+| Calorie Status Line | Shows how far under, on, or over the daily calorie target the entered number is | `#budget-meter-label` in `index.html` |
 | Foods In Calories Line | Says how much of the day the logged foods add up to, once another total is typed; red when a lower one is saved | `#cal-foods-line` in `index.html` |
-| Calorie Target Line | Solid vertical target marker at 80% along the calorie track | `#budget-meter-marker` in `index.html` |
 | Sleep Input Pane | Bedtime ring with the bed and wake times beside it | `#pane-sleep` in `index.html` |
 | Bedtime Ring | 24-hour ring (0 at the top) whose blue arc runs from bed to wake; the hours slept sit in the middle | `#bed-ring` in `index.html` |
 | Bedtime Handle | Moon on the ring, dragged to the time of going to bed; arrow keys move it 5 minutes | `#bed-ring-bed` in `index.html` |

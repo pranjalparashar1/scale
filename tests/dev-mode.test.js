@@ -76,7 +76,8 @@ test('log sheet uses stacked fixed-height panes', () => {
   assert.match(css, /\.sheet-pane\s*\{[^}]*grid-area:\s*1\s*\/\s*1;/);
   assert.doesNotMatch(html, /data-cal-delta=/);
   assert.doesNotMatch(html, /id="export-btn"|id="import-btn"|id="toggle-demo-btn"|data-look=|data-unit=/);
-  assert.match(html, /id="budget-meter-marker"/);
+  assert.match(html, /id="budget-meter-label"/);
+  assert.doesNotMatch(html, /budget-meter-marker|budget-meter-track/);
 });
 
 test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar/dock, square tiles, and no zebra stripes or bottom bars', () => {
