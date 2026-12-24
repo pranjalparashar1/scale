@@ -83,7 +83,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
 | Food Grid | Sixteen foods in places that never re-sort; search results while typing | `#food-grid` in `index.html` |
 | Food Tile | One food on the grid: a tap logs the amount used last, a hold and then a slide sideways sets it first, dragging away logs nothing, and swiping down closes the screen | `.food-tile` built in `food.js` |
-| Food Line | The line drawn from the hole of one food through the holes of others, to log them together | `#food-line` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
 | Barcode Sheet | The live camera, until a barcode is read | `#scan-sheet` in `index.html` |
 | Barcode Camera | What the camera sees; all of it is read | `#scan-video` in `index.html` |
@@ -100,7 +99,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | New Food Amount | How much you had | `#label-amount` in `index.html` |
 | New Food Line | What that amount comes to, or what can't be right | `#label-line` in `index.html` |
 | Add New Food Button | Keeps the food and logs it | `#label-save-btn` in `index.html` |
-| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount; the foods and their kcal while a line is drawn | `#food-slide` in `index.html` |
+| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html` |
 | Food Search | Search line at the bottom of the Add Food Screen; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved. While a meal is typed in one line it reads Add 3 and logs its foods | `#food-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food: its amount and meal, with Save and delete | `#amount-sheet` in `index.html` |
