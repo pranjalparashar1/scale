@@ -33,6 +33,14 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   let open = null; // the row whose Delete button shows: { row, button }
   let isShutting = false; // this press only closed that row, so its click does nothing
 
+  // The list may have been drawn again while the finger waited: its row is then the new one for the
+  // same food, and without one there is nothing left to hold
+  function isRowThere() {
+    if (!touch.row.isConnected) touch.row = [...list.querySelectorAll('.food-row')].find((row) => row.dataset.id === touch.row.dataset.id);
+    if (!touch.row) touch = null;
+    return touch !== null;
+  }
+
   const claim = (state) => {
     clearTimeout(touch.timer);
     touch.state = state;
@@ -41,6 +49,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   };
 
   function beginAmount() {
+    if (!isRowThere()) return;
     claim('amount');
     touch.amount = on.amount(touch.row);
     touch.amount.start(touch.now.x, touch.now.y); // from here, so one that trembled while it held changes nothing
@@ -107,6 +116,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   }
 
   function beginSwipe() {
+    if (!isRowThere()) return;
     claim('swipe');
     touch.row.getAnimations?.().forEach((a) => a.cancel()); // still on its way from the last swipe
     touch.from = open?.row === touch.row ? -OPEN_PX : 0;
@@ -136,6 +146,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   /* A finger down the circles: the foods from where it started to where it is are all picked, or all
      let go if the first one was picked. Going back leaves the rest as they were. */
   function beginBrush() {
+    if (!isRowThere()) return;
     claim('brush');
     touch.rows = [...list.querySelectorAll('.food-row[data-id]')].map((row) => {
       const { top, bottom } = row.getBoundingClientRect();
@@ -157,6 +168,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   }
 
   function lift() {
+    if (!isRowThere()) return;
     claim('lift');
     const picked = on.picked();
     if (picked && !picked.has(touch.row.dataset.id)) on.pick(new Set([...picked, touch.row.dataset.id]));
@@ -260,6 +272,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
         beginSwipe();
       }
     }
+    if (!touch) return;
     if (touch.state === 'brush') brush(e.clientY);
     if (touch.state === 'amount') touch.amount.move(e.clientX, e.clientY);
     if (touch.state === 'lift') moveGhost(e.clientX, e.clientY);
