@@ -1905,6 +1905,12 @@ body {
   color: var(--accent-text);
 }
 
+/* The same button when what it does isn't the point of the screen, such as Cancel beside a search */
+.primary-btn.is-quiet {
+  background: none;
+  color: var(--text);
+}
+
 .primary-btn.is-pressed,
 .reset-btn.is-pressed,
 .month-btn.is-pressed,
@@ -2020,12 +2026,9 @@ body {
 /* Short portrait screens (small iPhones, Safari with its toolbars): the calendar gives
    up height so the graph never slides under it */
 @media (orientation: portrait) and (max-height: 700px) {
-  .sheet.food-sheet {
-    --tile-height: 56px;
-  }
-
-  .sheet .food-tile-name {
-    -webkit-line-clamp: 1;
+  /* Next to a keyboard, room for the foods matters more than the day */
+  .is-searching .sheet-top {
+    display: none;
   }
 
   .chart-wrap {
@@ -2083,37 +2086,40 @@ body {
     aspect-ratio: auto;
   }
 
-  /* Two rows of eight foods leave room for the meal above them */
+  /* Add food: the meal on the left, the foods to add and the search line on the right */
   .sheet.food-sheet {
-    --tile-height: 54px;
+    display: grid;
+    grid-template: auto auto auto auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
     max-width: 900px;
-    padding-inline: max(12px, env(safe-area-inset-left));
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
 
-  .sheet .food-tiles {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+  .food-sheet .sheet-handle {
+    grid-column: 1 / -1;
   }
 
-  /* Next to a keyboard there is room for the search line and two rows */
-  .has-results.sheet.food-sheet .food-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .sheet .food-lower {
+    grid-area: 2 / 2 / -1;
+    margin: 0;
+    padding: 0 0 max(12px, env(safe-area-inset-bottom));
   }
 
-  .sheet.is-searching .food-grid {
-    min-height: 114px;
-  }
-
-  .sheet.is-searching .food-lower {
-    padding-bottom: 8px;
-  }
-
-  .sheet.is-searching .sheet-top,
-  .sheet.is-searching .seg-mode {
+  /* Next to a keyboard there is only room for the search line and what it finds */
+  .is-searching.food-sheet .sheet-top,
+  .is-searching.food-sheet .seg-mode {
     display: none;
   }
 
-  .sheet .food-tile-name {
-    -webkit-line-clamp: 1;
+  .sheet.is-searching .food-lower {
+    grid-area: 2 / 1 / -1 / -1;
+    padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 8px));
+  }
+
+  /* The same for an amount being typed: its number, until the keyboard is put away */
+  .is-setting.has-lift .food-bar,
+  .is-setting.has-lift .food-set .dial {
+    display: none;
   }
 }
 
@@ -2925,7 +2931,6 @@ body {
 
 /* The Add food screen: the meal's list above, the foods and the search line by the thumb */
 .food-sheet {
-  --tile-height: 68px;
   display: flex;
   flex-direction: column;
   height: calc(100dvh - max(16px, calc(env(safe-area-inset-top) + 8px)));
@@ -2969,8 +2974,10 @@ body {
 }
 
 /* Room for the undo bar, so it never lies over the food just added */
-html[data-toast] .food-meal-list {
-  padding-bottom: 62px;
+html[data-toast] .food-meal-list::after {
+  content: '';
+  display: block;
+  height: 54px;
 }
 
 .food-meal-list::-webkit-scrollbar {
@@ -2984,9 +2991,14 @@ html[data-toast] .food-meal-list {
   color: var(--text-muted);
 }
 
+/* The foods to add and the search line under them. It is about twice as high as the meal's list, and
+   stays so, so nothing under a finger moves as foods are added. */
 .food-lower {
   position: relative;
-  flex: none;
+  display: flex;
+  flex: 1.9 1 0;
+  flex-direction: column;
+  min-height: 0;
   margin: 0 -12px;
   padding: 8px 12px max(20px, env(safe-area-inset-bottom));
   background: var(--surface);
@@ -2994,140 +3006,208 @@ html[data-toast] .food-meal-list {
   transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* While searching, the search line stands above the foods, so what is typed is always in view, with
-   its best match right under it. The room for three rows keeps it from moving as the results change.
-   The space at the bottom is for the bar iOS draws over the page on top of the keyboard, whose
-   height it doesn't report. */
-.is-searching .food-lower {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 60px;
+/* On a tile of their own, which tells them from the foods already logged above */
+.food-options,
+.food-set {
+  --surface: #161616;
+  overflow: clip;
+  padding: 0 10px;
+  border-radius: var(--radius-button);
+  background: var(--surface);
 }
 
-.is-searching .food-bar {
-  order: -1;
-  margin: 0 0 10px;
+.food-options {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
 }
 
-.is-searching .food-search {
-  font-weight: 600;
-}
-
-.is-searching .food-scan-btn {
+.food-options::-webkit-scrollbar {
   display: none;
 }
 
-.is-searching .food-grid {
-  min-height: calc(3 * var(--tile-height) + 12px);
-}
-
-@media (orientation: portrait) {
-  .is-searching:not(.has-results) .food-tile:nth-child(n + 13) {
-    display: none;
-  }
-}
-
-.food-grid {
-  position: relative;
-  /* A finger here taps and slides foods, so it never scrolls. The steered switch goes far off to the side */
-  overflow: clip;
-  touch-action: none;
-}
-
-/* Nothing is added while logged foods are picked */
-.food-meal-list.is-picking ~ .food-lower .food-grid {
-  pointer-events: none;
-}
-
-.food-meal-list.is-picking ~ .food-lower .food-tiles {
-  opacity: 0.35;
-}
-
-.food-tiles {
-  transition: opacity 160ms ease;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: var(--tile-height);
-  gap: 6px;
-}
-
-.food-tile {
+.food-option {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
+  align-items: stretch;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-options.is-empty {
+  background: none;
+}
+
+/* As wide as the whole row up to the plus */
+.food-option-main,
+.food-option.is-missing {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) auto auto 40px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  padding: 10px 8px 6px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
+  padding: 4px 0 4px 4px;
+  font-size: 15px;
   text-align: left;
-  touch-action: none;
-  transition: transform 160ms ease;
+  touch-action: pan-y;
 }
 
-.food-tile.is-pressed {
-  transform: scale(0.95);
-  background: var(--surface-3);
-  transition: none;
+.food-option.is-missing,
+.is-new .food-option-main {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
-.food-tile.is-free {
-  opacity: 0.4;
-}
-
-.food-tile.is-new .food-tile-name {
-  color: var(--accent);
-}
-
-/* Search results: wider, for longer names, and with their calories */
-.has-results.sheet .food-tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.has-results.sheet .food-tile-name {
-  -webkit-line-clamp: 2;
-}
-
-.food-tile-kcal {
-  float: right;
-}
-
-.food-tile-name {
+/* Names from the large tables are long, so they may take two lines */
+.food-option .food-name {
   display: -webkit-box;
-  overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.15;
-  overflow-wrap: break-word;
+  line-height: 1.2;
+  white-space: normal;
 }
 
-.food-tile-amount {
+.food-option .balance:not(.is-good) {
+  display: none;
+}
+
+.food-option .food-kcal {
+  grid-column: 4;
+}
+
+.food-option-amount {
+  grid-column: 3;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 1.3;
+  font-size: 13px;
   color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Results keep the keyboard, so touches don't go to the haptic switch. They go to the grid itself, which
-   stays in place through a whole touch while the results on it can be drawn again. */
-.has-results .food-grid .hx {
-  display: none !important;
-}
-
-.has-results .food-tile {
-  pointer-events: none;
-}
-
-.food-none {
-  margin: 0;
-  padding: 14px 4px;
-  font-size: 15px;
+.food-option.is-missing,
+.is-new .food-option-main {
   color: var(--text-dim);
+}
+
+.is-missing .food-option-amount,
+.is-new .food-option-amount {
+  grid-column: 2;
+}
+
+.is-new .food-name {
+  color: var(--accent);
+}
+
+.food-plus-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  min-height: 44px;
+  margin-right: -10px;
+  color: var(--text-dim);
+  touch-action: pan-y;
+}
+
+.food-option-main.is-pressed,
+.food-plus-btn.is-pressed {
+  opacity: 0.6;
+}
+
+/* Nothing is added while logged foods are picked */
+.food-meal-list.is-picking ~ .food-lower .food-options {
+  pointer-events: none;
+  opacity: 0.35;
+}
+
+/* The food being added takes the foods' place, and only the height it needs */
+.food-set {
+  display: none;
+  flex: none;
+  margin-top: auto;
+  padding-bottom: 6px;
+}
+
+.is-setting .food-lower {
+  flex: none;
+}
+
+/* While an amount is typed, with room for the bar iOS draws on top of the keyboard (see below) */
+.is-setting.has-lift .food-lower {
+  padding-bottom: 60px;
+}
+
+.is-setting .food-options {
+  display: none;
+}
+
+.is-setting .food-set {
+  display: block;
+}
+
+.food-set-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.food-set-top h3 {
+  margin: 0;
+  padding-left: 4px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.food-set-cancel {
+  flex: none;
+  height: 44px;
+  padding: 0 4px 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.food-set-cancel.is-pressed {
+  opacity: 0.6;
+}
+
+.food-set .amount-value {
+  padding-top: 0;
+}
+
+.food-set .dial {
+  margin: 0 -10px;
+}
+
+/* While searching, the search line stands under the meals and the foods found drop down from it, as far
+   as the keyboard. The 60 px are for the bar iOS draws over the page on top of the keyboard, whose
+   height it doesn't report. */
+.food-sheet.is-open.is-searching {
+  transform: translate3d(0, var(--view-top, 0px), 0);
+}
+
+.is-searching .food-meal-head,
+.is-searching .food-meal-list,
+.is-searching .food-scan-btn {
+  display: none;
+}
+
+.is-searching .food-lower {
+  padding-top: 0;
+  padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 60px));
+  transform: none;
+  transition: none;
+}
+
+.is-searching .food-bar {
+  order: -1;
+  margin: 0 0 8px;
+}
+
+.is-searching .food-options {
+  flex: 0 1 auto;
 }
 
 .food-bar {
@@ -3137,9 +3217,35 @@ html[data-toast] .food-meal-list {
   margin-top: 10px;
 }
 
-.food-search {
+.food-search-box {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
+}
+
+.food-clear-btn {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: none;
+  place-items: center;
+  width: 44px;
+  color: var(--text-dim);
+}
+
+.food-clear-btn.is-pressed {
+  opacity: 0.6;
+}
+
+.is-searching.has-query .food-clear-btn {
+  display: grid;
+}
+
+.is-searching .food-search {
+  padding-right: 44px;
+}
+
+.food-search {
+  width: 100%;
   height: 48px;
   padding: 0 14px;
   border: none;
@@ -3222,16 +3328,9 @@ html[data-toast] .food-meal-list {
     width: 100px;
   }
 
-  .food-tile {
-    padding-inline: 6px;
-  }
-
-  .food-tile-name {
-    font-size: 12px;
-  }
 }
 
-/* The amount under a sliding finger: above the grid, or above or below the row it belongs to (set in food.js) */
+/* The amount under a sliding finger: above or below the food it belongs to (set in food.js) */
 .food-slide {
   position: fixed;
   z-index: 75;
@@ -3331,10 +3430,6 @@ html[data-toast] .food-meal-list {
   z-index: 65;
 }
 
-#amount-delete-btn[hidden] {
-  display: none;
-}
-
 .amount-title {
   min-width: 0;
   overflow: hidden;
@@ -3412,21 +3507,6 @@ html[data-toast] .food-meal-list {
 
 .balance.is-good b {
   color: var(--accent);
-}
-
-.food-tile .balance {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-}
-
-/* The grid marks only the good ones; results show it for all, to choose between them */
-.food-sheet:not(.has-results) .food-tile .balance:not(.is-good) {
-  display: none;
-}
-
-.food-tile .balance svg {
-  width: 17px;
 }
 
 .food-sheet .sheet-top > .balance {

@@ -1,5 +1,5 @@
-// Everyday foods Scale knows without a connection: the first sixteen fill the food grid until
-// foods of your own take their places. Values are from USDA FoodData Central, which is public domain.
+// Everyday foods Scale's search knows without a connection. Values are from USDA FoodData Central,
+// which is public domain.
 // n name, u unit, k kcal and p protein grams in one unit, a usual amount, s step, x other words
 // people type, w grams in one piece, o the piece's word for foods that are weighed (a slice).
 export const COMMON_FOODS = {
@@ -146,11 +146,3 @@ export const COMMON_FOODS = {
   biryani: { n: 'Biryani', u: 'g', k: 1.45, p: 0.085, a: 250, s: 25, x: 'chicken mutton' },
   'fried-rice': { n: 'Fried rice', u: 'g', k: 1.74, p: 0.038, a: 250, s: 25 },
 };
-
-// The grid on a phone with no foods logged yet
-export const STARTER_GRID = [
-  'egg', 'milk', 'bread', 'butter',
-  'rice', 'roti', 'oats', 'curd',
-  'paneer', 'chicken-breast', 'dal', 'potato',
-  'banana', 'almonds', 'oil', 'sugar',
-];

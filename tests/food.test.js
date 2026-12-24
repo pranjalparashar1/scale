@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COMMON_FOODS, STARTER_GRID } from '../food-common.js';
+import { COMMON_FOODS } from '../food-common.js';
 import {
-  GRID_SIZE,
   addItems,
   balanceTilt,
   biggestFirst,
@@ -13,8 +12,6 @@ import {
   fillFoodCalories,
   formatAmount,
   getFood,
-  getGrid,
-  gridWith,
   groupByMeal,
   groupByTime,
   hasPhrase,
@@ -34,14 +31,15 @@ import {
   startingMeal,
   sumItems,
   typedRest,
+  usualFoods,
 } from '../food-core.js';
 
 const DAY = '2026-12-20';
 let serial = 0;
 const entry = (f, a, m = 0, t = 500) => ({ f, a, m, t, i: `t${(serial += 1)}` });
-const logWith = (entries, day = DAY, log = emptyFoodLog()) => addItems(log, day, entries, day).log;
+const logWith = (entries, day = DAY, log = emptyFoodLog()) => addItems(log, day, entries).log;
 
-test('1.44.0: every everyday food has a name, a unit and sane values, and the grid holds sixteen of them', () => {
+test('1.44.0: every everyday food has a name, a unit and sane values', () => {
   const names = new Set();
   for (const [id, food] of Object.entries(COMMON_FOODS)) {
     assert.ok(food.n && !names.has(food.n), `${id} needs its own name`);
@@ -52,9 +50,6 @@ test('1.44.0: every everyday food has a name, a unit and sane values, and the gr
     assert.ok(food.p * 4 <= food.k * 1.15 + 0.01, `${id}: ${food.p} g protein in ${food.k} kcal`);
     assert.ok(food.a >= food.s && food.s > 0, `${id}: usual amount and step`);
   }
-  assert.equal(STARTER_GRID.length, GRID_SIZE);
-  assert.equal(new Set(STARTER_GRID).size, GRID_SIZE);
-  assert.ok(STARTER_GRID.every((id) => COMMON_FOODS[id]));
 });
 
 test('1.44.0: logging a food keeps its kcal, and the day adds up to whole numbers', () => {
@@ -148,19 +143,17 @@ test('1.44.0: the Add food screen opens on the meal of the hour, or the one just
   assert.equal(startingMeal([{ m: 0, t: null }, { m: 1, t: null }], null), 2, 'a past day opens on its first empty meal');
 });
 
-test('1.44.0: a new food takes the place of one never logged, and nothing else moves', () => {
-  const start = getGrid(emptyFoodLog());
-  let log = logWith([entry('sugar', 5), entry('dates', 24)]);
-  const grid = getGrid(log);
-  assert.equal(grid[15], 'sugar', 'a logged food keeps its place');
-  assert.equal(grid[14], 'dates', 'the last food never logged gives up its place');
-  assert.deepEqual(grid.slice(0, 14), start.slice(0, 14));
-  // Once every place holds a food in use, a new one waits until one has not been used for two weeks
-  log = logWith(grid.map((id) => entry(id, 1)), '2026-12-01', log);
-  assert.deepEqual(gridWith(log, 'honey', '2026-12-10'), grid);
-  const later = gridWith(log, 'honey', '2026-12-20');
-  assert.equal(later.filter((id, i) => id !== grid[i]).length, 1);
-  assert.equal(later.includes('sugar') && later.includes('dates'), true, 'foods used since then stay');
+test('1.64.0: the foods to add are the ones you log, the most in this meal first', () => {
+  assert.deepEqual(usualFoods(emptyFoodLog(), 0), [], 'nothing Scale made up');
+  let log = logWith([entry('egg', 2), entry('milk', 200), entry('rice', 60, 1)], '2026-12-18');
+  log = logWith([entry('egg', 2), entry('rice', 60, 1), entry('curd', 100, 1)], '2026-12-19', log);
+  log = logWith([entry('oats', 50), entry('egg', 1), entry('rice', 60, 2)], '2026-12-20', log);
+  assert.deepEqual(usualFoods(log, 0), ['egg', 'oats', 'milk', 'rice', 'curd']);
+  assert.deepEqual(usualFoods(log, 1), ['rice', 'curd', 'egg', 'oats', 'milk']);
+  // A food made from a label but never logged is not one of them, nor one whose only entry was deleted
+  assert.equal(usualFoods(putFood(log, 'o:bar', { n: 'Bar', k: 4 }), 0).includes('o:bar'), false);
+  const [curd] = log.days['2026-12-19'].filter((item) => item.f === 'curd');
+  assert.equal(usualFoods(removeItem(log, '2026-12-19', curd.i), 1).includes('curd'), false);
 });
 
 test('1.44.0: search finds foods by any word, in English or Hindi, best first', () => {
@@ -186,16 +179,16 @@ test('1.44.0: a saved log reads back the same, and damage drops only what is dam
   damaged.foods.bad = { n: 'Bad', k: 'lots' };
   damaged.days[DAY].push({ i: 'a', f: 'bad', a: 1 }, { i: 'b', f: 'egg', a: -2 }, null);
   damaged.days.nonsense = [];
-  damaged.grid[3] = 'missing';
+  damaged.grid = ['egg', 'missing'];
   const clean = sanitizeFoodLog(damaged);
   assert.deepEqual(clean.days, log.days);
   assert.equal('bad' in clean.foods, false);
-  assert.equal(clean.grid[3], null);
+  assert.deepEqual(clean.grid.slice(0, 3), ['egg', null, null], 'the old grid is kept, sixteen places of it');
 });
 
 test('1.44.0: restoring adds days with no food here and never changes the others', () => {
-  const phone = logWith([entry('egg', 2)]);
-  let backup = logWith([entry('rice', 60)]);
+  const phone = { ...logWith([entry('egg', 2)]), grid: ['egg'] };
+  let backup = { ...logWith([entry('rice', 60)]), grid: ['rice', 'dates'] };
   backup = logWith([entry('dates', 24)], '2026-12-19', backup);
   const { log, daysAdded } = mergeFoodLog(phone, backup);
   assert.equal(daysAdded, 1);

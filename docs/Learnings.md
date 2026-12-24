@@ -62,3 +62,8 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-24: An invisible layer that made a list scroll (`v1.57.0`)
 - **`opacity: 0` with `pointer-events: none` is not out of the way in Chromium.** The update curtain, a clear fixed layer over the whole app, sat on top when Chromium decided whether a touch may be stopped, so `preventDefault()` in the food list's `touchmove` was ignored (`cancelable` was false) and the list scrolled away under a held food. Found by hiding things one at a time. Give a layer that only shows sometimes `visibility: hidden` as well. Not known whether Safari does the same.
 - **A slide along the direction a list scrolls needs a hold first and a refusal on every `touchmove` after it.** `touch-action: none` on the amount would also work, but then no scroll could start on that column, right where a thumb scrolls.
+
+## 2026-12-24: A grid of sixteen foods that hid the food you wanted (`v1.64.0`)
+- **Finding the food is the slow part, not logging it.** The grid, the line drawn through it and the slide on its tiles were built around how few touches a known food takes. The owner found drawing "pretty nice" but "hard to find the item", and asked why a food they never had was on it. A plain list of what they really log, and a search that looks like any other search, cost one tap more and are usable.
+- **Don't fill an empty place with an example.** Starter foods in the grid read as the app claiming "you eat this". An empty list says how it fills.
+- **A control you set by hand must not travel with the hand.** The amount's readout follows the finger's row, which was fine for one quick slide and wrong for setting a number. The dial now has one place, by the search line, and a Cancel you can see.

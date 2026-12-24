@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.63.0';
+const APP_VERSION = '1.64.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1294,8 +1294,9 @@ function syncKeyboardLift() {
   const vv = window.visualViewport;
   const over = food?.overSheet() ?? null;
   const covered = activeSheet || over ? coverHeight() - vv.height - vv.offsetTop : 0;
-  // The Add food screen is nearly as tall as the phone, so only its foods and search line move up
-  food?.setLift(covered > 80 && activeSheet === 'food' && !over ? Math.round(covered) : 0);
+  // The Add food screen is nearly as tall as the phone, so it makes room within itself
+  const isTyping = covered > 80 && activeSheet === 'food' && !over;
+  food?.setLift(isTyping ? Math.round(covered) : 0, isTyping ? Math.round(vv.offsetTop) : 0);
   // Under 80 px is a browser toolbar moving, not a keyboard
   const sheetEl = over ?? sheetEls[activeSheet ?? 'log'];
   const room = activeSheet === 'food' && !over ? 0 : coverHeight() - sheetEl.offsetHeight;
@@ -1346,7 +1347,7 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
   function land(target, x, y, t) {
     pull = null;
     if (!sheetEl.classList.contains('is-open')) return false;
-    const list = target.closest('.food-list');
+    const list = target.closest('.food-list, .food-options');
     if (list && list.scrollTop >= 1) return false;
     pull = {
       x,
@@ -3320,7 +3321,6 @@ food = mountFood({
   attachDrag,
   attachSheetDrag,
   reduceMotion,
-  TAP_PX,
   fitInput,
   shake: shakeElement,
   clearPress: clearActivePress,
