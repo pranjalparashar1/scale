@@ -4,10 +4,12 @@
 const SHARP = 3; // pixels of the picture for each px here
 const PAPER_W = 340;
 const MARGIN = 24; // black around the paper in the picture
+const TILT = 2 * Math.PI / 180; // how far the paper leans to the left, as one torn off by hand
 const PAD = 18; // from the paper's edge to its print
 const TOP = 22;
 const BOTTOM = 26;
-const HEAD_H = 81;
+const HEAD_H = 78;
+const COLUMNS_H = 21; // the columns' names, over the foods
 const MEAL_H = 21;
 const MEAL_GAP = 4;
 const ROW_H = 19;
@@ -28,6 +30,12 @@ export function tornEdge(width, tooth = 12, radius = 5.5) {
   return { count, step, r: Math.min(radius, step / 2 - 0.5) };
 }
 
+// The room a leaning paper takes up
+export function leaningBox(width, height, angle) {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  return { width: width * cos + height * sin, height: width * sin + height * cos };
+}
+
 // The longest start of a text that fits, with … where it was cut. measure gives a text's width.
 export function cutText(text, width, measure) {
   if (measure(text) <= width) return text;
@@ -46,46 +54,55 @@ export function receiptTotals({ total, target, protein }) {
   ];
 }
 
-function tracePaper(ctx, x, y, w, h) {
+function tracePaper(ctx, w, h) {
   const { count, step, r } = tornEdge(w);
   ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x + w, y);
-  ctx.lineTo(x + w, y + h);
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.lineTo(w, h);
   for (let i = count - 1; i >= 0; i -= 1) {
-    const cx = x + (i + 0.5) * step;
-    ctx.lineTo(cx + r, y + h);
-    ctx.arc(cx, y + h, r, 0, Math.PI, true);
+    const cx = (i + 0.5) * step;
+    ctx.lineTo(cx + r, h);
+    ctx.arc(cx, h, r, 0, Math.PI, true);
   }
-  ctx.lineTo(x, y + h);
+  ctx.lineTo(0, h);
   ctx.closePath();
 }
 
 /* data: { date, groups: [{ name, kcal, items: [{ name, amount, kcal }] }], rest the calories typed in,
-   total, target, protein }. Returns the paper on a canvas, with that much black around it, or none. */
+   total, target, protein }. Returns the leaning paper on a canvas, with that much black around it,
+   or none and as wide as its print is meant to be read, or as its place on the page. */
 export function drawReceipt(data, margin = 0) {
   const totals = receiptTotals(data);
   const foodsH = data.groups.reduce((sum, group) => sum + MEAL_H + group.items.length * ROW_H, 0)
     + Math.max(0, data.groups.length - 1) * MEAL_GAP + (data.rest !== 0 ? ROW_H + 6 : 0);
-  const paperH = TOP + HEAD_H + foodsH + 20 + totals.length * ROW_H + BOTTOM;
+  const paperH = TOP + HEAD_H + COLUMNS_H + foodsH + 20 + totals.length * ROW_H + BOTTOM;
 
   const canvas = document.createElement('canvas');
-  canvas.width = (PAPER_W + margin * 2) * SHARP;
-  canvas.height = (paperH + margin * 2) * SHARP;
+  const box = leaningBox(PAPER_W, paperH, TILT);
+  const width = box.width + margin * 2;
+  const height = box.height + margin * 2;
+  canvas.width = Math.ceil(width * SHARP);
+  canvas.height = Math.ceil(height * SHARP);
+  canvas.style.width = `min(100%, ${width.toFixed(1)}px)`;
   const ctx = canvas.getContext('2d');
   ctx.scale(SHARP, SHARP);
   if (margin > 0) {
     ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, PAPER_W + margin * 2, paperH + margin * 2);
+    ctx.fillRect(0, 0, width + 1, height + 1);
   }
-  tracePaper(ctx, margin, margin, PAPER_W, paperH);
+  // From here on, 0, 0 is the paper's own corner
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate(-TILT);
+  ctx.translate(-PAPER_W / 2, -paperH / 2);
+  tracePaper(ctx, PAPER_W, paperH);
   ctx.fillStyle = PAPER;
   ctx.fill();
 
-  const left = margin + PAD;
-  const right = margin + PAPER_W - PAD;
-  const middle = margin + PAPER_W / 2;
-  let y = margin + TOP;
+  const left = PAD;
+  const right = PAPER_W - PAD;
+  const middle = PAPER_W / 2;
+  let y = TOP;
 
   const write = (text, x, align, font, color = INK) => {
     ctx.font = font;
@@ -121,7 +138,9 @@ export function drawReceipt(data, margin = 0) {
   write(data.date, middle, 'center', `400 12px ${MONO}`, INK_DIM);
   y += 17;
   rule(1, RULE, [4, 3]);
-  y = margin + TOP + HEAD_H;
+  y = TOP + HEAD_H + 9;
+  write('kcal', right, 'right', `400 11px ${MONO}`, INK_DIM);
+  y = TOP + HEAD_H + COLUMNS_H;
 
   const row = (name, amount, kcal) => {
     y += ROW_H / 2;

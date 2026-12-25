@@ -4954,9 +4954,8 @@ p.align-more {
   display: none;
 }
 
-.receipt-paper {
+.receipt-paper { /* receipt.js sets its width */
   display: block;
-  width: min(100%, 340px);
   margin: 0 auto;
 }
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cutText, receiptTotals, tornEdge } from '../receipt.js';
+import { cutText, leaningBox, receiptTotals, tornEdge } from '../receipt.js';
 
 test('the torn edge has whole bites, as far from the left end as from the right', () => {
   for (const width of [300, 320, 340, 375]) {
@@ -18,6 +18,14 @@ test('a name is cut only when it is too long, and then fits', () => {
   assert.equal(cutText('Chickpeas, raw', 8, measure), 'Chickpe…');
   assert.equal(cutText('Rice and dal', 6, measure), 'Rice…');
   assert.equal(cutText('Rice', 0, measure), '…');
+});
+
+test('a leaning paper gets the room its corners need', () => {
+  assert.deepEqual(leaningBox(340, 600, 0), { width: 340, height: 600 });
+  const quarter = leaningBox(340, 600, Math.PI / 2);
+  assert.ok(Math.abs(quarter.width - 600) < 1e-9 && Math.abs(quarter.height - 340) < 1e-9);
+  const slight = leaningBox(340, 600, 2 * Math.PI / 180);
+  assert.ok(slight.width > 360 && slight.width < 361);
 });
 
 test('the totals say what is left or over', () => {
