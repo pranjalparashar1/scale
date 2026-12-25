@@ -431,15 +431,10 @@ export function rankFoods(log, query) {
 }
 
 
-// Nutrition facts available offline for one food at an amount (zero middle dots)
-export function describeFood(id, food, amount) {
-  const counted = countedAmount(food, amount);
+// Nutrition facts available offline for one food, whatever its amount
+export function describeFood(food) {
   const per100 = food.u === 'g' || food.u === 'ml';
   return {
-    amountText: counted ? `${formatAmount(food, amount)}, ${counted}` : formatAmount(food, amount),
-    kcal: foodKcal(food, amount),
-    protein: foodProtein(food, amount),
-    rating: proteinRating(food.k * 100, food.p * 100),
     perLabel: per100 ? `Per 100 ${food.u}` : `Per ${food.u}`,
     perKcal: per100 ? Math.round(food.k * 100) : Math.round(food.k),
     perProtein: per100 ? Math.round(food.p * 1000) / 10 : Math.round(food.p * 10) / 10,

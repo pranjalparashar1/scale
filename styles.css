@@ -1851,8 +1851,7 @@ body {
 }
 
 /* The ruler is the way in; the line under the number shows only while typing */
-#pane-weight .hero-input:not(:focus),
-.amount-value .hero-input:not(:focus) {
+#pane-weight .hero-input:not(:focus) {
   border-bottom-color: transparent;
 }
 
@@ -2224,8 +2223,9 @@ body {
 /* Short portrait screens (small iPhones, Safari with its toolbars): the calendar gives
    up height so the graph never slides under it */
 @media (orientation: portrait) and (max-height: 700px) {
-  /* Next to a keyboard, room for the foods matters more than the day */
-  .is-searching .sheet-top {
+  /* Next to a keyboard, room for the foods or the amount matters more than the day */
+  .is-searching .sheet-top,
+  .is-setting.has-lift :is(.sheet-top, .food-meal-head) {
     display: none;
   }
 
@@ -2318,23 +2318,28 @@ body {
     padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 8px));
   }
 
-  /* While typing an amount in landscape, hide the dial and search controls but keep Save/Add reachable */
   .sheet.is-setting.has-lift .food-lower {
+    position: relative;
+    inset: auto;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-
-  .is-setting.has-lift .food-set .dial,
-  .is-setting.has-lift .food-search-box,
-  .is-setting.has-lift .food-scan-btn {
-    display: none;
   }
 
   .is-setting.has-lift .food-bar {
     margin-top: 6px;
   }
 
-  .is-setting.has-lift .food-done-btn {
-    width: 100%;
+  .food-set .food-set-top,
+  .amount-sheet .food-set-top {
+    height: 30px;
+    min-height: 0;
+  }
+
+  .sheet .amount-sum {
+    margin-block: 2px 6px;
+  }
+
+  .amount-sheet .food-details {
+    margin-bottom: 4px;
   }
 
   .sheet .food-subview {
@@ -3528,9 +3533,23 @@ html[data-toast] .food-meal-list::after {
   flex: none;
 }
 
-/* While an amount is typed, with room for the bar iOS draws on top of the keyboard (see below) */
+/* While an amount is typed there is only room for the amount and the button that keeps it, over the meal's
+   foods where they are in the way. The 60 px are for the bar iOS draws on top of the keyboard (see below). */
 .is-setting.has-lift .food-lower {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  margin: 0;
   padding-bottom: 60px;
+}
+
+.has-lift .food-set :is(.dial, .food-details),
+.is-setting.has-lift :is(.food-search-box, .food-scan-btn) {
+  display: none;
+}
+
+.is-setting.has-lift .food-done-btn {
+  width: 100%;
 }
 
 .is-setting .food-options {
@@ -3563,70 +3582,68 @@ html[data-toast] .food-meal-list::after {
   place-items: center;
   width: 44px;
   height: 44px;
+  margin-left: -9px;
   color: var(--text-dim);
 }
 
-.food-set-delete[hidden],
-.food-set-cancel[hidden] {
+.food-set-delete[hidden] {
   display: none;
 }
 
 .food-set-cancel {
   flex: none;
   height: 44px;
+  margin-left: auto;
   padding: 0 4px 0 14px;
   font-size: 15px;
   font-weight: 600;
 }
 
-.food-details {
-  display: none;
-  gap: 8px;
-  padding: 4px 4px 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.is-setting.is-details .food-set .amount-value,
-.is-setting.is-details .food-set .amount-sum,
-.is-setting.is-details .food-set .dial {
-  display: none;
-}
-
-.is-setting.is-details .food-set .food-details {
-  display: grid;
-}
-
-.info-sheet .food-details {
-  display: grid;
-  margin: 4px 0 18px;
-}
-
-.food-details-hero {
+/* The name with the amount across from it, as in the list the food came from */
+.amount-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 2px;
+  gap: 14px;
 }
 
-.food-details-summary {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 650;
+/* A tap anywhere on it types the amount */
+.amount-field {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 92px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  background: var(--surface-3);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 44px;
+  color: var(--text-dim);
+}
+
+.amount-field input {
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
   color: var(--text);
+  font-size: 24px;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.food-details-hero .balance b {
-  font-size: 14px;
+.amount-field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
-.food-details-hero .balance.is-none {
-  display: none;
-}
-
-.food-details-rows {
-  display: grid;
-  gap: 0;
+.food-details {
+  padding: 2px 4px 8px;
+  font-variant-numeric: tabular-nums;
 }
 
 .food-detail-row {
@@ -3657,10 +3674,6 @@ html[data-toast] .food-meal-list::after {
 .food-row.is-set .food-amount {
   background: var(--surface-3);
   color: var(--text);
-}
-
-.food-set .amount-value {
-  padding-top: 0;
 }
 
 .food-set .dial {
@@ -3966,19 +3979,35 @@ html[data-toast] .food-meal-list::after {
   z-index: 65;
 }
 
+/* Names from the large tables are long, so they may take two lines */
 .amount-title {
-  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding-left: 4px;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.2;
 }
 
-.amount-value {
-  padding-bottom: 0;
+.amount-sheet .food-details {
+  margin-bottom: 12px;
 }
 
-.amount-sheet .dial {
-  margin-bottom: 16px;
+/* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */
+@media (max-height: 760px) {
+  .amount-sheet:has(.amount-field :focus) :is(.dial, .food-details) {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .amount-sheet:has(.amount-field :focus) .seg-control {
+    display: none;
+  }
 }
 
 .amount-line {
@@ -4061,9 +4090,10 @@ html[data-toast] .food-meal-list::after {
 .amount-sum {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 10px;
-  margin-bottom: 14px;
+  min-height: 20px;
+  margin: 8px 4px 14px;
 }
 
 .amount-sum .amount-line {

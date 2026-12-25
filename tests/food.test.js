@@ -270,8 +270,7 @@ test('a number can be part of a name', () => {
 });
 
 test('describeFood returns compact offline nutrition facts with no middle dots', () => {
-  const egg = describeFood('egg', COMMON_FOODS.egg, 2);
-  assert.equal(egg.amountText, '2 eggs');
+  const egg = describeFood(COMMON_FOODS.egg);
   assert.equal(egg.perLabel, 'Per egg');
   assert.equal(egg.perKcal, 72);
   assert.equal(egg.perProtein, 6.3);
@@ -279,29 +278,26 @@ test('describeFood returns compact offline nutrition facts with no middle dots',
   assert.equal(egg.barcode, null);
   assert.equal(egg.density, 8.8);
 
-  const milk = describeFood('milk', COMMON_FOODS.milk, 250);
-  assert.equal(milk.amountText, '250 ml');
+  const milk = describeFood(COMMON_FOODS.milk);
   assert.equal(milk.perLabel, 'Per 100 ml');
   assert.equal(milk.perKcal, 61);
   assert.equal(milk.perProtein, 3.1);
   assert.equal(milk.portion, null);
   assert.equal(milk.barcode, null);
 
-  const usda = describeFood('u:tofu', { n: 'Tofu', u: 'g', k: 0.76, p: 0.08, a: 100, s: 10, w: 85, o: 'block' }, 170);
-  assert.equal(usda.amountText, '170 g, 2 blocks');
+  const usda = describeFood({ n: 'Tofu', u: 'g', k: 0.76, p: 0.08, a: 100, s: 10, w: 85, o: 'block' });
   assert.equal(usda.portion, '1 block is 85 g');
   assert.equal(usda.barcode, null);
 
-  const packet = describeFood('b:8901234', { n: 'Protein shake', u: 'ml', k: 0.8, p: 0.1, a: 250, s: 50, c: '8901234' }, 250);
+  const packet = describeFood({ n: 'Protein shake', u: 'ml', k: 0.8, p: 0.1, a: 250, s: 50, c: '8901234' });
   assert.equal(packet.barcode, '8901234');
 
-  const own = describeFood('m:1', { n: 'Homemade mix', u: 'g', k: 0, p: 0, a: 50, s: 5, y: 1 }, 50);
+  const own = describeFood({ n: 'Homemade mix', u: 'g', k: 0, p: 0, a: 50, s: 5, y: 1 });
   assert.equal(own.barcode, null);
   assert.equal(own.density, null);
-  assert.equal(own.rating, null);
 
   for (const d of [egg, milk, usda, packet, own]) {
-    for (const s of [d.amountText, d.perLabel, d.portion, d.barcode]) {
+    for (const s of [d.perLabel, d.portion, d.barcode]) {
       assert.ok(!s || !s.includes('·'));
     }
   }

@@ -62,7 +62,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Card | The day's foods, meal by meal, on a card pulled up by the Calories Log Button; the same card as the Add Food Screen, out of sight until then | `#food-card` in `index.html` |
 | Food Header | The card's head, with the day, kcal and protein; tapping it puts the card away | `#food-head` in `index.html` |
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
-| Food Row | One logged food: name, amount and kcal; tapping the name opens its nutrition details, tapping the amount opens its dial (or the Food Amount Sheet on the Food Card), holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
+| Food Row | One logged food: name, amount and kcal; tapping it opens it as Food Being Added on the Add Food Screen, or on the Food Amount Sheet from the Food Card, holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Select Foods Button | Rounded Select button at the top right of a list of logged foods; starts picking several, and reads Cancel until that ends | `#food-select-btn` and `#food-meal-select-btn` in `index.html` |
 | Pick Bar | Stands in place of the search line or of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
@@ -89,11 +89,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
 | Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line | `#food-options` in `index.html` |
-| Food To Add | One of them, with the amount used last and its kcal: a tap opens its nutrition details, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
+| Food To Add | One of them, with the amount used last and its kcal: a tap opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Add At Once Button | The plus at its right end; logs the amount the row shows, in one tap | `.food-plus-btn` built in `food.js` |
-| Food Being Added | Right above the search line, in place of the list: shows a food's nutrition details with Add (or Done and a bin for a logged food), or the amount dial with Save when a logged food's amount is tapped | `#food-set` in `index.html` |
-| Food Details | Compact nutrition details stored for a food: amount, calories, protein, protein rating, per 100 g/ml or piece, protein per 100 kcal, portion weight, and barcode when present | `#set-details` and `#info-details` in `index.html` |
-| Cancel Adding Button | Puts that details or dial panel away with nothing logged | `#set-cancel-btn` in `index.html` |
+| Food Being Added | Right above the search line, in place of the list: one food's card, with Cancel, its name, its amount to type or turn, and its nutrition details; a logged food has a bin as well | `#food-set` in `index.html` |
+| Food Details | A food's values under its dial: per 100 g, 100 ml or piece, protein per 100 kcal, portion weight, and barcode when present | `#set-details` and `#amount-details` in `index.html` |
+| Cancel Adding Button | At the top of a food's card; puts it away with nothing logged or changed | `#set-cancel-btn` and `#amount-cancel-btn` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
 | Barcode Sheet | Inline live camera view inside Add Food Screen, until a barcode is read | `#food-scan` in `index.html` |
 | Cancel Scan Button | Closes the inline Barcode Sheet and returns to Add Food | `#scan-cancel-btn` in `index.html` |
@@ -115,12 +115,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the card that holds the food |
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
-| Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while adding from details, Done while inspecting a logged food, Save while changing a logged food's amount, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
-| Food Amount Sheet | One logged food, opened by tapping its amount on the Food Card: its amount and meal, with Save and delete | `#amount-sheet` in `index.html` |
-| Food Details Sheet | One logged food's nutrition details, opened by tapping its name on the Food Card, with delete and Done | `#info-sheet` in `index.html` |
-| Close Food Details Button | Closes the Food Details Sheet | `#info-done-btn` in `index.html` |
-| Delete Food Button | The bin beside a logged food's name where its amount or details show; deletes the food | `#amount-delete-btn`, `#info-delete-btn` and `#set-delete-btn` in `index.html` |
-| Amount Numeric Input | The amount in grams, millilitres or pieces | `#amount-input` in `index.html` |
+| Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food to add is open, Save while a logged one is, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
+| Food Amount Sheet | One logged food, opened by tapping it on the Food Card: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
+| Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |
+| Amount Numeric Input | The amount in grams, millilitres or pieces, in the field across from the food's name | `#set-input` and `#amount-input` in `index.html` |
 | Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
 | Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds at the dots: the amount it opened with and amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
 | Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |
