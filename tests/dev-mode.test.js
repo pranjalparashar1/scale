@@ -92,12 +92,12 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   // Neither the calendar, the food card nor a sheet has a border of its own or one from .panel
   assert.doesNotMatch(css, /\.(panel|calendar-panel|food-card)\s*\{[^}]*border(-(top|right|bottom|left))?:/);
   assert.doesNotMatch(css, /\.sheet\s*\{[^}]*border(-(top|right|bottom|left))?:/);
-  assert.match(css, /\.dock-btn\s*\{[^}]*border:\s*none;/);
+  assert.doesNotMatch(css, /\.dock-btn\s*\{[^}]*(border|background):/);
   assert.doesNotMatch(css, /repeating-linear-gradient/);
   assert.doesNotMatch(css, /\.cal-bar\b/);
   assert.doesNotMatch(html, /seg-range|seg-detail|reset-all-btn|accountability-line|setting-hint|Morning · Weight|Night · Calories/);
   assert.doesNotMatch(js, /Daily Weigh-In Dot|✓/);
-  assert.match(html, /id="dock-cal-delta"/);
+  assert.match(html, /id="dock-cal-val"/);
   assert.match(js, /Weight Y-Axis/);
   assert.match(js, /function commitLogSheet\(\)[\s\S]*?releaseDay\(\);/);
   assert.match(js, /new ResizeObserver/);

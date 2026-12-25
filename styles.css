@@ -1194,12 +1194,12 @@ html[data-kbd] :focus-visible {
   font-weight: 700;
 }
 
-/* Bottom Quick-Log Dock — Clear of Bottom 20px Home-Swipe Zone */
+/* The day's three values along the bottom, and the plus that adds one, in the same place as on the logbook */
 .log-dock {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 60px;
+  gap: 4px;
   height: var(--dock-height);
   padding-top: 6px;
   padding-bottom: max(20px, env(safe-area-inset-bottom));
@@ -1212,33 +1212,10 @@ html[data-kbd] :focus-visible {
   justify-content: center;
   gap: 1px;
   min-width: 0;
-  padding: 8px 11px;
-  border-radius: var(--radius-button);
-  background: var(--surface-2);
-  border: none;
+  height: 60px;
+  padding: 0 4px;
   text-align: left;
   transition: transform 160ms ease;
-}
-
-/* While a day is spotlit on the calendar, the three buttons that log it carry a faint white glow.
-   The glow is a layer of its own that only fades, so nothing is repainted per frame. */
-.dock-btn {
-  position: relative;
-}
-
-.dock-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 2px 14px rgba(255, 255, 255, 0.1);
-  opacity: 0;
-  transition: opacity 240ms ease;
-  pointer-events: none;
-}
-
-.log-dock.is-spotlit .dock-btn::after {
-  opacity: 1;
 }
 
 .dock-btn.is-pressed {
@@ -1246,71 +1223,64 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-.dock-btn.is-primed {
-  background: var(--accent);
-  color: var(--accent-text);
-}
-
-.dock-btn.is-primed .dock-kicker {
-  color: var(--accent-text);
-  opacity: 0.78;
-}
-
 .dock-kicker {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--text-dim);
   max-width: 100%;
   overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 380px) {
-  .dock-btn {
-    padding-inline: 10px;
-  }
-
-  .dock-kicker {
-    letter-spacing: 0;
-  }
-}
-
-.dock-val-row {
-  width: 100%;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-}
-
 .dock-val {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   white-space: nowrap;
 }
 
-.dock-delta {
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  margin-left: auto;
-  white-space: nowrap;
+.dock-val.is-missing {
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
-.dock-delta.is-ok {
-  color: var(--ok);
+.cal-add .drop-btn,
+.add-food-btn {
+  display: grid;
+  place-content: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 18px;
 }
 
-.dock-delta.is-over {
-  color: var(--over);
+/* The plus becomes a cross while its menu is open */
+.cal-add.is-open .drop-btn svg {
+  transform: rotate(45deg);
 }
 
-.dock-delta[hidden] {
-  display: none;
+.cal-add .drop-list {
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: 168px;
+  transform-origin: calc(100% - 30px) 100%;
+}
+
+.cal-add .drop-option {
+  height: 54px;
+  padding: 0 18px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.home-panels {
+  transition: opacity 200ms ease;
+}
+
+.cal-page:has(.cal-add.is-open) .home-panels {
+  opacity: 0.45;
 }
 
 /* Bottom Sheets — Pre-Laid-Out GPU Layer for Zero-Lag 120Hz Open & Interactive Drag */
@@ -3302,16 +3272,10 @@ p.align-more {
 }
 
 .add-food-btn {
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
   margin-left: auto;
-  padding: 0;
-  border-radius: 18px;
 }
 
-/* How the card shows the day. Its menu opens upward, from the middle of the button.
+/* How the logbook shows the day. Its menu opens upward, from the middle of the button.
    The button is wider than its longest choice, so it never changes size */
 .food-view {
   --corner: var(--radius-button);
@@ -4674,8 +4638,7 @@ html[data-toast] .food-meal-list::after {
 @media (hover: hover) and (pointer: fine) {
   .icon-btn:hover,
   .month-btn:hover:not(:disabled),
-  .mini-nav-btn:hover:not(:disabled),
-  .dock-btn:hover:not(.is-primed) {
+  .mini-nav-btn:hover:not(:disabled) {
     background: var(--surface-3);
   }
   .cal-cell:hover:not(:disabled) {

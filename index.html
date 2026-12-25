@@ -226,19 +226,26 @@
         <footer class="log-dock" aria-label="Today's quick log" data-part="Quick-Log Dock">
           <button id="dock-weight-btn" class="dock-btn" type="button" data-part="Weight Log Button">
             <span id="dock-weight-kicker" class="dock-kicker">Weight</span>
-            <span id="dock-weight-val" class="dock-val">Log weight</span>
+            <span id="dock-weight-val" class="dock-val">Not yet</span>
           </button>
           <button id="dock-cal-btn" class="dock-btn" type="button" data-part="Calories Log Button">
             <span id="dock-cal-kicker" class="dock-kicker">Calories</span>
-            <span class="dock-val-row">
-              <span id="dock-cal-val" class="dock-val">Log calories</span>
-              <span id="dock-cal-delta" class="dock-delta" hidden></span>
-            </span>
+            <span id="dock-cal-val" class="dock-val">Not yet</span>
           </button>
           <button id="dock-sleep-btn" class="dock-btn" type="button" data-part="Sleep Log Button">
             <span id="dock-sleep-kicker" class="dock-kicker">Sleep</span>
-            <span id="dock-sleep-val" class="dock-val">Log sleep</span>
+            <span id="dock-sleep-val" class="dock-val">Not yet</span>
           </button>
+          <div id="cal-add" class="drop cal-add">
+            <button class="drop-btn primary-btn" type="button" aria-label="Add" aria-expanded="false" aria-controls="cal-add-list" data-part="Calendar Add Button">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <div id="cal-add-list" class="drop-list" role="group" aria-label="Add" inert data-part="Calendar Add Popover">
+              <button class="drop-option" type="button" data-value="weight" data-part="Calendar Add Option">Weight</button>
+              <button class="drop-option" type="button" data-value="calories" data-part="Calendar Add Option">Calories</button>
+              <button class="drop-option" type="button" data-value="sleep" data-part="Calendar Add Option">Sleep</button>
+            </div>
+          </div>
         </footer>
         </div>
         </div>
@@ -723,7 +730,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.96.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.97.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>

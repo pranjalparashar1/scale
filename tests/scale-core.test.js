@@ -13,7 +13,6 @@ import {
   computeSleepBarHeight,
   sleepBarColour,
   sleepTileColour,
-  formatCalorieDelta,
   formatDateKey,
   formatRelativeDay,
   formatReached,
@@ -31,7 +30,6 @@ import {
   groupBars,
   yearIfOld,
   getLatestReading,
-  getPromptFocus,
   describeSleepTimes,
   describeWeighIn,
   formatClock,
@@ -79,9 +77,6 @@ test('weight formatting and rounding work cleanly in kg', () => {
 test('calorie formatting and status classification', () => {
   assert.deepEqual([1899, 1900, 2000, 2100, 2101].map((kcal) => getCalorieStatus(kcal, 2000)), ['under', 'on', 'on', 'on', 'over']);
   assert.equal(getCalorieStatus(null, 2000), 'none');
-  assert.equal(formatCalorieDelta(-150), '−150');
-  assert.equal(formatCalorieDelta(240), '+240');
-  assert.equal(formatCalorieDelta(0), '0');
 });
 
 test('upsertEntry merges partial updates and prunes empty days', () => {
@@ -159,16 +154,6 @@ test('the count under the month says how many logged days reached the target', (
   assert.equal(formatReached(cells(11, 8), 'sleep', 8), '0 of 2 met 8h');
   assert.equal(formatReached(cells(11, 7.5), 'sleep', 7.5), '1 of 2 met 7h30');
   assert.equal(formatReached(cells(9, 8), 'calories'), '');
-});
-
-test('time-of-day prompt focus prioritizes weight in morning and calories at night', () => {
-  const morning = new Date(2026, 11, 19, 8, 0);
-  const evening = new Date(2026, 11, 19, 20, 0);
-  assert.equal(getPromptFocus(morning, null), 'weight');
-  assert.equal(getPromptFocus(morning, { weightKg: 74.2 }), 'calories');
-  assert.equal(getPromptFocus(evening, null), 'calories');
-  assert.equal(getPromptFocus(evening, { calories: 1900 }), 'weight');
-  assert.equal(getPromptFocus(evening, { weightKg: 74.2, calories: 1900 }), 'done');
 });
 
 test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fields', () => {

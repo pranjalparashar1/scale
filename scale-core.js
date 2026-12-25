@@ -238,14 +238,6 @@ export function formatCalories(kcal) {
   return Math.round(kcal).toLocaleString('en-US');
 }
 
-export function formatCalorieDelta(delta) {
-  if (typeof delta !== 'number' || !Number.isFinite(delta)) return '—';
-  const rounded = Math.round(delta);
-  if (rounded === 0) return '0';
-  const sign = rounded > 0 ? '+' : '−';
-  return `${sign}${Math.abs(rounded).toLocaleString('en-US')}`;
-}
-
 // A day is on target within this many kcal of it, either way. It is the same rule for losing, keeping
 // and gaining weight.
 export const CALORIE_SLACK = 100;
@@ -581,18 +573,6 @@ export function formatReached(cells, view, sleepTargetHours = DEFAULT_SETTINGS.s
   if (!logged.length) return '';
   const reached = logged.filter((cell) => (isSleep ? cell.sleepStatus === 'met' : cell.status === 'on')).length;
   return `${reached} of ${logged.length} ${isSleep ? `met ${formatSleepShort(sleepTargetHours)}` : 'on target'}`;
-}
-
-export function getPromptFocus(nowDate, todayEntry) {
-  const hour = nowDate.getHours();
-  const hasWeight = typeof todayEntry?.weightKg === 'number';
-  const hasCalories = typeof todayEntry?.calories === 'number';
-
-  if (hasWeight && hasCalories) return 'done';
-  if (hour < 15) {
-    return hasWeight ? 'calories' : 'weight';
-  }
-  return hasCalories ? 'weight' : 'calories';
 }
 
 export function computeCalorieBalanceBar(calories, target = DEFAULT_SETTINGS.calorieTarget, maxAbsDelta = 400, maxHalfHeight = 14) {

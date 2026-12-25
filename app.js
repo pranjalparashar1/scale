@@ -12,7 +12,6 @@ import {
   yearIfOld,
   groupBars,
   getCalorieStatus,
-  formatCalorieDelta,
   formatCalories,
   formatDateKey,
   formatRelativeDay,
@@ -31,7 +30,6 @@ import {
   stepValue,
   getGraphWindow,
   getLatestReading,
-  getPromptFocus,
   describeSleepTimes,
   describeWeighIn,
   formatClock,
@@ -62,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.96.0';
+const APP_VERSION = '1.97.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -119,7 +117,6 @@ const els = {
   dockCalBtn: $('dock-cal-btn'),
   dockCalKicker: $('dock-cal-kicker'),
   dockCalVal: $('dock-cal-val'),
-  dockCalDelta: $('dock-cal-delta'),
   dockSleepBtn: $('dock-sleep-btn'),
   dockSleepKicker: $('dock-sleep-kicker'),
   dockSleepVal: $('dock-sleep-val'),
@@ -1164,8 +1161,6 @@ function renderSelection() {
   const tile = activeKey ? els.calendarGrid.querySelector(`[data-date="${activeKey}"]`) : null;
   tile?.classList.add('is-selected');
   els.calendarGrid.classList.toggle('is-spotlit', Boolean(tile));
-  // The dock's three buttons belong to the picked day, so they stand out with it
-  els.dockWeightBtn.parentElement.classList.toggle('is-spotlit', Boolean(tile));
 }
 
 // Everything on the main screen that follows the active day
@@ -1176,48 +1171,36 @@ function renderActiveDay() {
   food?.renderCard();
 }
 
+let shownDock = null; // the day and the three values last shown
+
 function renderDock() {
-  const entries = getActiveEntries();
   const activeKey = getActiveDateKey() || todayKey;
-  const activeEntry = entries[activeKey];
-  const { calorieTarget } = persisted.settings;
-  const isToday = activeKey === todayKey;
-  const focus = isToday ? getPromptFocus(new Date(), activeEntry) : null;
+  const entry = getActiveEntries()[activeKey];
 
   // A picked day is already named by the spotlight and the graph, so only say "today" when the
   // calendar is on another month and nothing there is picked
   const viewingToday = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-  const dayLabel = isToday && !viewingToday ? ', today' : '';
-  els.dockWeightKicker.textContent = `Weight${dayLabel}`;
-  els.dockCalKicker.textContent = `Calories${dayLabel}`;
-  els.dockSleepKicker.textContent = `Sleep${dayLabel}`;
-
-  if (typeof activeEntry?.weightKg === 'number') {
-    els.dockWeightVal.textContent = formatWeight(activeEntry.weightKg);
-  } else {
-    els.dockWeightVal.textContent = 'Log weight';
-  }
-
-  if (typeof activeEntry?.calories === 'number') {
-    const diff = activeEntry.calories - calorieTarget;
-    els.dockCalVal.textContent = formatCalories(activeEntry.calories);
-    els.dockCalDelta.hidden = false;
-    els.dockCalDelta.textContent = formatCalorieDelta(diff);
-    els.dockCalDelta.className = `dock-delta ${getCalorieStatus(activeEntry.calories, calorieTarget) === 'over' ? 'is-over' : 'is-ok'}`;
-  } else {
-    els.dockCalVal.textContent = 'Log calories';
-    els.dockCalDelta.hidden = true;
-    els.dockCalDelta.textContent = '';
-  }
-
-  if (typeof activeEntry?.sleepHours === 'number') {
-    els.dockSleepVal.textContent = formatSleep(activeEntry.sleepHours);
-  } else {
-    els.dockSleepVal.textContent = 'Log sleep';
-  }
-
-  els.dockWeightBtn.classList.toggle('is-primed', focus === 'weight');
-  els.dockCalBtn.classList.toggle('is-primed', focus === 'calories');
+  const dayLabel = activeKey === todayKey && !viewingToday ? ', today' : '';
+  const values = [
+    [els.dockWeightKicker, 'Weight', els.dockWeightVal, typeof entry?.weightKg === 'number' ? formatWeight(entry.weightKg) : null],
+    [els.dockCalKicker, 'Calories', els.dockCalVal, typeof entry?.calories === 'number' ? formatCalories(entry.calories) : null],
+    [els.dockSleepKicker, 'Sleep', els.dockSleepVal, typeof entry?.sleepHours === 'number' ? formatSleep(entry.sleepHours) : null],
+  ];
+  values.forEach(([kicker, name, el, text], n) => {
+    kicker.textContent = `${name}${dayLabel}`;
+    el.textContent = text ?? 'Not yet';
+    el.classList.toggle('is-missing', text === null);
+    // One that was just saved comes in yellow at its place
+    const isNew = shownDock?.day === activeKey && shownDock.texts[n] !== text && text !== null;
+    if (!isNew || isLogShown || reduceMotion()) return;
+    el.animate?.([
+      { color: 'var(--accent)', opacity: 0, transform: 'translate3d(0, 9px, 0)' },
+      { color: 'var(--accent)', opacity: 1, transform: 'none', offset: 0.35 },
+      { color: 'var(--accent)', offset: 0.75 },
+      { transform: 'none' },
+    ], { duration: 1100, delay: 160, fill: 'backwards', easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  });
+  shownDock = { day: activeKey, texts: values.map(([, , , text]) => text) };
 }
 
 function renderAll(dropDateKey = null) {
@@ -2814,6 +2797,7 @@ function attachDropdown(root, { name, onPick }) {
   function setOpen(open) {
     if (isOpen === open) return;
     isOpen = open;
+    if (open) hideToast(); // it would lie over a menu at the bottom and take its taps
     // Only here, so the list stays as it is while it closes
     if (open && label) {
       for (const option of options) {
@@ -2923,6 +2907,14 @@ const calView = attachDropdown(els.calView, {
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
 els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));
 els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', getActiveDateKey() || todayKey));
+
+attachDropdown($('cal-add'), {
+  name: 'Add',
+  onPick(what) {
+    if (what === 'calories') food.open();
+    else openLogSheet(what, getActiveDateKey() || todayKey);
+  },
+});
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.backdrop.addEventListener('click', closeSheets);
