@@ -122,6 +122,7 @@ export async function readZip(buffer) {
   for (let n = 0; n < count; n += 1) {
     if (view.getUint32(pos, true) !== 0x02014b50) throw new Error('damaged zip');
     const method = view.getUint16(pos + 10, true);
+    const crc = view.getUint32(pos + 16, true);
     const compressedSize = view.getUint32(pos + 20, true);
     const size = view.getUint32(pos + 24, true);
     const nameLength = view.getUint16(pos + 28, true);
@@ -140,16 +141,18 @@ export async function readZip(buffer) {
       const rest = name.slice(slash + 1);
       if (rest === MANIFEST || rest === 'README.txt' || rest.startsWith('photos/')) shortName = rest;
     }
-    files.set(shortName, { method, raw, size });
+    files.set(shortName, { method, raw, size, crc });
   }
   return {
     has: (name) => files.has(name),
     async read(name) {
       const file = files.get(name);
       if (!file) return null;
-      if (file.method === 0) return file.raw;
-      if (file.method === 8) return inflateRaw(file.raw);
-      throw new Error('unsupported zip');
+      if (file.method !== 0 && file.method !== 8) throw new Error('unsupported zip');
+      const data = file.method === 0 ? file.raw : await inflateRaw(file.raw);
+      // The zip's own checksum: one changed byte could otherwise pass for another weight
+      if (crc32(data) !== file.crc) throw new Error('damaged file');
+      return data;
     },
   };
 }
@@ -193,7 +196,8 @@ export class BackupError extends Error {
   }
 }
 
-// Reads a backup of any version up to this one into { savedAt, state, food, outlines, photos: [{ key, record }] }
+// Reads a backup of any version up to this one into { savedAt, state, food, outlines, photos: [{ key, record }],
+// photosLost: how many photos it lists that can't be read }
 export async function readBackup(buffer) {
   let zip;
   try {
@@ -218,6 +222,7 @@ export async function readBackup(buffer) {
   if (!state) throw new BackupError('damaged');
   const food = sanitizeFoodLog(manifest.food) ?? emptyFoodLog();
   const photos = [];
+  let photosLost = 0;
   for (const photo of Array.isArray(manifest.photos) ? manifest.photos : []) {
     if (!PHOTO_KEY_RE.test(photo?.key) || typeof photo.file !== 'string') continue;
     let bytes;
@@ -226,7 +231,10 @@ export async function readBackup(buffer) {
     } catch {
       bytes = null;
     }
-    if (!bytes || bytes.length === 0) continue;
+    if (!bytes || bytes.length === 0) {
+      photosLost += 1;
+      continue;
+    }
     photos.push({
       key: photo.key,
       record: {
@@ -238,5 +246,5 @@ export async function readBackup(buffer) {
       },
     });
   }
-  return { savedAt: manifest.savedAt, state, food, outlines: sanitizeOutlines(manifest.outlines), photos };
+  return { savedAt: manifest.savedAt, state, food, outlines: sanitizeOutlines(manifest.outlines), photos, photosLost };
 }

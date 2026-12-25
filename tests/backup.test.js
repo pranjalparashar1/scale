@@ -102,3 +102,21 @@ test('1.21.0: restoring fills in only what the phone is missing', () => {
   assert.deepEqual(entries, { '2026-12-10': { weightKg: 74, calories: 1800 }, '2026-12-11': { calories: 2000 }, '2026-12-12': { sleepHours: 7 } });
   assert.equal(daysAdded, 2);
 });
+
+test('a changed byte is noticed: in the numbers nothing is read, in a photo that photo is left out', async () => {
+  const state = { settings: {}, entries: { '2026-12-20': { weightKg: 78.47 } } };
+  const record = { bytes: new Uint8Array(500).fill(7).buffer, type: 'image/jpeg', width: 3, height: 4, savedAt: 1 };
+  const photos = ['2026-12-20/body', '2026-12-20/face'].map((key) => ({ key, record }));
+  const file = join(buildBackup({ state, photos, appVersion: 'test' }));
+
+  const numbers = Buffer.from(file);
+  numbers[numbers.indexOf('78.47')] = '9'.charCodeAt(0);
+  await assert.rejects(readBackup(numbers), (err) => err instanceof BackupError && err.reason === 'damaged');
+
+  const photo = Buffer.from(file);
+  photo[photo.indexOf(Buffer.alloc(20, 7)) + 30] = 8;
+  const read = await readBackup(photo);
+  assert.equal(read.photos.length, 1);
+  assert.equal(read.photosLost, 1);
+  assert.equal((await readBackup(file)).photosLost, 0);
+});

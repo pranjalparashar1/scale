@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.14';
+const APP_VERSION = '1.101.15';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2399,6 +2399,9 @@ els.restoreInput.addEventListener('change', async () => {
     } catch (err) {
       photoProblem = err?.name === 'QuotaExceededError' ? 'There isn’t room for all the photos.' : 'The photos couldn’t be saved on this phone.';
     }
+    if (!photoProblem && backup.photosLost > 0) {
+      photoProblem = `${countText(backup.photosLost, 'photo')} in that file ${backup.photosLost === 1 ? 'is' : 'are'} damaged.`;
+    }
     const outlinesAdded = lapse.addOutlines(backup.outlines);
     requestDurableStorage();
     renderAll();
@@ -2422,7 +2425,9 @@ els.restoreInput.addEventListener('change', async () => {
           ? 'That backup is from a newer Scale. Update Scale, then try again.'
           : err?.name === 'QuotaExceededError'
             ? 'There isn’t room on this phone for all of that backup.'
-            : 'That backup couldn’t be read.';
+            : err?.reason === 'damaged'
+              ? 'That backup is damaged, so nothing was restored.'
+              : 'That backup couldn’t be read.';
     showToast(message, { duration: 4000 });
     renderAll();
     renderPhotoSlots();
