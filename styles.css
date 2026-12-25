@@ -2668,9 +2668,11 @@ body {
   cursor: grab;
 }
 
+/* The window of the bright line slides out over the play button, so a press goes through it */
 .lapse-layer {
   position: absolute;
   inset: 0;
+  pointer-events: none;
 }
 
 .lapse-layer svg {
