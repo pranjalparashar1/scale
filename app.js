@@ -62,7 +62,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.92.0';
+const APP_VERSION = '1.93.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2772,7 +2772,8 @@ function rippleCalendar(oldFaces) {
 
 /* A dropdown (.drop in styles.css): the button says what is shown now, the list holds the choices. It
    closes on a choice, a touch elsewhere, a scroll or Escape. onPick gets a choice that changes what is
-   shown. */
+   shown. A button without words (no .drop-label) has a menu of things to do instead: nothing is ticked,
+   and onPick gets every choice. */
 function attachDropdown(root, { name, onPick }) {
   const button = root.querySelector('.drop-btn');
   const label = root.querySelector('.drop-label');
@@ -2793,7 +2794,7 @@ function attachDropdown(root, { name, onPick }) {
     if (isOpen === open) return;
     isOpen = open;
     // Only here, so the list stays as it is while it closes
-    if (open) {
+    if (open && label) {
       for (const option of options) {
         const isCurrent = option.dataset.value === shown;
         option.classList.toggle('is-current', isCurrent);
@@ -2807,6 +2808,12 @@ function attachDropdown(root, { name, onPick }) {
 
   function pick(option) {
     const hadFocus = list.contains(document.activeElement);
+    if (!label) {
+      setOpen(false);
+      if (hadFocus) button.focus({ preventScroll: true });
+      onPick(option.dataset.value);
+      return;
+    }
     const isNew = option.dataset.value !== shown;
     show(option.dataset.value);
     setOpen(false);
@@ -2835,9 +2842,10 @@ function attachDropdown(root, { name, onPick }) {
   }, { capture: true });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !isOpen) return;
+    e.stopPropagation(); // the sheet under it stays open
     setOpen(false);
     button.focus();
-  });
+  }, { capture: true });
   els.mainStage.addEventListener('scroll', () => setOpen(false), { passive: true });
   return { show };
 }

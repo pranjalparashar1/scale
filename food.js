@@ -73,7 +73,8 @@ export function mountFood(app) {
     card: $('food-card'),
     top: $('food-top'),
     head: $('food-head'),
-    select: $('food-select-btn'),
+    more: $('food-more'),
+    cancel: $('food-cancel-btn'),
     title: $('food-title'),
     sum: $('food-sum'),
     list: $('food-list'),
@@ -81,7 +82,8 @@ export function mountFood(app) {
     actions: $('food-actions'),
     pickBar: $('pick-bar'),
     pickText: $('pick-text'),
-    pickAll: $('pick-all-btn'),
+    pickMove: $('pick-move-btn'),
+    pickDelete: $('pick-delete-btn'),
     pickMeals: $('pick-meals'),
     view: $('food-view'),
     sheet: $('food-sheet'),
@@ -93,7 +95,8 @@ export function mountFood(app) {
     mealList: $('food-meal-list'),
     mealHead: $('food-meal-head'),
     mealSum: $('food-meal-sum'),
-    mealSelect: $('food-meal-select-btn'),
+    mealMore: $('food-meal-more'),
+    mealCancel: $('food-meal-cancel-btn'),
     lower: $('food-lower'),
     slide: $('food-slide'),
     slideName: $('food-slide-name'),
@@ -1303,10 +1306,10 @@ export function mountFood(app) {
     change(day, next, `${items.length} foods moved to ${MEALS[meal].toLowerCase()}.`, dropped);
   }
 
-  /* Picking several logged foods. The empty circle over a list puts one beside each of its foods,
-     and a bar in place of what stands under it. It ends with the same button, which reads Cancel
-     meanwhile, once the foods are deleted or moved, and when the list shows another day or meal. */
-  let picking = null; // { list, host what the bar stands in place of, button the one that began it, day, place the day and meal it began in, ids: Set of the picked items' }
+  /* Picking several logged foods. Select, in the three-dot menu over a list, puts a circle
+     beside each of its foods, and a bar in place of what stands under it. It ends with Cancel, which
+     stands in place of the dots meanwhile, once the foods are deleted or moved, and when the list shows another day or meal. */
+  let picking = null; // { list, host what the bar stands in place of, more the menu that began it, cancel what ends it, day, place the day and meal it began in, ids: Set of the picked items' }
 
   const placeOf = (list) => (list === ui.list ? app.activeDay() : `${sheetDay} ${sheetMeal}`);
   const pickedItems = () => itemsOn(picking.day).filter((item) => picking.ids.has(item.i));
@@ -1317,11 +1320,10 @@ export function mountFood(app) {
       closeSet();
       endSearch();
     }
-    const [host, button, day] = isCard ? [ui.actions, ui.select, app.activeDay()] : [ui.bar, ui.mealSelect, sheetDay];
-    picking = { list, host, button, day, place: placeOf(list), ids: new Set() };
-    button.textContent = 'Cancel';
-    button.removeAttribute('aria-label');
-    button.setAttribute('aria-pressed', 'true');
+    const [host, more, cancel, day] = isCard ? [ui.actions, ui.more, ui.cancel, app.activeDay()] : [ui.bar, ui.mealMore, ui.mealCancel, sheetDay];
+    picking = { list, host, more, cancel, day, place: placeOf(list), ids: new Set() };
+    more.hidden = true;
+    cancel.hidden = false;
     list.classList.add('is-picking');
     host.classList.add('has-pick-bar');
     ui.pickBar.classList.remove('is-moving');
@@ -1331,20 +1333,23 @@ export function mountFood(app) {
     drawPicks();
   }
 
-  for (const [button, list] of [[ui.select, ui.list], [ui.mealSelect, ui.mealList]]) {
-    button.addEventListener('click', () => {
-      if (picking) stopPicking();
-      else startPicking(list);
+  for (const [more, cancel, list] of [[ui.more, ui.cancel, ui.list], [ui.mealMore, ui.mealCancel, ui.mealList]]) {
+    app.attachDropdown(more, {
+      name: 'More',
+      onPick(what) {
+        startPicking(list);
+        if (what === 'all') pick(new Set([...list.querySelectorAll('.food-row[data-id]')].map((row) => row.dataset.id)));
+      },
     });
+    cancel.addEventListener('click', stopPicking);
   }
 
   function stopPicking() {
     if (!picking) return;
-    const { list, host, button } = picking;
+    const { list, host, more, cancel } = picking;
     picking = null;
-    button.textContent = '';
-    button.setAttribute('aria-label', 'Select foods');
-    button.setAttribute('aria-pressed', 'false');
+    more.hidden = false;
+    cancel.hidden = true;
     list.classList.remove('is-picking');
     host.classList.remove('has-pick-bar');
     ui.pickBar.classList.remove('is-shown');
@@ -1378,7 +1383,8 @@ export function mountFood(app) {
     drawCircles(picking.list, picking.ids);
     const items = pickedItems();
     const n = items.length;
-    ui.pickBar.classList.toggle('has-picks', n > 0);
+    ui.pickMove.disabled = n === 0;
+    ui.pickDelete.disabled = n === 0;
     ui.pickText.textContent = n === 0 ? '' : `${n} ${n === 1 ? 'food' : 'foods'}, ${formatCalories(sumItems(items).kcal)} kcal`;
     for (const button of ui.pickMeals.querySelectorAll('[data-meal]')) button.disabled = items.every((item) => item.m === Number(button.dataset.meal));
   }
@@ -1386,9 +1392,8 @@ export function mountFood(app) {
   ui.pickBar.addEventListener('click', (e) => {
     const button = e.target.closest('button');
     if (!button || !picking) return;
-    const { day, list } = picking;
+    const { day } = picking;
     const items = pickedItems();
-    if (button === ui.pickAll) pick(new Set([...list.querySelectorAll('.food-row[data-id]')].map((row) => row.dataset.id)));
     if (button.id === 'pick-move-btn' || button.id === 'pick-back-btn') ui.pickBar.classList.toggle('is-moving');
     if (button.id === 'pick-delete-btn') {
       stopPicking();

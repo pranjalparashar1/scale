@@ -3070,7 +3070,7 @@ body {
   display: grid;
   align-content: start;
   width: 100%;
-  --end: 136px; /* what the protein balance and the circle need */
+  --end: 136px; /* what the protein balance and the three dots need */
   height: 72px;
   padding: 10px var(--end) 0 16px;
   background: var(--surface);
@@ -3229,7 +3229,8 @@ body {
   padding: 0 16px var(--dock-height);
 }
 
-.food-card:has(.food-view.is-open) .food-list {
+.food-card:has(.drop.is-open) .food-list,
+.food-meal-head:has(.drop.is-open) ~ .food-meal-list {
   opacity: 0.55;
 }
 
@@ -3361,48 +3362,52 @@ body {
   text-align: center;
 }
 
-/* Picking several foods: a circle comes in beside each, in place of its balance. What starts it is the same
-   empty circle, alone over the list and ending where the calories do. It reads Cancel until picking ends. */
-.food-select-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
+/* The menu over a list of logged foods: three dots, ending where the calories do, in the 44 px a finger
+   needs. While foods are picked, Cancel stands there instead. */
+.food-more .drop-btn {
   justify-content: flex-end;
-  min-width: 44px;
+  width: 44px;
   height: 44px;
   padding-right: 11px;
+  color: var(--text-dim);
+}
+
+.food-more .drop-list {
+  top: calc(100% - 4px);
+  right: 11px;
+  width: 126px;
+  transform-origin: calc(100% - 10px) 0;
+}
+
+.food-more .drop-option {
+  height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.food-cancel-btn {
+  height: 44px;
+  padding: 0 11px;
   font-size: 15px;
   font-weight: 600;
-  visibility: hidden;
 }
 
-.food-select-btn::before {
-  content: '';
-  position: absolute;
-  right: 11px;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--text-muted);
-  border-radius: 50%;
-  transition: opacity 160ms ease;
-}
-
-.food-select-btn[aria-pressed="true"]::before {
-  opacity: 0;
-}
-
-.food-select-btn.is-pressed {
+.food-cancel-btn.is-pressed {
   opacity: 0.6;
 }
 
-.food-top .food-select-btn {
+.food-more,
+.food-cancel-btn {
+  visibility: hidden;
+}
+
+.food-top :is(.food-more, .food-cancel-btn) {
   position: absolute;
   top: 23px;
   right: 5px;
 }
 
-.food-top.has-food .food-select-btn,
-.food-meal-head.has-food .food-select-btn {
+:is(.food-top, .food-meal-head).has-food :is(.food-more, .food-cancel-btn) {
   visibility: visible;
 }
 
@@ -3576,11 +3581,6 @@ body {
 .pick-bar .pick-delete-btn {
   background: var(--over);
   color: #fff;
-}
-
-.pick-bar.has-picks .pick-all-btn,
-.pick-bar:not(.has-picks) .pick-all-btn ~ button {
-  display: none;
 }
 
 .pick-bar .pick-meals button[data-meal] {
@@ -4538,8 +4538,8 @@ html[data-toast] .food-meal-list::after {
   transition: opacity 160ms ease;
 }
 
-/* Cancel is wider than the circle, and the balances of the foods make room for circles too */
-.food-top:has([aria-pressed="true"]) .balance {
+/* Cancel is wider than the dots, and the balances of the foods make room for circles too */
+.food-top:has(.food-cancel-btn:not([hidden])) .balance {
   opacity: 0;
 }
 
