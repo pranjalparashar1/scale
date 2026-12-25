@@ -496,6 +496,7 @@ export function buildCalendarMonth(
       status,
       sleepHours,
       sleepStatus,
+      sleepColour: sleepTileColour(sleepHours, sleepTargetHours),
     });
   }
 
@@ -558,6 +559,12 @@ export function sleepBarColour(hours, target) {
     }
   }
   return SLEEP_RAMP[SLEEP_RAMP.length - 1][1];
+}
+
+// A short night's tile on the calendar has the colour of its bar on the graph. Returns null under half
+// the target, where the tile is red, and once the target is met.
+export function sleepTileColour(hours, target) {
+  return hours < target / 2 ? null : sleepBarColour(hours, target);
 }
 
 // OKLab and sRGB conversions are Björn Ottosson's

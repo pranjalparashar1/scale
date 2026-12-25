@@ -11,6 +11,7 @@ import {
   computeCalorieBalanceBar,
   computeSleepBarHeight,
   sleepBarColour,
+  sleepTileColour,
   formatCalorieDelta,
   formatDateKey,
   formatRelativeDay,
@@ -338,6 +339,16 @@ test('1.43.0: a sleep bar is grey to dark blue by how close the night came, and 
   assert.equal(sleepBarColour(9, 8), null);
   // The same rule as the calendar: met to the minute
   assert.equal(sleepBarColour(7.5, 7.5), null);
+});
+
+test('1.79.0: a short night on the calendar has its bar\'s colour, and is red under half the target', () => {
+  assert.equal(sleepTileColour(null, 8), null);
+  assert.equal(sleepTileColour(3 + 55 / 60, 8), null);
+  assert.equal(sleepTileColour(3.75, 7.5), '#212121');
+  for (const hours of [4, 4.5, 5.6, 6.5, 7.2, 7.95, 8, 9]) assert.equal(sleepTileColour(hours, 8), sleepBarColour(hours, 8));
+  const cal = buildCalendarMonth({ '2026-12-01': { sleepHours: 3 }, '2026-12-02': { sleepHours: 5.6 }, '2026-12-03': { sleepHours: 8 } }, 2026, 11, '2026-12-22', 2000, 8);
+  const days = cal.cells.filter((c) => c.sleepHours !== null).map((c) => [c.sleepStatus, c.sleepColour]);
+  assert.deepEqual(days, [['missed', null], ['missed', '#12354e'], ['met', null]]);
 });
 
 test('1.14.2: weigh-ins are split into runs of days in a row and the gaps between them', () => {
