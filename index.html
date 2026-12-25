@@ -194,7 +194,7 @@
               <span id="food-title" class="food-title">Today’s food</span>
               <span id="food-sum" class="food-sum"></span>
             </button>
-            <button id="food-select-btn" class="food-select-btn" type="button" data-part="Select Foods Button">Select</button>
+            <button id="food-select-btn" class="food-select-btn" type="button" aria-label="Select foods" data-part="Select Foods Button"></button>
           </div>
           <div id="food-list" class="food-list" data-part="Food List"></div>
           <!-- At the bottom of the screen: how the card shows the day, and Add food -->
@@ -270,6 +270,7 @@
       <div class="sheet-panes">
         <!-- Weight Entry Pane -->
         <div id="pane-weight" class="sheet-pane" aria-hidden="false" data-part="Weight Input Pane">
+          <p id="weigh-in-line" class="weigh-in-line" data-part="Weigh-in Time Line"></p>
           <div class="input-hero-row">
             <div class="step-value">
               <input
@@ -280,6 +281,7 @@
                 autocomplete="off"
                 placeholder="0.00"
                 aria-label="Weight value"
+                aria-describedby="weigh-in-line"
                 data-part="Weight Numeric Input"
               />
               <span class="input-unit">kg</span>
@@ -414,16 +416,15 @@
       </div>
       <div id="food-meal-head" class="food-meal-head">
         <span id="food-meal-sum" class="food-meal-sum" data-part="Meal Total"></span>
-        <button id="food-meal-select-btn" class="food-select-btn" type="button" data-part="Select Foods Button">Select</button>
+        <button id="food-meal-select-btn" class="food-select-btn" type="button" aria-label="Select foods" data-part="Select Foods Button"></button>
       </div>
       <div id="food-meal-list" class="food-list food-meal-list" data-part="Meal List"></div>
       <div id="food-lower" class="food-lower">
         <h3 id="food-usual-title" class="food-usual-title" data-part="Common Foods Heading">Commonly used foods</h3>
         <div id="food-options" class="food-options" data-part="Foods To Add"></div>
-        <!-- The food being viewed or edited: nutrition details or amount dial, always at this one place -->
+        <!-- The food being added, or a logged one being changed: its amount and nutrition details, always at this one place -->
         <div id="food-set" class="food-set" role="group" aria-labelledby="set-name" data-part="Food Being Added">
           <div class="food-set-top">
-            <h3 id="set-name" class="amount-title"></h3>
             <button id="set-delete-btn" class="food-set-delete" type="button" aria-label="Delete this food" hidden data-part="Delete Food Button">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
@@ -431,19 +432,20 @@
             </button>
             <button id="set-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
           </div>
-          <div id="set-details" class="food-details" data-part="Food Details"></div>
-          <div class="input-hero-row amount-value">
-            <input
-              id="set-input"
-              class="hero-input"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              placeholder="0"
-              aria-label="Amount"
-              data-part="Amount Numeric Input"
-            />
-            <span id="set-unit" class="input-unit"></span>
+          <div class="amount-head">
+            <h3 id="set-name" class="amount-title"></h3>
+            <label class="amount-field">
+              <input
+                id="set-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0"
+                aria-label="Amount"
+                data-part="Amount Numeric Input"
+              />
+              <span id="set-unit"></span>
+            </label>
           </div>
           <div class="amount-sum">
             <p id="set-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
@@ -455,6 +457,7 @@
             <span class="dial-needle" aria-hidden="true"></span>
             <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
           </div>
+          <div id="set-details" class="food-details" data-part="Food Details"></div>
         </div>
         <div id="food-bar" class="food-bar">
           <div class="food-search-box">
@@ -553,7 +556,7 @@
       <span>Snacks</span>
     </div>
 
-    <!-- One logged food: its amount and its meal. It opens over the Add food screen or the main screen -->
+    <!-- One logged food, opened from the food card: as on the Add food screen, and its meal -->
     <div id="over-backdrop" class="sheet-backdrop over-backdrop" aria-hidden="true"></div>
     <section
       id="amount-sheet"
@@ -566,26 +569,28 @@
       data-part="Food Amount Sheet"
     >
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-top">
-        <h2 id="amount-title" class="sheet-title amount-title"></h2>
-        <button id="amount-delete-btn" class="icon-btn" type="button" aria-label="Delete this food" data-part="Delete Food Button">
+      <div class="food-set-top">
+        <button id="amount-delete-btn" class="food-set-delete" type="button" aria-label="Delete this food" data-part="Delete Food Button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
           </svg>
         </button>
+        <button id="amount-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
       </div>
-      <div class="input-hero-row amount-value">
-        <input
-          id="amount-input"
-          class="hero-input"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          placeholder="0"
-          aria-label="Amount"
-          data-part="Amount Numeric Input"
-        />
-        <span id="amount-unit" class="input-unit"></span>
+      <div class="amount-head">
+        <h2 id="amount-title" class="amount-title"></h2>
+        <label class="amount-field">
+          <input
+            id="amount-input"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="0"
+            aria-label="Amount"
+            data-part="Amount Numeric Input"
+          />
+          <span id="amount-unit"></span>
+        </label>
       </div>
       <div class="amount-sum">
         <p id="amount-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
@@ -597,6 +602,7 @@
         <span class="dial-needle" aria-hidden="true"></span>
         <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
       </div>
+      <div id="amount-details" class="food-details" data-part="Food Details"></div>
       <div id="amount-meals" class="seg-control seg-mode" role="tablist" aria-label="Meal" data-active="0" data-part="Meal Switcher">
         <span class="seg-thumb" aria-hidden="true"></span>
         <button type="button" class="seg-btn" role="tab" data-meal="0" aria-selected="false" data-part="Meal Tab">Breakfast</button>
@@ -606,32 +612,6 @@
       </div>
       <div class="sheet-footer">
         <button id="amount-save-btn" class="primary-btn" type="button" data-part="Save Amount Button">Save</button>
-      </div>
-    </section>
-
-    <!-- One logged food's nutrition details, opened by tapping its name on the food card -->
-    <section
-      id="info-sheet"
-      class="sheet over-sheet info-sheet"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="info-title"
-      aria-hidden="true"
-      inert
-      data-part="Food Details Sheet"
-    >
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-top">
-        <h2 id="info-title" class="sheet-title amount-title"></h2>
-        <button id="info-delete-btn" class="icon-btn" type="button" aria-label="Delete this food" data-part="Delete Food Button">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
-          </svg>
-        </button>
-      </div>
-      <div id="info-details" class="food-details" data-part="Food Details"></div>
-      <div class="sheet-footer">
-        <button id="info-done-btn" class="primary-btn" type="button" data-part="Close Food Details Button">Done</button>
       </div>
     </section>
 
@@ -672,6 +652,23 @@
         </div>
       </div>
 
+      <div class="setting-row setting-burn" data-part="Calorie Burn Setting">
+        <span class="setting-label">Daily calorie burn</span>
+        <span id="burn-value" class="setting-figure" data-part="Calorie Burn Value"></span>
+        <p id="burn-status" class="setting-sub" data-part="Calorie Burn Status"></p>
+      </div>
+
+      <div id="gap-row" class="setting-row setting-burn" hidden data-part="Calorie Gap Setting">
+        <span class="setting-label">Eat less by</span>
+        <div class="stepper-inline">
+          <button type="button" class="mini-nav-btn" id="gap-dec" aria-label="Eat closer to what you burn" data-part="Decrease Gap Button">−</button>
+          <output id="gap-value" class="compact-num-input compact-num-value" aria-live="polite" data-part="Calorie Gap Value">500</output>
+          <button type="button" class="mini-nav-btn" id="gap-inc" aria-label="Eat further below what you burn" data-part="Increase Gap Button">+</button>
+        </div>
+        <span id="gap-status" class="setting-sub" data-part="Calorie Gap Status"></span>
+        <button id="gap-set-btn" class="setting-action-btn" type="button" data-part="Set Target Button">Set target</button>
+      </div>
+
       <div class="setting-row" data-part="Sleep Target Setting">
         <div class="setting-label-col">
           <span class="setting-label">Daily sleep target</span>
@@ -700,7 +697,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.82.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.88.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>

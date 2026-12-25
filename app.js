@@ -31,6 +31,7 @@ import {
   getLatestReading,
   getPromptFocus,
   describeSleepTimes,
+  describeWeighIn,
   formatClock,
   detentValue,
   detentRaw,
@@ -45,17 +46,20 @@ import {
   readJpegCameraInfo,
   shouldMirrorSelfie,
   parseSavedState,
+  clampBurnGap,
   clampSleepTarget,
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
   splitWeightRuns,
+  timeWeighIn,
   upsertEntry,
 } from './scale-core.js';
+import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.82.0';
+const APP_VERSION = '1.88.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -144,6 +148,7 @@ const els = {
   backupBtn: $('backup-btn'),
   restoreBtn: $('restore-btn'),
   restoreInput: $('restore-input'),
+  weighInLine: $('weigh-in-line'),
   weightInput: $('weight-input'),
   weightDial: $('weight-dial'),
   weightDialTrack: $('weight-dial-track'),
@@ -172,6 +177,14 @@ const els = {
   sleepTargetDec: $('sleep-target-dec'),
   sleepTargetInc: $('sleep-target-inc'),
   sleepTargetValue: $('sleep-target-value'),
+  burnValue: $('burn-value'),
+  burnStatus: $('burn-status'),
+  gapRow: $('gap-row'),
+  gapDec: $('gap-dec'),
+  gapValue: $('gap-value'),
+  gapInc: $('gap-inc'),
+  gapStatus: $('gap-status'),
+  gapSetBtn: $('gap-set-btn'),
   settingsVersion: $('settings-version'),
 };
 
@@ -1197,7 +1210,30 @@ function renderAll(dropDateKey = null) {
   renderCalendar();
   renderDock();
   food?.render();
+  if (activeSheet === 'settings') renderBurn();
   devModeInstance?.refresh();
+}
+
+// The calories burned a day are worked out only while Settings shows them
+let burnPlan = null; // the target the button under the burn sets, once there is a burn
+
+function renderBurn() {
+  const burn = estimateBurn(persisted.entries, todayKey);
+  const { value, status } = describeBurn(burn);
+  els.burnValue.textContent = value;
+  els.burnStatus.textContent = status;
+
+  const { calorieTarget, burnGap } = persisted.settings;
+  burnPlan = burn.ready ? planTarget(burn, burnGap) : null;
+  els.gapRow.hidden = !burnPlan;
+  if (!burnPlan) return;
+  const { gap, mostGap, target } = burnPlan;
+  els.gapValue.textContent = formatCalories(gap);
+  els.gapDec.disabled = gap <= 0;
+  els.gapInc.disabled = gap >= mostGap;
+  els.gapStatus.textContent = burnPlan.status;
+  els.gapSetBtn.disabled = target === calorieTarget;
+  els.gapSetBtn.textContent = `${target === calorieTarget ? 'Target is' : 'Set target to'} ${formatCalories(target)}`;
 }
 
 /* Sheet Controls (Pre-Laid-Out Instant Open; attachSheetDrag below pulls them shut) */
@@ -1243,6 +1279,7 @@ function openSheet(which) {
 
   releaseDimFromScroll();
   if (which === 'settings') {
+    renderBurn();
     // Rest on the open point before showing, and start below the screen by the sheet's height
     // (with no transition, then a style flush, so the slide starts from this height)
     const scroller = els.settingsScroller;
@@ -1531,6 +1568,7 @@ function syncLogSheetFields() {
   // The dial holds at, and its dot marks, the weight the sheet opened on: the day's own or the last one
   dialAnchor = toHundredths(getStartingValue(persisted.entries, 'weightKg', logSheetDateKey));
   setDial(readWeightHundredths());
+  els.weighInLine.textContent = describeWeighIn(persisted.entries, logSheetDateKey, todayKey);
 
   if (!draftModes.has('calories')) {
     els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
@@ -1640,15 +1678,22 @@ document.addEventListener('input', (e) => {
   if (e.target.classList?.contains('hero-input')) fitInput(e.target);
 });
 
+// The first key typed takes the place of the number already there, so nobody has to delete it first.
+// The key is put in by hand: Safari's engine loses it if the value is only emptied here.
+function typeOver(input, e) {
+  if (!e.inputType?.startsWith('insert') || !e.data) return;
+  e.preventDefault();
+  input.value = e.data;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 const logInputs = { weight: els.weightInput, calories: els.calInput };
 // What shakes when a tab has nothing to save, or something it can't
 const shakeTargets = { ...logInputs, sleep: els.bedRing };
 
 for (const [mode, input] of Object.entries(logInputs)) {
   input.addEventListener('beforeinput', (e) => {
-    // Typing over a starting value replaces it, so nobody has to delete it first
-    if (suggestedInputs.has(input) && e.inputType?.startsWith('insert')) input.value = '';
-    suggestedInputs.delete(input);
+    if (suggestedInputs.delete(input)) typeOver(input, e);
   });
   input.addEventListener('input', () => draftModes.add(mode));
 }
@@ -1694,8 +1739,9 @@ function commitLogSheet() {
     else shakeElement(shakeTargets[logSheetMode]);
     return;
   }
-  // What the day held before, field by field (null for nothing), so the save can be undone
   const dateKey = logSheetDateKey;
+  if ('weightKg' in patch) patch.weighedAt = timeWeighIn(persisted.entries, dateKey, new Date());
+  // What the day held before, field by field (null for nothing), so the save can be undone
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
   persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
   const isSaved = saveState(persisted);
@@ -1730,8 +1776,10 @@ function clearLogSheetField() {
     return;
   }
   const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
-  // A night's bed and wake times go with its hours, and come back with them on undo
-  const fields = logSheetMode === 'sleep' ? [field, 'sleepBed', 'sleepWake'] : [field];
+  // The time of a weigh-in goes with its weight, a night's bed and wake times with its hours, and
+  // they come back with them on undo
+  const times = { weight: ['weighedAt'], calories: [], sleep: ['sleepBed', 'sleepWake'] }[logSheetMode];
+  const fields = [field, ...times];
   const dateKey = logSheetDateKey;
   const previous = Object.fromEntries(fields.map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
 
@@ -3440,8 +3488,8 @@ food = mountFood({
   attachDropdown,
   attachSheetDrag,
   reduceMotion,
-  fitInput,
   shake: shakeElement,
+  typeOver,
   clearPress: clearActivePress,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
   // A sheet of its own has closed: the time the day in view has left starts again, and a waiting update may load
@@ -3473,6 +3521,22 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
+});
+
+function setBurnGap(nextGap) {
+  if (guardDomainMutation('Change how much less to eat')) return;
+  persisted.settings.burnGap = clampBurnGap(nextGap);
+  saveState(persisted);
+  renderBurn();
+}
+
+els.gapDec.addEventListener('click', () => setBurnGap(burnPlan.gap - 50));
+els.gapInc.addEventListener('click', () => setBurnGap(burnPlan.gap + 50));
+els.gapSetBtn.addEventListener('click', () => {
+  if (guardDomainMutation('Set the target from the burn')) return;
+  const before = persisted.settings.calorieTarget;
+  setCalorieTarget(burnPlan.target);
+  offerUndo(`Target set to ${formatCalories(burnPlan.target)}.`, () => setCalorieTarget(before));
 });
 
 function setSleepTarget(nextHours) {

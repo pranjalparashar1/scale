@@ -38,6 +38,12 @@ test('1.44.0: a backup holds the food log, and one from before it restores with 
   assert.deepEqual(old.food, emptyFoodLog());
 });
 
+test('1.83.0: a backup holds the time of each weigh-in', async () => {
+  const entries = { '2026-12-24': { weightKg: 75.1 }, '2026-12-25': { weightKg: 75, weighedAt: 430 } };
+  const back = await readBackup(join(buildBackup({ state: { settings: {}, entries }, photos: [], appVersion: '1.83.0' })));
+  assert.deepEqual(back.state.entries, entries);
+});
+
 // Never change tests/fixtures/scale-backup-v2.zip either
 test('1.44.0: a version 2 backup file still restores', async () => {
   const back = await readBackup(fs.readFileSync('tests/fixtures/scale-backup-v2.zip'));

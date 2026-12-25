@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sleepTargetHours: 8,
   calendarView: 'calories',
   graphDays: 14,
+  burnGap: 500,
 });
 
 export const SLEEP_TARGET_MIN = 4;
@@ -17,6 +18,14 @@ export function clampSleepTarget(hours) {
   if (typeof hours !== 'number' || !Number.isFinite(hours)) return DEFAULT_SETTINGS.sleepTargetHours;
   const quarters = Math.round(hours * 4) / 4;
   return Math.max(SLEEP_TARGET_MIN, Math.min(SLEEP_TARGET_MAX, quarters));
+}
+
+// How far under the calories burned to eat: whole 50s, up to 1,000 kcal a day
+export const BURN_GAP_MAX = 1000;
+
+export function clampBurnGap(kcal) {
+  if (typeof kcal !== 'number' || !Number.isFinite(kcal)) return DEFAULT_SETTINGS.burnGap;
+  return Math.max(0, Math.min(BURN_GAP_MAX, Math.round(kcal / 50) * 50));
 }
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -183,6 +192,36 @@ export function describeSleepTimes(bed, wake, dateKey, todayKey) {
   return { bedDay, wakeDay };
 }
 
+// The time to store with a weight saved now for dateKey, in minutes after midnight, or null when it
+// isn't known. The first weight saved on the day itself sets it; correcting that weight keeps it, and
+// a past day filled in later has none.
+export function timeWeighIn(entries, dateKey, now) {
+  const entry = entries?.[dateKey];
+  if (typeof entry?.weightKg === 'number') return entry.weighedAt ?? null;
+  return formatDateKey(now) === dateKey ? now.getHours() * 60 + now.getMinutes() : null;
+}
+
+// What the Weight tab says over the number: when that day's weight was taken or, before today's, when
+// the last one was, so it can be the same time again. Empty when no time is known.
+export function describeWeighIn(entries, dateKey, todayKey) {
+  const own = entries?.[dateKey];
+  if (typeof own?.weightKg === 'number') {
+    return typeof own.weighedAt === 'number' ? `You weighed in at ${formatClock(own.weighedAt)}.` : '';
+  }
+  if (dateKey !== todayKey) return '';
+  const lastKey = Object.keys(entries || {})
+    .filter((k) => k < todayKey && typeof entries[k].weighedAt === 'number')
+    .sort()
+    .pop();
+  if (!lastKey) return '';
+  const last = parseDateKey(lastKey);
+  const daysAgo = countDays(lastKey, todayKey) - 1;
+  let day = 'Yesterday';
+  if (daysAgo > 6) day = `On ${last.getDate()} ${FULL_MONTHS[last.getMonth()]}${yearIfOld(lastKey, todayKey)}`;
+  else if (daysAgo > 1) day = `On ${FULL_WEEKDAYS[last.getDay()]}`;
+  return `${day} you weighed in at ${formatClock(entries[lastKey].weighedAt)}.`;
+}
+
 export function splitSleep(hours) {
   const total = Math.round(hours * 60);
   return { h: Math.floor(total / 60), m: total % 60 };
@@ -258,7 +297,7 @@ export function sanitizeSettings(raw) {
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
   const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
   const graphDays = GRAPH_RANGES.includes(src.graphDays) ? src.graphDays : DEFAULT_SETTINGS.graphDays;
-  return { calorieTarget, sleepTargetHours, calendarView, graphDays };
+  return { calorieTarget, sleepTargetHours, calendarView, graphDays, burnGap: clampBurnGap(src.burnGap) };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -290,8 +329,9 @@ export function upsertEntry(entries, dateKey, patch) {
     }
   }
 
-  // Bed and wake times, in minutes after midnight, kept only beside the hours they make
-  for (const field of ['sleepBed', 'sleepWake']) {
+  // Clock times, in minutes after midnight: of bed and waking, kept only beside the hours they make,
+  // and of the weigh-in, kept only beside its weight
+  for (const field of ['sleepBed', 'sleepWake', 'weighedAt']) {
     if (!(field in patch)) continue;
     const v = patch[field];
     if (v === null || v === undefined) delete prev[field];
@@ -301,6 +341,7 @@ export function upsertEntry(entries, dateKey, patch) {
     delete prev.sleepBed;
     delete prev.sleepWake;
   }
+  if (prev.weightKg === undefined) delete prev.weighedAt;
 
   if (prev.weightKg === undefined && prev.calories === undefined && prev.sleepHours === undefined) {
     delete next[dateKey];
@@ -736,7 +777,8 @@ export function mergeMissingEntries(phoneEntries, backupEntries) {
     for (const field of ['weightKg', 'calories', 'sleepHours']) {
       if (typeof entry[field] === 'number' && typeof have[field] !== 'number') patch[field] = entry[field];
     }
-    // A night's bed and wake times come with its hours
+    // The time of a weigh-in comes with its weight, a night's bed and wake times with its hours
+    if ('weightKg' in patch && typeof entry.weighedAt === 'number') patch.weighedAt = entry.weighedAt;
     if ('sleepHours' in patch && typeof entry.sleepBed === 'number') {
       patch.sleepBed = entry.sleepBed;
       patch.sleepWake = entry.sleepWake;
