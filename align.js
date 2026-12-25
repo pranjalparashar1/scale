@@ -1,16 +1,10 @@
-// Align: a live camera with the last photo of the same kind faintly over it, so each photo is taken from
-// the same place. Everything stays on the phone; the frame is only kept once "Use photo" is tapped.
-import { formatAxisDate, yearIfOld } from './scale-core.js';
+// Align: a live camera with a fixed outline to stand or fit into, one for the body and one for the face, so
+// each photo is taken from the same place. The frame is only kept, on the phone, once "Use photo" is tapped.
 
 const SHAPE = 3 / 4; // width to height, as the iPhone's own photos held upright
 const PREFS_KEY = 'scale.v1.align';
 
 /* The rules, with no DOM */
-
-// The photo to line up with: the latest of the same kind from an earlier day
-export function ghostKey(photoKeys, kind, dateKey) {
-  return [...photoKeys].filter((key) => key.endsWith(`/${kind}`) && key.split('/')[0] < dateKey).sort().at(-1) ?? null;
-}
 
 // The part of a camera frame that the upright 3 to 4 picture shows: its middle, as large as fits
 export function cropOf(width, height) {
@@ -26,8 +20,7 @@ export function readPrefs(text) {
   } catch {
     // Start afresh
   }
-  const ghost = Number.isFinite(saved?.ghost) ? Math.max(0, Math.min(100, Math.round(saved.ghost))) : 30;
-  return { ghost, side: saved?.side === 'environment' ? 'environment' : 'user' };
+  return { side: saved?.side === 'environment' ? 'environment' : 'user' };
 }
 
 /* On screen. onDone runs once a photo is kept. */
@@ -36,15 +29,11 @@ export function mountAlign(app, onDone) {
   const ui = {
     stage: $('align-stage'),
     live: $('align-live'),
-    ghost: $('align-ghost'),
     still: $('align-still'),
-    label: $('align-ghost-day'),
     problem: $('align-problem'),
     problemText: $('align-problem-text'),
     phoneCamera: $('align-phone-camera'),
     foot: $('align-foot'),
-    strength: $('align-strength'),
-    strengthValue: $('align-strength-value'),
     library: $('align-library'),
     shutter: $('align-shutter'),
     turn: $('align-turn'),
@@ -58,9 +47,7 @@ export function mountAlign(app, onDone) {
   let video = null;
   let turn = 0; // a camera that starts after it was no longer wanted is switched off again
   let isMirrored = true;
-  let ghostUrl = null;
   let isSaving = false;
-  let isSliding = false; // the finger is moving the ghost's strength, not the card
 
   // starting, live, taken, paused (the picker is open, or iOS took the camera away) or blocked
   function setState(state) {
@@ -71,13 +58,6 @@ export function mountAlign(app, onDone) {
     ui.problem.hidden = state !== 'blocked';
   }
   const state = () => ui.stage.dataset.state;
-
-  function showStrength() {
-    ui.strength.value = String(prefs.ghost);
-    ui.strength.style.setProperty('--at', prefs.ghost / 100);
-    ui.strengthValue.textContent = `${prefs.ghost}%`;
-    ui.ghost.style.opacity = String(prefs.ghost / 100);
-  }
 
   function stopCamera() {
     turn += 1;
@@ -161,28 +141,10 @@ export function mountAlign(app, onDone) {
     }
   }
 
-  async function showGhost() {
-    const key = ghostKey(app.photoKeys(), target.kind, target.dateKey);
-    ui.stage.classList.toggle('has-ghost', Boolean(key));
-    ui.foot.classList.toggle('has-ghost', Boolean(key));
-    ui.ghost.removeAttribute('src');
-    if (ghostUrl) URL.revokeObjectURL(ghostUrl);
-    ghostUrl = null;
-    if (!key) return;
-    const day = key.split('/')[0];
-    ui.label.textContent = `Ghost from ${formatAxisDate(day)}${yearIfOld(day, app.todayKey())}`;
-    const wanted = target;
-    const record = await app.readPhoto(key).catch(() => null);
-    if (!record || target !== wanted) return;
-    ghostUrl = app.photoUrl(record);
-    ui.ghost.src = ghostUrl;
-  }
-
   function open(kind, dateKey) {
     const isNew = !target;
     target = { kind, dateKey };
-    showStrength();
-    showGhost();
+    ui.stage.dataset.kind = kind;
     if (isNew || state() !== 'live') startCamera();
   }
 
@@ -201,13 +163,6 @@ export function mountAlign(app, onDone) {
     app.pickPhoto(kind, dateKey);
   }
 
-  ui.strength.addEventListener('input', () => {
-    isSliding = true;
-    prefs = { ...prefs, ghost: Number(ui.strength.value) };
-    showStrength();
-  });
-  ui.strength.addEventListener('change', () => app.write(PREFS_KEY, JSON.stringify(prefs)));
-  for (const type of ['change', 'touchend', 'touchcancel']) ui.strength.addEventListener(type, () => { isSliding = false; });
   ui.turn.addEventListener('click', () => {
     prefs = { ...prefs, side: prefs.side === 'user' ? 'environment' : 'user' };
     app.write(PREFS_KEY, JSON.stringify(prefs));
@@ -236,7 +191,6 @@ export function mountAlign(app, onDone) {
   return {
     open,
     close,
-    holdsFinger: () => isSliding,
     // The iPhone's own menu gave a photo, which is already stored
     onPicked: () => {
       if (target) onDone();

@@ -62,7 +62,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.91.1';
+const APP_VERSION = '1.92.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1887,7 +1887,7 @@ function showPhotoProblem(err, otherwise = 'Couldn’t save the photo. Try again
   showToast(isFull ? 'Couldn’t save the photo. Check storage space.' : otherwise, { duration: 4000 });
 }
 
-// A photo for today comes from Scale's own camera, lined up with the last one. A past day's was taken
+// A photo for today comes from Scale's own camera, with an outline to stand or fit into. A past day's was taken
 // before, so it comes from the iPhone's menu, as does every photo where Scale has no camera to use.
 function takePhoto(kind, dateKey) {
   if (dateKey === todayKey && navigator.mediaDevices?.getUserMedia) lapse.openAlign(kind, dateKey);
@@ -3549,13 +3549,12 @@ async function saveCameraPhoto(kind, dateKey, record) {
   return true;
 }
 
-/* The photo card: a new photo lined up with the last one, and all of them as a time-lapse (lapse.js) */
+/* The photo card: a new photo taken in an outline, and all of them as a time-lapse (lapse.js) */
 const lapse = mountLapse({
   todayKey: () => todayKey,
   entries: getActiveEntries,
   photoKeys: () => photoIndex,
   photoQuality: PHOTO_QUALITY,
-  photoUrl,
   readPhoto,
   savePhoto: saveCameraPhoto,
   pickPhoto,

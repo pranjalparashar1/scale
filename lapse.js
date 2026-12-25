@@ -580,7 +580,7 @@ export function mountLapse(app) {
     close,
     isOpen: () => isOpen,
     hasMenuOpen: () => ui.kind.classList.contains('is-open'),
-    holdsFinger: () => Boolean(finger?.isOn) || align.holdsFinger(),
+    holdsFinger: () => Boolean(finger?.isOn),
     // The iPhone's own menu has given a photo, or was closed without one
     onPicked: align.onPicked,
     onPickCancel: align.resume,
