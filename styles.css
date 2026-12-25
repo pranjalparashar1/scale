@@ -3384,15 +3384,15 @@ p.align-more {
   opacity: 0.6;
 }
 
-/* The small calendar: one month as on the calendar page, on its black too. It has no edge: the foods
-   around it fade into its black */
+/* The small calendar: one month as on the calendar page, on the near black of the sheets, so that it stands
+   off the page with no line around it. The black around it softens the food names it covers */
 .day-picker {
   top: calc(100% + 4px);
   right: -30px;
   width: min(318px, 100vw - 24px);
   padding: 6px 12px 14px;
-  background: var(--bg);
-  box-shadow: 0 0 22px 14px var(--bg);
+  background: var(--surface);
+  box-shadow: 0 0 16px 6px var(--bg);
   transform-origin: calc(100% - 70px) 0;
   /* A finger that slips here must not move the page under it */
   touch-action: none;
@@ -3483,7 +3483,7 @@ p.align-more {
 }
 
 .day-picker-day[aria-current] {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px #ffffff;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px #ffffff;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -3609,7 +3609,7 @@ p.align-more {
   filter: opacity(0.55);
 }
 
-/* The small calendar is black on black, so all behind it fades further than behind a menu */
+/* The small calendar is nearly as black as the page, so all behind it fades further than behind a menu */
 .food-card:has(.food-day.is-open) .food-list,
 .compare:has(.is-open) :is(.compare-body, .compare-number, .compare-sum) {
   filter: opacity(0.4);
