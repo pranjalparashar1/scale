@@ -3296,14 +3296,18 @@ p.align-more {
 .food-top {
   position: relative;
   flex: none;
-  /* So high that the amount being slid fits over the first food, clear of the thumb (placeReadout in food.js) */
-  height: max(126px, calc(var(--day-line) + 72px));
+  z-index: 1;
+  height: calc(var(--day-line) + 68px);
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
-  .food-top {
-    height: calc(var(--day-line) + 72px);
-  }
+/* The foods fade out under the number instead of being cut off, in the space over the first one */
+.food-top::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 14px;
+  background: linear-gradient(var(--bg), transparent);
+  pointer-events: none;
 }
 
 .food-title {
@@ -3393,7 +3397,7 @@ p.align-more {
 }
 
 .food-card .food-list {
-  padding: 0 8px calc(var(--dock-height) + 20px);
+  padding: 14px 8px calc(var(--dock-height) + 20px);
 }
 
 /* At once, which the opacity of the list is not */
@@ -3426,6 +3430,11 @@ p.align-more {
   text-align: left;
   font-variant-numeric: tabular-nums;
   touch-action: pan-y;
+}
+
+/* Biggest first has no meal's name over it. The room a name takes keeps the amount being slid clear of the thumb */
+.food-row:first-child {
+  margin-top: 20px;
 }
 
 .food-row.is-pressed {
@@ -4476,6 +4485,33 @@ p.align-more {
   margin-left: -1.5px;
   border-radius: 1.5px;
   background: var(--accent);
+}
+
+/* Over the logbook, low enough to stand between the clock and the thumb on the first food: the amount and
+   what it comes to on one line, without the name, which the held row still shows */
+.food-slide.is-low {
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 14px 0;
+}
+
+.is-low > .food-slide-name {
+  display: none;
+}
+
+.is-low > .food-slide-value {
+  font-size: 34px;
+}
+
+.is-low > .food-slide-line {
+  font-size: 15px;
+}
+
+.is-low > .food-slide-ruler {
+  grid-column: 1 / -1;
+  height: 28px;
+  margin-top: 4px;
 }
 
 /* The finger has left what it was setting: letting go there logs nothing */
