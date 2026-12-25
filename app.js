@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.15';
+const APP_VERSION = '1.101.16';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -350,6 +350,8 @@ function requestDurableStorage() {
 
 function saveState(state) {
   if (uiTestActive) return true;
+  // Foods that didn't fit earlier go with it, or their calories would be stored without them
+  if (food?.isUnsaved()) return food.save();
   return writeStorage(STORAGE_KEY, JSON.stringify(state));
 }
 
@@ -2353,8 +2355,8 @@ els.restoreBtn.addEventListener('click', () => {
   els.restoreInput.click();
 });
 
-// Stores the restored days and foods, or throws and leaves both as they were when there is no room
-function storeRestored(state, log) {
+// Stores the days and the foods together, or throws and leaves both as they were when there is no room
+function storeBoth(state, log) {
   const before = [STORAGE_KEY, FOOD_KEY].map((key) => [key, localStorage.getItem(key)]);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -2382,9 +2384,9 @@ els.restoreInput.addEventListener('change', async () => {
     // Foods on days this phone has none for; a day with no calories here takes its foods' total
     const restoredFood = mergeFoodLog(food.getLog(), backup.food);
     const restored = { ...persisted, settings, entries: fillFoodCalories(entries, restoredFood.log) };
-    storeRestored(restored, restoredFood.log);
+    storeBoth(restored, restoredFood.log);
     Object.assign(persisted, restored);
-    food.setLog(restoredFood.log, { keep: false });
+    food.setLog(restoredFood.log);
     // The days are stored by now, so a problem with the photos doesn't undo them, but it is said
     let photosAdded = 0;
     let photoProblem = '';
@@ -3553,8 +3555,18 @@ food = mountFood({
   todayKey: () => todayKey,
   activeDay: () => getActiveDateKey() || todayKey,
   activeSheet: () => activeSheet,
-  isTestMode: () => uiTestActive,
-  saveState: () => saveState(persisted),
+  // A day's calories count its foods, so the two are stored together or not at all
+  saveWithFoods(log) {
+    if (uiTestActive) return true;
+    try {
+      storeBoth(persisted, log);
+      requestDurableStorage();
+      return true;
+    } catch {
+      showToast(UNSAVED_TEXT, { duration: 4000 });
+      return false;
+    }
+  },
   write: writeStorage,
   keepCopy,
   guard: guardDomainMutation,
@@ -3761,7 +3773,7 @@ window.addEventListener('storage', (e) => {
     const log = parseFoodLog(e.newValue);
     if (!log) return;
     food.closeOver();
-    food.setLog(log, { keep: false });
+    food.setLog(log);
     renderAll();
     return;
   }
