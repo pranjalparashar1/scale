@@ -32,7 +32,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Sleep Lane Moon | Small blue moon under the sleep target label on the graph, saying the bars are sleep | `renderWeightChart` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
-| Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
+| Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under), in the colour of their Calendar Day Tile, aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | One line shown when the graph has no weigh-ins to draw | `#chart-empty` in `index.html` |
 | Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
@@ -40,7 +40,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Navigation | Previous/next month arrows and month title | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar; a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
-| Month Count | Second line under the month's or the year's name: how many of its logged days reached the calorie or sleep target | `.month-count` built in `app.js` |
+| Month Count | Second line under the month's or the year's name: how many of its logged days came within 100 kcal of the calorie target or reached the sleep target; today waits while it is under | `.month-count` built in `app.js` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Menu | Yellow dropdown button on the right of the calendar header; it names what is shown and opens the Calendar View Popover | `#cal-view-btn` in `index.html` |
@@ -49,7 +49,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
-| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
+| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Bottom thumb-zone logging bar on the Home Page; a swipe up from it pulls up the Food Card; its buttons glow faintly while a day is spotlit | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
 | Calories Log Button | Tapped, opens Log Entry Sheet on Calories tab; swiped up, pulls up the Food Card, which its small handle hints at | `#dock-cal-btn` in `index.html` |
@@ -199,4 +199,4 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Data Credit | Where the food values come from, with links | `.data-credit` in `index.html` |
 
 ## Colour roles
-`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`, `--sleep`
+`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--ok-dark`, `--over`, `--over-dark`, `--over-mid`, `--sleep`
