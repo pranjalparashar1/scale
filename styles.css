@@ -2511,7 +2511,11 @@ body {
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   /* Cuts the head to the round corners. Once a long day scrolls, the stage does */
   overflow: clip;
-  /* Its edge has to show over the calendar, which is as dark */
+}
+
+/* Their edges have to show over the calendar and over each other, which are as dark */
+.food-card,
+.food-sheet {
   box-shadow: 0 0 18px 2px #000;
 }
 
