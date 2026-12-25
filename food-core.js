@@ -386,7 +386,8 @@ export function fillFoodCalories(entries, log) {
   return next;
 }
 
-export const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9%]+/).filter(Boolean);
+// The words of a name or a search, in any script. The vowel signs of Hindi and other scripts are marks (\p{M}), part of the word
+export const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{M}\p{Nd}%]+/u).filter(Boolean);
 
 // A word that may be the plural of another, with that other word: "bananas" is also "banana". A plural
 // is a whole word, so what it stands for has to be a whole word of the name as well.
