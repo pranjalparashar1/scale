@@ -677,6 +677,7 @@ export function mountFood(app) {
     const isInSheet = isOpen();
     const host = isInSheet ? ui.sheet : ui.card.closest('.main-stage');
     if (ui.slide.parentElement !== host) host.append(ui.slide);
+    ui.slide.classList.toggle('is-low', !isInSheet);
     const from = host.getBoundingClientRect();
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
@@ -685,8 +686,9 @@ export function mountFood(app) {
     const lowest = pageTop() + (window.visualViewport?.height ?? window.innerHeight) - 8;
     const start = isInSheet ? Math.min(box.top, ui.options.getBoundingClientRect().top) : box.top;
     let top = Math.max(highest, start - height - READOUT_GAP);
-    // On its side the phone has no room above the first foods
-    if (top + height > box.top - 4 && box.bottom + HAND_PX + height <= lowest) top = box.bottom + HAND_PX;
+    // Without room above, under the hand. A food scrolled half under the logbook's heading keeps it above,
+    // where it still ends before the middle of the row
+    if (top + height > (isInSheet ? box.top - 4 : box.top + box.height / 2) && box.bottom + HAND_PX + height <= lowest) top = box.bottom + HAND_PX;
     Object.assign(ui.slide.style, { top: `${top - from.top}px`, left: `${box.left - from.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
   }
