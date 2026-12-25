@@ -718,7 +718,7 @@ export function buildWeightScale(lowKg, highKg) {
 export function formatRelativeDay(dateKey, todayKey) {
   if (dateKey === todayKey) return 'Today';
   if (dateKey === addDays(todayKey, -1)) return 'Yesterday';
-  return formatShortDate(dateKey);
+  return `${formatShortDate(dateKey)}${yearIfOld(dateKey, todayKey)}`;
 }
 
 // The latest day with a weigh-in between two dates
