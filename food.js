@@ -101,6 +101,7 @@ export function mountFood(app) {
     slideUnit: $('food-slide-unit'),
     slideLine: $('food-slide-line'),
     slideTicks: $('food-slide-ticks'),
+    usualTitle: $('food-usual-title'),
     options: $('food-options'),
     set: $('food-set'),
     setName: $('set-name'),
@@ -570,7 +571,7 @@ export function mountFood(app) {
   // The search line glides between its two places, by the thumb and under the meals, and the foods fade in
   function moveBar(dy) {
     ui.bar.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
-    if (!pending) ui.options.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
+    if (!pending) for (const el of [ui.usualTitle, ui.options]) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
   }
 
   // The undo bar stands just above the foods to tap, or while searching just above the keyboard.
