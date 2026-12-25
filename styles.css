@@ -4619,9 +4619,17 @@ p.align-more {
 
 .protein-badge svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   fill: currentColor;
+}
+
+.protein-badge-mark {
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* What an amount comes to, with the protein badge beside it */
