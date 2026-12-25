@@ -121,7 +121,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | New Food Amount | How much you had | `#label-amount` in `index.html` |
 | New Food Line | What that amount comes to, or what can't be right | `#label-line` in `index.html` |
 | Add New Food Button | Keeps the food and logs it | `#label-save-btn` in `index.html` |
-| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the card that holds the food |
+| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the Add Food Screen, or over the Logbook Page |
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |

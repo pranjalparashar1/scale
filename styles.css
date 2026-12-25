@@ -335,6 +335,7 @@ html[data-kbd] :focus-visible {
 .main-stage {
   --dock-height: calc(66px + max(20px, env(safe-area-inset-bottom)));
   --top-bar: 38px;
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -3839,6 +3840,36 @@ p.align-more {
   transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+/* The foods stand low, by the thumb, and the amount being slid shows in the room above them (food.js) */
+.food-sheet:not(.is-setting) .food-lower {
+  --slide-room: 40px;
+}
+
+/* A small phone hides the top row while searching, and has less to spare for the usual foods */
+@media (max-height: 700px) {
+  .food-sheet:not(.is-setting) .food-lower {
+    --slide-room: 14px;
+  }
+
+  .food-sheet.is-searching:not(.is-setting) .food-lower {
+    --slide-room: 72px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .food-sheet:is(.is-searching, .food-sheet):not(.is-setting) .food-lower {
+    --slide-room: 0px;
+  }
+}
+
+.food-sheet:not(.is-searching, .is-setting) .food-lower:not(:has(> .is-empty)) {
+  padding-top: var(--slide-room);
+}
+
+.food-sheet:not(.is-searching) .food-options:not(.is-empty) ~ .food-bar {
+  margin-top: 0;
+}
+
 /* Says what the list is. As high as the undo bar, which stands here for a moment after each food. A search,
    a food being set and an empty list are something else. */
 .food-usual-title {
@@ -3846,7 +3877,7 @@ p.align-more {
   flex: none;
   align-items: center;
   height: 54px;
-  margin: 0;
+  margin: auto 0 0;
   padding: 4px 4px 0;
   font-size: 15px;
   font-weight: 650;
@@ -4127,7 +4158,19 @@ p.align-more {
 
 /* While an amount is slid, a page that iOS moves must not show, so the card makes up for it at once */
 .food-sheet.is-sliding {
+  /* On a small phone the amount stands a little over the card's edge */
+  contain: layout style;
   transition: none;
+}
+
+/* What the amount stands over makes way for it */
+.food-sheet :is(.add-food-head, .food-usual-title) {
+  transition: opacity 140ms ease;
+}
+
+.is-sliding :is(.add-food-head, .food-usual-title),
+.is-searching.is-sliding .food-bar {
+  opacity: 0;
 }
 
 .is-searching .food-scan-btn {
@@ -4143,7 +4186,7 @@ p.align-more {
 
 .is-searching .food-bar {
   order: -1;
-  margin: 0;
+  margin: var(--slide-room, 0px) 0 0;
   padding: 0 0 8px;
 }
 
