@@ -866,7 +866,8 @@ export function mountFood(app) {
   }
 
   function addTyped() {
-    if (addOptions(typed)) endSearch();
+    // What wasn't found stays in the search line, to be made as a new food or typed another way
+    if (addOptions(typed) && ui.search.value === '') endSearch();
   }
 
   /* Search. Its line stands under the meals with the foods found below it, out of the keyboard's way.
