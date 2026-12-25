@@ -2747,10 +2747,9 @@ body {
   transition: opacity 200ms ease, visibility 0s linear 200ms;
 }
 
-/* Align: what the camera sees, the last photo over it, and once taken the photo itself */
+/* Align: what the camera sees, the outline over it, and once taken the photo itself */
 .align-live,
 .align-live video,
-.align-ghost,
 .align-guides,
 .align-still {
   position: absolute;
@@ -2765,11 +2764,6 @@ body {
 
 .align-live video.is-mirrored {
   transform: scaleX(-1);
-}
-
-.align-ghost {
-  object-fit: contain;
-  pointer-events: none;
 }
 
 .align-live,
@@ -2788,23 +2782,24 @@ body {
   transition: none;
 }
 
-.align-stage[data-state="taken"] :is(.align-ghost, .align-guides, .align-ghost-day),
-.align-stage[data-state="blocked"] :is(.align-ghost, .align-guides, .align-ghost-day),
-.align-stage:not(.has-ghost) :is(.align-ghost, .align-ghost-day) {
+.align-stage:is([data-state="taken"], [data-state="blocked"]) .align-guides,
+.align-stage[data-kind="face"] .align-outline-body,
+.align-stage:not([data-kind="face"]) .align-outline-face {
   visibility: hidden;
 }
 
-.align-ghost-day {
-  position: absolute;
-  left: 50%;
-  top: 14px;
-  padding: 7px 12px;
-  border-radius: var(--radius-button);
-  background: rgba(0, 0, 0, 0.6);
-  font-size: 13px;
-  font-weight: 650;
-  white-space: nowrap;
-  transform: translateX(-50%);
+/* White over a wider dark line, so it shows on a white wall and in a dark room */
+.align-outline {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.align-outline use:first-child {
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 5;
 }
 
 .align-problem {
@@ -2830,52 +2825,11 @@ body {
 
 .align-foot {
   display: grid;
-  grid-template-rows: 40px minmax(72px, 1fr);
   padding-top: 12px;
 }
 
-.align-strength {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 4ch;
-  align-items: center;
-  gap: 14px;
-  padding: 0 4px;
-  font-size: 14px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.align-strength-value {
-  text-align: right;
-}
-
-.align-foot:not(.has-ghost) .align-strength,
-.align-foot:is([data-state="taken"], [data-state="blocked"]) .align-strength {
-  visibility: hidden;
-}
-
-.align-strength input {
-  --at: 0.3;
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 40px;
-  margin: 0;
-  background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 4px no-repeat;
-}
-
-.align-strength input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 .align-buttons {
-  grid-area: 2 / 1;
+  grid-area: 1 / 1;
   display: grid;
   align-items: center;
   justify-items: center;

@@ -166,7 +166,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photo Card | Card for the check-in photos of one kind: Align to take one, Time-lapse to see them day by day; swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js`, `align.js` |
 | Close Photo Card Button | Goes back to the Photos tab | `#lapse-close` in `index.html` |
 | Photo Card Switcher | 2-way Align / Time-lapse switcher | `#lapse-view` in `index.html` |
-| Align Tab | Shows the camera with the last photo over it | `#lapse-view-align` in `index.html` |
+| Align Tab | Shows the camera with an outline to stand or fit into | `#lapse-view-align` in `index.html` |
 | Time-lapse Tab | Shows the photos day by day | `#lapse-view-lapse` in `index.html` |
 | Photo Kind Menu | Says Body or Face and opens the Photo Kind Popover | `#lapse-kind-btn` in `index.html` |
 | Photo Kind Popover | Solid dark grey menu under Photo Kind Menu, with a tick at the kind shown | `#lapse-kind-list` in `index.html` |
@@ -177,10 +177,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photo Day | The day the photo belongs to | `#lapse-day` in `index.html` |
 | Play Button | Plays the photos from the first, or on from the one shown; stops them | `#lapse-play` in `index.html` |
 | Time-lapse Strip | The weight line over a cell for each day from the first photo to the last; a finger on it goes to that day | `#lapse-track` in `index.html` |
-| Camera View | What the camera sees in Align, with corner marks and a faint cross; once taken, the shot itself | `#align-stage` in `index.html`, `align.js` |
-| Ghost Photo | The last photo of the same kind from an earlier day, faintly over the Camera View | `#align-ghost` in `index.html` |
-| Ghost Day | Says which day the Ghost Photo is from | `#align-ghost-day` in `index.html` |
-| Ghost Slider | How strongly the Ghost Photo shows, 0 to 100% | `#align-strength` in `index.html` |
+| Camera View | What the camera sees in Align, under the Outline; once taken, the shot itself | `#align-stage` in `index.html`, `align.js` |
+| Outline | The white outline to stand or fit into, one for Body and one for Face | `.align-guides` in `index.html` |
 | Photo Library Button | Opens the Photo Picker from Align | `#align-library` in `index.html` |
 | Shutter Button | Takes the photo | `#align-shutter` in `index.html` |
 | Other Camera Button | Changes between the front and the back camera | `#align-turn` in `index.html` |

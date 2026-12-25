@@ -698,13 +698,13 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.91.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.92.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
     </div>
 
-    <!-- The photo card. Align: a live camera with the last photo faintly over it. Time-lapse: the check-in
+    <!-- The photo card. Align: a live camera with an outline to stand or fit into. Time-lapse: the check-in
          photos day by day, each with its weight, over a strip of the days -->
     <div id="lapse-backdrop" class="sheet-backdrop over-backdrop" aria-hidden="true"></div>
     <section
@@ -760,13 +760,15 @@
         </div>
         <div id="align-stage" class="lapse-stage align-stage" data-state="paused" data-part="Camera View">
           <div id="align-live" class="align-live"></div>
-          <img id="align-ghost" class="align-ghost" alt="" data-part="Ghost Photo" />
-          <svg class="align-guides" viewBox="0 0 300 400" fill="none" stroke="#fff" aria-hidden="true">
-            <path d="M150 60V340M40 200H260" stroke-opacity="0.22" />
-            <path d="M24 48V24H48M252 24H276V48M276 352V376H252M48 376H24V352" stroke-opacity="0.6" stroke-width="2" />
+          <svg class="align-guides" viewBox="0 0 300 400" aria-hidden="true" data-part="Outline">
+            <defs>
+              <path id="outline-body" d="M150 34C163 34 169 44 169 57C169 70 163 78 160 82L160 91C164 99 184 98 192 104C200 109 202 120 204 134L212 186L217 216C219 232 210 238 206 226L196 166L189 138C188 156 184 166 183 178C184 192 189 202 190 216L186 284L180 350C182 362 186 370 178 371L165 371C160 371 162 360 162 350L158 288L153 234C152 230 151 229 150 229C149 229 148 230 147 234L142 288L138 350C138 360 140 371 135 371L122 371C114 370 118 362 120 350L114 284L110 216C111 202 116 192 117 178C116 166 112 156 111 138L104 166L94 226C90 238 81 232 83 216L88 186L96 134C98 120 100 109 108 104C116 98 136 99 140 91L140 82C137 78 131 70 131 57C131 44 137 34 150 34Z" />
+              <path id="outline-face" d="M150 62C202 62 234 98 234 156C234 222 196 284 150 284C104 284 66 222 66 156C66 98 98 62 150 62ZM106 268V304C104 326 52 326 34 376M194 268V304C196 326 248 326 266 376M100 164H200" />
+            </defs>
+            <g class="align-outline align-outline-body"><use href="#outline-body" /><use href="#outline-body" /></g>
+            <g class="align-outline align-outline-face"><use href="#outline-face" /><use href="#outline-face" /></g>
           </svg>
           <canvas id="align-still" class="align-still" aria-hidden="true"></canvas>
-          <span id="align-ghost-day" class="align-ghost-day" data-part="Ghost Day"></span>
           <div id="align-problem" class="align-problem" hidden>
             <p id="align-problem-text" role="status"></p>
             <button id="align-phone-camera" class="primary-btn" type="button" data-part="iPhone Camera Button">Use the iPhone’s camera</button>
@@ -775,11 +777,6 @@
       </div>
       <div class="lapse-under">
         <div id="align-foot" class="align-foot" data-state="paused">
-          <label class="align-strength">
-            <span>Ghost</span>
-            <input id="align-strength" type="range" min="0" max="100" step="1" value="30" data-part="Ghost Slider" />
-            <span id="align-strength-value" class="align-strength-value">30%</span>
-          </label>
           <div class="align-buttons align-shoot">
             <button id="align-library" class="align-side-btn" type="button" aria-label="iPhone camera or photo library" data-part="Photo Library Button">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><circle cx="8.5" cy="10" r="1.6" /><path d="M4 17.5l5-4.5 3.5 3 3.5-3.5 4.5 4" /></svg>
