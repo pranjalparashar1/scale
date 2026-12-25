@@ -62,7 +62,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.95.0';
+const APP_VERSION = '1.96.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -93,7 +93,10 @@ const els = {
   heroWeight: $('hero-weight'),
   heroDate: $('hero-date'),
   mainStage: $('main-stage'),
-  homePage: $('home-page'),
+  pages: $('pages'),
+  logPage: $('food-card'),
+  calPage: $('cal-page'),
+  pageBtn: $('page-btn'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -445,8 +448,8 @@ function clearMarkerTimers() {
   markerClearTimer = 0;
 }
 
-// A sheet or the food card is about the day in view, so the day waits for it to close
-const isDayInUse = () => Boolean(activeSheet || food?.isShown() || food?.overSheet());
+// A sheet or the logbook is about the day in view, so the day waits for it to close
+const isDayInUse = () => Boolean(activeSheet || isLogShown || food?.overSheet());
 
 function scheduleMarkerFade() {
   clearMarkerTimers();
@@ -483,21 +486,51 @@ function scheduleSpotlightEnd() {
   }, SPOTLIGHT_MS);
 }
 
-// The time a day has left starts again when a sheet or the food card closes
+// The time a day has left starts again when a sheet closes, or on going to the calendar
 function scheduleDayEnd() {
+  if (isLogShown) return;
   if (scrubbedIndex !== null) scheduleMarkerFade();
   else scheduleSpotlightEnd();
 }
 
-// The food card shows the day in view too, so the day stays while the card is up
-function onPage(foodShown) {
-  if (foodShown) {
+/* The two pages: the logbook, where Scale opens, and the calendar with the graph. The logbook shows the day
+   in view, so the day stays for as long as the logbook does */
+let isLogShown = true;
+document.documentElement.dataset.page = 'log';
+
+function showPage(isLog, isSmooth = true) {
+  els.pages.scrollTo({ left: isLog ? 0 : els.pages.scrollWidth, behavior: isSmooth && !reduceMotion() ? 'smooth' : 'auto' });
+}
+
+// As soon as more than half of the other page shows
+function syncPage() {
+  const isLog = els.pages.scrollLeft < els.pages.clientWidth / 2;
+  if (isLog === isLogShown) return;
+  isLogShown = isLog;
+  document.documentElement.dataset.page = isLog ? 'log' : 'calendar';
+  els.logPage.inert = !isLog;
+  els.calPage.inert = isLog;
+  els.pageBtn.setAttribute('aria-label', isLog ? 'Calendar and graph' : 'Logbook');
+  if (isLog) {
     clearMarkerTimers();
     clearTimeout(spotlightTimer);
     marker?.group.classList.remove('is-fading');
   } else {
+    food.stopPicking();
     scheduleDayEnd();
   }
+}
+
+els.pages.addEventListener('scroll', syncPage, { passive: true });
+els.pageBtn.addEventListener('click', () => showPage(!isLogShown));
+
+// The logbook on another day
+function showLogDay(dateKey) {
+  releaseDay();
+  selectedDateKey = dateKey === todayKey ? null : dateKey;
+  viewYear = Number(dateKey.slice(0, 4));
+  viewMonth = Number(dateKey.slice(5, 7)) - 1;
+  renderAll();
 }
 
 function renderHeroReadout(series, activeIndex = null) {
@@ -1310,7 +1343,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.overSheet() || food?.isPicking() || (!document.hidden && (getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || food?.isPicking() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -1749,7 +1782,7 @@ function commitLogSheet() {
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
   persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
   const isSaved = saveState(persisted);
-  releaseDay();
+  if (!isLogShown) releaseDay();
   closeSheets();
   // A new or changed weight on a day the graph shows drops onto the line
   const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
@@ -1798,7 +1831,7 @@ function clearLogSheetField() {
     setLogSheetMode(unsaved);
     syncLogSheetFields();
   } else {
-    releaseDay();
+    if (!isLogShown) releaseDay();
     closeSheets();
   }
   renderAll();
@@ -2490,33 +2523,13 @@ let isScrubbing = false;
 let scrubMoved = false;
 let scrubStartIdx = null;
 let scrubPrevIdx = null;
-let scrubWait = null; // a finger just landed: { e, timer }. It scrubs, unless it turns out to pull the page up
-
-const SCRUB_WAIT_MS = 90;
-const SCRUB_START_PX = 4;
 
 els.chartWrap.addEventListener('pointerdown', (e) => {
   const hasChartPoints = currentSeries && currentSeries.days.some((d) => d.weightKg !== null || d.sleepHours !== null || d.calories !== null);
-  if (!hasChartPoints || scrubWait || isScrubbing) return;
-  if (e.pointerType !== 'touch') {
-    beginScrub(e);
-    return;
-  }
-  scrubWait = { e, timer: setTimeout(() => beginScrub(e), SCRUB_WAIT_MS) };
+  if (hasChartPoints && !isScrubbing) beginScrub(e);
 });
 
-function dropScrubWait() {
-  clearTimeout(scrubWait?.timer);
-  scrubWait = null;
-}
-
-// Once the finger scrubs, the page must not scroll with it as well
-els.chartWrap.addEventListener('touchmove', (e) => {
-  if (isScrubbing && e.cancelable) e.preventDefault();
-}, { passive: false });
-
 function beginScrub(e) {
-  dropScrubWait();
   clearMarkerTimers();
   clearTimeout(spotlightTimer);
   isScrubbing = true;
@@ -2533,11 +2546,6 @@ function beginScrub(e) {
 }
 
 els.chartWrap.addEventListener('pointermove', (e) => {
-  if (scrubWait && e.pointerId === scrubWait.e.pointerId) {
-    const dx = Math.abs(e.clientX - scrubWait.e.clientX);
-    if (dx < SCRUB_START_PX || dx < Math.abs(e.clientY - scrubWait.e.clientY)) return;
-    beginScrub(scrubWait.e);
-  }
   if (!isScrubbing || !currentSeries) return;
   const idx = indexFromPointerEvent(e);
   if (idx !== null && idx !== scrubStartIdx) {
@@ -2560,14 +2568,8 @@ function endScrub() {
   scheduleMarkerFade();
 }
 
-els.chartWrap.addEventListener('pointerup', () => {
-  if (scrubWait) beginScrub(scrubWait.e); // a quick tap
-  endScrub();
-});
-els.chartWrap.addEventListener('pointercancel', () => {
-  dropScrubWait();
-  endScrub();
-});
+els.chartWrap.addEventListener('pointerup', endScrub);
+els.chartWrap.addEventListener('pointercancel', endScrub);
 
 /* Lazy-Loaded Developer Mode (5 taps on Scale Logo or Version Footer) */
 async function loadDevMode() {
@@ -2713,8 +2715,8 @@ els.calendarGrid.addEventListener('click', (e) => {
 
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
-  if (!getActiveDateKey()) return;
-  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap, #food-card')) return;
+  if (isLogShown || !getActiveDateKey()) return;
+  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap')) return;
   releaseDay();
   renderAll();
 });
@@ -2865,7 +2867,7 @@ function attachDropdown(root, { name, onPick }) {
     setOpen(false);
     button.focus();
   }, { capture: true });
-  els.mainStage.addEventListener('scroll', () => setOpen(false), { passive: true });
+  els.mainStage.addEventListener('scroll', () => setOpen(false), { capture: true, passive: true });
   return { show };
 }
 
@@ -3516,7 +3518,7 @@ els.logSheet.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('#sheet-clear-btn')) disarmReset();
 });
 
-/* The food log: the card under the calendar, the Add food screen and the sheet for one food (food.js) */
+/* The food log: the logbook, the Add food screen and the sheet for one food (food.js) */
 food = mountFood({
   persisted,
   todayKey: () => todayKey,
@@ -3548,7 +3550,7 @@ food = mountFood({
     scheduleDayEnd();
     if (pendingSwReload) setTimeout(triggerPendingReload, 300);
   },
-  onPage,
+  showDay: showLogDay,
 });
 
 // Keeps a photo from Scale's own camera. The one it takes the place of can be brought back
@@ -3688,13 +3690,16 @@ function syncToday() {
   renderAll();
 }
 
-/* A day picked long ago should not quietly receive the next entry */
+/* A day picked long ago should not quietly receive the next entry, and after a while away Scale is on
+   the logbook again, ready for a food */
 const RELEASE_AFTER_MS = 10 * 60 * 1000;
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-  } else if (!activeSheet && !food.overSheet() && getActiveDateKey() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+  } else if (!activeSheet && !food.overSheet() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+    showPage(true, false);
+    if (!getActiveDateKey()) return;
     releaseDay();
     renderAll();
   }
