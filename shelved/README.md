@@ -40,3 +40,11 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
    - **Full month/year & stacked count**: restore `cal.title` and full `count` text in `renderCalendar` / `monthCount` in `app.js` and `display: block` on `.month-count` in `styles.css`.
    - **Yellow `Calories ▾` dropdown**: restore `#cal-view` / `#cal-view-list` in `index.html`, `calView = attachDropdown(...)` in `app.js`, and `.cal-view` rules in `styles.css`.
 
+
+## The protein seesaw (v1.51.0 to v1.116.3)
+
+**What it was.** Scale's logo as the protein rating of a food or a day: a beam on its point with the protein as a dot at its right, level at 1, tipping 30 degrees for each whole point and 20 at most, yellow at 1 and over. On a food's row it showed only at 1 and over.
+
+**Why it is here.** The owner, 2026-12-25: "let's remove the seesaw for now for the protein rating", for "something like a battery sign that almost fills up".
+
+**To bring it back.** `git diff v1.116.3 v1.117.0 -- food.js food-core.js styles.css tests/food.test.js` shows all of it: `buildBalance`, `setBalance`, `balanceTilt` and `.balance`. The rating itself (`proteinRating`) did not change.

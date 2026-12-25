@@ -69,7 +69,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **A control you set by hand must not travel with the hand.** The amount's readout follows the finger's row, which was fine for one quick slide and wrong for setting a number. The dial now has one place, by the search line, and a Cancel you can see.
 
 ## 2026-12-24: A mark on every row marks nothing (`v1.64.2`, `v1.64.10`)
-- **Show a badge only for the exception.** The protein balance stood on every logged food, grey and tipped nearly the same way on most, and the owner only read the one with a number. Kept for foods rated 1 or more, it points at something.
+- **Show a badge only for the exception.** The protein balance stood on every logged food, grey and tipped nearly the same way on most, and the owner only read the one with a number. Kept for foods rated 1 or more, it points at something. Since v1.117.0 the tally that replaced it stands on most foods again, because its levels can be told apart without a number.
 - **Check that a warning is seen, not only that it is sent.** "Couldn't save" was raised inside the save and covered in the same instant by "Weight saved.", so a full phone claimed success. Anything that reports a result must ask the save how it went.
 
 ## 2026-12-25: A page that grows out of a button by scrolling (`v1.78.0`)
@@ -116,6 +116,6 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **What can tick is a real finger that landed on a real switch**: when it is steered past the middle on a `touchmove`, or when it lifts off a switch still in the layout, which WebKit treats as a tap. So a tick for a hold is asked for as the menu opens, lands on the finger's next movement, and at the latest when the finger lifts (`tick(true)`). Read in the source, not felt on an iPhone.
 - **A switch over the month takes the touch from the browser**, so taps, holds and the swipe to the next page are read in `app.js` there. The swipe sets `scrollTop` from touch events, with `scroll-snap-type` off until the glide has ended, or the snap would jump.
 
-## 2026-12-25: A held food that stayed on the screen (`v1.116.4`)
+## 2026-12-25: A held food that stayed on the screen (`v1.117.1`)
 - **`setPointerCapture` does not catch a `pointercancel` that comes before the finger moves again.** In WebKit's source (2.52.6) capture is only pending until the next pointer event, and `cancelPointer` clears it and sends the cancel to whatever is under the finger. If the hold has just put something there, a listener on the first element never hears it. Listen for `pointerup` and `pointercancel` on `window`, matched by `pointerId`.
 - **A state that covers the screen must not depend on one event to end.** End it on `blur` and `visibilitychange` too, and when a new primary pointer comes down.
