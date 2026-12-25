@@ -1,5 +1,5 @@
-// How many days up to today the graph can show; 'all' goes back to the first day logged
-const GRAPH_RANGES = [14, 30, 90, 365, 'all'];
+// How many days up to today the graph can show; 'month' is the current month from day 1, 'all' goes back to the first day logged
+const GRAPH_RANGES = [14, 'month', 30, 90, 365, 'all'];
 const GRAPH_DAYS_LEAST = 14; // so the first days logged don't fill the graph on their own
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -372,7 +372,7 @@ export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = nu
 
   let endKey = isCurrent ? todayKey : monthEnd;
   const chosenDays = graphDays === 'all' ? Math.max(GRAPH_DAYS_LEAST, countDays(firstKey, todayKey)) : graphDays;
-  const chosenStart = addDays(todayKey, -(chosenDays - 1));
+  const chosenStart = graphDays === 'month' ? monthStart : addDays(todayKey, -(chosenDays - 1));
   let startKey = isCurrent ? chosenStart : monthStart;
   if (selectedKey && selectedKey <= todayKey) {
     if (selectedKey < startKey) startKey = selectedKey < monthStart ? selectedKey : monthStart;

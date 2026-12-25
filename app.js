@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.109.0';
+const APP_VERSION = '1.110.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1176,9 +1176,6 @@ function renderHeroMetrics() {
   const entry = getActiveEntries()[activeKey];
   const { calorieTarget } = persisted.settings;
   const parts = [];
-  const daySpan = document.createElement('span');
-  daySpan.textContent = activeKey === todayKey ? 'Today' : formatShortDate(activeKey) + yearIfOld(activeKey, todayKey);
-  parts.push(daySpan);
   if (typeof entry?.calories === 'number') {
     const calSpan = document.createElement('span');
     calSpan.className = entry.calories > calorieTarget + 100 ? 'hero-metric-over' : 'hero-metric-ok';
@@ -2895,11 +2892,11 @@ const GRAPH_RANGE_SHORT = { '14': '2w', '30': '1m', '90': '90d', '365': '1y', al
    calendar is outside those days, the button names the month instead; a choice comes back to today. */
 const graphRange = attachDropdown(els.graphRange, {
   name: 'Graph shows',
-  labelFor: (value) => GRAPH_RANGE_SHORT[value],
+  labelFor: (value) => (value === 'month' ? buildCalendarMonth({}, today.getFullYear(), today.getMonth(), todayKey).title.split(' ')[0] : GRAPH_RANGE_SHORT[value]),
   onPick(next) {
     const daysBefore = currentSeries.days.length;
     const isPastMonth = !currentSeries.isCurrent;
-    persisted.settings.graphDays = next === 'all' ? next : Number(next);
+    persisted.settings.graphDays = next === 'all' || next === 'month' ? next : Number(next);
     saveState(persisted);
     viewYear = today.getFullYear();
     viewMonth = today.getMonth();

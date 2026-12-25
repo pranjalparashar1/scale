@@ -21,9 +21,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Reading Date | Day of the reading at the top when it is not today's | `#hero-date` in `index.html` |
-| Picked Day Metrics | Quiet single-line readout under the hero weight showing the picked day's date, calories and sleep when a day is tapped on the calendar or scrubbed on the graph | `#hero-metrics` in `index.html` |
-| Graph Range Menu | Compact grey range label on the right of the weight, such as `2w`, with no box or arrow; it says how far back the graph goes (or which month it shows) and opens the Graph Range Popover | `#graph-range-btn` in `index.html` |
-| Graph Range Popover | Solid dark grey menu under Graph Range Menu, 2 weeks, 1 month, 90 days, 1 year and All, with a tick at the one shown | `#graph-range-list` in `index.html` |
+| Picked Day Metrics | Quiet single-line readout under the hero weight showing the picked day's calories and sleep when a day is tapped on the calendar or scrubbed on the graph | `#hero-metrics` in `index.html` |
+| Graph Range Menu | Compact grey range label on the right of the weight, such as `2w` or `December`, with no box or arrow; it says how far back the graph goes (or which month it shows) and opens the Graph Range Popover | `#graph-range-btn` in `index.html` |
+| Graph Range Popover | Solid dark grey menu under Graph Range Menu, 2 weeks, Current month, 1 month, 90 days, 1 year and All, with a tick at the one shown | `#graph-range-list` in `index.html` |
 | Graph Range Option | One selectable stretch of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |
 | Weight Trend Graph | Scrubbable graph, sleep bars and calorie bars for the days in Graph Range Menu, or for the whole of an earlier month on the calendar | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |

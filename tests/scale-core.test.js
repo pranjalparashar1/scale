@@ -306,6 +306,7 @@ test('1.76.0: the graph shows the chosen number of days, and its label is always
     return [w.startKey, w.endKey, w.days, w.monthName];
   };
   assert.deepEqual(at(14, 2026, 11), ['2026-12-12', '2026-12-25', 14, null]);
+  assert.deepEqual(at('month', 2026, 11), ['2026-12-01', '2026-12-25', 25, null]);
   assert.deepEqual(at(30, 2026, 11), ['2026-11-26', '2026-12-25', 30, null]);
   assert.deepEqual(at(90, 2026, 11), ['2026-09-27', '2026-12-25', 90, null]);
   assert.deepEqual(at(365, 2026, 11), ['2025-12-26', '2026-12-25', 365, null]);
