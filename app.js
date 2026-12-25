@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.12';
+const APP_VERSION = '1.101.13';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2167,11 +2167,12 @@ els.photoRetakeBtn.addEventListener('click', () => {
   takePhoto(kind, dateKey);
 });
 
-let flipping = false;
+let flipping = null; // while a photo is turned and stored, what ends when that is done
 els.photoFlipBtn.addEventListener('click', async () => {
   const key = viewerKey;
   if (!key || flipping || guardDomainMutation('Flip photo')) return;
-  flipping = true;
+  let done;
+  flipping = new Promise((resolve) => { done = resolve; });
   try {
     const record = await readPhoto(key);
     if (!record) return;
@@ -2189,7 +2190,8 @@ els.photoFlipBtn.addEventListener('click', async () => {
   } catch {
     showToast('Couldn’t flip the photo. Try again.', { duration: 3000 });
   } finally {
-    flipping = false;
+    flipping = null;
+    done();
   }
 });
 
@@ -2199,6 +2201,7 @@ els.photoDeleteBtn.addEventListener('click', async () => {
   if (!kind || guardDomainMutation(`Delete ${kind} photo`)) return;
   let record = null;
   try {
+    await flipping; // or the turned photo would be stored after this one is gone
     record = await readPhoto(key);
     await removePhoto(key);
   } catch {
