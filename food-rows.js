@@ -195,10 +195,12 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     // It stops under places it would hide, such as the meal tabs, while the finger goes on
     touch.dy = Math.max(y - touch.y, on.ceiling() - touch.top);
     touch.ghost.style.transform = `translate3d(${(x - touch.x) * 0.1}px, ${touch.dy}px, 0)`;
+    // The places come up under a finger that has not moved yet: letting go there must change nothing
+    touch.isCarried ||= Math.hypot(x - touch.x, y - touch.y) >= START_PX;
     touch.over = null;
     touch.meals.forEach((el, meal) => {
       const r = el.getBoundingClientRect();
-      const isOver = x >= r.left - 4 && x < r.right + 4 && y >= r.top - 4 && y < r.bottom + 4 && touch.over === null;
+      const isOver = touch.isCarried && x >= r.left - 4 && x < r.right + 4 && y >= r.top - 4 && y < r.bottom + 4 && touch.over === null;
       if (isOver) touch.over = meal;
       el.classList.toggle('is-drop', isOver);
     });
