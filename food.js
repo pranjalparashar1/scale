@@ -89,7 +89,6 @@ export function mountFood(app) {
     pickMove: $('pick-move-btn'),
     pickDelete: $('pick-delete-btn'),
     pickMeals: $('pick-meals'),
-    view: $('food-view'),
     sheet: $('food-sheet'),
     sheetTitle: $('add-food-title'),
     meals: $('food-meals'),
@@ -256,7 +255,16 @@ export function mountFood(app) {
   daySum.dataset.part = 'Day Sum';
   daySum.append(span('', ''), cardBalance);
 
-  function buildRow(day, item) {
+  // The part before the comma says it: raw or cooked matters while adding, not once it is eaten. Two foods
+  // that would then read the same keep their whole names
+  const shortName = (name) => name.split(',')[0];
+
+  function namesOn(items) {
+    const full = [...new Set(items.map((item) => getFood(log, item.f).n))];
+    return new Map(full.map((name) => [name, full.some((other) => other !== name && shortName(other) === shortName(name)) ? name : shortName(name)]));
+  }
+
+  function buildRow(day, item, name) {
     const food = getFood(log, item.f);
     const row = document.createElement('button');
     row.type = 'button';
@@ -264,7 +272,7 @@ export function mountFood(app) {
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-pick', ''), span('food-name', food.n), setBalance(buildBalance(), item.k, item.p), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
+    row.append(span('food-pick', ''), span('food-name', name), setBalance(buildBalance(), item.k, item.p), span('food-kcal', formatCalories(item.k)));
     row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal`);
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
@@ -308,13 +316,17 @@ export function mountFood(app) {
 
     // What was typed on the Calories tab beside the foods, so the logbook adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
-    for (const el of [ui.top, ui.actions]) el.classList.toggle('has-food', items.length > 0);
-    const rows = (list) => list.map((item) => buildRow(day, item));
+    ui.top.classList.toggle('has-food', items.length > 0);
+    const names = namesOn(items);
+    const rows = (list) => list.map((item) => buildRow(day, item, names.get(getFood(log, item.f).n)));
     const group = (key, name, list, sum) => {
       const head = document.createElement('div');
       head.className = 'food-meal';
       head.dataset.meal = key;
-      head.append(span('food-meal-name', name), span('food-meal-kcal', `${formatCalories(sum)} kcal`));
+      head.textContent = name;
+      head.setAttribute('role', 'heading');
+      head.setAttribute('aria-level', '2');
+      head.setAttribute('aria-label', `${name}, ${formatCalories(sum)} kcal`);
       return [head, ...rows(list)];
     };
     const parts = [];
@@ -376,15 +388,24 @@ export function mountFood(app) {
     const saved = localStorage.getItem(VIEW_KEY);
     if (VIEWS.includes(saved)) view = saved;
   } catch { /* no storage, so By meal */ }
-  app.attachDropdown(ui.view, {
-    name: 'Food is shown',
-    onPick(next) {
-      view = next;
-      app.write(VIEW_KEY, view);
-      ui.stage.scrollTop = 0;
-      glide(renderCard);
-    },
-  }).show(view);
+  const viewOptions = [...ui.more.querySelectorAll('.drop-option')].filter((option) => VIEWS.includes(option.dataset.value));
+
+  function tickView() {
+    for (const option of viewOptions) {
+      option.classList.toggle('is-current', option.dataset.value === view);
+      option.setAttribute('aria-pressed', String(option.dataset.value === view));
+    }
+  }
+  tickView();
+
+  function showView(next) {
+    if (next === view) return;
+    view = next;
+    app.write(VIEW_KEY, view);
+    tickView();
+    ui.stage.scrollTop = 0;
+    glide(renderCard);
+  }
 
   /* The Add food screen */
   function setMealTabs(el, meal) {
@@ -1386,6 +1407,10 @@ export function mountFood(app) {
   app.attachDropdown(ui.more, {
     name: 'More',
     onPick(what) {
+      if (VIEWS.includes(what)) {
+        showView(what);
+        return;
+      }
       if (what === 'receipt') {
         exportReceipt();
         return;
@@ -1466,11 +1491,11 @@ export function mountFood(app) {
     } else if (row.dataset.typed) {
       app.openCalories(row.dataset.typed);
     } else {
-      openFood(row.dataset.day, row.dataset.id, isOnAmount(e, row));
+      openFood(row.dataset.day, row.dataset.id);
     }
   }
 
-  /* The same row by finger: slide its amount, pull it left for its Delete button, or hold it and drop it on
+  /* The same row by finger: slide its kcal, pull it left for its Delete button, or hold it and drop it on
      another meal (food-rows.js). The four meals cover the list for that moment, so none needs a scroll. */
   const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
   const mealBands = [...ui.bands.children];
@@ -1495,12 +1520,11 @@ export function mountFood(app) {
         move(x, y) {
           if (!slide.move(x, y)) return;
           const food = getFood(log, item.f);
-          row.querySelector('.food-amount').textContent = formatAmount(food, slide.amount);
           row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, slide.amount));
         },
         end(isKept) {
           slide.close();
-          if (isKept && !slide.hasMoved) onSlowTap(() => openFood(row.dataset.day, item.i, true));
+          if (isKept && !slide.hasMoved) onSlowTap(() => openFood(row.dataset.day, item.i));
           else if (isKept && !slide.isOut && itemOf(row)) saveItem(row.dataset.day, item, { a: slide.amount });
           else redraw();
         },

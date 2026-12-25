@@ -181,30 +181,14 @@
           <div class="log-number"><div class="log-number-path">
             <button id="food-total-btn" class="log-number-btn" type="button" disabled data-part="Logbook Number"><span id="food-left" class="log-number-value"></span><span class="log-number-word in-list" aria-hidden="true"></span><span class="log-number-word" aria-hidden="true"></span></button>
           </div></div>
-          <!-- At the bottom of the screen: how the day is shown, and Add food -->
+          <!-- At the bottom of the screen: Add food -->
           <div id="food-actions" class="food-actions">
-            <div id="food-view" class="drop food-view">
-              <button id="food-view-btn" class="drop-btn" type="button" aria-expanded="false" aria-controls="food-view-list" data-part="Food View Menu">
-                <span class="drop-label">By meal</span>
-                <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3.5 6l4.5 4.5L12.5 6" />
-                </svg>
-              </button>
-              <div id="food-view-list" class="drop-list" role="group" aria-label="Food is shown" inert data-part="Food View Popover">
-                <button class="drop-option" type="button" data-value="meal" data-part="Food View Option">
-                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>By meal</button>
-                <button class="drop-option" type="button" data-value="time" data-part="Food View Option">
-                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>By time</button>
-                <button class="drop-option" type="button" data-value="big" data-part="Food View Option">
-                  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>Biggest first</button>
-              </div>
-            </div>
             <button id="add-food-btn" class="primary-btn add-food-btn" type="button" aria-label="Add food" data-part="Add Food Button">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </button>
-            <!-- While several logged foods are picked, in place of the menu and Add food -->
+            <!-- While several logged foods are picked, in place of Add food -->
             <div id="pick-bar" class="pick-bar" data-part="Pick Bar">
               <div class="pick-main">
                 <span id="pick-text" class="pick-text" aria-live="polite"></span>
@@ -235,6 +219,9 @@
                 <button class="drop-option" type="button" data-value="some" data-part="Food More Option">Select</button>
                 <button class="drop-option" type="button" data-value="all" data-part="Food More Option">Select all</button>
                 <button id="food-receipt-option" class="drop-option" type="button" data-value="receipt" data-part="Food More Option">Export today’s receipt</button>
+                <button class="drop-option" type="button" data-value="meal" data-part="Food View Option">By meal<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
+                <button class="drop-option" type="button" data-value="time" data-part="Food View Option">By time<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
+                <button class="drop-option" type="button" data-value="big" data-part="Food View Option">Biggest first<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
               </div>
             </div>
             <button id="food-cancel-btn" class="food-cancel-btn" type="button" hidden data-part="Cancel Selecting Button">Cancel</button>
@@ -692,7 +679,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.113.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.114.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
