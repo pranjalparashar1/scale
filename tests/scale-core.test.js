@@ -32,6 +32,7 @@ import {
   getLatestReading,
   getPromptFocus,
   describeSleepTimes,
+  describeWeighIn,
   formatClock,
   detentValue,
   detentRaw,
@@ -39,6 +40,7 @@ import {
   minutesAsleep,
   getStartingValue,
   parseLogInput,
+  timeWeighIn,
   parseSavedState,
   sanitizeEntries,
   sanitizeSettings,
@@ -540,4 +542,50 @@ test('a pulled card closes far enough down or on a flick, and not on the way bac
   // From Done, 44 px above the bottom of the screen
   assert.equal(isPulledShut({ ...pull, dy: 15, travel: 25, speed: 1, room: 44 }), true);
   assert.equal(isPulledShut({ ...pull, dy: 28, travel: 38, room: 44 }), true);
+});
+
+test('1.83.0: a weigh-in keeps the time of day it was saved at, beside its weight', () => {
+  const morning = new Date(2026, 11, 25, 7, 10);
+  assert.equal(timeWeighIn({}, '2026-12-25', morning), 430);
+  assert.equal(timeWeighIn({ '2026-12-25': { calories: 400 } }, '2026-12-25', new Date(2026, 11, 25, 0, 0)), 0);
+  // A past day filled in later has no time, also just after midnight
+  assert.equal(timeWeighIn({}, '2026-12-24', morning), null);
+  assert.equal(timeWeighIn({}, '2026-12-24', new Date(2026, 11, 25, 0, 1)), null);
+  // Correcting a weight keeps its time, on the day and later; one saved without a time stays without
+  const entries = upsertEntry({}, '2026-12-25', { weightKg: 75, weighedAt: 430 });
+  assert.equal(timeWeighIn(entries, '2026-12-25', new Date(2026, 11, 25, 21, 0)), 430);
+  assert.equal(timeWeighIn(entries, '2026-12-25', new Date(2026, 11, 27, 9, 0)), 430);
+  assert.equal(timeWeighIn({ '2026-12-25': { weightKg: 75 } }, '2026-12-25', morning), null);
+
+  assert.deepEqual(entries['2026-12-25'], { weightKg: 75, weighedAt: 430 });
+  assert.deepEqual(upsertEntry(entries, '2026-12-25', { calories: 1900 })['2026-12-25'], { weightKg: 75, weighedAt: 430, calories: 1900 });
+  // Clearing the weight clears its time; a time alone or out of range is dropped
+  assert.deepEqual(upsertEntry(entries, '2026-12-25', { weightKg: null }), {});
+  assert.deepEqual(upsertEntry({}, '2026-12-25', { calories: 1900, weighedAt: 430 })['2026-12-25'], { calories: 1900 });
+  for (const weighedAt of [1440, -1, 7.5, '430', null]) {
+    assert.deepEqual(sanitizeEntries({ '2026-12-25': { weightKg: 75, weighedAt } }), { '2026-12-25': { weightKg: 75 } });
+  }
+  assert.deepEqual(sanitizeEntries(entries), entries);
+  // Restoring a backup brings the time with its weight, and never beside the phone's own weight
+  const backup = { ...entries, '2026-12-24': { weightKg: 76, weighedAt: 500, calories: 1800 } };
+  const merged = mergeMissingEntries({ '2026-12-24': { weightKg: 75.5 } }, backup);
+  assert.deepEqual(merged.entries, { '2026-12-24': { weightKg: 75.5, calories: 1800 }, ...entries });
+});
+
+test('1.83.0: the Weight tab says when the last weigh-in was, until the day has its own', () => {
+  const at = (weighedAt) => ({ weightKg: 75, ...(weighedAt === undefined ? {} : { weighedAt }) });
+  const say = (entries, dateKey = '2026-12-25') => describeWeighIn(entries, dateKey, '2026-12-25');
+  assert.equal(say({}), '');
+  assert.equal(say({ '2026-12-24': at() }), '');
+  assert.equal(say({ '2026-12-24': at(430) }), 'Yesterday you weighed in at 07:10.');
+  // Days without a time are passed over. 21 December 2026 is a Monday
+  assert.equal(say({ '2026-12-21': at(425), '2026-12-24': at() }), 'On Monday you weighed in at 07:05.');
+  assert.equal(say({ '2026-12-19': at(425) }), 'On Saturday you weighed in at 07:05.');
+  assert.equal(say({ '2026-12-18': at(425) }), 'On 18 December you weighed in at 07:05.');
+  assert.equal(say({ '2025-12-18': at(425) }), 'On 18 December 2025 you weighed in at 07:05.');
+  // Once weighed in, the day's own time; a day whose time isn't known says nothing
+  assert.equal(say({ '2026-12-24': at(430), '2026-12-25': at(441) }), 'You weighed in at 07:21.');
+  assert.equal(say({ '2026-12-24': at(430), '2026-12-25': at() }), '');
+  assert.equal(say({ '2026-12-23': at(425), '2026-12-24': at(430) }, '2026-12-24'), 'You weighed in at 07:10.');
+  assert.equal(say({ '2026-12-23': at(425) }, '2026-12-24'), '');
 });

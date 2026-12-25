@@ -31,6 +31,7 @@ import {
   getLatestReading,
   getPromptFocus,
   describeSleepTimes,
+  describeWeighIn,
   formatClock,
   detentValue,
   detentRaw,
@@ -49,13 +50,14 @@ import {
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
   splitWeightRuns,
+  timeWeighIn,
   upsertEntry,
 } from './scale-core.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.82.0';
+const APP_VERSION = '1.83.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -144,6 +146,7 @@ const els = {
   backupBtn: $('backup-btn'),
   restoreBtn: $('restore-btn'),
   restoreInput: $('restore-input'),
+  weighInLine: $('weigh-in-line'),
   weightInput: $('weight-input'),
   weightDial: $('weight-dial'),
   weightDialTrack: $('weight-dial-track'),
@@ -1531,6 +1534,7 @@ function syncLogSheetFields() {
   // The dial holds at, and its dot marks, the weight the sheet opened on: the day's own or the last one
   dialAnchor = toHundredths(getStartingValue(persisted.entries, 'weightKg', logSheetDateKey));
   setDial(readWeightHundredths());
+  els.weighInLine.textContent = describeWeighIn(persisted.entries, logSheetDateKey, todayKey);
 
   if (!draftModes.has('calories')) {
     els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
@@ -1694,8 +1698,9 @@ function commitLogSheet() {
     else shakeElement(shakeTargets[logSheetMode]);
     return;
   }
-  // What the day held before, field by field (null for nothing), so the save can be undone
   const dateKey = logSheetDateKey;
+  if ('weightKg' in patch) patch.weighedAt = timeWeighIn(persisted.entries, dateKey, new Date());
+  // What the day held before, field by field (null for nothing), so the save can be undone
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
   persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
   const isSaved = saveState(persisted);
@@ -1730,8 +1735,10 @@ function clearLogSheetField() {
     return;
   }
   const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
-  // A night's bed and wake times go with its hours, and come back with them on undo
-  const fields = logSheetMode === 'sleep' ? [field, 'sleepBed', 'sleepWake'] : [field];
+  // The time of a weigh-in goes with its weight, a night's bed and wake times with its hours, and
+  // they come back with them on undo
+  const times = { weight: ['weighedAt'], calories: [], sleep: ['sleepBed', 'sleepWake'] }[logSheetMode];
+  const fields = [field, ...times];
   const dateKey = logSheetDateKey;
   const previous = Object.fromEntries(fields.map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
 
