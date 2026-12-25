@@ -58,7 +58,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.85.1';
+const APP_VERSION = '1.86.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3467,6 +3467,7 @@ food = mountFood({
   attachSheetDrag,
   reduceMotion,
   shake: shakeElement,
+  typeOver,
   clearPress: clearActivePress,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
   // A sheet of its own has closed: the time the day in view has left starts again, and a waiting update may load
