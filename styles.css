@@ -374,14 +374,9 @@ html[data-kbd] :focus-visible {
 /* The number page and the foods under it. What both need stands still over them, and leaves with the number
    page for the calendar */
 .log-pages {
-  --day-line: 0px;
   display: grid;
   grid-template: 50% 50% / 100%;
   height: 200%;
-}
-
-.log-pages:has(> .log-over > .log-day:not([hidden])) {
-  --day-line: 44px;
 }
 
 .log-pages > .page {
@@ -407,7 +402,7 @@ html[data-kbd] :focus-visible {
   pointer-events: auto;
 }
 
-/* The day, only when it isn't today */
+/* The day on the number page, only when it isn't today. Over the foods it stands beside the number */
 .log-day {
   position: absolute;
   inset: 0 var(--edge-right) auto calc(var(--edge-left) + 8px);
@@ -418,6 +413,11 @@ html[data-kbd] :focus-visible {
 
 .log-day[hidden] {
   display: none;
+}
+
+/* Unseen there, so it mustn't take a tap either */
+[data-page='list'] .log-day {
+  visibility: hidden;
 }
 
 /* The one number. On its way to the foods it shrinks into their heading, moved by the scroll itself: --rest is
@@ -497,7 +497,7 @@ html[data-kbd] :focus-visible {
 
 @keyframes number-to-list {
   to {
-    transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(var(--day-line) + 8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
+    transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
   }
 }
 
@@ -517,7 +517,8 @@ html[data-kbd] :focus-visible {
   }
 
   .log-number-word,
-  .day-protein {
+  .day-protein,
+  .log-day {
     animation: word-out linear both;
     animation-timeline: --pages;
     animation-range: 50% 65%;
@@ -533,16 +534,18 @@ html[data-kbd] :focus-visible {
 @supports not (animation-timeline: --pages) {
   .log-number-path,
   .log-number-word,
-  .day-protein {
+  .day-protein,
+  .log-day {
     transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
   }
 
   [data-page='list'] .log-number-path {
-    transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(var(--day-line) + 8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
+    transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
   }
 
   [data-page='list'] .log-number-word,
-  [data-page='list'] .day-protein {
+  [data-page='list'] .day-protein,
+  [data-page='list'] .log-day {
     opacity: 0;
   }
 
@@ -3294,7 +3297,7 @@ p.align-more {
   position: relative;
   flex: none;
   z-index: 1;
-  height: calc(var(--day-line) + 68px);
+  height: 68px;
 }
 
 /* The foods fade out under the number instead of being cut off, in the space over the first one */
@@ -3324,6 +3327,171 @@ p.align-more {
 
 .log-today-btn.is-pressed {
   opacity: 0.6;
+}
+
+/* The day the foods are from, beside the number. It opens the day picker */
+.food-day {
+  position: absolute;
+  top: 12px;
+  right: 30px;
+}
+
+.food-day .drop-btn {
+  height: 44px;
+  padding: 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* While foods are picked, another day would undo the choice, and Cancel needs the room */
+.food-top:has(> .food-cancel-btn:not([hidden])) .food-day {
+  visibility: hidden;
+}
+
+/* Back to today, under the thumb and level with the plus */
+.list-today-btn {
+  position: absolute;
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 6px);
+  left: calc(var(--edge-left) - 6px);
+  height: 48px;
+  padding: 0 14px;
+  color: var(--accent);
+  font-size: 17px;
+  font-weight: 600;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease, visibility 0s linear 200ms;
+}
+
+.list-today-btn[hidden] {
+  display: none;
+}
+
+[data-page='list'] .food-actions:not(.has-pick-bar) .list-today-btn {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 200ms ease;
+}
+
+[data-page='list'] .list-today-btn.is-pressed {
+  opacity: 0.6;
+}
+
+/* The small calendar: one month as on the calendar page */
+.day-picker {
+  top: calc(100% + 4px);
+  right: -30px;
+  width: min(318px, 100vw - 24px);
+  padding: 6px 12px 14px;
+  transform-origin: calc(100% - 70px) 0;
+  /* A finger that slips here must not move the page under it */
+  touch-action: none;
+}
+
+.day-picker-head {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  padding-left: 8px;
+}
+
+.day-picker-title {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.day-picker-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text);
+}
+
+.day-picker-arrow:disabled {
+  opacity: 0.25;
+}
+
+.day-picker-arrow.is-pressed {
+  opacity: 0.6;
+}
+
+.day-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.day-picker-weekday {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.day-picker-day {
+  position: relative;
+  height: 38px;
+  border-radius: var(--radius-tile);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Half of the space around it, so no tap falls between two days */
+.day-picker-day::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+
+.day-picker-day.is-off,
+.day-picker-day.is-today {
+  color: var(--text);
+}
+
+.day-picker-day.is-on {
+  color: #000000;
+}
+
+.day-picker-day:disabled {
+  background: none;
+  color: var(--text-muted);
+}
+
+.day-picker-day.is-pressed {
+  opacity: 0.6;
+}
+
+.day-picker-day.is-today {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+
+.day-picker-day[aria-current] {
+  box-shadow: 0 0 0 2px var(--toast), 0 0 0 3.5px #ffffff;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* It reaches down to the plus here, and lies over it; the foods still end above the plus */
+  .food-card:has(.food-day.is-open) {
+    z-index: 4;
+  }
+
+  .food-card:has(.food-day.is-open) .log-stage {
+    clip-path: inset(0 0 100px);
+  }
+
+  .day-picker {
+    padding-bottom: 10px;
+  }
+
+  .day-picker-day {
+    height: 29px;
+  }
 }
 
 /* What the foods come to, under the last one */
@@ -3421,7 +3589,7 @@ p.align-more {
 }
 
 /* At once, which the opacity of the list is not */
-.food-card:has(.food-more.is-open) .food-list {
+.food-card:has(.food-top > .is-open) .food-list {
   filter: opacity(0.55);
 }
 
@@ -3619,7 +3787,7 @@ p.align-more {
 
 .food-top :is(.food-more, .food-cancel-btn) {
   position: absolute;
-  top: calc(var(--day-line) + 12px);
+  top: 12px;
   right: -3px;
 }
 

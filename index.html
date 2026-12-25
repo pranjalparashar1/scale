@@ -185,6 +185,7 @@
           <!-- At the bottom of the screen: Add food -->
           <div id="food-actions" class="food-actions">
             <p id="day-protein" class="day-protein" data-part="Day Protein"><b id="day-protein-value"></b>protein</p>
+            <button id="list-today-btn" class="list-today-btn" type="button" hidden data-part="Back To Today Button">Today</button>
             <button id="add-food-btn" class="primary-btn add-food-btn" type="button" aria-label="Add food" data-part="Add Food Button">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
@@ -213,6 +214,11 @@
         </section>
         <section class="page food-card" id="food-card" aria-label="Foods" inert data-part="Food List Page">
           <div id="food-top" class="food-top" data-part="Food List Header">
+            <div id="food-day" class="drop food-day">
+              <button id="food-day-btn" class="drop-btn" type="button" aria-expanded="false" aria-controls="day-picker" data-part="Food Day Button">Today</button>
+              <!-- Filled by day-picker.js -->
+              <div id="day-picker" class="drop-list day-picker" role="group" aria-label="Choose a day" inert data-part="Day Picker"></div>
+            </div>
             <div id="food-more" class="drop food-more">
               <button id="food-more-btn" class="drop-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="food-more-list" data-part="Food More Button">
                 <svg viewBox="0 0 4 20" width="4" height="20" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3.5" r="1.7" /><circle cx="2" cy="10" r="1.7" /><circle cx="2" cy="16.5" r="1.7" /></svg>
@@ -699,7 +705,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.120.3</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.121.0</button>
       </div>
     </section>
     </div>

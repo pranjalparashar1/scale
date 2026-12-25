@@ -66,9 +66,13 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Logbook Number | What is left of the day's target, or how far over it is, in red more than 100 over. It shrinks into the heading of the Food List Page as that comes up; tapping it there opens the Calories tab to type the day's calories | `#food-total-btn` in `index.html` |
 | Day Protein | The grams of protein in the day's foods, at the bottom left of the Number Page, level with the Add Food Button; fades as the Food List Page comes up, and isn't there on a day with only typed calories | `#day-protein` in `index.html` |
 | Food List Page | A swipe up from the Number Page: the day's foods, meal by meal | `#food-card` in `index.html` |
-| Food List Header | The room for the Logbook Number, and the three dots | `#food-top` in `index.html` |
-| Back To Today Button | Yellow word beside the Logbook Day | `#log-today-btn` in `index.html` |
-| Logbook Day | The day the Number Page and the Food List Page show, at the top left; only when it isn't today | `#log-day` in `index.html` |
+| Food List Header | The room for the Logbook Number, the Food Day Button and the three dots | `#food-top` in `index.html` |
+| Food Day Button | The name of the day the foods are from, such as Today, beside the Logbook Number on the Food List Page; opens the Day Picker | `#food-day-btn` in `index.html` |
+| Day Picker | Solid dark grey menu under it with one month in the colours of the calendar; tapping a day shows its foods | `#day-picker` in `index.html`, filled by `day-picker.js` |
+| Day Picker Day | One day in it, with a white ring on the day shown | `.day-picker-day` built in `day-picker.js` |
+| Day Picker Arrow | To the month before or after, at the top right of the Day Picker | `.day-picker-arrow` built in `day-picker.js` |
+| Back To Today Button | Yellow word, only when it isn't today: beside the Logbook Day on the Number Page, at the bottom left on the Food List Page | `#log-today-btn` and `#list-today-btn` in `index.html` |
+| Logbook Day | The day the Number Page shows, at the top left; only when it isn't today | `#log-day` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
