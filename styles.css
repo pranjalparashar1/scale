@@ -3211,9 +3211,14 @@ body {
   padding: 0 16px var(--dock-height);
 }
 
-.food-card:has(.drop.is-open) .food-list,
-.food-meal-head:has(.drop.is-open) ~ .food-meal-list {
+.food-card:has(.food-view.is-open) .food-list {
   opacity: 0.55;
+}
+
+/* As dim, but at once: the opacity of these lists fades */
+.food-card:has(.food-more.is-open) .food-list,
+.food-meal-head:has(.food-more.is-open) ~ .food-meal-list {
+  filter: opacity(0.55);
 }
 
 .food-meal {
@@ -3358,7 +3363,20 @@ body {
   top: calc(100% - 4px);
   right: 11px;
   width: 126px;
-  transform-origin: calc(100% - 10px) 0;
+}
+
+/* No animation here, for the owner: the menu is there at once and gone at once */
+.food-more,
+.food-more .drop-btn svg,
+.food-more .drop-list,
+.food-more.is-open .drop-list {
+  transform: none;
+  transition: none;
+}
+
+.food-more:has(> .drop-btn.is-pressed),
+.food-more.is-open .drop-btn svg {
+  transform: none;
 }
 
 .food-more .drop-option {
