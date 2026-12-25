@@ -16,3 +16,28 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
 3. The line needs foods that stand still in a grid, each with a hole. The grid went in v1.64.0, when a list took its place: `git diff v1.63.0 v1.64.0` shows its tiles (`.food-tile`, `#food-grid`) and where `food-core.js` used `food-grid.js`.
 
 **What the design was.** A 5 px yellow line, straight from hole to hole. A hole takes it from 20 px and lets go at 28 px; from 38 px the loose end leans towards it. Picked holes grow 1.4 times into yellow beads and their foods lighten. On lifting, the line fades in 200 ms. Resting on an earlier food for 180 ms without moving 6 px goes back to it.
+
+## Previous overview (v1.104.0)
+
+**What it was.** The calendar and graph overview page (`#cal-page`) before the v1.105.0 Dieter Rams reduction. It had:
+- Left Y-axis weight labels, sleep target text (`8h`) and small blue moon (`Sleep Lane Moon`), and `kcal` label on the graph (`CHART_PAD_L = 34`).
+- Start and end date labels under the graph (`.chart-foot`, `#axis-start`, `#axis-end`).
+- Full words and a downward chevron on `#graph-range-btn` (`2 weeks ▾`).
+- A dark card surface (`.panel` background `#121214`) behind the calendar.
+- Always-visible previous/next month arrows (`#prev-month-btn`, `#next-month-btn`) beside the month title in month view.
+- Full year on the current month (`December 2026`) and a stacked second line under it (`14 of 23 on target` / `9 of 25 met 8h`).
+- A yellow `Calories ▾` / `Sleep ▾` dropdown pill (`#cal-view`, `#cal-view-list`) in place of the 1-tap flame/moon icon toggle.
+
+**Why it is here.** The owner chose the Dieter Rams reduction (keeping the weekday letters and the bottom Weight, Calories, Sleep and `+` dock) on 2026-12-25, and asked to preserve the v1.104.0 overview in case any elements need to come back.
+
+**To bring all or any part back.**
+1. The exact v1.104.0 snapshot is preserved at git tag `v1.104.0`.
+2. `git diff v1.104.0 v1.105.0 -- index.html styles.css app.js docs/Glossary.md` shows every line changed or removed.
+3. Each piece is self-contained and can be restored independently:
+   - **Graph Y-axis / sleep moon / `kcal` label**: restore `CHART_PAD_L = 34` and the `<text>` / moon `<path>` lines in `renderWeightChart` in `app.js`.
+   - **Graph date footer**: restore `.chart-foot` in `index.html`, `.chart-foot` in `styles.css`, and `axisStart`/`axisEnd` updates in `app.js`.
+   - **Month arrows in month view**: remove the `.calendar-panel:not(.is-year) .month-btn { display: none; }` rule in `styles.css`.
+   - **Calendar card background**: remove `.calendar-panel { background: transparent; }` in `styles.css`.
+   - **Full month/year & stacked count**: restore `cal.title` and full `count` text in `renderCalendar` / `monthCount` in `app.js` and `display: block` on `.month-count` in `styles.css`.
+   - **Yellow `Calories ▾` dropdown**: restore `#cal-view` / `#cal-view-list` in `index.html`, `calView = attachDropdown(...)` in `app.js`, and `.cal-view` rules in `styles.css`.
+

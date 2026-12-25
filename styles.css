@@ -653,29 +653,18 @@ html[data-kbd] :focus-visible {
   text-wrap: pretty;
 }
 
-.chart-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  /* Lines the dates up with the first and last bars: CHART_PAD_L and CHART_PAD_R in app.js, less half a bar */
-  padding: 0 4px 0 30px;
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Calendar Panel — Borderless Compact Card With Square Day Tiles */
+/* Calendar Panel — Borderless Dieter Rams Grid Directly on OLED Black */
 .calendar-panel {
   container-type: inline-size;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   overflow: clip;
-  padding: 9px 11px 10px;
+  background: transparent;
+  padding: 6px 2px 4px;
 }
 
-/* Fixed-Height Calendar Header (Month Nav on left, right-aligned Edit button on selection) */
+/* Fixed-Height Calendar Header (Month on left, 1-tap Calories/Sleep icon on right) */
 .cal-header-slot {
   display: flex;
   align-items: center;
@@ -693,23 +682,30 @@ html[data-kbd] :focus-visible {
   flex-shrink: 0;
 }
 
+.calendar-panel:not(.is-year) .month-btn {
+  display: none;
+}
+
 .month-title {
   position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
   height: 30px;
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text);
-  min-width: 100px;
-  line-height: 15px;
-  text-align: center;
+  min-width: 0;
+  line-height: 30px;
+  text-align: left;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-/* How many days reached the target, in the height the name already had */
+/* How many days reached the target, quiet inline ratio beside the month's or year's name */
 .month-count {
-  display: block;
-  font-size: 11px;
+  display: inline;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-dim);
 }
@@ -717,8 +713,8 @@ html[data-kbd] :focus-visible {
 .month-title::before {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  left: -4px;
+  right: -4px;
   top: -7px;
   bottom: -7px;
 }
@@ -852,28 +848,40 @@ html[data-kbd] :focus-visible {
   visibility: inherit;
 }
 
-/* Calories or Sleep, on the right of the calendar header */
-.cal-view {
-  min-width: 92px;
+/* Calories or Sleep 1-tap icon toggle, on the right of the calendar header */
+.cal-view-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  color: var(--accent);
+  transition: color 180ms ease, transform 120ms ease;
 }
 
-.cal-view .drop-btn {
-  height: 30px;
-  padding: 0 12px;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 12px;
+.cal-view-btn[data-view='sleep'] {
+  color: var(--sleep);
 }
 
-.cal-view .drop-btn::before {
+.cal-view-btn::before {
   content: '';
   position: absolute;
-  inset: -7px 0;
+  inset: -6px;
 }
 
-/* The number of days on the graph, on the line of the weight: words and an arrow with no box. The
-   arrow ends over the graph's last bar, and the button adds nothing to the height of the line */
+.cal-view-btn:active {
+  transform: scale(0.92);
+}
+
+.cal-view-btn[data-view='calories'] .cal-view-icon-sleep,
+.cal-view-btn[data-view='sleep'] .cal-view-icon-cal {
+  display: none;
+}
+
+/* The number of days on the graph, on the line of the weight: compact label with no box or chevron */
 .graph-range {
   z-index: 4; /* its menu reaches over the calendar's button on a short screen */
   margin: 0 2px -4px 0;
@@ -883,6 +891,7 @@ html[data-kbd] :focus-visible {
   height: 20px;
   color: var(--text-dim);
   font-size: 13px;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -893,63 +902,48 @@ html[data-kbd] :focus-visible {
   inset: -11px -10px -13px -14px;
 }
 
-/* These two menus open downward from the right end of their button. The gap under the button belongs
-   to the first row while the menu is open */
-:is(.cal-view, .graph-range).is-open .drop-btn::before {
+/* Opens downward from the right end of its button */
+.graph-range.is-open .drop-btn::before {
   bottom: 0;
 }
 
-/* It grows from the middle of its button */
-:is(.cal-view, .graph-range) .drop-list {
-  --from-right: 46px;
+.graph-range .drop-list {
+  --from-right: 32px;
   top: calc(100% + 8px);
   right: 0;
   width: 126px;
   transform-origin: calc(100% - var(--from-right)) 0;
 }
 
-.graph-range .drop-list {
-  --from-right: 32px;
-}
-
-:is(.cal-view, .graph-range) .drop-option {
-  height: 41px;
+.graph-range .drop-option {
+  height: 44px;
   padding: 0 0 0 34px;
   font-size: 15px;
 }
 
-.graph-range .drop-option {
-  height: 44px;
-}
-
 /* At least 44 px to tap: the first and last rows reach 8 px past the menu, up to the button and down */
-:is(.cal-view, .graph-range) .drop-option:first-child::before {
+.graph-range .drop-option:first-child::before {
   content: '';
   position: absolute;
   inset: -8px 0 0;
 }
 
-:is(.cal-view, .graph-range) .drop-option:last-child::before {
+.graph-range .drop-option:last-child::before {
   content: '';
   position: absolute;
   inset: 0 0 -8px;
 }
 
-.chart-wrap,
-.chart-foot {
+.chart-wrap {
   transition: opacity 200ms ease;
 }
 
-.weight-panel:has(.graph-range.is-open) :is(.chart-wrap, .chart-foot) {
+.weight-panel:has(.graph-range.is-open) .chart-wrap {
   opacity: 0.55;
 }
 
 .cal-body {
   transition: opacity 200ms ease;
-}
-
-.calendar-panel:has(.cal-view.is-open) .cal-body {
-  opacity: 0.55;
 }
 
 /* Narrow calendars (320 px phones): a shorter month name makes room for the Calories or Sleep button */

@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.104.0';
+const APP_VERSION = '1.105.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -99,8 +99,6 @@ const els = {
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
   emptyCopy: $('chart-empty-copy'),
-  axisStart: $('axis-start'),
-  axisEnd: $('axis-end'),
   prevMonthBtn: $('prev-month-btn'),
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
@@ -109,7 +107,6 @@ const els = {
   calMonth: $('cal-month'),
   yearGrid: $('year-grid'),
   graphRange: $('graph-range'),
-  calView: $('cal-view'),
   calViewBtn: $('cal-view-btn'),
   dockWeightBtn: $('dock-weight-btn'),
   dockWeightKicker: $('dock-weight-kicker'),
@@ -554,7 +551,7 @@ function renderHeroReadout(series, activeIndex = null) {
   els.heroDate.hidden = !showDate;
 }
 
-const CHART_PAD_L = 34;
+const CHART_PAD_L = 8;
 const CHART_PAD_R = 8;
 
 let marker = null; // parts of the marker in the graph now on screen
@@ -609,9 +606,6 @@ function renderWeightChart(series, dropDateKey = null) {
   const plotW = W - padL - padR;
   const plotH = Math.max(20, plotBottom - padT);
 
-  els.axisStart.textContent = formatAxisDate(series.startKey) + yearIfOld(series.startKey, todayKey);
-  els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey) + yearIfOld(series.endDateKey, todayKey);
-
   const hasAnyData = hasAnyWeight || hasAnySleep;
   els.chartEmpty.hidden = hasAnyData;
   if (!hasAnyData) {
@@ -646,7 +640,7 @@ function renderWeightChart(series, dropDateKey = null) {
     '</defs>',
   ];
 
-  // Subtle horizontal gridlines + faint left Y-axis weight labels
+  // Subtle horizontal gridlines
   if (hasAnyWeight) {
     // Label every step when there is room, otherwise only the two ends
     const roomy = plotH / (series.ticks.length - 1) >= 14;
@@ -659,9 +653,6 @@ function renderWeightChart(series, dropDateKey = null) {
       parts.push(
         `<line x1="${padL}" y1="${ty}" x2="${(W - padR).toFixed(1)}" y2="${ty}" stroke="rgba(255,255,255,0.055)" stroke-width="1" />`,
       );
-      parts.push(
-        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg)}</text>`,
-      );
     }
     parts.push('</g>');
   }
@@ -669,17 +660,11 @@ function renderWeightChart(series, dropDateKey = null) {
   // Sleep bars rise from zero, with a line at the sleep target. A night not logged stays empty. A short
   // night is grey to dark blue by how close it came; a night that met the target is the sleep blue.
   if (hasAnySleep) {
-    // The label shares the narrow weight scale column, so 7h 30m is written 7h30 there
     const { sleepTargetHours } = persisted.settings;
     const eightY = (sleepBaseY - computeSleepBarHeight(sleepTargetHours, sleepLaneH)).toFixed(1);
     parts.push('<g data-part="Sleep Bars">');
     parts.push(
       `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
-    );
-    parts.push(
-      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">${formatSleepShort(sleepTargetHours)}</text>`,
-      // A small moon in the sleep blue under the target says this lane is sleep
-      `<path transform="translate(2 ${(Number(eightY) + (compact ? 13 : 7)).toFixed(1)}) scale(0.62)" d="M13 10.5A6 6 0 0 1 5.5 3a6 6 0 1 0 7.5 7.5z" fill="var(--sleep)" opacity="0.85" data-part="Sleep Lane Moon" />`,
     );
     bars.forEach((b) => {
       const barH = computeSleepBarHeight(b.sleepHours, sleepLaneH);
@@ -760,9 +745,6 @@ function renderWeightChart(series, dropDateKey = null) {
     return Math.max(acc, Math.abs(b.calories - calorieTarget));
   }, 400);
   parts.push('<g data-part="Calorie Pulse Strip">');
-  parts.push(
-    `<text x="2" y="${(calBaseY + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">kcal</text>`,
-  );
   parts.push(
     `<line x1="${padL}" y1="${calBaseY.toFixed(1)}" x2="${(W - padR).toFixed(1)}" y2="${calBaseY.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`,
   );
@@ -1118,13 +1100,13 @@ function updateCalendarTile(btn, cell, view) {
   btn.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${detail}`);
 }
 
-// The days that reached the target, on a second line under the month's or the year's name
+// The days that reached the target, as a compact inline ratio beside the month's or year's name
 function monthCount(text) {
   if (!text) return [];
   const count = document.createElement('span');
   count.className = 'month-count';
   count.dataset.part = 'Month Count';
-  count.textContent = text;
+  count.textContent = text.replace(/^(\d+) of (\d+).*/, '$1/$2');
   return [count];
 }
 
@@ -1133,17 +1115,19 @@ function renderCalendar() {
   const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
   const isSleep = calendarView === 'sleep';
-  calView.show(isSleep ? 'sleep' : 'calories');
+  els.calViewBtn.dataset.view = isSleep ? 'sleep' : 'calories';
+  els.calViewBtn.setAttribute('aria-label', isSleep ? 'Calendar shows Sleep. Tap for Calories' : 'Calendar shows Calories. Tap for Sleep');
   els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
 
-  // The short name is shown only where the header has to make room for Calories and Sleep
+  // Drop the year for the current year; earlier years keep it
   const [monthName, yearText] = cal.title.split(' ');
+  const isCurrentYear = viewYear === today.getFullYear();
   const longTitle = document.createElement('span');
   longTitle.className = 'month-long';
-  longTitle.textContent = cal.title;
+  longTitle.textContent = isCurrentYear ? monthName : cal.title;
   const shortTitle = document.createElement('span');
   shortTitle.className = 'month-short';
-  shortTitle.textContent = `${monthName.slice(0, 3)} ${yearText}`;
+  shortTitle.textContent = isCurrentYear ? monthName.slice(0, 3) : `${monthName.slice(0, 3)} ${yearText}`;
   const count = formatReached(cal.cells, calendarView, sleepTargetHours);
   els.monthTitle.replaceChildren(longTitle, shortTitle, ...monthCount(count));
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
@@ -2814,7 +2798,7 @@ function rippleCalendar(oldFaces) {
    closes on a choice, a touch elsewhere, a scroll or Escape. onPick gets a choice that changes what is
    shown. A button without words (no .drop-label) has a menu of things to do instead: nothing is ticked,
    and onPick gets every choice. onToggle hears of the menu opening and closing. */
-function attachDropdown(root, { name, onPick, onToggle }) {
+function attachDropdown(root, { name, onPick, onToggle, labelFor }) {
   const button = root.querySelector('.drop-btn');
   const label = root.querySelector('.drop-label');
   const list = root.querySelector('.drop-list');
@@ -2823,11 +2807,12 @@ function attachDropdown(root, { name, onPick, onToggle }) {
   let isOpen = false;
 
   // text: what the button says, for something shown that isn't one of the choices (then value is null)
-  function show(value, text = options.find((o) => o.dataset.value === value)?.textContent.trim()) {
+  function show(value, text = labelFor?.(value) ?? options.find((o) => o.dataset.value === value)?.textContent.trim()) {
     if (!text || (value === shown && text === label.textContent)) return;
     shown = value;
     label.textContent = text;
-    button.setAttribute('aria-label', `${name} ${text}`);
+    const spoken = options.find((o) => o.dataset.value === value)?.textContent.trim() || text;
+    button.setAttribute('aria-label', `${name} ${spoken}`);
   }
 
   function setOpen(open) {
@@ -2904,10 +2889,13 @@ function animateGraphRange(isMore) {
   );
 }
 
+const GRAPH_RANGE_SHORT = { '14': '2w', '30': '1m', '90': '90d', '365': '1y', all: 'All' };
+
 /* How many days the graph shows, up to today. On an earlier month, and while a day picked on the
    calendar is outside those days, the button names the month instead; a choice comes back to today. */
 const graphRange = attachDropdown(els.graphRange, {
   name: 'Graph shows',
+  labelFor: (value) => GRAPH_RANGE_SHORT[value],
   onPick(next) {
     const daysBefore = currentSeries.days.length;
     const isPastMonth = !currentSeries.isCurrent;
@@ -2923,22 +2911,20 @@ const graphRange = attachDropdown(els.graphRange, {
   },
 });
 
-const calView = attachDropdown(els.calView, {
-  name: 'Calendar shows',
-  onPick(next) {
-    const animate = !reduceMotion() && Boolean(els.calView.animate);
-    els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
-    const inYear = yearShown !== null;
-    const oldFaces = animate && !inYear ? [...els.calendarGrid.children].map(readTileFace) : null;
-    const oldYear = animate && inYear ? holdOldYear() : null;
-    persisted.settings.calendarView = next;
-    saveState(persisted);
-    renderCalendar();
-    scheduleSpotlightEnd();
-    if (!animate) return;
-    if (oldYear) rippleYear(oldYear);
-    else rippleCalendar(oldFaces);
-  },
+els.calViewBtn.addEventListener('click', () => {
+  const next = persisted.settings.calendarView === 'sleep' ? 'calories' : 'sleep';
+  const animate = !reduceMotion() && Boolean(els.calViewBtn.animate);
+  els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
+  const inYear = yearShown !== null;
+  const oldFaces = animate && !inYear ? [...els.calendarGrid.children].map(readTileFace) : null;
+  const oldYear = animate && inYear ? holdOldYear() : null;
+  persisted.settings.calendarView = next;
+  saveState(persisted);
+  renderCalendar();
+  scheduleSpotlightEnd();
+  if (!animate) return;
+  if (oldYear) rippleYear(oldYear);
+  else rippleCalendar(oldFaces);
 });
 
 els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
