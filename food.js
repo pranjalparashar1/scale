@@ -36,7 +36,7 @@ import {
 import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
-import { parseTyped, plainCalories, typedAmount } from './food-typed.js';
+import { parseTyped, plainCalories, plainNumbers, typedAmount } from './food-typed.js';
 import { addDays, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
@@ -998,7 +998,7 @@ export function mountFood(app) {
 
   // A number typed by hand, or null if it isn't one between min and max
   function readNumber(input, min, max) {
-    const text = input.value.trim().replace(',', '.');
+    const text = plainNumbers(input.value.trim());
     const value = Math.round(Number(text) * 100) / 100;
     return text !== '' && Number.isFinite(value) && value >= min && value <= max ? value : null;
   }

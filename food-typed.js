@@ -5,9 +5,18 @@ import { MAX_AMOUNT } from './food-core.js';
 const WEIGHTS = { g: 1, gm: 1, gms: 1, gram: 1, grams: 1, ml: 1, kg: 1000, l: 1000, litre: 1000, litres: 1000, liter: 1000, liters: 1000 };
 const SPOONS = { tbsp: 15, tablespoon: 15, tablespoons: 15, tsp: 5, teaspoon: 5, teaspoons: 5 };
 const COUNTS = ['slice', 'cup', 'piece', 'packet', 'pack', 'bowl', 'glass', 'scoop', 'bar'];
-const NUMBER = /^(\d+(?:\.\d+)?)([a-z]*)$/;
+const NUMBER = /^(\d+(?:\.\d+)?|\.\d+)([a-z]*)$/;
 const NUMBER_WORDS = { half: 0.5, quarter: 0.25, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 const FRACTIONS = { '½': '0.5', '¼': '0.25', '¾': '0.75' };
+
+// "1,000" is a thousand and "2,5" is two and a half, whichever way the phone's keyboard writes it. Commas
+// between other things, as in "2 eggs, 3 bread", stay.
+export function plainNumbers(text) {
+  return text.replace(/(?<![\d.,])\d+(?:,\d+)+(?:\.\d+)?(?![\d,])/g, (number) => {
+    if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(number)) return number.replaceAll(',', '');
+    return /^\d+,\d+$/.test(number) ? number.replace(',', '.') : number;
+  });
+}
 
 const singular = (word) => (/(ss|x|ch|sh)es$/.test(word) ? word.slice(0, -2) : word.replace(/(?<!s)s$/, ''));
 
@@ -21,14 +30,14 @@ function readUnit(word) {
 // "450", "450 kcal" or "450 calories": the calories alone, without a food. 0 for anything else; a barcode
 // is longer.
 export function plainCalories(line) {
-  const m = line.trim().match(/^(\d{2,4})(?:\s*(?:k?cals?|calories))?$/i);
+  const m = plainNumbers(line).trim().match(/^(\d{2,4})(?:\s*(?:k?cals?|calories))?$/i);
   return m ? Number(m[1]) : 0;
 }
 
 // The foods in the line, each { amount, unit, text, raw }, raw being the words it was typed with, or an empty list if it isn't such a line. A
 // number with no food after it yet is left out: it is still being typed.
 export function parseTyped(line) {
-  const tokens = line.toLowerCase().split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
+  const tokens = plainNumbers(line).toLowerCase().split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
   // "half a cup of rice": the article after a number says nothing more
   for (let n = tokens.length - 2; n > 0; n -= 1) if (/^an?$/.test(tokens[n]) && Object.hasOwn(NUMBER_WORDS, tokens[n - 1])) tokens.splice(n, 1);
   const numbers = tokens.map((typed) => {
