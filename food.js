@@ -162,14 +162,15 @@ export function mountFood(app) {
 
   /* Saving. Every change goes through here: the day's calories follow its foods, the typed part
      stays, and one tap on Undo puts both back. */
+  let isUnsaved = false; // there was no room for the last change; the next save tries again
+
   function save() {
-    if (app.isTestMode()) return true;
-    return app.write(FOOD_KEY, JSON.stringify(log));
+    isUnsaved = !app.saveWithFoods(log);
+    return !isUnsaved;
   }
 
   function setDayCalories(day, calories) {
     app.persisted.entries = upsertEntry(app.persisted.entries, day, { calories });
-    return app.saveState();
   }
 
   // extra is what was typed as plain calories, without a food
@@ -178,15 +179,15 @@ export function mountFood(app) {
     const foods = caloriesAfter(before.calories, log.days[day], next.days[day]);
     const calories = extra > 0 ? (foods ?? 0) + extra : foods;
     log = next;
-    const foodSaved = save();
-    const stateSaved = setDayCalories(day, calories);
+    setDayCalories(day, calories);
+    const isSaved = save();
     glide(app.renderAll, dropped);
     app.offerUndo(message, () => {
       log = before.log;
-      save();
       setDayCalories(day, before.calories);
+      save();
       glide(app.renderAll);
-    }, 2000, foodSaved && stateSaved);
+    }, 2000, isSaved);
   }
 
   // Rows and meal names that end up elsewhere after a change glide there from where they were.
@@ -1605,11 +1606,13 @@ export function mountFood(app) {
     holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouch.holdsFinger(),
     sheet: ui.sheet,
     getLog: () => log,
-    // A restored backup or another open copy of Scale
-    setLog(next, { keep = true } = {}) {
+    // Already stored, by a restored backup or another open copy of Scale
+    setLog(next) {
       log = next;
-      if (keep) save();
+      isUnsaved = false;
     },
+    isUnsaved: () => isUnsaved,
+    save,
     itemsOn,
     // The day changed while the app stayed open
     syncToday(previous) {
