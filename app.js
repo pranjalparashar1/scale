@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.1';
+const APP_VERSION = '1.101.2';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -483,7 +483,14 @@ function scheduleSpotlightEnd() {
   }, SPOTLIGHT_MS);
 }
 
-// The time a day has left starts again when a sheet closes, or on going to the calendar
+// The day in view stays, for as long as something on screen is about it
+function holdDay() {
+  clearMarkerTimers();
+  clearTimeout(spotlightTimer);
+  marker?.group.classList.remove('is-fading');
+}
+
+// The time a day has left starts again when a sheet or the calendar's plus menu closes, or on going to the calendar
 function scheduleDayEnd() {
   if (isLogShown) return;
   if (scrubbedIndex !== null) scheduleMarkerFade();
@@ -509,9 +516,7 @@ function syncPage() {
   els.calPage.inert = isLog;
   els.pageBtn.setAttribute('aria-label', isLog ? 'Calendar and graph' : 'Logbook');
   if (isLog) {
-    clearMarkerTimers();
-    clearTimeout(spotlightTimer);
-    marker?.group.classList.remove('is-fading');
+    holdDay();
   } else {
     food.stopPicking();
     scheduleDayEnd();
@@ -2779,8 +2784,8 @@ function rippleCalendar(oldFaces) {
 /* A dropdown (.drop in styles.css): the button says what is shown now, the list holds the choices. It
    closes on a choice, a touch elsewhere, a scroll or Escape. onPick gets a choice that changes what is
    shown. A button without words (no .drop-label) has a menu of things to do instead: nothing is ticked,
-   and onPick gets every choice. */
-function attachDropdown(root, { name, onPick }) {
+   and onPick gets every choice. onToggle hears of the menu opening and closing. */
+function attachDropdown(root, { name, onPick, onToggle }) {
   const button = root.querySelector('.drop-btn');
   const label = root.querySelector('.drop-label');
   const list = root.querySelector('.drop-list');
@@ -2811,6 +2816,7 @@ function attachDropdown(root, { name, onPick }) {
     root.classList.toggle('is-open', open);
     button.setAttribute('aria-expanded', String(open));
     list.inert = !open;
+    onToggle?.(open);
   }
 
   function pick(option) {
@@ -2916,6 +2922,8 @@ attachDropdown($('cal-add'), {
     if (what === 'calories') food.open();
     else openLogSheet(what, getActiveDateKey() || todayKey);
   },
+  // What the menu adds is for the day in view
+  onToggle: (open) => (open ? holdDay() : scheduleDayEnd()),
 });
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
