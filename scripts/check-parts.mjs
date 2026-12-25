@@ -71,6 +71,7 @@ const requiredAssets = [
   'align.js',
   'outline.js',
   'backup.js',
+  'receipt.js',
   'burn.js',
   'app.js',
   'dev-mode.js',
