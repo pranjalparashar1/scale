@@ -175,7 +175,7 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
   });
 });
 
-test('1.87.0: how far under the burn to eat is kept in whole 50s from 0 to 1,000', () => {
+test('1.88.0: how far under the burn to eat is kept in whole 50s from 0 to 1,000', () => {
   for (const kcal of [0, 50, 350, 1000]) assert.equal(sanitizeSettings({ burnGap: kcal }).burnGap, kcal);
   assert.equal(sanitizeSettings({ burnGap: 320 }).burnGap, 300);
   assert.equal(sanitizeSettings({ burnGap: -200 }).burnGap, 0);

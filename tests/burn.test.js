@@ -150,14 +150,14 @@ test('it stops being early after six weeks of food', () => {
   assert.equal(at(43).isEarly, false);
 });
 
-test('1.87.0: the target from the burn is the burn less the gap, in the number Settings shows', () => {
+test('1.88.0: the target from the burn is the burn less the gap, in the number Settings shows', () => {
   const burn = { kcal: 2338 };
   assert.equal(describeBurn({ ready: true, ...burn, low: 2200, high: 2480, skipped: 0 }).value, 'About 2,350');
   assert.deepEqual(planTarget(burn, 500), { gap: 500, mostGap: 1000, target: 1850, status: 'About 0.45 kg lost a week.' });
   assert.deepEqual(planTarget(burn, 0), { gap: 0, mostGap: 1000, target: 2350, status: 'Your weight stays about the same.' });
 });
 
-test('1.87.0: the button never sets a target under 1,200, or over the burn', () => {
+test('1.88.0: the button never sets a target under 1,200, or over the burn', () => {
   assert.deepEqual(planTarget({ kcal: 1890 }, 900), { gap: 700, mostGap: 700, target: 1200, status: 'About 0.64 kg lost a week.' });
   const small = planTarget({ kcal: 1120 }, 500);
   assert.equal(small.gap, 0);
