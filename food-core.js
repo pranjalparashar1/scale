@@ -187,6 +187,13 @@ export function groupByMeal(items) {
   }).filter((group) => group.items.length > 0);
 }
 
+// Two days meal by meal, for reading across: each meal either day has, with its group on both days or null
+export function pairMeals(left, right) {
+  const days = [groupByMeal(left), groupByMeal(right)];
+  return MEALS.map((name, m) => ({ m, name, sides: days.map((groups) => groups.find((group) => group.m === m) ?? null) }))
+    .filter((meal) => meal.sides.some(Boolean));
+}
+
 // "Breakfast", "Breakfast and lunch", "Breakfast, lunch and dinner"
 function mealsText(items) {
   const names = groupByMeal(items).map((group, n) => (n === 0 ? group.name : group.name.toLowerCase()));

@@ -186,6 +186,7 @@
           <div id="food-actions" class="food-actions">
             <p id="day-protein" class="day-protein" data-part="Day Protein"><b id="day-protein-value"></b>protein</p>
             <button id="list-today-btn" class="list-today-btn" type="button" hidden data-part="Back To Today Button">Today</button>
+            <button id="compare-done-btn" class="list-today-btn compare-done-btn" type="button" data-part="Compare Done Button">Done</button>
             <button id="add-food-btn" class="primary-btn add-food-btn" type="button" aria-label="Add food" data-part="Add Food Button">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />
@@ -227,6 +228,7 @@
                 <button class="drop-option" type="button" data-value="some" data-part="Food More Option">Select</button>
                 <button class="drop-option" type="button" data-value="all" data-part="Food More Option">Select all</button>
                 <button id="food-receipt-option" class="drop-option" type="button" data-value="receipt" data-part="Food More Option">View today’s receipt</button>
+                <button class="drop-option" type="button" data-value="compare" data-part="Food More Option">Compare two days</button>
                 <button class="drop-option" type="button" data-value="meal" data-part="Food View Option">By meal<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
                 <button class="drop-option" type="button" data-value="time" data-part="Food View Option">By time<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
                 <button class="drop-option" type="button" data-value="big" data-part="Food View Option">Biggest first<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
@@ -237,6 +239,38 @@
           <div id="log-stage" class="log-stage">
             <p id="food-none" class="food-none" hidden data-part="Empty Logbook Line"></p>
             <div id="food-list" class="food-list" data-part="Food List"></div>
+          </div>
+          <!-- Over the foods, from the three dots: this day beside an earlier one -->
+          <div id="compare" class="compare" role="group" aria-label="Two days side by side" inert data-part="Two Days">
+            <div class="compare-head">
+              <div class="compare-side">
+                <div class="compare-name">
+                  <button id="compare-prev-btn" class="compare-arrow" type="button" aria-label="Compare with the day before" data-part="Compare Arrow">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+                  </button>
+                  <div id="compare-other" class="drop">
+                    <button class="drop-btn" type="button" aria-expanded="false" aria-controls="compare-other-days" data-part="Compared Day Button"></button>
+                    <div id="compare-other-days" class="drop-list day-picker" role="group" aria-label="Choose a day" inert data-part="Day Picker"></div>
+                  </div>
+                  <button id="compare-next-btn" class="compare-arrow" type="button" aria-label="Compare with the day after" data-part="Compare Arrow">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+                  </button>
+                </div>
+                <div class="compare-number"></div>
+                <div class="compare-sum"></div>
+              </div>
+              <div class="compare-side">
+                <div class="compare-name">
+                  <div id="compare-day" class="drop">
+                    <button class="drop-btn" type="button" aria-expanded="false" aria-controls="compare-day-days" data-part="Compared Day Button"></button>
+                    <div id="compare-day-days" class="drop-list day-picker" role="group" aria-label="Choose a day" inert data-part="Day Picker"></div>
+                  </div>
+                </div>
+                <div class="compare-number"></div>
+                <div class="compare-sum"></div>
+              </div>
+            </div>
+            <div id="compare-body" class="compare-body"></div>
           </div>
         </section>
         </div>
@@ -706,7 +740,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.123.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.124.0</button>
       </div>
     </section>
     </div>

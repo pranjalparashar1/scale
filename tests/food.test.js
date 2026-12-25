@@ -14,6 +14,7 @@ import {
   getFood,
   groupByMeal,
   groupByTime,
+  pairMeals,
   hasPhrase,
   isAway,
   lastAmounts,
@@ -62,6 +63,13 @@ test('1.44.0: logging a food keeps its kcal, and the day adds up to whole number
   assert.deepEqual(groupByMeal(log.days[DAY]).map((g) => [g.name, g.kcal]), [['Breakfast', 277], ['Dinner', 219]]);
   // The food is kept with the log, so a later change to Scale's list never changes a past day
   assert.equal(log.foods.egg.k, COMMON_FOODS.egg.k);
+});
+
+test('two days side by side: a meal only one day has still takes its place on both', () => {
+  const day = (...meals) => meals.map(([m, k], n) => ({ i: `${m}${n}`, f: 'egg', a: 1, m, t: null, k, p: 6 }));
+  const pairs = pairMeals(day([0, 100], [0, 50], [3, 20]), day([0, 70], [2, 300]));
+  assert.deepEqual(pairs.map((p) => [p.name, ...p.sides.map((side) => side?.kcal ?? null)]), [['Breakfast', 150, 70], ['Dinner', null, 300], ['Snacks', 20, null]]);
+  assert.deepEqual(pairMeals(undefined, []), []);
 });
 
 test('1.44.0: a day\'s calories are its foods plus what was typed', () => {
