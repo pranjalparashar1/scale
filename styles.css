@@ -4762,13 +4762,13 @@ p.align-more {
   max-height: calc(var(--screen) - var(--card-top));
 }
 
-.receipt-sheet :is(.sheet-handle, .sheet-footer) {
+.receipt-sheet :is(.sheet-handle, .receipt-protein, .sheet-footer) {
   flex: none;
 }
 
 .receipt-room {
   min-height: 0;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
   overflow-y: auto;
   overscroll-behavior: none;
   scrollbar-width: none;
@@ -4782,6 +4782,17 @@ p.align-more {
 .receipt-paper { /* receipt.js sets its width */
   display: block;
   margin: 0 auto;
+}
+
+/* The whole line is the switch's target */
+.receipt-protein {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--text-dim);
+  font-size: 15px;
 }
 
 /* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */

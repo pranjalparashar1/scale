@@ -14,6 +14,7 @@ const MEAL_H = 21;
 const MEAL_GAP = 4;
 const ROW_H = 19;
 const KCAL_W = 54; // the calories' column
+const PROTEIN_W = 54; // and the protein's, when it is there
 const PAPER = '#f4f1ea';
 const INK = '#111111';
 const INK_DIM = '#555555';
@@ -22,6 +23,7 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, monospace';
 const UI = 'system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif';
 
 const number = (n) => Math.round(n).toLocaleString('en-US');
+const grams = (n) => `${Math.round(n)} g`;
 
 // The torn edge: a whole number of bites, so both ends of the paper look alike
 export function tornEdge(width, tooth = 12, radius = 5.5) {
@@ -44,13 +46,14 @@ export function cutText(text, width, measure) {
   return `${text.slice(0, end).trimEnd()}…`;
 }
 
-/* What the receipt says under its foods */
-export function receiptTotals({ total, target, protein }) {
+/* What the receipt says under its foods. With a column of its own, the day's protein is under that
+   column, between the word and the calories, in place of on a line. */
+export function receiptTotals({ total, target, protein, showProtein = false }) {
   return [
-    ['Total', `${number(total)} kcal`],
+    showProtein ? ['Total', grams(protein), number(total)] : ['Total', `${number(total)} kcal`],
     ['Target', number(target)],
     [total > target ? 'Over' : 'Left', number(Math.abs(target - total))],
-    ['Protein', `${Math.round(protein)} g`],
+    ...(showProtein ? [] : [['Protein', grams(protein)]]),
   ];
 }
 
@@ -69,8 +72,8 @@ function tracePaper(ctx, w, h) {
   ctx.closePath();
 }
 
-/* data: { date, groups: [{ name, kcal, items: [{ name, amount, kcal }] }], rest the calories typed in,
-   total, target, protein }. Returns the leaning paper on a canvas, with that much black around it,
+/* data: { date, groups: [{ name, kcal, protein, items: [{ name, amount, kcal, protein }] }], rest the calories typed in,
+   total, target, protein, showProtein whether each food says its protein }. Returns the leaning paper on a canvas, with that much black around it,
    or none and as wide as its print is meant to be read, or as its place on the page. */
 export function drawReceipt(data, margin = 0) {
   const totals = receiptTotals(data);
@@ -102,6 +105,7 @@ export function drawReceipt(data, margin = 0) {
   const left = PAD;
   const right = PAPER_W - PAD;
   const middle = PAPER_W / 2;
+  const amountRight = right - KCAL_W - (data.showProtein ? PROTEIN_W : 0);
   let y = TOP;
 
   const write = (text, x, align, font, color = INK) => {
@@ -140,15 +144,21 @@ export function drawReceipt(data, margin = 0) {
   rule(1, RULE, [4, 3]);
   y = TOP + HEAD_H + 9;
   write('kcal', right, 'right', `400 11px ${MONO}`, INK_DIM);
+  if (data.showProtein) {
+    write('Food', left, 'left', `400 11px ${MONO}`, INK_DIM);
+    write('Amount', amountRight, 'right', `400 11px ${MONO}`, INK_DIM);
+    write('Protein', right - KCAL_W, 'right', `400 11px ${MONO}`, INK_DIM);
+  }
   y = TOP + HEAD_H + COLUMNS_H;
 
-  const row = (name, amount, kcal) => {
+  const row = (name, amount, kcal, protein) => {
     y += ROW_H / 2;
     write(number(kcal), right, 'right', `600 13px ${MONO}`);
-    let room = right - left - KCAL_W;
+    if (data.showProtein && protein !== undefined) write(grams(protein), right - KCAL_W, 'right', `400 13px ${MONO}`);
+    let room = amountRight - left;
     if (amount) {
-      write(amount, right - KCAL_W, 'right', `400 12px ${MONO}`, INK_DIM);
-      room -= ctx.measureText(amount).width + 10;
+      write(amount, amountRight, 'right', `400 12px ${MONO}`, INK_DIM);
+      room -= ctx.measureText(amount).width + (data.showProtein ? 5 : 10);
     }
     ctx.font = `400 13px ${MONO}`;
     write(cutText(name, room, (text) => ctx.measureText(text).width), left, 'left', `400 13px ${MONO}`);
@@ -160,8 +170,9 @@ export function drawReceipt(data, margin = 0) {
     y += MEAL_H / 2;
     write(group.name, left, 'left', `700 13px ${MONO}`);
     write(number(group.kcal), right, 'right', `700 13px ${MONO}`);
+    if (data.showProtein) write(grams(group.protein), right - KCAL_W, 'right', `700 13px ${MONO}`);
     y += MEAL_H / 2;
-    for (const item of group.items) row(item.name, item.amount, item.kcal);
+    for (const item of group.items) row(item.name, item.amount, item.kcal, item.protein);
   });
   if (data.rest !== 0) {
     y += 6;
@@ -171,11 +182,12 @@ export function drawReceipt(data, margin = 0) {
   y += 10;
   rule(2, INK, []);
   y += 10;
-  totals.forEach(([name, value], n) => {
+  totals.forEach(([name, ...values], n) => {
     y += ROW_H / 2;
-    const font = n === 0 ? `700 16px ${MONO}` : `400 13px ${MONO}`;
+    const font = n > 0 ? `400 13px ${MONO}` : `700 ${data.showProtein ? 14 : 16}px ${MONO}`; // 14 keeps the two sums apart
     write(name, left, 'left', font);
-    write(value, right, 'right', font);
+    write(values.at(-1), right, 'right', font);
+    if (values.length > 1) write(values[0], right - KCAL_W, 'right', font);
     y += ROW_H / 2;
   });
 
