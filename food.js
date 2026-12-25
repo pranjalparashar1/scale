@@ -20,7 +20,6 @@ import {
   hasPhrase,
   isAway,
   lastAmounts,
-  mainMeal,
   parseFoodLog,
   pastAmounts,
   proteinRating,
@@ -49,7 +48,6 @@ const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
 const OPTION_HOLD_MS = 250; // same hold as logged rows
 const OPTION_START_PX = 8; // movement that cancels the hold so scrolling or pulling works
 const MAX_RESULTS = 12;
-const SNACKS = 3; // its place in MEALS
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 function loadFoodLog(keepCopy) {
@@ -98,8 +96,7 @@ export function mountFood(app) {
     sheet: $('food-sheet'),
     sheetTitle: $('add-food-title'),
     meals: $('food-meals'),
-    mainTab: $('food-main-tab'),
-    snackTab: $('food-snack-tab'),
+    mealName: $('food-meal-name'),
     lower: $('food-lower'),
     slide: $('food-slide'),
     slideName: $('food-slide-name'),
@@ -147,7 +144,6 @@ export function mountFood(app) {
   let log = loadFoodLog(app.keepCopy);
   let sheetDay = app.todayKey(); // the day and meal the Add food screen adds to
   let sheetMeal = 0;
-  let sheetMain = 0; // the meal beside Snack
   let freshIds = new Set(); // rows to bring in with a movement at the next render
   let serial = 0;
 
@@ -391,13 +387,8 @@ export function mountFood(app) {
     const year = yearIfOld(sheetDay, today);
     // With a year there is no room for the weekday beside the meals
     ui.sheetTitle.textContent = sheetDay === today ? 'Add food' : year ? `${formatAxisDate(sheetDay)}${year}` : formatRelativeDay(sheetDay, today);
-    ui.mainTab.textContent = MEALS[sheetMain];
-    const isSnack = sheetMeal === SNACKS;
-    ui.meals.dataset.active = isSnack ? '1' : '0';
-    for (const [tab, isOn] of [[ui.mainTab, !isSnack], [ui.snackTab, isSnack]]) {
-      tab.classList.toggle('is-active', isOn);
-      tab.setAttribute('aria-selected', String(isOn));
-    }
+    ui.mealName.textContent = MEALS[sheetMeal];
+    setMealTabs(ui.meals, sheetMeal);
     renderOptions();
   }
 
@@ -603,7 +594,6 @@ export function mountFood(app) {
   function chooseMeal() {
     const minutes = sheetDay === app.todayKey() ? nowMinutes() : null;
     sheetMeal = startingMeal(itemsOn(sheetDay), minutes);
-    sheetMain = sheetMeal === SNACKS ? mainMeal(itemsOn(sheetDay), minutes) : sheetMeal;
     usualIds = [];
   }
 
@@ -1549,7 +1539,7 @@ export function mountFood(app) {
   ui.meals.addEventListener('click', (e) => {
     const tab = e.target.closest('.seg-btn');
     if (!tab) return;
-    sheetMeal = tab === ui.snackTab ? SNACKS : sheetMain;
+    sheetMeal = Number(tab.dataset.meal);
     usualIds = [];
     ui.options.scrollTop = 0;
     renderSheet();

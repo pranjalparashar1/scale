@@ -3799,19 +3799,35 @@ p.align-more {
   white-space: nowrap;
 }
 
-.seg-mode.meal-or-snack {
+.add-food-names {
+  min-width: 0;
+}
+
+/* The icons have no words, so the chosen one is named here */
+.food-meal-name-now {
+  margin: 1px 0 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--text-dim);
+}
+
+.seg-mode.meal-icons {
   flex: none;
-  grid-template-columns: 1fr 1fr;
-  width: 196px;
+  width: 198px;
   margin: 0;
 }
 
-.meal-or-snack .seg-btn {
-  min-height: 38px;
+@media (max-width: 360px) {
+  .seg-mode.meal-icons {
+    width: 170px;
+  }
 }
 
-.meal-or-snack .seg-thumb {
-  width: calc((100% - 6px) / 2);
+.meal-icons .seg-btn {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 0;
 }
 
 /* Room under the day's foods while the card is up, so the last one can stand over it */

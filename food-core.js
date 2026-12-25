@@ -185,14 +185,6 @@ export function startingMeal(items, nowMinutes) {
   return mealAt(nowMinutes);
 }
 
-// The meal that stands beside Snack on the Add food screen: the clock's, or on a past day the first one
-// with nothing in it
-export function mainMeal(items, nowMinutes) {
-  if (nowMinutes === null) return [0, 1, 2].find((m) => !(items ?? []).some((item) => item.m === m)) ?? 2;
-  const m = mealAt(nowMinutes);
-  return m === 3 ? 2 : m;
-}
-
 export function groupByMeal(items) {
   return MEALS.map((name, m) => {
     const list = (items ?? []).filter((item) => item.m === m);

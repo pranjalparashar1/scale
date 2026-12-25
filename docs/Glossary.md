@@ -92,9 +92,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Logbook Page | `#add-food-btn` in `index.html` |
 | Add Food Screen | Short card over the logbook that logs foods to the day shown; as high as the screen while searching, scanning or reading a label; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
-| Meal Or Snack Switcher | On the Add Food Screen: the meal of the hour, or Snack; for a past day its first empty meal | `#food-meals` in `index.html` |
+| Chosen Meal | On the Add Food Screen, the name of the meal chosen in the Meal Icon Switcher | `#food-meal-name` in `index.html` |
+| Meal Icon Switcher | On the Add Food Screen: a rising sun, a full sun, a moon and an apple for the four meals; it opens on the meal of the hour, for a past day on its first empty meal | `#food-meals` in `index.html` |
 | Meal Switcher | Breakfast, Lunch, Dinner and Snacks, on the Food Amount Sheet | `#amount-meals` in `index.html` |
-| Meal Tab | One meal in the Meal Switcher or the Meal Or Snack Switcher | `.seg-btn` in `index.html` |
+| Meal Tab | One meal in the Meal Switcher or the Meal Icon Switcher | `.seg-btn` in `index.html` |
 | Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping a name or its plus logs the amount shown, tapping the amount types another | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap opens it as Food Being Added, a tap on the amount does so with the keyboard up to type another, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
