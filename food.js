@@ -227,10 +227,11 @@ export function mountFood(app) {
     return el;
   };
 
-  /* The protein badge: a P that ends in a check mark, on a badge, for foods with a protein rating of 1 or
-     more only. Its edge and its P are drawn apart, so that either can change alone */
+  /* The protein badge, for foods with a protein rating of 1 or more only: an edge, a thick check mark, and
+     a thinner bowl at the top of the check mark's long arm, which makes it a P. Each can change alone */
   const BADGE_EDGE = 'M9.35 0.72Q10.00 0.10 10.65 0.72L11.86 1.89Q12.11 2.13 12.45 2.04L14.08 1.64Q14.95 1.43 15.20 2.29L15.67 3.90Q15.76 4.24 16.10 4.33L17.71 4.80Q18.57 5.05 18.36 5.92L17.96 7.55Q17.87 7.89 18.11 8.14L19.28 9.35Q19.90 10.00 19.28 10.65L18.11 11.86Q17.87 12.11 17.96 12.45L18.36 14.08Q18.57 14.95 17.71 15.20L16.10 15.67Q15.76 15.76 15.67 16.10L15.20 17.71Q14.95 18.57 14.08 18.36L12.45 17.96Q12.11 17.87 11.86 18.11L10.65 19.28Q10.00 19.90 9.35 19.28L8.14 18.11Q7.89 17.87 7.55 17.96L5.92 18.36Q5.05 18.57 4.80 17.71L4.33 16.10Q4.24 15.76 3.90 15.67L2.29 15.20Q1.43 14.95 1.64 14.08L2.04 12.45Q2.13 12.11 1.89 11.86L0.72 10.65Q0.10 10.00 0.72 9.35L1.89 8.14Q2.13 7.89 2.04 7.55L1.64 5.92Q1.43 5.05 2.29 4.80L3.90 4.33Q4.24 4.24 4.33 3.90L4.80 2.29Q5.05 1.43 5.92 1.64L7.55 2.04Q7.89 2.13 8.14 1.89Z';
-  const BADGE_P = 'M4.7 11L7.6 14.6L10.1 5.9h1.9a2.45 2.45 0 0 1 0 4.9H8.7';
+  const BADGE_TICK = 'M4.9 11.2L7.8 14.2L11.6 6.3';
+  const BADGE_BOWL = 'M11.6 5.75h0.8a2.4 2.4 0 0 1 0 4.8H9.56';
   const isHighProtein = (kcal, protein) => proteinRating(kcal, protein) >= 1;
 
   function buildBadge(isShown = false) {
@@ -239,7 +240,7 @@ export function mountFood(app) {
     el.hidden = !isShown;
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', 'High protein');
-    el.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${BADGE_EDGE}" /><path class="protein-badge-mark" d="${BADGE_P}" /></svg>`;
+    el.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${BADGE_EDGE}" /><path class="protein-badge-tick" d="${BADGE_TICK}" /><path class="protein-badge-bowl" d="${BADGE_BOWL}" /></svg>`;
     return el;
   }
 
