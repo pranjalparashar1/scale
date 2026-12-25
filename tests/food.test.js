@@ -34,6 +34,7 @@ import {
   sumItems,
   typedRest,
   usualFoods,
+  words,
 } from '../food-core.js';
 
 const searchFoods = (log, query, max = 8) => rankFoods(log, query).slice(0, max).map((hit) => hit.id);
@@ -308,4 +309,11 @@ test('beside Snack stands the meal of the hour, or a past day\'s first empty one
   assert.deepEqual([60, 480, 780, 1020, 1260].map((minutes) => mainMeal([], minutes)), [2, 0, 1, 2, 2]);
   assert.equal(mainMeal([{ m: 0 }, { m: 3 }], null), 1);
   assert.equal(mainMeal([{ m: 0 }, { m: 1 }, { m: 2 }], null), 2);
+});
+
+test('words are read in any script, and accents and signs don’t count', () => {
+  assert.deepEqual(words('दाल मखनी'), ['दाल', 'मखनी']);
+  assert.deepEqual(words('Crème brûlée, 2% ½'), ['creme', 'brulee', '2%']);
+  const log = putFood(emptyFoodLog(), 'o:दाल', { n: 'दाल', u: 'g', k: 1.2, p: 0.05 });
+  assert.equal(rankFoods(log, 'दा')[0].id, 'o:दाल');
 });
