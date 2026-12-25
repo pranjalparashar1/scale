@@ -15,7 +15,9 @@ import {
   formatDateKey,
   formatRelativeDay,
   formatShortDate,
+  formatReached,
   formatSleep,
+  formatSleepShort,
   formatWeight,
   formatWeightValue,
   formatWeightEntry,
@@ -53,7 +55,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.81.0';
+const APP_VERSION = '1.82.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -622,7 +624,7 @@ function renderWeightChart(series, dropDateKey = null) {
       `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
     );
     parts.push(
-      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">${formatSleep(sleepTargetHours).replace(/ (\d+)m$/, '$1')}</text>`,
+      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">${formatSleepShort(sleepTargetHours)}</text>`,
       // A small moon in the sleep blue under the target says this lane is sleep
       `<path transform="translate(2 ${(Number(eightY) + (compact ? 13 : 7)).toFixed(1)}) scale(0.62)" d="M13 10.5A6 6 0 0 1 5.5 3a6 6 0 1 0 7.5 7.5z" fill="var(--sleep)" opacity="0.85" data-part="Sleep Lane Moon" />`,
     );
@@ -846,9 +848,11 @@ function renderYear() {
       return btn;
     }));
   }
+  const yearCells = [];
   for (let m = 0; m < 12; m += 1) {
     const btn = els.yearGrid.children[m];
     const cal = buildCalendarMonth(entries, yearShown, m, todayKey, calorieTarget, sleepTargetHours);
+    yearCells.push(...cal.cells);
     let good = 0;
     let bad = 0;
     cal.cells.forEach((cell, i) => {
@@ -873,8 +877,9 @@ function renderYear() {
     const counts = isSleep ? `${countText(good, 'night')} reached the target, ${bad} short` : `${countText(good, 'day')} within target, ${bad} over`;
     btn.setAttribute('aria-label', isFuture ? cal.title : `${cal.title}, ${counts}`);
   }
-  els.monthTitle.replaceChildren(String(yearShown));
-  els.monthTitle.setAttribute('aria-label', `${yearShown}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
+  const count = formatReached(yearCells, calendarView, sleepTargetHours);
+  els.monthTitle.replaceChildren(String(yearShown), ...monthCount(count));
+  els.monthTitle.setAttribute('aria-label', `${[yearShown, count].filter(Boolean).join(', ')}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
   els.nextMonthBtn.disabled = yearShown >= thisYear;
 }
 
@@ -1059,6 +1064,16 @@ function updateCalendarTile(btn, cell, view) {
   btn.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${detail}`);
 }
 
+// The days that reached the target, on a second line under the month's or the year's name
+function monthCount(text) {
+  if (!text) return [];
+  const count = document.createElement('span');
+  count.className = 'month-count';
+  count.dataset.part = 'Month Count';
+  count.textContent = text;
+  return [count];
+}
+
 function renderCalendar() {
   const entries = getActiveEntries();
   const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
@@ -1075,11 +1090,12 @@ function renderCalendar() {
   const shortTitle = document.createElement('span');
   shortTitle.className = 'month-short';
   shortTitle.textContent = `${monthName.slice(0, 3)} ${yearText}`;
-  els.monthTitle.replaceChildren(longTitle, shortTitle);
+  const count = formatReached(cal.cells, calendarView, sleepTargetHours);
+  els.monthTitle.replaceChildren(longTitle, shortTitle, ...monthCount(count));
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
   // The name opens the whole year, on any month
-  els.monthTitle.setAttribute('aria-label', `${cal.title}, show the whole year`);
+  els.monthTitle.setAttribute('aria-label', `${[cal.title, count].filter(Boolean).join(', ')}, show the whole year`);
   if (yearShown !== null) renderYear();
 
 

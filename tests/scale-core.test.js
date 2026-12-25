@@ -15,6 +15,7 @@ import {
   formatCalorieDelta,
   formatDateKey,
   formatRelativeDay,
+  formatReached,
   formatSleep,
   formatWeight,
   formatWeightValue,
@@ -126,6 +127,21 @@ test('calendar month builder produces Monday-first grid with status flags', () =
   assert.equal(cal.cells[1].dateKey, '2026-12-01');
   assert.equal(cal.cells[1].status, 'on');
   assert.equal(cal.cells[2].status, 'over');
+});
+
+test('the count under the month says how many logged days reached the target', () => {
+  const entries = {
+    '2026-11-30': { calories: 1500, sleepHours: 9 }, // on the grid, but another month's
+    '2026-12-01': { calories: 2000, sleepHours: 7.5 },
+    '2026-12-02': { calories: 2001 },
+    '2026-12-03': { calories: 1200, sleepHours: 7.25 },
+    '2026-12-04': { weightKg: 74.2 },
+  };
+  const cells = (month, sleepTarget) => buildCalendarMonth(entries, 2026, month, '2026-12-19', 2000, sleepTarget).cells;
+  assert.equal(formatReached(cells(11, 8), 'calories'), '2 of 3 on target');
+  assert.equal(formatReached(cells(11, 8), 'sleep', 8), '0 of 2 met 8h');
+  assert.equal(formatReached(cells(11, 7.5), 'sleep', 7.5), '1 of 2 met 7h30');
+  assert.equal(formatReached(cells(9, 8), 'calories'), '');
 });
 
 test('time-of-day prompt focus prioritizes weight in morning and calories at night', () => {

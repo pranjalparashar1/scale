@@ -666,9 +666,19 @@ html[data-kbd] :focus-visible {
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  min-width: 96px;
+  min-width: 100px;
+  line-height: 15px;
   text-align: center;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* How many days reached the target, in the height the name already had */
+.month-count {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-dim);
 }
 
 .month-title::before {
@@ -930,6 +940,11 @@ html[data-kbd] :focus-visible {
 
   .month-short {
     display: inline;
+  }
+
+  /* A whole year's count is too wide beside the button here */
+  .calendar-panel.is-year .month-count {
+    display: none;
   }
 }
 
