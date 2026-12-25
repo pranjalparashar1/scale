@@ -46,6 +46,7 @@ import {
   readJpegCameraInfo,
   shouldMirrorSelfie,
   parseSavedState,
+  clampBurnGap,
   clampSleepTarget,
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
@@ -53,12 +54,12 @@ import {
   timeWeighIn,
   upsertEntry,
 } from './scale-core.js';
-import { describeBurn, estimateBurn } from './burn.js';
+import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.87.0';
+const APP_VERSION = '1.88.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -178,6 +179,12 @@ const els = {
   sleepTargetValue: $('sleep-target-value'),
   burnValue: $('burn-value'),
   burnStatus: $('burn-status'),
+  gapRow: $('gap-row'),
+  gapDec: $('gap-dec'),
+  gapValue: $('gap-value'),
+  gapInc: $('gap-inc'),
+  gapStatus: $('gap-status'),
+  gapSetBtn: $('gap-set-btn'),
   settingsVersion: $('settings-version'),
 };
 
@@ -1208,10 +1215,25 @@ function renderAll(dropDateKey = null) {
 }
 
 // The calories burned a day are worked out only while Settings shows them
+let burnPlan = null; // the target the button under the burn sets, once there is a burn
+
 function renderBurn() {
-  const { value, status } = describeBurn(estimateBurn(persisted.entries, todayKey));
+  const burn = estimateBurn(persisted.entries, todayKey);
+  const { value, status } = describeBurn(burn);
   els.burnValue.textContent = value;
   els.burnStatus.textContent = status;
+
+  const { calorieTarget, burnGap } = persisted.settings;
+  burnPlan = burn.ready ? planTarget(burn, burnGap) : null;
+  els.gapRow.hidden = !burnPlan;
+  if (!burnPlan) return;
+  const { gap, mostGap, target } = burnPlan;
+  els.gapValue.textContent = formatCalories(gap);
+  els.gapDec.disabled = gap <= 0;
+  els.gapInc.disabled = gap >= mostGap;
+  els.gapStatus.textContent = burnPlan.status;
+  els.gapSetBtn.disabled = target === calorieTarget;
+  els.gapSetBtn.textContent = `${target === calorieTarget ? 'Target is' : 'Set target to'} ${formatCalories(target)}`;
 }
 
 /* Sheet Controls (Pre-Laid-Out Instant Open; attachSheetDrag below pulls them shut) */
@@ -3499,6 +3521,22 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
+});
+
+function setBurnGap(nextGap) {
+  if (guardDomainMutation('Change how much less to eat')) return;
+  persisted.settings.burnGap = clampBurnGap(nextGap);
+  saveState(persisted);
+  renderBurn();
+}
+
+els.gapDec.addEventListener('click', () => setBurnGap(burnPlan.gap - 50));
+els.gapInc.addEventListener('click', () => setBurnGap(burnPlan.gap + 50));
+els.gapSetBtn.addEventListener('click', () => {
+  if (guardDomainMutation('Set the target from the burn')) return;
+  const before = persisted.settings.calorieTarget;
+  setCalorieTarget(burnPlan.target);
+  offerUndo(`Target set to ${formatCalories(burnPlan.target)}.`, () => setCalorieTarget(before));
 });
 
 function setSleepTarget(nextHours) {

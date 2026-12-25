@@ -180,6 +180,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Burn Setting | Row under the calorie target with the calories burned a day (TDEE), worked out from the food and weight logged | `.setting-burn` in `index.html` |
 | Calorie Burn Value | The estimate, such as About 2,600; a range while it is early; empty until there is enough data | `#burn-value` in `index.html` |
 | Calorie Burn Status | The line under it: how many more days it needs, or its likely range, and how many days were skipped | `#burn-status` in `index.html` |
+| Calorie Gap Setting | Row under the burn, once there is one: how much less than the burn to eat, and the button that sets the target from it | `#gap-row` in `index.html` |
+| Decrease Gap Button | Lowers the gap by 50 kcal, down to 0 | `#gap-dec` in `index.html` |
+| Calorie Gap Value | Calories a day to eat under the burn, such as 500 | `#gap-value` in `index.html` |
+| Increase Gap Button | Raises the gap by 50 kcal, up to 1,000 or a target of 1,200 | `#gap-inc` in `index.html` |
+| Calorie Gap Status | About how much weight that loses in a week | `#gap-status` in `index.html` |
+| Set Target Button | Makes the burn less the gap the calorie target, with an undo; reads Target is once it is | `#gap-set-btn` in `index.html` |
 | Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |

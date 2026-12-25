@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BURN, describeBurn, estimateBurn } from '../burn.js';
+import { BURN, describeBurn, estimateBurn, planTarget } from '../burn.js';
 import { addDays } from '../scale-core.js';
 
 /* Every number here is made up. The owner's own records must never be in this public repo. */
@@ -132,10 +132,10 @@ test('what Settings says about it', () => {
   assert.equal(say(1).status, 'Needs more data. Log food and weight for 1 more day.');
 
   const burn = { ready: true, kcal: 2588, low: 2431, high: 2745, isEarly: true, skipped: 0, recentDays: 27 };
-  assert.deepEqual(describeBurn(burn), { value: '2,450 to 2,750', status: 'Early estimate.' });
+  assert.deepEqual(describeBurn(burn), { value: '2,450 to 2,750', status: 'Early estimate, with 2,600 in the middle.' });
   assert.equal(
     describeBurn({ ...burn, skipped: 1 }).status,
-    'Early estimate. 1 of the last 27 days was skipped because its food looked incomplete.',
+    'Early estimate, with 2,600 in the middle. 1 of the last 27 days was skipped because its food looked incomplete.',
   );
   assert.deepEqual(describeBurn({ ...burn, isEarly: false, skipped: 3, recentDays: 42 }), {
     value: 'About 2,600',
@@ -148,4 +148,19 @@ test('it stops being early after six weeks of food', () => {
   const at = (n) => estimateBurn(Object.fromEntries(Object.entries(entries).filter(([key]) => key <= day(n))), day(n));
   assert.equal(at(42).isEarly, true);
   assert.equal(at(43).isEarly, false);
+});
+
+test('1.88.0: the target from the burn is the burn less the gap, in the number Settings shows', () => {
+  const burn = { kcal: 2338 };
+  assert.equal(describeBurn({ ready: true, ...burn, low: 2200, high: 2480, skipped: 0 }).value, 'About 2,350');
+  assert.deepEqual(planTarget(burn, 500), { gap: 500, mostGap: 1000, target: 1850, status: 'About 0.45 kg lost a week.' });
+  assert.deepEqual(planTarget(burn, 0), { gap: 0, mostGap: 1000, target: 2350, status: 'Your weight stays about the same.' });
+});
+
+test('1.88.0: the button never sets a target under 1,200, or over the burn', () => {
+  assert.deepEqual(planTarget({ kcal: 1890 }, 900), { gap: 700, mostGap: 700, target: 1200, status: 'About 0.64 kg lost a week.' });
+  const small = planTarget({ kcal: 1120 }, 500);
+  assert.equal(small.gap, 0);
+  assert.equal(small.mostGap, 0);
+  assert.equal(small.target, 1100);
 });
