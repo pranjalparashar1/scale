@@ -2360,18 +2360,6 @@ body {
   text-align: center;
 }
 
-.data-credit {
-  margin: 2px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.data-credit a {
-  color: inherit;
-}
-
 .version-footer-btn {
   min-height: 44px;
   padding: 8px 14px;
