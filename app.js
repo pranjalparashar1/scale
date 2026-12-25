@@ -8,6 +8,8 @@ import {
   computeSleepBarHeight,
   sleepBarColour,
   formatAxisDate,
+  yearIfOld,
+  groupBars,
   formatCalorieDelta,
   formatCalories,
   formatDateKey,
@@ -51,7 +53,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.76.0';
+const APP_VERSION = '1.77.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -510,7 +512,7 @@ function renderMarker() {
   marker.group.style.display = idx === -1 ? 'none' : '';
   if (idx !== -1) {
     const x = marker.xFor(idx);
-    const label = activeKey === todayKey ? 'Today' : formatShortDate(activeKey);
+    const label = activeKey === todayKey ? 'Today' : formatShortDate(activeKey) + yearIfOld(activeKey, todayKey);
     const pillW = Math.max(52, label.length * 6.6 + 14);
     const pillX = Math.max(marker.minX, Math.min(marker.maxX - pillW, x - pillW / 2));
     marker.bar.style.transform = `translate(${x.toFixed(1)}px, 0)`;
@@ -552,8 +554,8 @@ function renderWeightChart(series, dropDateKey = null) {
   const plotW = W - padL - padR;
   const plotH = Math.max(20, plotBottom - padT);
 
-  els.axisStart.textContent = formatAxisDate(series.startKey);
-  els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey);
+  els.axisStart.textContent = formatAxisDate(series.startKey) + yearIfOld(series.startKey, todayKey);
+  els.axisEnd.textContent = series.endDateKey === todayKey ? 'Today' : formatAxisDate(series.endDateKey) + yearIfOld(series.endDateKey, todayKey);
 
   const hasAnyData = hasAnyWeight || hasAnySleep;
   els.chartEmpty.hidden = hasAnyData;
@@ -568,10 +570,14 @@ function renderWeightChart(series, dropDateKey = null) {
   }
 
   const n = series.days.length;
-  // Bars never take more than two thirds of a day's width, so 90 days stay apart
-  const barW = n > 20 ? Math.min(5, Math.round((plotW / (n - 1)) * 6.5) / 10) : 9;
+  // A bar for each day, or for each few weeks once days are too narrow. Never more than two thirds of
+  // the room it has, so they stay apart
+  const { size: barDays, bars } = groupBars(series.days);
+  const barW = n > 20 ? Math.min(5, Math.round(((plotW * barDays) / (n - 1)) * 6.5) / 10) : 9;
+  svg.setAttribute('aria-label', barDays === 1 ? 'Weight, sleep and calories by day' : 'Weight by day, average sleep and calories');
   const barRx = Math.min(3, barW * 0.42);
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
+  const barX = (bar) => (xFor(bar.from) + xFor(bar.to)) / 2;
   const yFor = (kg) => {
     const ratio = (kg - series.minKg) / (series.maxKg - series.minKg || 1);
     return plotBottom - ratio * plotH;
@@ -620,12 +626,12 @@ function renderWeightChart(series, dropDateKey = null) {
       // A small moon in the sleep blue under the target says this lane is sleep
       `<path transform="translate(2 ${(Number(eightY) + (compact ? 13 : 7)).toFixed(1)}) scale(0.62)" d="M13 10.5A6 6 0 0 1 5.5 3a6 6 0 1 0 7.5 7.5z" fill="var(--sleep)" opacity="0.85" data-part="Sleep Lane Moon" />`,
     );
-    series.days.forEach((d, i) => {
-      const barH = computeSleepBarHeight(d.sleepHours, sleepLaneH);
+    bars.forEach((b) => {
+      const barH = computeSleepBarHeight(b.sleepHours, sleepLaneH);
       if (barH === 0) return;
-      const fill = sleepBarColour(d.sleepHours, sleepTargetHours) ?? 'var(--sleep)';
+      const fill = sleepBarColour(b.sleepHours, sleepTargetHours) ?? 'var(--sleep)';
       parts.push(
-        `<rect x="${(xFor(i) - barW / 2).toFixed(1)}" y="${(sleepBaseY - barH).toFixed(1)}" width="${barW}" height="${barH}" rx="${barRx.toFixed(1)}" fill="${fill}" />`,
+        `<rect x="${(barX(b) - barW / 2).toFixed(1)}" y="${(sleepBaseY - barH).toFixed(1)}" width="${barW}" height="${barH}" rx="${barRx.toFixed(1)}" fill="${fill}" />`,
       );
     });
     parts.push('</g>');
@@ -652,7 +658,7 @@ function renderWeightChart(series, dropDateKey = null) {
       `<path d="${areaD}" fill="url(#trend-area-grad)" data-part="Weight Trend Glow" />`,
     );
     // Solid between days in a row, dotted across days with no weigh-in
-    const { solid, gaps, alone } = splitWeightRuns(pts);
+    const { solid, gaps, alone } = splitWeightRuns(pts, barDays);
     const toPath = (runs) =>
       runs.map((run) => run.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')).join(' ');
     if (gaps.length > 0) {
@@ -694,9 +700,9 @@ function renderWeightChart(series, dropDateKey = null) {
 
   // Diverging Calorie Balance Mini-Chart (aligned 1:1 with weight days above)
   const { calorieTarget } = persisted.settings;
-  const maxAbsDelta = series.days.reduce((acc, d) => {
-    if (d.calories === null) return acc;
-    return Math.max(acc, Math.abs(d.calories - calorieTarget));
+  const maxAbsDelta = bars.reduce((acc, b) => {
+    if (b.calories === null) return acc;
+    return Math.max(acc, Math.abs(b.calories - calorieTarget));
   }, 400);
   parts.push('<g data-part="Calorie Pulse Strip">');
   parts.push(
@@ -705,9 +711,9 @@ function renderWeightChart(series, dropDateKey = null) {
   parts.push(
     `<line x1="${padL}" y1="${calBaseY.toFixed(1)}" x2="${(W - padR).toFixed(1)}" y2="${calBaseY.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`,
   );
-  series.days.forEach((d, i) => {
-    const x = xFor(i);
-    const bar = computeCalorieBalanceBar(d.calories, calorieTarget, maxAbsDelta, calHalfH);
+  bars.forEach((b) => {
+    const x = barX(b);
+    const bar = computeCalorieBalanceBar(b.calories, calorieTarget, maxAbsDelta, calHalfH);
     if (bar.kind === 'over') {
       parts.push(
         `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - bar.height).toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="var(--over)" />`,
@@ -1156,10 +1162,12 @@ function renderAll(dropDateKey = null) {
     viewMonth,
     selectedKey: selectedDateKey,
     graphDays: persisted.settings.graphDays,
+    firstKey: Object.keys(entries).sort()[0],
   });
   // Before anything is logged there is no graph to choose days for
   els.graphRange.hidden = Object.keys(entries).length === 0;
-  graphRange.show(graphWindow.isRange ? String(graphWindow.days) : null, graphWindow.label);
+  if (graphWindow.monthName) graphRange.show(null, graphWindow.monthName);
+  else graphRange.show(String(persisted.settings.graphDays));
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
   series.isCurrent = graphWindow.isCurrent;
   renderWeightChart(series, dropDateKey);
@@ -2760,7 +2768,7 @@ const graphRange = attachDropdown(els.graphRange, {
   onPick(next) {
     const daysBefore = currentSeries.days.length;
     const isPastMonth = !currentSeries.isCurrent;
-    persisted.settings.graphDays = Number(next);
+    persisted.settings.graphDays = next === 'all' ? next : Number(next);
     saveState(persisted);
     viewYear = today.getFullYear();
     viewMonth = today.getMonth();

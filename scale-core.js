@@ -1,5 +1,6 @@
-// How many days up to today the graph can show
-export const GRAPH_RANGES = [7, 14, 30, 90];
+// How many days up to today the graph can show; 'all' goes back to the first day logged
+const GRAPH_RANGES = [14, 30, 90, 365, 'all'];
+const GRAPH_DAYS_LEAST = 14; // so the first days logged don't fill the graph on their own
 
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
@@ -41,6 +42,11 @@ function parseDateKey(dateKey) {
   return new Date(y, m - 1, d, 12, 0, 0, 0);
 }
 
+// Days from one date to another, both counted
+function countDays(startKey, endKey) {
+  return Math.round((parseDateKey(endKey) - parseDateKey(startKey)) / 86400000) + 1;
+}
+
 export function addDays(dateKey, deltaDays) {
   const d = parseDateKey(dateKey);
   d.setDate(d.getDate() + deltaDays);
@@ -55,6 +61,11 @@ export function formatShortDate(dateKey) {
 export function formatAxisDate(dateKey) {
   const d = parseDateKey(dateKey);
   return `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`;
+}
+
+// ' 2025' after a date so long ago that its day and month alone could mean another year
+export function yearIfOld(dateKey, todayKey) {
+  return dateKey < addDays(todayKey, -330) ? ` ${dateKey.slice(0, 4)}` : '';
 }
 
 export function roundTo(value, decimals = 1) {
@@ -300,22 +311,48 @@ export function upsertEntry(entries, dateKey, patch) {
 }
 
 // The days the graph shows for the month on the calendar: the chosen number up to today for the
-// current month, the whole month for a past one. It stretches just enough to include a selected day.
-// The label says which it is: the number of days while it shows exactly those, else the month.
-export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null, graphDays = DEFAULT_SETTINGS.graphDays }) {
+// current month (all of them from firstKey, the first day logged), the whole month for a past one. It
+// stretches just enough to include a selected day. While it shows anything but the chosen days,
+// monthName is what to call it.
+export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null, graphDays = DEFAULT_SETTINGS.graphDays, firstKey = todayKey }) {
   const monthStart = formatDateKey(new Date(viewYear, viewMonth, 1, 12));
   const monthEnd = formatDateKey(new Date(viewYear, viewMonth + 1, 0, 12));
   const isCurrent = monthEnd >= todayKey;
 
   let endKey = isCurrent ? todayKey : monthEnd;
-  let startKey = isCurrent ? addDays(todayKey, -(graphDays - 1)) : monthStart;
+  const chosenDays = graphDays === 'all' ? Math.max(GRAPH_DAYS_LEAST, countDays(firstKey, todayKey)) : graphDays;
+  const chosenStart = addDays(todayKey, -(chosenDays - 1));
+  let startKey = isCurrent ? chosenStart : monthStart;
   if (selectedKey && selectedKey <= todayKey) {
     if (selectedKey < startKey) startKey = selectedKey < monthStart ? selectedKey : monthStart;
     if (selectedKey > endKey) endKey = selectedKey;
   }
-  const days = Math.round((parseDateKey(endKey) - parseDateKey(startKey)) / 86400000) + 1;
-  const isRange = isCurrent && days === graphDays;
-  return { startKey, endKey, days, isCurrent, isRange, label: isRange ? `${days} days` : FULL_MONTHS[viewMonth] };
+  const monthName = isCurrent && startKey === chosenStart ? null : FULL_MONTHS[viewMonth];
+  return { startKey, endKey, days: countDays(startKey, endKey), isCurrent, monthName };
+}
+
+/* The bars under the graph: one for each day up to 100 days, then one for each 7 days, 28 or 91, so
+   there is always room to tell them apart. A bar for several days is the average of those logged. */
+const BAR_DAYS = [1, 7, 28, 91];
+const BARS_MOST = 100;
+
+// Counts back from the last day, so the newest bar is always a full one. days: buildWeightSeries' days.
+export function groupBars(days) {
+  const size = BAR_DAYS.find((s) => days.length / s <= BARS_MOST) ?? BAR_DAYS[BAR_DAYS.length - 1];
+  const average = (group, field) => {
+    const logged = group.filter((d) => d[field] !== null);
+    return logged.length > 0 ? logged.reduce((sum, d) => sum + d[field], 0) / logged.length : null;
+  };
+  const bars = [];
+  for (let end = days.length; end > 0; ) {
+    let start = Math.max(0, end - size);
+    // A few days left over at the start join the bar beside them
+    if (start < size / 2) start = 0;
+    const group = days.slice(start, end);
+    bars.unshift({ from: start, to: end - 1, calories: average(group, 'calories'), sleepHours: average(group, 'sleepHours') });
+    end = start;
+  }
+  return { size, bars };
 }
 
 // Keeps only well-formed days and in-range values, so one bad record can never break the app
@@ -571,13 +608,14 @@ export function computeSleepBarHeight(hours, laneHeight) {
 }
 
 // Splits weigh-ins (each with a day index `i`) into runs of days in a row, the gaps
-// between those runs, and weigh-ins that touch no neighbour
-export function splitWeightRuns(points) {
+// between those runs, and weigh-ins that touch no neighbour. near: how many days apart still
+// counts as in a row, for a graph where a day is too narrow to see
+export function splitWeightRuns(points, near = 1) {
   const runs = [];
   const gaps = [];
   points.forEach((point, idx) => {
     const prev = points[idx - 1];
-    if (prev && point.i - prev.i === 1) {
+    if (prev && point.i - prev.i <= near) {
       runs[runs.length - 1].push(point);
     } else {
       if (prev) gaps.push([prev, point]);
