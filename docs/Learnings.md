@@ -97,3 +97,8 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 
 ## 2026-12-25: A key that disappeared (`v1.85.1`)
 - **Never change an input's value inside `beforeinput` and let the key go on.** Safari's engine then inserts nothing, without an error and without an `input` event. Cancel the event, set the value to the key's `data` and send `input` yourself. Chromium inserts the key either way, so only a check in WebKit shows it.
+
+## 2026-12-25: A camera inside the app (`v1.91.0`)
+- **iOS has three faults around a live camera to build around** (read in WebKit's bug reports, not seen on the owner's phone). A Home Screen app is asked for the camera again on each launch (215884, 280394). A stream asked for upright gets its width and height mixed up (323550), so ask for it lying down and use only `videoWidth` and `videoHeight`. On iOS 27 a second stream in the same `<video>` shows smaller (330932), so make a new element each time.
+- **`getUserMedia` can answer after the camera is no longer wanted.** Closing the card while iOS still asks would leave the camera on. Count the starts, and stop any stream that belongs to an earlier one.
+- **A mouse let go after a drag still sends a click; a finger doesn't.** Only a check by mouse shows a drag on the time-lapse's photo also starting playback.

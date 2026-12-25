@@ -60,9 +60,9 @@ import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { mountLapse } from './lapse.js';
-import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
+import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.90.0';
+const APP_VERSION = '1.91.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1872,22 +1872,34 @@ els.photoInput.addEventListener('change', async () => {
     if (viewerKey === key) await showViewerRecord(record);
     photoSaving.delete(key);
     renderPhotoSlots(pick.dateKey === logSheetDateKey ? pick.kind : null);
+    lapse.onPicked();
   } catch (err) {
     photoSaving.delete(key);
     renderPhotoSlots();
-    const full = err?.name === 'QuotaExceededError';
-    showToast(full ? 'Couldn’t save the photo. Check storage space.' : 'That photo couldn’t be opened. Try another one.', {
-      duration: 4000,
-    });
+    showPhotoProblem(err, 'That photo couldn’t be opened. Try another one.');
+    lapse.onPickCancel();
   }
 });
+els.photoInput.addEventListener('cancel', () => lapse.onPickCancel());
+
+function showPhotoProblem(err, otherwise = 'Couldn’t save the photo. Try again.') {
+  const isFull = err?.name === 'QuotaExceededError';
+  showToast(isFull ? 'Couldn’t save the photo. Check storage space.' : otherwise, { duration: 4000 });
+}
+
+// A photo for today comes from Scale's own camera, lined up with the last one. A past day's was taken
+// before, so it comes from the iPhone's menu, as does every photo where Scale has no camera to use.
+function takePhoto(kind, dateKey) {
+  if (dateKey === todayKey && navigator.mediaDevices?.getUserMedia) lapse.openAlign(kind, dateKey);
+  else pickPhoto(kind, dateKey);
+}
 
 for (const kind of PHOTO_KINDS) {
   els.photoSlots[kind].addEventListener('click', () => {
     const key = photoKey(logSheetDateKey, kind);
     if (photoSaving.has(key)) return;
     if (photoIndex.has(key)) openPhotoViewer(kind);
-    else pickPhoto(kind);
+    else takePhoto(kind, logSheetDateKey);
   });
 }
 
@@ -2124,7 +2136,10 @@ window.addEventListener('resize', () => {
 els.photoViewerClose.addEventListener('click', () => closePhotoViewer());
 els.photoRetakeBtn.addEventListener('click', () => {
   // The day of the photo on screen: the sheet behind it may have moved to a new day at midnight
-  if (viewerKind) pickPhoto(viewerKind, viewerKey.split('/')[0]);
+  if (!viewerKind) return;
+  const [kind, dateKey] = [viewerKind, viewerKey.split('/')[0]];
+  if (dateKey === todayKey && navigator.mediaDevices?.getUserMedia) closePhotoViewer();
+  takePhoto(kind, dateKey);
 });
 
 let flipping = false;
@@ -3507,19 +3522,58 @@ food = mountFood({
   onPage,
 });
 
-/* The time-lapse of the check-in photos, opened from the Photos tab (lapse.js) */
+// Keeps a photo from Scale's own camera. The one it takes the place of can be brought back
+async function saveCameraPhoto(kind, dateKey, record) {
+  if (guardDomainMutation(`Save ${kind} photo`)) return true;
+  const key = photoKey(dateKey, kind);
+  if (key === undoPhotoKey) hideToast();
+  undoPhotoKey = null;
+  let before = null;
+  try {
+    if (photoIndex.has(key)) before = await readPhoto(key);
+    await writePhoto(key, record);
+  } catch (err) {
+    showPhotoProblem(err);
+    return false;
+  }
+  photoIndex.add(key);
+  requestDurableStorage();
+  renderPhotoSlots(dateKey === logSheetDateKey ? kind : null);
+  if (!before) return true;
+  undoUntil = performance.now() + 6000;
+  showToast(`${PHOTO_NAMES[kind]} photo replaced.`, {
+    duration: 6000,
+    action: 'Undo',
+    onClick: () => writePhoto(key, before).then(lapse.refresh, showPhotoProblem),
+  });
+  return true;
+}
+
+/* The photo card: a new photo lined up with the last one, and all of them as a time-lapse (lapse.js) */
 const lapse = mountLapse({
   todayKey: () => todayKey,
   entries: getActiveEntries,
   photoKeys: () => photoIndex,
+  photoQuality: PHOTO_QUALITY,
+  photoUrl,
   readPhoto,
+  savePhoto: saveCameraPhoto,
+  pickPhoto,
+  read: (key) => {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  write: writeStorage,
   attachDropdown,
   attachSheetDrag,
   reduceMotion,
   hideToast,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
 });
-$('lapse-btn').addEventListener('click', lapse.open);
+$('lapse-btn').addEventListener('click', lapse.openLapse);
 
 /* Settings Actions */
 function setCalorieTarget(nextTarget) {

@@ -1,5 +1,7 @@
-// The time-lapse: a kind of check-in photo day by day, each with its weight, over a strip of the days.
-// A finger on the strip or on the photo goes through them, and Play runs them once.
+// The photo card, with two views. Align takes a new photo (align.js). The time-lapse, here, shows a kind of
+// check-in photo day by day, each with its weight, over a strip of the days: a finger on the strip or on the
+// photo goes through them, and Play runs them once.
+import { mountAlign } from './align.js';
 import { formatAxisDate, formatRelativeDay, formatWeight, roundTo, splitWeightRuns, yearIfOld } from './scale-core.js';
 
 /* The rules, with no DOM. A position counts photos: 2 is the third one, 2.5 halfway to the fourth.
@@ -90,6 +92,9 @@ export function mountLapse(app) {
     sheet: $('lapse-sheet'),
     backdrop: $('lapse-backdrop'),
     close: $('lapse-close'),
+    view: $('lapse-view'),
+    alignTab: $('lapse-view-align'),
+    lapseTab: $('lapse-view-lapse'),
     kind: $('lapse-kind'),
     stage: $('lapse-stage'),
     canvas: $('lapse-photo'),
@@ -112,6 +117,9 @@ export function mountLapse(app) {
   ui.canvas.height = FRAME_H;
 
   let isOpen = false;
+  let view = 'lapse'; // or 'align'
+  let isFromLapse = false; // whether the card was opened for the time-lapse, which a new photo then goes back to
+  let alignDay = null; // the day Align takes a photo for
   let kind = 'body';
   let lapse = buildLapse({}, [], kind);
   let pos = 0;
@@ -367,7 +375,7 @@ export function mountLapse(app) {
     isQueued = true;
     requestAnimationFrame(() => {
       isQueued = false;
-      if (isOpen) render();
+      if (isOpen && view === 'lapse') render();
     });
   }
 
@@ -440,23 +448,21 @@ export function mountLapse(app) {
     settle(to);
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && isOpen) settle();
+    if (document.hidden && isOpen && view === 'lapse') settle();
   });
   new ResizeObserver(() => {
-    if (!isOpen) return;
+    if (!isOpen || view !== 'lapse') return;
     layOut();
     render();
   }).observe(ui.track);
 
-  /* Opening, and changing between Body and Face */
-  function show(next) {
+  /* Opening, and changing the view or between Body and Face */
+  function show({ atEnd = app.reduceMotion() } = {}) {
     stopMotion();
     dropFrames();
-    kind = next;
-    kindMenu.show(kind);
     lapse = buildLapse(app.entries(), app.photoKeys(), kind);
     shown = -1;
-    pos = app.reduceMotion() ? lastPos() : 0;
+    pos = atEnd ? lastPos() : 0;
     const count = lapse.photos.length;
     ui.sheet.classList.toggle('is-empty', count === 0);
     ui.sheet.classList.toggle('is-single', count < 2);
@@ -473,32 +479,78 @@ export function mountLapse(app) {
     clearTimeout(playTimer);
     if (app.reduceMotion() || lapse.photos.length < 2) return;
     playTimer = setTimeout(() => {
-      if (isOpen && !finger && !isPlaying) play();
+      if (isOpen && view === 'lapse' && !finger && !isPlaying) play();
     }, ms);
+  }
+
+  const align = mountAlign(app, () => {
+    if (!isFromLapse) close();
+    else setView('lapse', { atEnd: true });
+  });
+
+  function setView(next, options) {
+    view = next;
+    ui.sheet.dataset.view = view;
+    ui.view.dataset.active = view === 'align' ? '0' : '1';
+    for (const [tab, name] of [[ui.alignTab, 'align'], [ui.lapseTab, 'lapse']]) {
+      tab.classList.toggle('is-active', view === name);
+      tab.setAttribute('aria-selected', String(view === name));
+    }
+    if (view === 'align') {
+      stopMotion();
+      align.open(kind, alignDay);
+    } else {
+      align.close();
+      show(options);
+    }
   }
 
   const kindMenu = app.attachDropdown(ui.kind, {
     name: 'Photos shown',
     onPick(next) {
-      show(next);
-      playSoon(420);
+      kind = next;
+      setView(view);
+      if (view === 'lapse') playSoon(420);
     },
   });
 
-  function open() {
+  ui.alignTab.addEventListener('click', () => {
+    if (view === 'align') return;
+    alignDay = app.todayKey();
+    setView('align');
+  });
+  ui.lapseTab.addEventListener('click', () => {
+    if (view === 'lapse') return;
+    setView('lapse');
+    playSoon(420);
+  });
+
+  function open(next, nextKind, options) {
     if (isOpen) return;
     isOpen = true;
     app.hideToast();
-    const count = (k) => [...app.photoKeys()].filter((key) => key.endsWith(`/${k}`)).length;
-    const other = kind === 'body' ? 'face' : 'body';
-    show(count(kind) < 2 && count(other) > count(kind) ? other : kind);
+    kind = nextKind;
+    kindMenu.show(kind);
+    isFromLapse = next === 'lapse';
+    setView(next, options);
     ui.sheet.style.transition = '';
     ui.backdrop.style.transition = '';
     ui.sheet.inert = false;
     ui.sheet.setAttribute('aria-hidden', 'false');
     ui.backdrop.classList.add('is-open');
     ui.sheet.classList.add('is-open');
-    playSoon(900);
+    if (view === 'lapse') playSoon(900);
+  }
+
+  function openLapse() {
+    const count = (k) => [...app.photoKeys()].filter((key) => key.endsWith(`/${k}`)).length;
+    const other = kind === 'body' ? 'face' : 'body';
+    open('lapse', count(kind) < 2 && count(other) > count(kind) ? other : kind);
+  }
+
+  function openAlign(nextKind, dateKey) {
+    alignDay = dateKey;
+    open('align', nextKind);
   }
 
   function close() {
@@ -506,6 +558,7 @@ export function mountLapse(app) {
     isOpen = false;
     finger = null;
     stopMotion();
+    align.close();
     if (ui.sheet.contains(document.activeElement)) document.activeElement.blur();
     app.swallowClicks();
     ui.sheet.classList.remove('is-open');
@@ -522,14 +575,22 @@ export function mountLapse(app) {
   app.attachSheetDrag(ui.sheet, ui.backdrop, close);
 
   return {
-    open,
+    openLapse,
+    openAlign,
     close,
     isOpen: () => isOpen,
     hasMenuOpen: () => ui.kind.classList.contains('is-open'),
-    holdsFinger: () => Boolean(finger?.isOn),
+    holdsFinger: () => Boolean(finger?.isOn) || align.holdsFinger(),
+    // The iPhone's own menu has given a photo, or was closed without one
+    onPicked: align.onPicked,
+    onPickCancel: align.resume,
+    // A photo was put back while the time-lapse is open
+    refresh: () => {
+      if (isOpen && view === 'lapse') show({ atEnd: true });
+    },
     // Midnight: "Today" is now yesterday
     syncToday: () => {
-      if (isOpen && lapse.photos.length > 0) writeDay(shown);
+      if (isOpen && view === 'lapse' && lapse.photos.length > 0) writeDay(shown);
     },
   };
 }

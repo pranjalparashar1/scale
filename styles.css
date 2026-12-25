@@ -2454,7 +2454,7 @@ body {
   transition: none;
 }
 
-/* Time-lapse: the same card as Add food. The photo is as wide as the card when the screen is tall
+/* The photo card: the same card as Add food. The picture is as wide as the card when the screen is tall
    enough for its 3 to 4 shape, and the strip of days takes the rest */
 .lapse-sheet {
   display: flex;
@@ -2472,12 +2472,30 @@ body {
   margin-bottom: 10px;
 }
 
-.lapse-top .sheet-title {
+.lapse-view {
   position: absolute;
   left: 50%;
   top: 50%;
+  width: min(180px, 100% - 138px);
+  grid-template-columns: 1fr 1fr;
   transform: translate(-50%, -50%);
-  pointer-events: none;
+}
+
+/* The cross is narrower than the menu, so on a narrow phone it sits midway between them */
+@media (max-width: 380px) {
+  .lapse-view {
+    left: calc(50% - 23px);
+  }
+}
+
+.lapse-view .seg-thumb {
+  width: calc((100% - 6px) / 2);
+}
+
+.lapse-view .seg-btn {
+  height: 32px;
+  padding: 0;
+  font-size: 13px;
 }
 
 .lapse-kind {
@@ -2601,19 +2619,28 @@ body {
   font-size: 15px;
 }
 
+.lapse-under {
+  flex: 1 0 132px;
+  max-height: 208px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  transition: opacity 200ms ease;
+}
+
+.lapse-under > * {
+  grid-area: 1 / 1;
+}
+
 .lapse-foot {
   position: relative;
-  flex: 1 0 118px;
-  max-height: 208px;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
   padding-top: 14px;
-  transition: opacity 200ms ease;
 }
 
-.lapse-sheet:has(.lapse-kind.is-open) :is(.lapse-room, .lapse-foot) {
+.lapse-sheet:has(.lapse-kind.is-open) :is(.lapse-room, .lapse-under) {
   opacity: 0.55;
 }
 
@@ -2700,6 +2727,205 @@ body {
   text-wrap: balance;
 }
 
+/* The card's two views share its place for the picture and the room under it */
+.lapse-room > *,
+.lapse-under > * {
+  transition: opacity 200ms ease, visibility 0s;
+}
+
+.lapse-room > * {
+  grid-area: 1 / 1;
+}
+
+.lapse-sheet[data-view="align"] :is(#lapse-stage, .lapse-foot),
+.lapse-sheet[data-view="lapse"] :is(.align-stage, .align-foot) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 200ms ease, visibility 0s linear 200ms;
+}
+
+/* Align: what the camera sees, the last photo over it, and once taken the photo itself */
+.align-live,
+.align-live video,
+.align-ghost,
+.align-guides,
+.align-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.align-live video {
+  object-fit: cover;
+}
+
+.align-live video.is-mirrored {
+  transform: scaleX(-1);
+}
+
+.align-ghost {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.align-live,
+.align-still {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.align-stage[data-state="live"] .align-live,
+.align-stage[data-state="taken"] .align-still {
+  opacity: 1;
+}
+
+/* The shot is there at once, over the camera that goes on behind it */
+.align-stage[data-state="taken"] .align-still {
+  transition: none;
+}
+
+.align-stage[data-state="taken"] :is(.align-ghost, .align-guides, .align-ghost-day),
+.align-stage[data-state="blocked"] :is(.align-ghost, .align-guides, .align-ghost-day),
+.align-stage:not(.has-ghost) :is(.align-ghost, .align-ghost-day) {
+  visibility: hidden;
+}
+
+.align-ghost-day {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  padding: 7px 12px;
+  border-radius: var(--radius-button);
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.align-problem {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 20px;
+  font-size: 15px;
+  text-align: center;
+}
+
+.align-problem[hidden] {
+  display: none;
+}
+
+.align-problem p {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.align-foot {
+  display: grid;
+  grid-template-rows: 40px minmax(72px, 1fr);
+  padding-top: 12px;
+}
+
+.align-strength {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  align-items: center;
+  gap: 14px;
+  padding: 0 4px;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.align-strength-value {
+  text-align: right;
+}
+
+.align-foot:not(.has-ghost) .align-strength,
+.align-foot:is([data-state="taken"], [data-state="blocked"]) .align-strength {
+  visibility: hidden;
+}
+
+.align-strength input {
+  --at: 0.3;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  background: linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 4px no-repeat;
+}
+
+.align-strength input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.align-buttons {
+  grid-area: 2 / 1;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.align-shoot {
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.align-answer {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.align-answer .primary-btn {
+  width: 100%;
+}
+
+.align-foot[data-state="taken"] .align-shoot,
+.align-foot:not([data-state="taken"]) .align-answer {
+  visibility: hidden;
+}
+
+.align-side-btn {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  transition: transform 150ms ease;
+}
+
+.align-shutter {
+  width: 68px;
+  height: 68px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle closest-side, #fff calc(100% - 4px), transparent calc(100% - 3px));
+  transition: transform 150ms ease;
+}
+
+.align-shutter:disabled,
+.align-side-btn:disabled {
+  opacity: 0.35;
+}
+
+:is(.align-shutter, .align-side-btn).is-pressed {
+  transform: scale(0.92);
+  transition: none;
+}
+
 /* On its side: the photo on the left, the rest beside it */
 @media (orientation: landscape) and (max-height: 500px) {
   .sheet.lapse-sheet {
@@ -2723,7 +2949,7 @@ body {
     grid-area: 2 / 2;
   }
 
-  .lapse-foot {
+  .lapse-under {
     grid-area: 3 / 2;
     align-self: center;
     height: 100%;
