@@ -4,12 +4,14 @@ import {
   buildCalendarMonth,
   buildWeightSeries,
   computeBudgetMeter,
+  calorieColour,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
   sleepBarColour,
   formatAxisDate,
   yearIfOld,
   groupBars,
+  getCalorieStatus,
   formatCalorieDelta,
   formatCalories,
   formatDateKey,
@@ -46,6 +48,7 @@ import {
   readJpegCameraInfo,
   shouldMirrorSelfie,
   parseSavedState,
+  clampBurnGap,
   clampSleepTarget,
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
@@ -53,13 +56,13 @@ import {
   timeWeighIn,
   upsertEntry,
 } from './scale-core.js';
-import { describeBurn, estimateBurn } from './burn.js';
+import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { mountLapse } from './lapse.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.87.0';
+const APP_VERSION = '1.89.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -179,6 +182,12 @@ const els = {
   sleepTargetValue: $('sleep-target-value'),
   burnValue: $('burn-value'),
   burnStatus: $('burn-status'),
+  gapRow: $('gap-row'),
+  gapDec: $('gap-dec'),
+  gapValue: $('gap-value'),
+  gapInc: $('gap-inc'),
+  gapStatus: $('gap-status'),
+  gapSetBtn: $('gap-set-btn'),
   settingsVersion: $('settings-version'),
 };
 
@@ -723,17 +732,18 @@ function renderWeightChart(series, dropDateKey = null) {
   bars.forEach((b) => {
     const x = barX(b);
     const bar = computeCalorieBalanceBar(b.calories, calorieTarget, maxAbsDelta, calHalfH);
-    if (bar.kind === 'over') {
+    const fill = calorieColour(b.calories, calorieTarget);
+    if (bar.kind === 'above') {
       parts.push(
-        `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - bar.height).toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="var(--over)" />`,
+        `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - bar.height).toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="${fill}" />`,
       );
-    } else if (bar.kind === 'on') {
+    } else if (bar.kind === 'below') {
       parts.push(
-        `<rect x="${(x - barW / 2).toFixed(1)}" y="${calBaseY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="var(--ok)" />`,
+        `<rect x="${(x - barW / 2).toFixed(1)}" y="${calBaseY.toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="${fill}" />`,
       );
     } else if (bar.kind === 'exact') {
       parts.push(
-        `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - 1.5).toFixed(1)}" width="${barW.toFixed(1)}" height="3" rx="1.5" fill="var(--ok)" />`,
+        `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - 1.5).toFixed(1)}" width="${barW.toFixed(1)}" height="3" rx="1.5" fill="${fill}" />`,
       );
     }
   });
@@ -860,28 +870,27 @@ function renderYear() {
     const btn = els.yearGrid.children[m];
     const cal = buildCalendarMonth(entries, yearShown, m, todayKey, calorieTarget, sleepTargetHours);
     yearCells.push(...cal.cells);
-    let good = 0;
-    let bad = 0;
+    const found = { met: 0, missed: 0, under: 0, on: 0, over: 0, none: 0 };
     cal.cells.forEach((cell, i) => {
-      const on = cell.inMonth && (isSleep ? cell.sleepStatus === 'met' : cell.status === 'on');
-      const over = cell.inMonth && (isSleep ? cell.sleepStatus === 'missed' : cell.status === 'over');
-      const short = isSleep ? cell.sleepColour : null;
-      if (on) good += 1;
-      if (over) bad += 1;
+      const status = !cell.inMonth ? 'none' : isSleep ? cell.sleepStatus : cell.status;
+      const colour = isSleep ? cell.sleepColour : cell.calorieColour;
+      found[status] += 1;
       const day = btn.lastElementChild.children[i];
-      day.style.backgroundColor = short ?? '';
+      day.style.backgroundColor = colour ?? '';
       day.className = [
         !cell.inMonth && 'is-out',
         cell.isFuture && 'is-future',
-        on && (isSleep ? 'is-met' : 'is-on'),
-        over && !short && 'is-over',
+        status === 'met' && 'is-met',
+        status === 'missed' && !colour && 'is-over',
         cell.isToday && 'is-today',
       ].filter(Boolean).join(' ');
     });
     const isFuture = yearShown > thisYear || (yearShown === thisYear && m > today.getMonth());
     btn.disabled = isFuture;
     btn.classList.toggle('is-viewed', yearShown === viewYear && m === viewMonth);
-    const counts = isSleep ? `${countText(good, 'night')} reached the target, ${bad} short` : `${countText(good, 'day')} within target, ${bad} over`;
+    const counts = isSleep
+      ? `${countText(found.met, 'night')} reached the target, ${found.missed} short`
+      : `${countText(found.on, 'day')} on target, ${found.under} under, ${found.over} over`;
     btn.setAttribute('aria-label', isFuture ? cal.title : `${cal.title}, ${counts}`);
   }
   const count = formatReached(yearCells, calendarView, sleepTargetHours);
@@ -1041,12 +1050,12 @@ function createCalendarTile() {
   return btn;
 }
 
-// Calories view: green within target, red over. Sleep view: blue when the night reached the sleep
-// target, red under half of it, and in between the colour of its bar on the graph. A day not logged
-// stays grey in both.
+// Calories view: the colour of the day's bar on the graph (see calorieColour). Sleep view: blue when the
+// night reached the sleep target, red under half of it, and in between the colour of its bar on the
+// graph. A day not logged stays grey in both.
 function updateCalendarTile(btn, cell, view) {
   const isSleep = view === 'sleep';
-  const short = isSleep ? cell.sleepColour : null;
+  const colour = isSleep ? cell.sleepColour : cell.calorieColour;
   btn.dataset.date = cell.dateKey;
   btn.disabled = cell.isFuture || !cell.inMonth;
   btn.classList.toggle('is-outside', !cell.inMonth);
@@ -1054,9 +1063,10 @@ function updateCalendarTile(btn, cell, view) {
   btn.classList.toggle('is-today', cell.isToday);
   btn.classList.toggle('status-on', !isSleep && cell.status === 'on');
   btn.classList.toggle('status-sleep', isSleep && cell.sleepStatus === 'met');
-  btn.classList.toggle('status-short', Boolean(short));
-  btn.classList.toggle('status-over', isSleep ? cell.sleepStatus === 'missed' && !short : cell.status === 'over');
-  btn.style.backgroundColor = short ?? '';
+  // Off the target, either way: a white number on the darker colours
+  btn.classList.toggle('status-off', isSleep ? Boolean(colour) : cell.status === 'under' || cell.status === 'over');
+  btn.classList.toggle('status-over', isSleep && cell.sleepStatus === 'missed' && !colour);
+  btn.style.backgroundColor = colour ?? '';
   btn.firstElementChild.textContent = String(cell.dayNumber);
   let detail;
   if (isSleep) {
@@ -1065,7 +1075,7 @@ function updateCalendarTile(btn, cell, view) {
       : 'sleep not logged';
   } else {
     detail = cell.calories !== null
-      ? `${formatCalories(cell.calories)} kcal, ${cell.status === 'over' ? 'over' : 'within'} target`
+      ? `${formatCalories(cell.calories)} kcal, ${cell.status} target`
       : 'not logged';
   }
   btn.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${detail}`);
@@ -1160,7 +1170,7 @@ function renderDock() {
     els.dockCalVal.textContent = formatCalories(activeEntry.calories);
     els.dockCalDelta.hidden = false;
     els.dockCalDelta.textContent = formatCalorieDelta(diff);
-    els.dockCalDelta.className = `dock-delta ${diff <= 0 ? 'is-ok' : 'is-over'}`;
+    els.dockCalDelta.className = `dock-delta ${getCalorieStatus(activeEntry.calories, calorieTarget) === 'over' ? 'is-over' : 'is-ok'}`;
   } else {
     els.dockCalVal.textContent = 'Log calories';
     els.dockCalDelta.hidden = true;
@@ -1209,10 +1219,25 @@ function renderAll(dropDateKey = null) {
 }
 
 // The calories burned a day are worked out only while Settings shows them
+let burnPlan = null; // the target the button under the burn sets, once there is a burn
+
 function renderBurn() {
-  const { value, status } = describeBurn(estimateBurn(persisted.entries, todayKey));
+  const burn = estimateBurn(persisted.entries, todayKey);
+  const { value, status } = describeBurn(burn);
   els.burnValue.textContent = value;
   els.burnStatus.textContent = status;
+
+  const { calorieTarget, burnGap } = persisted.settings;
+  burnPlan = burn.ready ? planTarget(burn, burnGap) : null;
+  els.gapRow.hidden = !burnPlan;
+  if (!burnPlan) return;
+  const { gap, mostGap, target } = burnPlan;
+  els.gapValue.textContent = formatCalories(gap);
+  els.gapDec.disabled = gap <= 0;
+  els.gapInc.disabled = gap >= mostGap;
+  els.gapStatus.textContent = burnPlan.status;
+  els.gapSetBtn.disabled = target === calorieTarget;
+  els.gapSetBtn.textContent = `${target === calorieTarget ? 'Target is' : 'Set target to'} ${formatCalories(target)}`;
 }
 
 /* Sheet Controls (Pre-Laid-Out Instant Open; attachSheetDrag below pulls them shut) */
@@ -3517,6 +3542,22 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = String(persisted.settings.calorieTarget);
   }
+});
+
+function setBurnGap(nextGap) {
+  if (guardDomainMutation('Change how much less to eat')) return;
+  persisted.settings.burnGap = clampBurnGap(nextGap);
+  saveState(persisted);
+  renderBurn();
+}
+
+els.gapDec.addEventListener('click', () => setBurnGap(burnPlan.gap - 50));
+els.gapInc.addEventListener('click', () => setBurnGap(burnPlan.gap + 50));
+els.gapSetBtn.addEventListener('click', () => {
+  if (guardDomainMutation('Set the target from the burn')) return;
+  const before = persisted.settings.calorieTarget;
+  setCalorieTarget(burnPlan.target);
+  offerUndo(`Target set to ${formatCalories(burnPlan.target)}.`, () => setCalorieTarget(before));
 });
 
 function setSleepTarget(nextHours) {

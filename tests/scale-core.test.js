@@ -8,6 +8,7 @@ import {
   buildWeightSeries,
   clampSleepTarget,
   computeBudgetMeter,
+  calorieColour,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
   sleepBarColour,
@@ -76,9 +77,7 @@ test('weight formatting and rounding work cleanly in kg', () => {
 });
 
 test('calorie formatting and status classification', () => {
-  assert.equal(getCalorieStatus(1950, 2000), 'on');
-  assert.equal(getCalorieStatus(2000, 2000), 'on');
-  assert.equal(getCalorieStatus(2001, 2000), 'over');
+  assert.deepEqual([1899, 1900, 2000, 2100, 2101].map((kcal) => getCalorieStatus(kcal, 2000)), ['under', 'on', 'on', 'on', 'over']);
   assert.equal(getCalorieStatus(null, 2000), 'none');
   assert.equal(formatCalorieDelta(-150), '−150');
   assert.equal(formatCalorieDelta(240), '+240');
@@ -129,18 +128,34 @@ test('calendar month builder produces Monday-first grid with status flags', () =
   assert.equal(cal.cells[1].dateKey, '2026-12-01');
   assert.equal(cal.cells[1].status, 'on');
   assert.equal(cal.cells[2].status, 'over');
+  assert.equal(cal.cells[2].calorieColour, 'var(--over-dark)');
+  assert.equal(cal.cells[3].calorieColour, null);
+});
+
+test('1.89.0: a day fills up: dark green, full green within 100 kcal, then dark, middle and full red', () => {
+  const colours = (...days) => days.map((kcal) => calorieColour(kcal, 2000));
+  assert.deepEqual(colours(0, 1899), ['var(--ok-dark)', 'var(--ok-dark)']);
+  assert.deepEqual(colours(1900, 2100), ['var(--ok)', 'var(--ok)']);
+  assert.deepEqual(colours(2101, 2300), ['var(--over-dark)', 'var(--over-dark)']);
+  assert.deepEqual(colours(2301, 2500), ['var(--over-mid)', 'var(--over-mid)']);
+  assert.deepEqual(colours(2501, 5000), ['var(--over)', 'var(--over)']);
+  assert.equal(calorieColour(null, 2000), null);
 });
 
 test('the count under the month says how many logged days reached the target', () => {
   const entries = {
     '2026-11-30': { calories: 1500, sleepHours: 9 }, // on the grid, but another month's
     '2026-12-01': { calories: 2000, sleepHours: 7.5 },
-    '2026-12-02': { calories: 2001 },
+    '2026-12-02': { calories: 2101 },
     '2026-12-03': { calories: 1200, sleepHours: 7.25 },
+    '2026-12-05': { calories: 2100 },
     '2026-12-04': { weightKg: 74.2 },
   };
-  const cells = (month, sleepTarget) => buildCalendarMonth(entries, 2026, month, '2026-12-19', 2000, sleepTarget).cells;
-  assert.equal(formatReached(cells(11, 8), 'calories'), '2 of 3 on target');
+  const cells = (month, sleepTarget, today = '2026-12-19') => buildCalendarMonth(entries, 2026, month, today, 2000, sleepTarget).cells;
+  assert.equal(formatReached(cells(11, 8), 'calories'), '2 of 4 on target');
+  // Today waits while it is under the target, and counts once it reaches it or goes over
+  assert.equal(formatReached(cells(11, 8, '2026-12-03'), 'calories'), '2 of 3 on target');
+  assert.equal(formatReached(cells(11, 8, '2026-12-02'), 'calories'), '2 of 4 on target');
   assert.equal(formatReached(cells(11, 8), 'sleep', 8), '0 of 2 met 8h');
   assert.equal(formatReached(cells(11, 7.5), 'sleep', 7.5), '1 of 2 met 7h30');
   assert.equal(formatReached(cells(9, 8), 'calories'), '');
@@ -165,13 +180,22 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14 });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, burnGap: 500 });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
     calendarView: 'calories',
     graphDays: 14,
+    burnGap: 500,
   });
+});
+
+test('1.88.0: how far under the burn to eat is kept in whole 50s from 0 to 1,000', () => {
+  for (const kcal of [0, 50, 350, 1000]) assert.equal(sanitizeSettings({ burnGap: kcal }).burnGap, kcal);
+  assert.equal(sanitizeSettings({ burnGap: 320 }).burnGap, 300);
+  assert.equal(sanitizeSettings({ burnGap: -200 }).burnGap, 0);
+  assert.equal(sanitizeSettings({ burnGap: 5000 }).burnGap, 1000);
+  for (const bad of [undefined, null, '300', NaN]) assert.equal(sanitizeSettings({ burnGap: bad }).burnGap, 500);
 });
 
 test('the sleep target keeps whole quarter hours between 4 and 12', () => {
@@ -214,6 +238,10 @@ test('computeBudgetMeter maps under, exact, and over states accurately', () => {
   const exact = computeBudgetMeter(2000, 2000);
   assert.deepEqual(exact, { isEmpty: false, isOver: false, statusText: 'Right on target' });
 
+  // On target is within 100 kcal either way, so this stays green
+  const close = computeBudgetMeter(2100, 2000);
+  assert.deepEqual(close, { isEmpty: false, isOver: false, statusText: '100 kcal over' });
+
   const over = computeBudgetMeter(2250, 2000);
   assert.deepEqual(over, { isEmpty: false, isOver: true, statusText: '250 kcal over' });
 });
@@ -227,13 +255,13 @@ test('computeCalorieBalanceBar scales surplus upward and deficit downward propor
 
   const smallUnder = computeCalorieBalanceBar(1900, 2000, 600, 14);
   const bigUnder = computeCalorieBalanceBar(1400, 2000, 600, 14);
-  assert.equal(smallUnder.kind, 'on');
+  assert.equal(smallUnder.kind, 'below');
   assert.equal(smallUnder.direction, -1);
-  assert.equal(bigUnder.kind, 'on');
+  assert.equal(bigUnder.kind, 'below');
   assert.ok(bigUnder.height > smallUnder.height && bigUnder.height === 14);
 
   const over = computeCalorieBalanceBar(2300, 2000, 600, 14);
-  assert.equal(over.kind, 'over');
+  assert.equal(over.kind, 'above');
   assert.equal(over.direction, 1);
   assert.equal(over.height, 7);
 });
@@ -411,7 +439,7 @@ test('the calendar sleep view marks nights that reach the sleep target', () => {
   assert.equal(getSleepStatus(7 + 59 / 60, 8), 'missed');
   assert.equal(getSleepStatus(null, 8), 'none');
   const cal = buildCalendarMonth(
-    { '2026-12-01': { sleepHours: 7.5 }, '2026-12-02': { sleepHours: 7 }, '2026-12-03': { calories: 1800 } },
+    { '2026-12-01': { sleepHours: 7.5 }, '2026-12-02': { sleepHours: 7 }, '2026-12-03': { calories: 1900 } },
     2026, 11, '2026-12-22', 2000, 7.5,
   );
   const byKey = Object.fromEntries(cal.cells.map((c) => [c.dateKey, c]));

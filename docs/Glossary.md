@@ -32,7 +32,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Sleep Lane Moon | Small blue moon under the sleep target label on the graph, saying the bars are sleep | `renderWeightChart` in `app.js` |
 | Today Marker Bar | Crisp white vertical bar marking Today (or active scrub point) | `<line>` in `app.js` |
 | Graph Date Pill | Small date pill perched above the active vertical marker bar | `<g>` in `app.js` |
-| Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under) aligned under the weight axis | `<g>` in `app.js` |
+| Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under), in the colour of their Calendar Day Tile, aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | One line shown when the graph has no weigh-ins to draw | `#chart-empty` in `index.html` |
 | Graph Axis Footer | Start date and end date row | `.chart-foot` in `index.html` |
 | Calories Card | Bottom card holding accountability stats and monthly calendar | `.calendar-panel` in `index.html` |
@@ -40,7 +40,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Navigation | Previous/next month arrows and month title | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates calendar to previous month | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar; a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
-| Month Count | Second line under the month's or the year's name: how many of its logged days reached the calorie or sleep target | `.month-count` built in `app.js` |
+| Month Count | Second line under the month's or the year's name: how many of its logged days came within 100 kcal of the calorie target or reached the sleep target; today waits while it is under | `.month-count` built in `app.js` |
 | Next Month Button | Navigates calendar to next month | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Menu | Yellow dropdown button on the right of the calendar header; it names what is shown and opens the Calendar View Popover | `#cal-view-btn` in `index.html` |
@@ -49,7 +49,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
-| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
+| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Bottom thumb-zone logging bar on the Home Page; a swipe up from it pulls up the Food Card; its buttons glow faintly while a day is spotlit | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
 | Calories Log Button | Tapped, opens Log Entry Sheet on Calories tab; swiped up, pulls up the Food Card, which its small handle hints at | `#dock-cal-btn` in `index.html` |
@@ -180,6 +180,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Burn Setting | Row under the calorie target with the calories burned a day (TDEE), worked out from the food and weight logged | `.setting-burn` in `index.html` |
 | Calorie Burn Value | The estimate, such as About 2,600; a range while it is early; empty until there is enough data | `#burn-value` in `index.html` |
 | Calorie Burn Status | The line under it: how many more days it needs, or its likely range, and how many days were skipped | `#burn-status` in `index.html` |
+| Calorie Gap Setting | Row under the burn, once there is one: how much less than the burn to eat, and the button that sets the target from it | `#gap-row` in `index.html` |
+| Decrease Gap Button | Lowers the gap by 50 kcal, down to 0 | `#gap-dec` in `index.html` |
+| Calorie Gap Value | Calories a day to eat under the burn, such as 500 | `#gap-value` in `index.html` |
+| Increase Gap Button | Raises the gap by 50 kcal, up to 1,000 or a target of 1,200 | `#gap-inc` in `index.html` |
+| Calorie Gap Status | About how much weight that loses in a week | `#gap-status` in `index.html` |
+| Set Target Button | Makes the burn less the gap the calorie target, with an undo; reads Target is once it is | `#gap-set-btn` in `index.html` |
 | Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
@@ -193,4 +199,4 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Data Credit | Where the food values come from, with links | `.data-credit` in `index.html` |
 
 ## Colour roles
-`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--over`, `--sleep`
+`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--ok-dark`, `--over`, `--over-dark`, `--over-mid`, `--sleep`

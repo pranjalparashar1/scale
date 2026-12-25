@@ -4,7 +4,7 @@
 // Each day it holds two beliefs, true weight and daily burn, and how sure it is of each (a Kalman
 // filter). Food in minus the burn says what the scale should read next; what it really reads corrects
 // both. How it was tested, on whom, and how far off it is: "Daily calorie burn" in PROGRESS.md.
-import { addDays, formatCalories } from './scale-core.js';
+import { addDays, BURN_GAP_MAX, formatCalories } from './scale-core.js';
 
 // Every setting is here, so a better one is a change of one number
 export const BURN = Object.freeze({
@@ -32,6 +32,7 @@ export const BURN = Object.freeze({
   recentDays: 42, // only food days and weigh-ins this recent count; with fewer food days it's early
   rangeWidth: 1.4, // the filter is too sure of itself: widened so the truth is inside 2 times in 3
   roundTo: 50, // the step of − and + on the calorie target
+  leastTarget: 1200, // the button never sets a target under this
 });
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -193,6 +194,8 @@ export function estimateBurn(entries, todayKey) {
   };
 }
 
+const roundBurn = (kcal) => Math.round(kcal / BURN.roundTo) * BURN.roundTo;
+
 // What Settings says about it: the number beside the label, and the sentences under them
 export function describeBurn(estimate) {
   if (!estimate.ready) {
@@ -200,9 +203,24 @@ export function describeBurn(estimate) {
     return { value: '', status: `Needs more data. Log food and weight for ${daysLeft} more day${daysLeft === 1 ? '' : 's'}.` };
   }
   const { kcal, low, high, isEarly, skipped, recentDays } = estimate;
-  const round = (v) => formatCalories(Math.round(v / BURN.roundTo) * BURN.roundTo);
-  let status = isEarly ? 'Early estimate.' : `Likely between ${round(low)} and ${round(high)}.`;
+  const round = (v) => formatCalories(roundBurn(v));
+  let status = isEarly ? `Early estimate, with ${round(kcal)} in the middle.` : `Likely between ${round(low)} and ${round(high)}.`;
   if (skipped === 1) status += ` 1 of the last ${recentDays} days was skipped because its food looked incomplete.`;
   if (skipped > 1) status += ` ${skipped} of the last ${recentDays} days were skipped because their food looked incomplete.`;
   return { value: isEarly ? `${round(low)} to ${round(high)}` : `About ${round(kcal)}`, status };
+}
+
+// The calorie target that is `gap` under the burn, and what eating that does. The gap stops growing at
+// the least target; mostGap is where.
+export function planTarget({ kcal }, wantedGap) {
+  const burn = roundBurn(kcal);
+  const mostGap = Math.max(0, Math.min(BURN_GAP_MAX, burn - BURN.leastTarget));
+  const gap = Math.min(wantedGap, mostGap);
+  const kgAWeek = ((gap * 7) / BURN.kcalPerKg).toFixed(2);
+  return {
+    gap,
+    mostGap,
+    target: burn - gap,
+    status: gap === 0 ? 'Your weight stays about the same.' : `About ${kgAWeek} kg lost a week.`,
+  };
 }

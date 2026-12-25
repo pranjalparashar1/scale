@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sleepTargetHours: 8,
   calendarView: 'calories',
   graphDays: 14,
+  burnGap: 500,
 });
 
 export const SLEEP_TARGET_MIN = 4;
@@ -17,6 +18,14 @@ export function clampSleepTarget(hours) {
   if (typeof hours !== 'number' || !Number.isFinite(hours)) return DEFAULT_SETTINGS.sleepTargetHours;
   const quarters = Math.round(hours * 4) / 4;
   return Math.max(SLEEP_TARGET_MIN, Math.min(SLEEP_TARGET_MAX, quarters));
+}
+
+// How far under the calories burned to eat: whole 50s, up to 1,000 kcal a day
+export const BURN_GAP_MAX = 1000;
+
+export function clampBurnGap(kcal) {
+  if (typeof kcal !== 'number' || !Number.isFinite(kcal)) return DEFAULT_SETTINGS.burnGap;
+  return Math.max(0, Math.min(BURN_GAP_MAX, Math.round(kcal / 50) * 50));
 }
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -237,9 +246,27 @@ export function formatCalorieDelta(delta) {
   return `${sign}${Math.abs(rounded).toLocaleString('en-US')}`;
 }
 
+// A day is on target within this many kcal of it, either way. It is the same rule for losing, keeping
+// and gaining weight.
+export const CALORIE_SLACK = 100;
+
 export function getCalorieStatus(calories, target) {
   if (typeof calories !== 'number' || !Number.isFinite(calories)) return 'none';
-  return calories <= target ? 'on' : 'over';
+  const delta = calories - target;
+  if (Math.abs(delta) <= CALORIE_SLACK) return 'on';
+  return delta < 0 ? 'under' : 'over';
+}
+
+// The colour of a day's tile and of its bar on the graph. It fills up: dark green under the target,
+// the full green on it, then a red that starts dark and is full from 500 kcal over.
+export function calorieColour(calories, target) {
+  const status = getCalorieStatus(calories, target);
+  if (status === 'none') return null;
+  if (status === 'under') return 'var(--ok-dark)';
+  if (status === 'on') return 'var(--ok)';
+  const over = calories - target;
+  if (over <= 300) return 'var(--over-dark)';
+  return over <= 500 ? 'var(--over-mid)' : 'var(--over)';
 }
 
 // A night counts as met when it reaches the target to the minute
@@ -261,7 +288,7 @@ export function computeBudgetMeter(calories, target = DEFAULT_SETTINGS.calorieTa
 
   const val = Math.max(0, Math.round(calories));
   const diff = val - safeTarget;
-  const isOver = diff > 0;
+  const isOver = getCalorieStatus(val, safeTarget) === 'over';
   let statusText;
   if (diff < 0) {
     statusText = `${formatCalories(Math.abs(diff))} kcal under`;
@@ -288,7 +315,7 @@ export function sanitizeSettings(raw) {
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
   const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
   const graphDays = GRAPH_RANGES.includes(src.graphDays) ? src.graphDays : DEFAULT_SETTINGS.graphDays;
-  return { calorieTarget, sleepTargetHours, calendarView, graphDays };
+  return { calorieTarget, sleepTargetHours, calendarView, graphDays, burnGap: clampBurnGap(src.burnGap) };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -526,6 +553,7 @@ export function buildCalendarMonth(
       isFuture,
       calories,
       status,
+      calorieColour: calorieColour(calories, calorieTarget),
       sleepHours,
       sleepStatus,
       sleepColour: sleepTileColour(sleepHours, sleepTargetHours),
@@ -543,10 +571,13 @@ export function buildCalendarMonth(
 // The sleep target where there is little room: '7h30', as on the graph
 export const formatSleepShort = (hours) => formatSleep(hours).replace(/ (\d+)m$/, '$1');
 
-// How many of the logged days reached the target, in words for under the month's name; '' with none logged
+// How many of the logged days reached the target, in words for under the month's name; '' with none logged.
+// Today is left out while its calories are under the target, because the day isn't over.
 export function formatReached(cells, view, sleepTargetHours = DEFAULT_SETTINGS.sleepTargetHours) {
   const isSleep = view === 'sleep';
-  const logged = cells.filter((cell) => cell.inMonth && (isSleep ? cell.sleepHours : cell.calories) !== null);
+  const logged = cells.filter((cell) => cell.inMonth && (isSleep
+    ? cell.sleepHours !== null
+    : cell.calories !== null && !(cell.isToday && cell.status === 'under')));
   if (!logged.length) return '';
   const reached = logged.filter((cell) => (isSleep ? cell.sleepStatus === 'met' : cell.status === 'on')).length;
   return `${reached} of ${logged.length} ${isSleep ? `met ${formatSleepShort(sleepTargetHours)}` : 'on target'}`;
@@ -576,7 +607,7 @@ export function computeCalorieBalanceBar(calories, target = DEFAULT_SETTINGS.cal
   const ratio = Math.min(1, Math.abs(delta) / safeMax);
   const height = Math.max(3.5, roundTo(ratio * maxHalfHeight, 1));
   return {
-    kind: delta > 0 ? 'over' : 'on',
+    kind: delta > 0 ? 'above' : 'below',
     delta,
     height,
     direction: delta > 0 ? 1 : -1,
