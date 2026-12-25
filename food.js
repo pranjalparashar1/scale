@@ -573,11 +573,11 @@ export function mountFood(app) {
     if (!pending) ui.options.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
   }
 
-  // The undo bar stands just above the foods to tap, or while searching just above the keyboard. On the
-  // food page it is above Add food, and otherwise just above the dock
+  // The undo bar stands just above the foods to tap, or while searching just above the keyboard.
+  // Everywhere else it is above the dock, or above Add food, which is at the same height
   function placeToast() {
     const inSheet = () => (isSearching() ? searchLift - 26 : ui.lower.offsetHeight - 86 + searchLift);
-    const raise = isOpen() ? inSheet() : app.activeSheet() || !isShown() ? 0 : 58;
+    const raise = isOpen() ? inSheet() : 0;
     document.documentElement.style.setProperty('--toast-raise', `${Math.max(0, Math.round(raise))}px`);
   }
 
@@ -620,7 +620,7 @@ export function mountFood(app) {
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
     const view = window.visualViewport;
-    const seenFrom = Math.max((view?.offsetTop ?? 0) + 8, ui.stage.getBoundingClientRect().top - 40);
+    const seenFrom = Math.max((view?.offsetTop ?? 0) + 8, ui.stage.getBoundingClientRect().top);
     const seenTo = (view ? view.offsetTop + view.height : window.innerHeight) - 8;
     const isBelow = box.top - height < seenFrom && box.bottom + HAND_PX + height <= seenTo;
     const top = isBelow ? box.bottom + HAND_PX : Math.max(seenFrom, box.top - height - READOUT_GAP);
@@ -1433,10 +1433,10 @@ export function mountFood(app) {
   const mealBands = [...ui.bands.children];
 
   function showBands() {
-    const card = ui.card.getBoundingClientRect();
-    const top = Math.max(ui.stage.getBoundingClientRect().top, card.top) + ui.head.offsetHeight;
-    const bottom = ui.actions.nextElementSibling.getBoundingClientRect().top; // the dock
-    Object.assign(ui.bands.style, { top: `${top}px`, left: `${card.left}px`, width: `${card.width}px`, height: `${bottom - top}px` });
+    const top = ui.head.getBoundingClientRect().bottom;
+    const { left, width } = ui.card.getBoundingClientRect();
+    const { bottom } = ui.addBtn.getBoundingClientRect();
+    Object.assign(ui.bands.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${bottom - top}px` });
     ui.bands.classList.add('is-shown');
     return mealBands;
   }
@@ -1519,8 +1519,8 @@ export function mountFood(app) {
     renderSheet();
   });
 
-  /* The page: a swipe up from Calories, or anywhere else, brings the card and a swipe down takes it away,
-     both by native scrolling. Tapping its head takes it away too. */
+  /* A swipe up from Calories, or anywhere else, pulls up the card and a swipe down puts it away, both by
+     native scrolling. Tapping its head puts it away too. */
   const cardTop = () => ui.card.offsetTop;
   const isShown = () => ui.stage.scrollTop > cardTop() / 2;
 
@@ -1533,9 +1533,7 @@ export function mountFood(app) {
     const shown = isShown();
     if (shown === wasShown) return;
     wasShown = shown;
-    ui.actions.classList.toggle('is-shown', shown);
     ui.home.inert = shown; // the card covers it
-    placeToast();
     if (!shown && picking?.list === ui.list) stopPicking();
     app.onPage(shown);
   }, { passive: true });
