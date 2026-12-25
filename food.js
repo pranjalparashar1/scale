@@ -1303,10 +1303,10 @@ export function mountFood(app) {
     change(day, next, `${items.length} foods moved to ${MEALS[meal].toLowerCase()}.`, dropped);
   }
 
-  /* Picking several logged foods. The word Select over a list puts a circle beside each of its foods,
-     and a bar in place of what stands under it. It ends with the same word, which reads Cancel
+  /* Picking several logged foods. The empty circle over a list puts one beside each of its foods,
+     and a bar in place of what stands under it. It ends with the same button, which reads Cancel
      meanwhile, once the foods are deleted or moved, and when the list shows another day or meal. */
-  let picking = null; // { list, host what the bar stands in place of, button the Select that began it, day, place the day and meal it began in, ids: Set of the picked items' }
+  let picking = null; // { list, host what the bar stands in place of, button the one that began it, day, place the day and meal it began in, ids: Set of the picked items' }
 
   const placeOf = (list) => (list === ui.list ? app.activeDay() : `${sheetDay} ${sheetMeal}`);
   const pickedItems = () => itemsOn(picking.day).filter((item) => picking.ids.has(item.i));
@@ -1320,6 +1320,7 @@ export function mountFood(app) {
     const [host, button, day] = isCard ? [ui.actions, ui.select, app.activeDay()] : [ui.bar, ui.mealSelect, sheetDay];
     picking = { list, host, button, day, place: placeOf(list), ids: new Set() };
     button.textContent = 'Cancel';
+    button.removeAttribute('aria-label');
     button.setAttribute('aria-pressed', 'true');
     list.classList.add('is-picking');
     host.classList.add('has-pick-bar');
@@ -1341,7 +1342,8 @@ export function mountFood(app) {
     if (!picking) return;
     const { list, host, button } = picking;
     picking = null;
-    button.textContent = 'Select';
+    button.textContent = '';
+    button.setAttribute('aria-label', 'Select foods');
     button.setAttribute('aria-pressed', 'false');
     list.classList.remove('is-picking');
     host.classList.remove('has-pick-bar');
