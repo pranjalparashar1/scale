@@ -1,4 +1,4 @@
-// The photo card, with two views. Align takes a new photo (align.js). The time-lapse, here, shows a kind of
+// The photo card. It opens either to take a new photo (Align, align.js) or as the time-lapse, here, which shows a kind of
 // check-in photo day by day, each with its weight, over a strip of the days: a finger on the strip or on the
 // photo goes through them, and Play runs them once.
 import { mountAlign } from './align.js';
@@ -92,9 +92,7 @@ export function mountLapse(app) {
     sheet: $('lapse-sheet'),
     backdrop: $('lapse-backdrop'),
     close: $('lapse-close'),
-    view: $('lapse-view'),
-    alignTab: $('lapse-view-align'),
-    lapseTab: $('lapse-view-lapse'),
+    title: $('lapse-title'),
     kind: $('lapse-kind'),
     stage: $('lapse-stage'),
     canvas: $('lapse-photo'),
@@ -118,7 +116,6 @@ export function mountLapse(app) {
 
   let isOpen = false;
   let view = 'lapse'; // or 'align'
-  let isFromLapse = false; // whether the card was opened for the time-lapse, which a new photo then goes back to
   let alignDay = null; // the day Align takes a photo for
   let kind = 'body';
   let lapse = buildLapse({}, [], kind);
@@ -483,25 +480,17 @@ export function mountLapse(app) {
     }, ms);
   }
 
-  const align = mountAlign(app, () => {
-    if (!isFromLapse) close();
-    else setView('lapse', { atEnd: true });
-  });
+  const align = mountAlign(app, close);
 
-  function setView(next, options) {
+  function setView(next) {
     view = next;
     ui.sheet.dataset.view = view;
-    ui.view.dataset.active = view === 'align' ? '0' : '1';
-    for (const [tab, name] of [[ui.alignTab, 'align'], [ui.lapseTab, 'lapse']]) {
-      tab.classList.toggle('is-active', view === name);
-      tab.setAttribute('aria-selected', String(view === name));
-    }
+    ui.title.textContent = view === 'align' ? 'New photo' : 'Time-lapse';
     if (view === 'align') {
       stopMotion();
       align.open(kind, alignDay);
     } else {
-      align.close();
-      show(options);
+      show();
     }
   }
 
@@ -514,25 +503,13 @@ export function mountLapse(app) {
     },
   });
 
-  ui.alignTab.addEventListener('click', () => {
-    if (view === 'align') return;
-    alignDay = app.todayKey();
-    setView('align');
-  });
-  ui.lapseTab.addEventListener('click', () => {
-    if (view === 'lapse') return;
-    setView('lapse');
-    playSoon(420);
-  });
-
-  function open(next, nextKind, options) {
+  function open(next, nextKind) {
     if (isOpen) return;
     isOpen = true;
     app.hideToast();
     kind = nextKind;
     kindMenu.show(kind);
-    isFromLapse = next === 'lapse';
-    setView(next, options);
+    setView(next);
     ui.sheet.style.transition = '';
     ui.backdrop.style.transition = '';
     ui.sheet.inert = false;

@@ -729,7 +729,7 @@
       class="sheet over-sheet lapse-sheet"
       role="dialog"
       aria-modal="true"
-      aria-label="Check-in photos"
+      aria-labelledby="lapse-title"
       aria-hidden="true"
       inert
       data-view="lapse"
@@ -743,11 +743,7 @@
             <line x1="18" y1="6" x2="6" y2="18" />
           </svg>
         </button>
-        <div id="lapse-view" class="seg-control lapse-view" role="tablist" aria-label="Photos" data-active="1" data-part="Photo Card Switcher">
-          <span class="seg-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn" id="lapse-view-align" role="tab" aria-selected="false" data-part="Align Tab">Align</button>
-          <button type="button" class="seg-btn is-active" id="lapse-view-lapse" role="tab" aria-selected="true" data-part="Time-lapse Tab">Time-lapse</button>
-        </div>
+        <h2 id="lapse-title" class="sheet-title">Time-lapse</h2>
         <div id="lapse-kind" class="drop lapse-kind">
           <button id="lapse-kind-btn" class="drop-btn" type="button" aria-expanded="false" aria-controls="lapse-kind-list" data-part="Photo Kind Menu">
             <span class="drop-label">Body</span>
