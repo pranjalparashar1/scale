@@ -330,28 +330,39 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-/* Main Stage: the top bar, and under it two pages side by side, the logbook and the calendar. They stand in
+/* Main Stage: the top bar, and under it two pages, the calendar and below it the logbook. They stand in
    one native scroller that rests on either page. */
 .main-stage {
   --dock-height: calc(66px + max(20px, env(safe-area-inset-bottom)));
+  --top-bar: 38px;
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
 }
 
-.main-stage > .top-bar {
+/* Inside the scroller, so a swipe can start on it too */
+.pages > .top-bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  height: var(--top-bar);
+  /* The logo is tall to tap; over the edge it would make the scroller longer */
+  overflow: clip;
   padding: 0 var(--edge-right) 0 var(--edge-left);
+  background: var(--bg);
 }
 
 .pages {
   display: flex;
   flex: 1 1 0;
+  flex-direction: column;
   min-height: 0;
-  /* A swipe on empty space, or the button in the top bar, goes from one to the other */
-  overflow: auto hidden;
+  /* A swipe up or down, or the button in the top bar, goes from one to the other */
+  overflow: hidden auto;
   overscroll-behavior: none;
-  scroll-snap-type: x mandatory;
+  scroll-padding-top: var(--top-bar);
+  scroll-snap-type: y mandatory;
   scrollbar-width: none;
 }
 
@@ -359,18 +370,18 @@ html[data-kbd] :focus-visible {
   display: none;
 }
 
-/* The calendar has no swipe, and while foods are picked one would undo the choice */
-.calendar-panel,
-.food-card:has(.is-picking) {
-  touch-action: pan-y;
+/* While foods are picked, a swipe would undo the choice */
+.pages:has(.is-picking) {
+  overflow: hidden;
 }
 
 .page {
   position: relative;
   display: flex;
-  flex: 0 0 100%;
+  flex: 0 0 calc(100% - var(--top-bar));
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding: 0 var(--edge-right) 0 var(--edge-left);
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -3227,8 +3238,8 @@ p.align-more {
   flex: 1 1 0;
   min-height: 0;
   overflow-x: clip;
+  /* At its top, a swipe down goes on to the calendar */
   overflow-y: auto;
-  overscroll-behavior-y: contain;
   scrollbar-width: none;
 }
 
