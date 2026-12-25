@@ -53,7 +53,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.78.0';
+const APP_VERSION = '1.79.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -854,13 +854,16 @@ function renderYear() {
     cal.cells.forEach((cell, i) => {
       const on = cell.inMonth && (isSleep ? cell.sleepStatus === 'met' : cell.status === 'on');
       const over = cell.inMonth && (isSleep ? cell.sleepStatus === 'missed' : cell.status === 'over');
+      const short = isSleep ? cell.sleepColour : null;
       if (on) good += 1;
       if (over) bad += 1;
-      btn.lastElementChild.children[i].className = [
+      const day = btn.lastElementChild.children[i];
+      day.style.backgroundColor = short ?? '';
+      day.className = [
         !cell.inMonth && 'is-out',
         cell.isFuture && 'is-future',
         on && (isSleep ? 'is-met' : 'is-on'),
-        over && 'is-over',
+        over && !short && 'is-over',
         cell.isToday && 'is-today',
       ].filter(Boolean).join(' ');
     });
@@ -1026,10 +1029,12 @@ function createCalendarTile() {
   return btn;
 }
 
-// Calories view: green within target, red over. Sleep view: blue when the night reached the
-// sleep target, red when it fell short. A day not logged stays grey in both.
+// Calories view: green within target, red over. Sleep view: blue when the night reached the sleep
+// target, red under half of it, and in between the colour of its bar on the graph. A day not logged
+// stays grey in both.
 function updateCalendarTile(btn, cell, view) {
   const isSleep = view === 'sleep';
+  const short = isSleep ? cell.sleepColour : null;
   btn.dataset.date = cell.dateKey;
   btn.disabled = cell.isFuture || !cell.inMonth;
   btn.classList.toggle('is-outside', !cell.inMonth);
@@ -1037,7 +1042,9 @@ function updateCalendarTile(btn, cell, view) {
   btn.classList.toggle('is-today', cell.isToday);
   btn.classList.toggle('status-on', !isSleep && cell.status === 'on');
   btn.classList.toggle('status-sleep', isSleep && cell.sleepStatus === 'met');
-  btn.classList.toggle('status-over', isSleep ? cell.sleepStatus === 'missed' : cell.status === 'over');
+  btn.classList.toggle('status-short', Boolean(short));
+  btn.classList.toggle('status-over', isSleep ? cell.sleepStatus === 'missed' && !short : cell.status === 'over');
+  btn.style.backgroundColor = short ?? '';
   btn.firstElementChild.textContent = String(cell.dayNumber);
   let detail;
   if (isSleep) {

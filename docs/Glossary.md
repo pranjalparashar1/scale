@@ -48,7 +48,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
-| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
+| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Bottom thumb-zone logging bar, on both pages; a swipe up from it brings the Food Card; its buttons glow faintly while a day is spotlit | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
 | Calories Log Button | Tapped, opens Log Entry Sheet on Calories tab; swiped up, brings the Food Card, which its small handle hints at | `#dock-cal-btn` in `index.html` |
