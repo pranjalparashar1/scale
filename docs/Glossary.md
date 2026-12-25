@@ -152,19 +152,22 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Bedtime Handle | Moon on the ring, dragged to the time of going to bed; arrow keys move it 5 minutes | `#bed-ring-bed` in `index.html` |
 | Wake Handle | Sun on the ring, dragged to the time of waking; arrow keys move it 5 minutes | `#bed-ring-wake` in `index.html` |
 | Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
-| Body Photo Tile | Takes the body photo, or shows a tick and opens it once taken | `#photo-slot-body` in `index.html` |
-| Face Photo Tile | Takes the face photo, or shows a tick and opens it once taken | `#photo-slot-face` in `index.html` |
-| Time-lapse Button | Opens the Time-lapse Screen | `#lapse-btn` in `index.html` |
-| Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu | `#photo-input` in `index.html` |
+| Body Photo Tile | Opens Align for today's body photo, or the Photo Picker for an earlier day's; once taken, shows a tick and opens the photo | `#photo-slot-body` in `index.html` |
+| Face Photo Tile | Opens Align for today's face photo, or the Photo Picker for an earlier day's; once taken, shows a tick and opens the photo | `#photo-slot-face` in `index.html` |
+| Time-lapse Button | Opens the Photo Card on Time-lapse | `#lapse-btn` in `index.html` |
+| Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu, for an earlier day or from Align | `#photo-input` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
 
-## Time-lapse Screen
+## Photo Card
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Time-lapse Screen | Card with the check-in photos of one kind, day by day; swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js` |
-| Close Time-lapse Button | Goes back to the Photos tab | `#lapse-close` in `index.html` |
+| Photo Card | Card for the check-in photos of one kind: Align to take one, Time-lapse to see them day by day; swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js`, `align.js` |
+| Close Photo Card Button | Goes back to the Photos tab | `#lapse-close` in `index.html` |
+| Photo Card Switcher | 2-way Align / Time-lapse switcher | `#lapse-view` in `index.html` |
+| Align Tab | Shows the camera with the last photo over it | `#lapse-view-align` in `index.html` |
+| Time-lapse Tab | Shows the photos day by day | `#lapse-view-lapse` in `index.html` |
 | Photo Kind Menu | Says Body or Face and opens the Photo Kind Popover | `#lapse-kind-btn` in `index.html` |
 | Photo Kind Popover | Solid dark grey menu under Photo Kind Menu, with a tick at the kind shown | `#lapse-kind-list` in `index.html` |
 | Photo Kind Option | Body or Face inside Photo Kind Popover | `#lapse-kind-list .drop-option` in `index.html` |
@@ -174,6 +177,16 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photo Day | The day the photo belongs to | `#lapse-day` in `index.html` |
 | Play Button | Plays the photos from the first, or on from the one shown; stops them | `#lapse-play` in `index.html` |
 | Time-lapse Strip | The weight line over a cell for each day from the first photo to the last; a finger on it goes to that day | `#lapse-track` in `index.html` |
+| Camera View | What the camera sees in Align, with corner marks and a faint cross; once taken, the shot itself | `#align-stage` in `index.html`, `align.js` |
+| Ghost Photo | The last photo of the same kind from an earlier day, faintly over the Camera View | `#align-ghost` in `index.html` |
+| Ghost Day | Says which day the Ghost Photo is from | `#align-ghost-day` in `index.html` |
+| Ghost Slider | How strongly the Ghost Photo shows, 0 to 100% | `#align-strength` in `index.html` |
+| Photo Library Button | Opens the Photo Picker from Align | `#align-library` in `index.html` |
+| Shutter Button | Takes the photo | `#align-shutter` in `index.html` |
+| Other Camera Button | Changes between the front and the back camera | `#align-turn` in `index.html` |
+| Retake Shot Button | Drops the shot and goes back to the camera | `#align-retake` in `index.html` |
+| Use Photo Button | Keeps the shot as the day's photo | `#align-use` in `index.html` |
+| iPhone Camera Button | Opens the Photo Picker when Scale can't use the camera | `#align-phone-camera` in `index.html` |
 
 ## Photo Viewer
 
@@ -181,7 +194,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | :--- | :--- | :--- |
 | Photo Viewer | Full-screen photo that grows out of its tile; drag down to put it back | `#photo-viewer` in `index.html` |
 | Close Photo Button | Puts the photo back into its tile | `#photo-viewer-close` in `index.html` |
-| Retake Photo Button | Replaces the open photo with a new one | `#photo-retake-btn` in `index.html` |
+| Retake Photo Button | Replaces the open photo with a new one, taken in Align if it is today's | `#photo-retake-btn` in `index.html` |
 | Flip Photo Button | Turns the open photo left to right and saves it that way; tap again to turn it back | `#photo-flip-btn` in `index.html` |
 | Delete Photo Button | Deletes the open photo, with an undo | `#photo-delete-btn` in `index.html` |
 
