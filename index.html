@@ -658,6 +658,17 @@
         <p id="burn-status" class="setting-sub" data-part="Calorie Burn Status"></p>
       </div>
 
+      <div id="gap-row" class="setting-row setting-burn" hidden data-part="Calorie Gap Setting">
+        <span class="setting-label">Eat less by</span>
+        <div class="stepper-inline">
+          <button type="button" class="mini-nav-btn" id="gap-dec" aria-label="Eat closer to what you burn" data-part="Decrease Gap Button">−</button>
+          <output id="gap-value" class="compact-num-input compact-num-value" aria-live="polite" data-part="Calorie Gap Value">500</output>
+          <button type="button" class="mini-nav-btn" id="gap-inc" aria-label="Eat further below what you burn" data-part="Increase Gap Button">+</button>
+        </div>
+        <span id="gap-status" class="setting-sub" data-part="Calorie Gap Status"></span>
+        <button id="gap-set-btn" class="setting-action-btn" type="button" data-part="Set Target Button">Set target</button>
+      </div>
+
       <div class="setting-row" data-part="Sleep Target Setting">
         <div class="setting-label-col">
           <span class="setting-label">Daily sleep target</span>
@@ -686,7 +697,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.85.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.87.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>

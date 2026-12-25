@@ -165,13 +165,22 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14 });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, burnGap: 500 });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
     calendarView: 'calories',
     graphDays: 14,
+    burnGap: 500,
   });
+});
+
+test('1.87.0: how far under the burn to eat is kept in whole 50s from 0 to 1,000', () => {
+  for (const kcal of [0, 50, 350, 1000]) assert.equal(sanitizeSettings({ burnGap: kcal }).burnGap, kcal);
+  assert.equal(sanitizeSettings({ burnGap: 320 }).burnGap, 300);
+  assert.equal(sanitizeSettings({ burnGap: -200 }).burnGap, 0);
+  assert.equal(sanitizeSettings({ burnGap: 5000 }).burnGap, 1000);
+  for (const bad of [undefined, null, '300', NaN]) assert.equal(sanitizeSettings({ burnGap: bad }).burnGap, 500);
 });
 
 test('the sleep target keeps whole quarter hours between 4 and 12', () => {
