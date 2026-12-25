@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.107.0';
+const APP_VERSION = '1.108.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1183,23 +1183,20 @@ function renderDock() {
   const dayLabel = activeKey === todayKey && !viewingToday ? ', today' : '';
   const values = [
     [els.dockWeightBtn, 'Weight', els.dockWeightVal, typeof entry?.weightKg === 'number' ? formatWeight(entry.weightKg) : null],
-    [els.dockCalBtn, 'Calories', els.dockCalVal, typeof entry?.calories === 'number' ? formatCalories(entry.calories) : null],
+    [els.dockCalBtn, 'Calories', els.dockCalVal, typeof entry?.calories === 'number' ? `${formatCalories(entry.calories)} kcal` : null],
     [els.dockSleepBtn, 'Sleep', els.dockSleepVal, typeof entry?.sleepHours === 'number' ? formatSleep(entry.sleepHours) : null],
   ];
   values.forEach(([btn, name, el, text], n) => {
-    const shownText = text ?? 'Not yet';
-    btn.setAttribute('aria-label', `${name}${dayLabel}, ${shownText}`);
-    el.textContent = shownText;
+    btn.setAttribute('aria-label', `${name}${dayLabel}, ${text ?? 'Not yet'}`);
+    el.textContent = text ?? name;
     el.classList.toggle('is-missing', text === null);
-    // One that was just saved comes in yellow at its place
+    // One that was just saved rises into its place
     const isNew = shownDock?.day === activeKey && shownDock.texts[n] !== text && text !== null;
     if (!isNew || isLogShown || reduceMotion()) return;
     el.animate?.([
-      { color: 'var(--accent)', opacity: 0, transform: 'translate3d(0, 9px, 0)' },
-      { color: 'var(--accent)', opacity: 1, transform: 'none', offset: 0.35 },
-      { color: 'var(--accent)', offset: 0.75 },
-      { transform: 'none' },
-    ], { duration: 1100, delay: 160, fill: 'backwards', easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+      { opacity: 0, transform: 'translate3d(0, 9px, 0)' },
+      { opacity: 1, transform: 'none' },
+    ], { duration: 420, delay: 160, fill: 'backwards', easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
   });
   shownDock = { day: activeKey, texts: values.map(([, , , text]) => text) };
 }

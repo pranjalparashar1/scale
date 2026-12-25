@@ -1219,7 +1219,8 @@ html[data-kbd] :focus-visible {
   display: grid;
   flex: none;
   grid-template-columns: repeat(3, minmax(0, 1fr)) 60px;
-  gap: 4px;
+  gap: 6px;
+  align-items: center;
   height: var(--dock-height);
   padding-top: 6px;
   padding-bottom: max(20px, env(safe-area-inset-bottom));
@@ -1227,52 +1228,50 @@ html[data-kbd] :focus-visible {
 
 .dock-btn {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
+  align-items: center;
+  justify-content: flex-start;
   min-width: 0;
   height: 60px;
-  padding: 0 4px;
+  padding: 0 2px;
   text-align: left;
-  transition: transform 160ms ease;
+  transition: transform 160ms ease, opacity 160ms ease;
 }
 
 .dock-btn.is-pressed {
-  transform: scale(0.97);
+  transform: scale(0.96);
+  opacity: 0.7;
   transition: none;
 }
 
-.dock-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 18px;
-}
-
-.dock-icon-weight {
+.dock-btn-weight {
   color: var(--accent);
 }
 
-.dock-icon-cal {
+.dock-btn-cal {
   color: var(--ok);
 }
 
-.dock-icon-sleep {
+.dock-btn-sleep {
   color: var(--sleep);
 }
 
 .dock-val {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   white-space: nowrap;
 }
 
+@media (max-width: 360px) {
+  .dock-val {
+    font-size: 12px;
+  }
+}
+
 .dock-val.is-missing {
   font-weight: 500;
-  color: var(--text-muted);
+  opacity: 0.55;
 }
 
 .cal-add .drop-btn,
