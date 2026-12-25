@@ -64,7 +64,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens it as Food Being Added on the Add Food Screen, or on the Food Amount Sheet from the Food Card, tapping the amount does the same with the keyboard up to type another, holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
-| Food More Button | Three dots at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
+| Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
 | Food More Popover | Solid dark grey menu under them, with Select and Select all | `#food-more-list` and `#food-meal-more-list` in `index.html` |
 | Food More Option | One of those two: starts picking several foods, with none or all of them picked | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
