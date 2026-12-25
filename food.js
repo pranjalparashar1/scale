@@ -19,6 +19,7 @@ import {
   hasPhrase,
   isAway,
   lastAmounts,
+  pairMeals,
   parseFoodLog,
   pastAmounts,
   proteinRating,
@@ -36,7 +37,7 @@ import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, plainCalories, plainNumbers, typedAmount } from './food-typed.js';
-import { formatAxisDate, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry, yearIfOld } from './scale-core.js';
+import { addDays, formatAxisDate, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry, yearIfOld } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
@@ -76,6 +77,12 @@ export function mountFood(app) {
     listToday: $('list-today-btn'),
     day: $('food-day'),
     dayBtn: $('food-day-btn'),
+    pages: $('log-pages'),
+    compare: $('compare'),
+    compareBody: $('compare-body'),
+    comparePrev: $('compare-prev-btn'),
+    compareNext: $('compare-next-btn'),
+    compareDone: $('compare-done-btn'),
     total: $('food-total-btn'),
     left: $('food-left'),
     leftWords: document.querySelectorAll('.log-number-word'),
@@ -297,6 +304,12 @@ export function mountFood(app) {
     if (isNew && !app.reduceMotion()) ui.left.animate?.([{ opacity: 0.2, transform: 'translate3d(0, 0.1em, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
   }
 
+  // For where there is no room for a weekday as well as a year
+  function shortDay(day) {
+    const year = yearIfOld(day, app.todayKey());
+    return year ? formatAxisDate(day) + year : formatRelativeDay(day, app.todayKey());
+  }
+
   // The logbook: the day the screen is about, meal by meal
   function renderCard() {
     const day = app.activeDay();
@@ -305,9 +318,7 @@ export function mountFood(app) {
     const today = app.todayKey();
     const eaten = app.persisted.entries[day]?.calories;
     ui.title.textContent = formatRelativeDay(day, today);
-    // Beside the number there is no room for a weekday as well as a year
-    const year = yearIfOld(day, today);
-    ui.dayBtn.textContent = year ? formatAxisDate(day) + year : ui.title.textContent;
+    ui.dayBtn.textContent = shortDay(day);
     ui.dayBtn.setAttribute('aria-label', `${ui.title.textContent}, choose a day`);
     ui.dayLine.hidden = day === today;
     ui.listToday.hidden = day === today;
@@ -351,7 +362,107 @@ export function mountFood(app) {
     if (items.length > 0) parts.push(daySum);
     ui.list.replaceChildren(...parts);
     keepPicking();
+    if (compared) drawCompare();
   }
+
+  /* Two days side by side, over the foods: the day in view on the right and an earlier one on the left, meal
+     beside meal. Each day's name opens the day picker, and a food opens its card as it does in the list. */
+  let compared = null; // the earlier day, while two are shown
+  const compareSides = [...ui.compare.querySelectorAll('.compare-side')].map((el) => ({
+    el,
+    name: el.querySelector('.drop-btn'),
+    number: el.querySelector('.compare-number'),
+    sum: el.querySelector('.compare-sum'),
+  }));
+
+  function buildCompared(day, name, kcal, items, names) {
+    const cell = document.createElement('div');
+    cell.className = 'compare-cell';
+    const head = document.createElement('div');
+    head.className = 'compare-row compare-meal';
+    head.append(span('food-name', name), span('', kcal === null ? '' : formatCalories(kcal)));
+    cell.append(head, ...items.map((item) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'compare-row';
+      row.dataset.part = 'Compared Food';
+      row.dataset.day = day;
+      row.dataset.id = item.i;
+      row.append(span('food-name', names.get(getFood(log, item.f).n)), span('', formatCalories(item.k)));
+      row.setAttribute('aria-label', `${getFood(log, item.f).n}, ${formatAmount(getFood(log, item.f), item.a)}, ${item.k} kcal`);
+      return row;
+    }));
+    return cell;
+  }
+
+  function drawCompare() {
+    const day = app.activeDay();
+    if (compared >= day) compared = addDays(day, -1);
+    const days = [compared, day];
+    const items = days.map(itemsOn);
+    const totals = days.map((key) => app.persisted.entries[key]?.calories);
+    compareSides.forEach(({ name, number, sum }, n) => {
+      name.textContent = shortDay(days[n]);
+      name.setAttribute('aria-label', `${formatRelativeDay(days[n], app.todayKey())}, choose another day`);
+      number.textContent = formatCalories(totals[n] ?? 0);
+      // Typed calories say nothing about protein
+      const protein = items[n].length > 0 ? `, ${Math.round(sumItems(items[n]).protein)} g protein` : '';
+      sum.textContent = typeof totals[n] === 'number' ? `kcal${protein}` : 'Nothing logged';
+    });
+    ui.compareNext.disabled = addDays(compared, 1) >= day;
+    // One set of names, so a food reads the same on both days
+    const names = namesOn(items.flat());
+    const cells = pairMeals(...items).flatMap(({ name, sides }) => sides.map((group, n) => buildCompared(days[n], name, group?.kcal ?? null, group?.items ?? [], names)));
+    const rests = days.map((key, n) => typedRest(totals[n], items[n]));
+    if (rests.some(Boolean)) cells.push(...rests.map((rest, n) => buildCompared(days[n], 'Typed in', rest || null, [], names)));
+    ui.compareBody.replaceChildren(...cells);
+  }
+
+  function slideIn(els, x) {
+    if (app.reduceMotion()) return;
+    for (const el of els) {
+      el.animate?.([{ opacity: 0.25, transform: `translate3d(${x}px, 0, 0)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }
+  }
+
+  const showsCompared = (isOn) => {
+    ui.pages.classList.toggle('is-comparing', isOn);
+    ui.compare.inert = !isOn;
+    ui.top.inert = isOn;
+    ui.stage.inert = isOn;
+  };
+
+  function compareWith(day) {
+    const x = compared !== null && day > compared ? 18 : -18;
+    compared = day;
+    drawCompare();
+    showsCompared(true);
+    slideIn([compareSides[0].number, compareSides[0].sum, ...ui.compareBody.querySelectorAll('.compare-cell:nth-child(odd)')], x);
+  }
+
+  function stopComparing() {
+    if (!compared) return;
+    compared = null;
+    showsCompared(false);
+  }
+
+  ui.comparePrev.addEventListener('click', () => compareWith(addDays(compared, -1)));
+  ui.compareNext.addEventListener('click', () => compareWith(addDays(compared, 1)));
+  ui.compareDone.addEventListener('click', stopComparing);
+  attachDayPicker($('compare-other'), { app, shown: () => compared, last: () => addDays(app.activeDay(), -1), onPick: compareWith });
+  attachDayPicker($('compare-day'), {
+    app,
+    shown: app.activeDay,
+    onPick(day) {
+      const x = day < app.activeDay() ? -18 : 18;
+      app.showDay(day); // draws both, with the earlier one moved back if it has to
+      slideIn([compareSides[1].number, compareSides[1].sum, ...ui.compareBody.querySelectorAll('.compare-cell:nth-child(even)')], x);
+    },
+  });
+  ui.compareBody.addEventListener('click', (e) => {
+    const { day, id } = e.target.closest('button')?.dataset ?? {};
+    if (id) openFood(day, id);
+  });
 
   /* The day as a receipt on a sheet, with a button that hands it to the phone's share sheet as a picture.
      It is always by meal, whatever the card shows */
@@ -1445,6 +1556,11 @@ export function mountFood(app) {
         openReceipt();
         return;
       }
+      if (what === 'compare') {
+        ui.compareBody.scrollTop = 0;
+        compareWith(addDays(app.activeDay(), -1));
+        return;
+      }
       startPicking();
       if (what === 'all') pick(new Set([...ui.list.querySelectorAll('.food-row[data-id]')].map((row) => row.dataset.id)));
     },
@@ -1620,10 +1736,7 @@ export function mountFood(app) {
     const x = day < app.activeDay() ? -18 : 18;
     app.showDay(day);
     ui.stage.scrollTop = 0;
-    if (app.reduceMotion()) return;
-    for (const el of [ui.left, ui.list, ui.none]) {
-      el.animate?.([{ opacity: 0.25, transform: `translate3d(${x}px, 0, 0)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-    }
+    slideIn([ui.left, ui.list, ui.none], x);
   }
   for (const button of [ui.toToday, ui.listToday]) button.addEventListener('click', () => goToDay(app.todayKey()));
   attachDayPicker(ui.day, { app, shown: app.activeDay, onPick: goToDay });
@@ -1666,6 +1779,8 @@ export function mountFood(app) {
     hasSub: () => subview !== null,
     isPicking: () => picking !== null,
     stopPicking,
+    isComparing: () => compared !== null,
+    stopComparing,
     // A finger is setting an amount or holding a food, or may still turn out to
     holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouch.holdsFinger(),
     sheet: ui.sheet,

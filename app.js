@@ -518,7 +518,10 @@ function syncPage() {
   els.listPage.inert = page !== 'list';
   els.foodActions.inert = page === 'calendar';
   els.logNumber.disabled = page !== 'list';
-  if (page !== 'list') food.stopPicking();
+  if (page !== 'list') {
+    food.stopPicking();
+    food.stopComparing();
+  }
   const isLog = page !== 'calendar';
   if (isLog === isLogShown) return;
   isLogShown = isLog;
@@ -1349,7 +1352,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.overSheet() || food?.isPicking() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.isComparing() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -2467,6 +2470,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && food?.overSheet()) food.closeOver();
   else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
   else if (e.key === 'Escape' && activeSheet) closeSheets();
+  else if (e.key === 'Escape' && food?.isComparing()) food.stopComparing();
 });
 
 document.addEventListener('pointerdown', () => {

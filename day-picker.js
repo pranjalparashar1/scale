@@ -5,8 +5,8 @@ import { buildCalendarMonth, formatCalories, formatShortDate } from './scale-cor
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 /* root: a .drop with its button and an empty .drop-list. app: what mountFood was given.
-   shown(): the day the name stands for. onPick(day): another day was tapped */
-export function attachDayPicker(root, { app, shown, onPick }) {
+   shown(): the day the name stands for. onPick(day): another day was tapped. last(): the latest day there is to choose */
+export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey }) {
   const list = root.querySelector('.drop-list');
   let year = 0;
   let month = 0;
@@ -46,10 +46,12 @@ export function attachDayPicker(root, { app, shown, onPick }) {
     button.type = 'button';
     button.dataset.part = 'Day Picker Day';
     button.dataset.day = cell.dateKey;
-    button.disabled = cell.isFuture;
-    button.style.backgroundColor = cell.calorieColour ?? '';
-    button.classList.toggle('is-on', cell.status === 'on');
-    button.classList.toggle('is-off', cell.status === 'under' || cell.status === 'over');
+    button.disabled = cell.dateKey > last();
+    if (!button.disabled) {
+      button.style.backgroundColor = cell.calorieColour ?? '';
+      button.classList.toggle('is-on', cell.status === 'on');
+      button.classList.toggle('is-off', cell.status === 'under' || cell.status === 'over');
+    }
     button.classList.toggle('is-today', cell.isToday);
     if (cell.dateKey === shown()) button.setAttribute('aria-current', 'date');
     button.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${cell.calories === null ? 'not logged' : `${formatCalories(cell.calories)} kcal, ${cell.status} target`}`);
@@ -61,7 +63,7 @@ export function attachDayPicker(root, { app, shown, onPick }) {
     const { cells, title: name } = buildCalendarMonth(app.persisted.entries, year, month, today, app.persisted.settings.calorieTarget);
     const days = cells.filter((cell) => cell.inMonth);
     title.textContent = name.replace(` ${today.slice(0, 4)}`, '');
-    after.disabled = days.at(-1).dateKey >= today;
+    after.disabled = days.at(-1).dateKey >= last();
     grid.replaceChildren(...WEEKDAYS.map((day) => {
       const el = make('span', 'day-picker-weekday', day);
       el.setAttribute('aria-hidden', 'true');
