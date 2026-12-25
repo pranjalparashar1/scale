@@ -43,7 +43,7 @@ export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
 const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const VIEW_KEY = 'scale.v1.foodView';
-const READOUT_GAP = 12; // between the amount shown and the food under the finger
+const READOUT_GAP = 24; // between the amount shown and the food under the finger, for the tip of a thumb
 const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
 const OPTION_HOLD_MS = 250; // same hold as logged rows
@@ -644,19 +644,24 @@ export function mountFood(app) {
     if (dy !== 0 && !app.reduceMotion()) ui.list.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
   }
 
-  // Above the food the finger is on, or below one too near the top. It stays there, whatever the finger
-  // does. It stands inside the card that holds the food: with the keyboard up, iOS can move the page up
-  // while the finger slides, and the card makes up for that (setLift), so the two can't come apart.
+  // Clear of the hand, which comes from below. On Add food always in the same place, above the first food
+  // to add, whichever one is held; on the logbook above the food itself. It stays there, whatever the
+  // finger does. On Add food it stands inside the card: with the keyboard up, iOS can move the page up while
+  // the finger slides, and the card makes up for that (setLift), so the two can't come apart.
   function placeReadout(anchor) {
-    const [card, edge] = isOpen() ? [ui.sheet, ui.sheet] : [ui.card, ui.top];
-    if (ui.slide.parentElement !== card) card.append(ui.slide);
-    const from = card.getBoundingClientRect();
+    const isInSheet = isOpen();
+    const host = isInSheet ? ui.sheet : ui.card.closest('.main-stage');
+    if (ui.slide.parentElement !== host) host.append(ui.slide);
+    const from = host.getBoundingClientRect();
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
-    const seenFrom = edge.getBoundingClientRect().top;
-    const seenTo = pageTop() + (window.visualViewport?.height ?? window.innerHeight) - 8;
-    const isBelow = box.top - height < seenFrom && box.bottom + HAND_PX + height <= seenTo;
-    const top = isBelow ? box.bottom + HAND_PX : Math.max(seenFrom, box.top - height - READOUT_GAP);
+    // Never behind the clock or the Dynamic Island
+    const highest = pageTop() + ui.card.closest('.main-stage').offsetTop;
+    const lowest = pageTop() + (window.visualViewport?.height ?? window.innerHeight) - 8;
+    const start = isInSheet ? Math.min(box.top, ui.options.getBoundingClientRect().top) : box.top;
+    let top = Math.max(highest, start - height - READOUT_GAP);
+    // On its side the phone has no room above the first foods
+    if (top + height > box.top - 4 && box.bottom + HAND_PX + height <= lowest) top = box.bottom + HAND_PX;
     Object.assign(ui.slide.style, { top: `${top - from.top}px`, left: `${box.left - from.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
   }
