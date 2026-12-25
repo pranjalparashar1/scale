@@ -73,13 +73,13 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calories Left | How many kcal are left until the target, or how many over it, in red more than 100 over | `#food-left` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Logbook Page | `#food-list` in `index.html` |
-| Food Row | One logged food: name, amount and kcal; tapping it opens it as Food Being Added on the Add Food Screen, or on the Food Amount Sheet from the Logbook Page, tapping the amount does the same with the keyboard up to type another, holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
+| Food Row | One logged food: name, amount and kcal; tapping it opens it on the Food Amount Sheet, tapping the amount does the same with the keyboard up to type another, holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
 | Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Logbook Page, Export today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
 | Food More Option | One of those: starts picking several foods, with none or all of them picked, or hands over the day's receipt as a picture (`receipt.js`) | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
-| Pick Bar | Stands in place of the search line or of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
+| Pick Bar | Stands in place of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
 | Move Foods Button | Shows the four meals to move the picked foods to | `#pick-move-btn` in `index.html` |
 | Move Back Button | From the four meals back to Move and Delete | `#pick-back-btn` in `index.html` |
 | Move To Meal Button | One of those meals; dimmed when all the picked foods are in it already | `.pick-meals` in `index.html` |
@@ -91,17 +91,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food View Popover | Solid dark grey menu over Food View Menu, By meal, By time and Biggest first, with a tick at the one shown | `#food-view-list` in `index.html` |
 | Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Logbook Page | `#add-food-btn` in `index.html` |
-| Add Food Screen | Tall sheet that logs foods to one day and meal; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
-| Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
-| Food Previous Day Button | Moves the Add Food Screen back one day | `#food-prev-day` in `index.html` |
-| Food Next Day Button | Moves the Add Food Screen forward one day | `#food-next-day` in `index.html` |
-| Food Day Total | The day's calories, at the top right of the Add Food Screen | `#food-day-sum` in `index.html` |
-| Meal Switcher | Breakfast, Lunch, Dinner and Snacks | `#food-meals` and `#amount-meals` in `index.html` |
-| Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
-| Meal Total | The chosen meal's calories, over its foods | `#food-meal-sum` in `index.html` |
-| Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
+| Add Food Screen | Short card over the logbook that logs foods to the day shown; as high as the screen while searching, scanning or reading a label; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
+| Meal Or Snack Switcher | On the Add Food Screen: the meal of the hour, or Snack; for a past day its first empty meal | `#food-meals` in `index.html` |
+| Meal Switcher | Breakfast, Lunch, Dinner and Snacks, on the Food Amount Sheet | `#amount-meals` in `index.html` |
+| Meal Tab | One meal in the Meal Switcher or the Meal Or Snack Switcher | `.seg-btn` in `index.html` |
 | Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
-| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line | `#food-options` in `index.html` |
+| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping a name or its plus logs the amount shown, tapping the amount types another | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap opens it as Food Being Added, a tap on the amount does so with the keyboard up to type another, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Add At Once Button | The plus at its right end; logs the amount the row shows, in one tap | `.food-plus-btn` built in `food.js` |
 | Food Being Added | Right above the search line, in place of the list: one food's card, with Cancel, its name, its amount to type or turn, and its nutrition details; a logged food has a bin as well | `#food-set` in `index.html` |
@@ -128,7 +123,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the card that holds the food |
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
-| Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food to add is open, Save while a logged one is, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
+| Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food, opened by tapping it on the Logbook Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces, in the field across from the food's name | `#set-input` and `#amount-input` in `index.html` |
