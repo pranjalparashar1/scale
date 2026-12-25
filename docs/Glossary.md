@@ -86,6 +86,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Tab | One meal in the Meal Switcher | `.seg-btn` in `index.html` |
 | Meal Total | The chosen meal's calories, over its foods | `#food-meal-sum` in `index.html` |
 | Meal List | The chosen meal's foods on the Add Food Screen | `#food-meal-list` in `index.html` |
+| Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap opens its nutrition details, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Add At Once Button | The plus at its right end; logs the amount the row shows, in one tap | `.food-plus-btn` built in `food.js` |
