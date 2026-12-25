@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.108.0';
+const APP_VERSION = '1.109.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -90,6 +90,7 @@ const els = {
   settingsBtn: $('settings-btn'),
   heroWeight: $('hero-weight'),
   heroDate: $('hero-date'),
+  heroMetrics: $('hero-metrics'),
   mainStage: $('main-stage'),
   pages: $('pages'),
   logPage: $('food-card'),
@@ -108,12 +109,6 @@ const els = {
   yearGrid: $('year-grid'),
   graphRange: $('graph-range'),
   calViewBtn: $('cal-view-btn'),
-  dockWeightBtn: $('dock-weight-btn'),
-  dockWeightVal: $('dock-weight-val'),
-  dockCalBtn: $('dock-cal-btn'),
-  dockCalVal: $('dock-cal-val'),
-  dockSleepBtn: $('dock-sleep-btn'),
-  dockSleepVal: $('dock-sleep-val'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
   sheetPrevDay: $('sheet-prev-day'),
@@ -1167,38 +1162,36 @@ function renderSelection() {
 function renderActiveDay() {
   if (marker) renderMarker();
   renderSelection();
-  renderDock();
+  renderHeroMetrics();
   food?.renderCard();
 }
 
-let shownDock = null; // the day and the three values last shown
-
-function renderDock() {
-  const activeKey = getActiveDateKey() || todayKey;
+// Quiet single-line readout of the picked day's calories and sleep under the hero weight
+function renderHeroMetrics() {
+  const activeKey = getActiveDateKey();
+  if (!activeKey) {
+    els.heroMetrics.replaceChildren();
+    return;
+  }
   const entry = getActiveEntries()[activeKey];
-
-  // A picked day is already named by the spotlight and the graph, so only say "today" when the
-  // calendar is on another month and nothing there is picked
-  const viewingToday = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-  const dayLabel = activeKey === todayKey && !viewingToday ? ', today' : '';
-  const values = [
-    [els.dockWeightBtn, 'Weight', els.dockWeightVal, typeof entry?.weightKg === 'number' ? formatWeight(entry.weightKg) : null],
-    [els.dockCalBtn, 'Calories', els.dockCalVal, typeof entry?.calories === 'number' ? `${formatCalories(entry.calories)} kcal` : null],
-    [els.dockSleepBtn, 'Sleep', els.dockSleepVal, typeof entry?.sleepHours === 'number' ? formatSleep(entry.sleepHours) : null],
-  ];
-  values.forEach(([btn, name, el, text], n) => {
-    btn.setAttribute('aria-label', `${name}${dayLabel}, ${text ?? 'Not yet'}`);
-    el.textContent = text ?? name;
-    el.classList.toggle('is-missing', text === null);
-    // One that was just saved rises into its place
-    const isNew = shownDock?.day === activeKey && shownDock.texts[n] !== text && text !== null;
-    if (!isNew || isLogShown || reduceMotion()) return;
-    el.animate?.([
-      { opacity: 0, transform: 'translate3d(0, 9px, 0)' },
-      { opacity: 1, transform: 'none' },
-    ], { duration: 420, delay: 160, fill: 'backwards', easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
-  });
-  shownDock = { day: activeKey, texts: values.map(([, , , text]) => text) };
+  const { calorieTarget } = persisted.settings;
+  const parts = [];
+  const daySpan = document.createElement('span');
+  daySpan.textContent = activeKey === todayKey ? 'Today' : formatShortDate(activeKey) + yearIfOld(activeKey, todayKey);
+  parts.push(daySpan);
+  if (typeof entry?.calories === 'number') {
+    const calSpan = document.createElement('span');
+    calSpan.className = entry.calories > calorieTarget + 100 ? 'hero-metric-over' : 'hero-metric-ok';
+    calSpan.textContent = `${formatCalories(entry.calories)} kcal`;
+    parts.push(calSpan);
+  }
+  if (typeof entry?.sleepHours === 'number') {
+    const sleepSpan = document.createElement('span');
+    sleepSpan.className = 'hero-metric-sleep';
+    sleepSpan.textContent = formatSleep(entry.sleepHours);
+    parts.push(sleepSpan);
+  }
+  els.heroMetrics.replaceChildren(...parts);
 }
 
 function renderAll(dropDateKey = null) {
@@ -1226,7 +1219,7 @@ function renderAll(dropDateKey = null) {
   series.isCurrent = graphWindow.isCurrent;
   renderWeightChart(series, dropDateKey);
   renderCalendar();
-  renderDock();
+  renderHeroMetrics();
   food?.render();
   if (activeSheet === 'settings') renderBurn();
   devModeInstance?.refresh();
@@ -2933,10 +2926,6 @@ els.calViewBtn.addEventListener('click', () => {
   if (oldYear) rippleYear(oldYear);
   else rippleCalendar(oldFaces);
 });
-
-els.dockWeightBtn.addEventListener('click', () => openLogSheet('weight', getActiveDateKey() || todayKey));
-els.dockCalBtn.addEventListener('click', () => openLogSheet('calories', getActiveDateKey() || todayKey));
-els.dockSleepBtn.addEventListener('click', () => openLogSheet('sleep', getActiveDateKey() || todayKey));
 
 attachDropdown($('cal-add'), {
   name: 'Add',
