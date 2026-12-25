@@ -1,6 +1,6 @@
 // Touching a logged food in the logbook:
 //   a tap opens it (a click, handled in food.js);
-//   holding its amount, then sliding sideways, changes the amount;
+//   holding its kcal, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
 //   holding the row lifts it, to be dropped on another meal.
 // While several foods are being picked, a tap picks one, a finger down the circles picks each food it
@@ -245,9 +245,8 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     }
     const isPicking = on.picked() !== null;
     const onCircle = isPicking && e.clientX < row.getBoundingClientRect().left + CIRCLE_W;
-    // The amount and a little around it, so a thumb finds it; the kcal on its right pulls the row
-    const chip = row.querySelector('.food-amount').getBoundingClientRect();
-    const onAmount = !isPicking && e.clientX >= chip.left - 12 && e.clientX <= chip.right + 6;
+    // The kcal and all that is right of it, so a thumb finds it
+    const onAmount = !isPicking && e.clientX >= row.querySelector('.food-kcal').getBoundingClientRect().left;
     touch = { id: e.pointerId, row, x: e.clientX, y: e.clientY, now: landed, state: 'wait', isPicking, onAmount, onCircle, landed };
     touch.timer = setTimeout(onAmount ? beginAmount : lift, onAmount ? AMOUNT_HOLD_MS : LIFT_MS);
   });

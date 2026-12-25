@@ -3384,46 +3384,6 @@ p.align-more {
   margin-left: auto;
 }
 
-/* How the logbook shows the day. Its menu opens upward, from the middle of the button.
-   The button is wider than its longest choice, so it never changes size */
-.food-view {
-  --corner: var(--radius-button);
-  min-width: 136px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 180ms ease, visibility 180ms, transform 150ms ease;
-}
-
-[data-page='list'] .food-actions.has-food:not(.has-pick-bar) .food-view {
-  opacity: 1;
-  visibility: visible;
-}
-
-.food-view .drop-btn {
-  height: 48px;
-  padding: 0 14px;
-  font-size: 14px;
-  background: var(--toast);
-  color: var(--text);
-}
-
-.food-view .drop-list {
-  bottom: calc(100% + 8px);
-  left: 0;
-  width: 160px;
-  transform-origin: 68px 100%;
-}
-
-.food-view .drop-option {
-  height: 48px;
-  padding: 0 0 0 36px;
-  font-size: 16px;
-}
-
-.food-view .drop-option svg {
-  left: 13px;
-}
-
 .food-list {
   position: relative;
   padding: 0 14px;
@@ -3433,49 +3393,36 @@ p.align-more {
 }
 
 .food-card .food-list {
-  padding: 0 4px calc(var(--dock-height) + 20px);
+  padding: 0 8px calc(var(--dock-height) + 20px);
 }
 
-.food-card:has(.food-view.is-open) .food-list {
-  opacity: 0.55;
-}
-
-/* As dim, but at once: the opacity of the list fades */
+/* At once, which the opacity of the list is not */
 .food-card:has(.food-more.is-open) .food-list {
   filter: opacity(0.55);
 }
 
+/* Which meal the foods under it are, said as quietly as it can be read */
 .food-meal {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 12px 0 2px;
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  padding: 18px 0 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-muted);
 }
 
 .food-meal:first-child {
-  padding-top: 4px;
-}
-
-.food-meal-kcal {
-  font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  padding-top: 0;
 }
 
 .food-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22px 76px 52px;
+  grid-template-columns: minmax(0, 1fr) 22px 60px;
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 32px;
-  font-size: 15px;
+  min-height: 37px;
+  font-size: 19px;
+  letter-spacing: -0.01em;
   text-align: left;
   font-variant-numeric: tabular-nums;
   touch-action: pan-y;
@@ -3605,6 +3552,18 @@ p.align-more {
 
 .food-top .food-more .drop-list {
   width: 204px;
+}
+
+/* How the foods are shown, with a tick at the one chosen, apart from what the menu does */
+.food-more .drop-option svg {
+  right: 14px;
+  left: auto;
+}
+
+.food-more .drop-option:not(:has(svg)) + :has(svg) {
+  box-shadow: inset 0 4px rgba(0, 0, 0, 0.5);
+  padding-top: 4px;
+  height: 48px;
 }
 
 .food-more .drop-option {
@@ -3840,9 +3799,13 @@ p.align-more {
   text-align: right;
 }
 
+.food-row > .food-kcal {
+  font-size: 19px;
+}
+
 .food-row.is-typed {
-  grid-template-columns: minmax(0, 1fr) 52px;
-  margin-top: 4px;
+  grid-template-columns: minmax(0, 1fr) 60px;
+  margin-top: 12px;
   color: var(--text-dim);
 }
 

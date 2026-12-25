@@ -111,7 +111,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-25: A bar at the wrong end (`v1.102.0`)
 - **`position: sticky; top: 0` does not hold in a `flex-direction: column-reverse` scroller in WebKit** (seen in WebKitGTK, v1.102.0): the bar stood at the bottom edge, while Chromium showed it right. To open a scroller at its end without a jump, set `scrollTop` in a script straight after it in the HTML.
 
-## 2026-12-25: A tick for a finger that holds still (`v1.114.0`)
+## 2026-12-25: A tick for a finger that holds still (`v1.115.0`)
 - **`label.click()` on a hidden switch does not tick.** In WebKit's source (main, read 2026-12-25) a click made by a script is untrusted (`Element::dispatchSimulatedClick`), and only a trusted click during a user gesture reaches `performSwitchHapticFeedback`. The `ios-haptics` library reports the same change from iOS 26.5. A long press opened from a timer has no gesture either.
 - **What can tick is a real finger that landed on a real switch**: when it is steered past the middle on a `touchmove`, or when it lifts off a switch still in the layout, which WebKit treats as a tap. So a tick for a hold is asked for as the menu opens, lands on the finger's next movement, and at the latest when the finger lifts (`tick(true)`). Read in the source, not felt on an iPhone.
 - **A switch over the month takes the touch from the browser**, so taps, holds and the swipe to the next page are read in `app.js` there. The swipe sets `scrollTop` from touch events, with `scroll-snap-type` off until the glide has ended, or the snap would jump.
