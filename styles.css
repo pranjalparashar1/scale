@@ -2159,6 +2159,11 @@ body {
     gap: 16px;
   }
 
+  /* Five choices fit above the dock */
+  .graph-range .drop-option {
+    height: 40px;
+  }
+
   .calendar-panel {
     width: 320px;
     padding: 4px 11px 6px;

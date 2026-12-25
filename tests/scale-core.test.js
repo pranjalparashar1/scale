@@ -25,7 +25,8 @@ import {
   getCalorieStatus,
   getSleepStatus,
   getGraphWindow,
-  GRAPH_RANGES,
+  groupBars,
+  yearIfOld,
   getLatestReading,
   getPromptFocus,
   describeSleepTimes,
@@ -270,23 +271,52 @@ test('1.13.0: the graph follows the calendar month and always includes the selec
 test('1.76.0: the graph shows the chosen number of days, and its label is always true', () => {
   const at = (graphDays, viewYear, viewMonth, selectedKey) => {
     const w = getGraphWindow({ todayKey: '2026-12-25', viewYear, viewMonth, selectedKey, graphDays });
-    return [w.startKey, w.endKey, w.days, w.label, w.isRange];
+    return [w.startKey, w.endKey, w.days, w.monthName];
   };
-  assert.deepEqual(GRAPH_RANGES, [7, 14, 30, 90]);
-  assert.deepEqual(at(7, 2026, 11), ['2026-12-19', '2026-12-25', 7, '7 days', true]);
-  assert.deepEqual(at(30, 2026, 11), ['2026-11-26', '2026-12-25', 30, '30 days', true]);
-  assert.deepEqual(at(90, 2026, 11), ['2026-09-27', '2026-12-25', 90, '90 days', true]);
+  assert.deepEqual(at(14, 2026, 11), ['2026-12-12', '2026-12-25', 14, null]);
+  assert.deepEqual(at(30, 2026, 11), ['2026-11-26', '2026-12-25', 30, null]);
+  assert.deepEqual(at(90, 2026, 11), ['2026-09-27', '2026-12-25', 90, null]);
+  assert.deepEqual(at(365, 2026, 11), ['2025-12-26', '2026-12-25', 365, null]);
   // A picked day inside the range changes nothing; one before it shows the month so far
-  assert.deepEqual(at(7, 2026, 11, '2026-12-20'), ['2026-12-19', '2026-12-25', 7, '7 days', true]);
-  assert.deepEqual(at(7, 2026, 11, '2026-12-03'), ['2026-12-01', '2026-12-25', 25, 'December', false]);
+  assert.deepEqual(at(14, 2026, 11, '2026-12-20'), ['2026-12-12', '2026-12-25', 14, null]);
+  assert.deepEqual(at(14, 2026, 11, '2026-12-03'), ['2026-12-01', '2026-12-25', 25, 'December']);
   // An earlier month is shown whole, whatever the range
-  assert.deepEqual(at(90, 2026, 10), ['2026-11-01', '2026-11-30', 30, 'November', false]);
-  assert.deepEqual(at(30, 2026, 10), ['2026-11-01', '2026-11-30', 30, 'November', false]);
+  assert.deepEqual(at(90, 2026, 10), ['2026-11-01', '2026-11-30', 30, 'November']);
+  assert.deepEqual(at(30, 2026, 10), ['2026-11-01', '2026-11-30', 30, 'November']);
+});
+
+test('1.77.0: All goes back to the first day logged, and never shows less than two weeks', () => {
+  const all = (firstKey) => {
+    const w = getGraphWindow({ todayKey: '2026-12-25', viewYear: 2026, viewMonth: 11, graphDays: 'all', firstKey });
+    return [w.startKey, w.days, w.monthName];
+  };
+  assert.deepEqual(all('2025-08-13'), ['2025-08-13', 500, null]);
+  assert.deepEqual(all('2026-12-23'), ['2026-12-12', 14, null]);
+  assert.deepEqual(all(undefined), ['2026-12-12', 14, null]);
+});
+
+test('1.77.0: long graphs get a bar for every 7, 28 or 91 days, the average of the days logged', () => {
+  const days = (n, day = () => ({ calories: 2000, sleepHours: 8 })) => Array.from({ length: n }, (_, i) => day(i));
+  assert.equal(groupBars(days(90)).size, 1);
+  assert.deepEqual(groupBars(days(2)).bars[1], { from: 1, to: 1, calories: 2000, sleepHours: 8 });
+  // 365 days are 52 weeks and a day, and the day joins the week beside it
+  const year = groupBars(days(365));
+  assert.deepEqual([year.size, year.bars.length, year.bars[0].from, year.bars[0].to, year.bars[51].from, year.bars[51].to], [7, 52, 0, 7, 358, 364]);
+  assert.deepEqual([groupBars(days(1400)).size, groupBars(days(3000)).size, groupBars(days(20000)).size], [28, 91, 91]);
+  // Only days with something logged count, and a week with nothing has no bar
+  const { bars } = groupBars(days(140, (i) => ({ calories: i === 139 ? 1800 : i === 135 ? 2100 : null, sleepHours: null })));
+  assert.deepEqual([bars[19].calories, bars[19].sleepHours, bars[18].calories], [1950, null, null]);
+});
+
+test('1.77.0: a date from long ago says its year', () => {
+  assert.equal(yearIfOld('2025-12-26', '2026-12-25'), ' 2025');
+  assert.equal(yearIfOld('2026-12-30', '2027-01-05'), '');
 });
 
 test('1.76.0: only a range the menu offers is kept', () => {
-  assert.equal(sanitizeSettings({ graphDays: 90 }).graphDays, 90);
-  for (const graphDays of [undefined, 15, '30', null]) assert.equal(sanitizeSettings({ graphDays }).graphDays, 14);
+  for (const graphDays of [14, 30, 90, 365, 'all']) assert.equal(sanitizeSettings({ graphDays }).graphDays, graphDays);
+  // 7 was on the menu in 1.76.0
+  for (const graphDays of [undefined, 7, 15, '30', null]) assert.equal(sanitizeSettings({ graphDays }).graphDays, 14);
 });
 
 test('1.14.0: sleep bars start at zero and use one fixed scale', () => {
@@ -316,6 +346,8 @@ test('1.14.2: weigh-ins are split into runs of days in a row and the gaps betwee
   assert.deepEqual(solid.map((run) => run.map((p) => p.i)), [[0, 1, 2], [7, 8]]);
   assert.deepEqual(gaps.map((run) => run.map((p) => p.i)), [[2, 4], [4, 7]]);
   assert.deepEqual(alone.map((p) => p.i), [4]);
+  // Where a day is too narrow to see, only longer gaps count
+  assert.deepEqual(splitWeightRuns(at(0, 1, 5, 20), 7).solid.map((run) => run.map((p) => p.i)), [[0, 1, 5]]);
   assert.deepEqual(splitWeightRuns([]), { solid: [], gaps: [], alone: [] });
 });
 
