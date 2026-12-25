@@ -596,18 +596,22 @@ export function mountFood(app) {
     document.documentElement.style.setProperty('--toast-raise', `${Math.max(0, Math.round(raise))}px`);
   }
 
-  // The screen opens on the meal of the hour, or for a past day on its first empty meal, for the day the
-  // logbook or the calendar shows
+  // The meal of the hour, or for a past day its first empty meal
+  function chooseMeal() {
+    const minutes = sheetDay === app.todayKey() ? nowMinutes() : null;
+    sheetMeal = startingMeal(itemsOn(sheetDay), minutes);
+    sheetMain = sheetMeal === SNACKS ? mainMeal(itemsOn(sheetDay), minutes) : sheetMeal;
+    usualIds = [];
+  }
+
+  // The screen opens on that meal, for the day the logbook or the calendar shows
   function open() {
     stopPicking();
     closeSet();
     closeSub();
     sheetDay = app.activeDay();
-    const minutes = sheetDay === app.todayKey() ? nowMinutes() : null;
-    sheetMeal = startingMeal(itemsOn(sheetDay), minutes);
-    sheetMain = sheetMeal === SNACKS ? mainMeal(itemsOn(sheetDay), minutes) : sheetMeal;
+    chooseMeal();
     ui.search.value = '';
-    usualIds = [];
     renderSheet();
     app.openSheet('food');
     placeToast();
@@ -1586,7 +1590,15 @@ export function mountFood(app) {
     itemsOn,
     // The day changed while the app stayed open
     syncToday(previous) {
-      if (sheetDay === previous) sheetDay = app.todayKey();
+      if (sheetDay !== previous) return;
+      sheetDay = app.todayKey();
+      chooseMeal();
+    },
+    // Scale was away for a while with Add food open, so today's meal may be another one by now
+    syncMeal() {
+      if (!isOpen() || sheetDay !== app.todayKey()) return;
+      chooseMeal();
+      renderSheet();
     },
     // The line on the Calories tab that says how much of the day is foods, once the number typed is another
     renderCaloriesLine(day, typedKcal, isRefused = false) {
