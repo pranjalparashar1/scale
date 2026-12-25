@@ -689,8 +689,10 @@ export function mountFood(app) {
     const slide = {
       amount: from,
       isOut: false, // the finger went up or down, where letting go changes nothing
+      hasMoved: false, // until then it may be only a slow tap
       // Returns whether the amount changed, which is when the phone ticks
       move(x, y) {
+        slide.hasMoved ||= Math.hypot(x - x0, y - pageTop() - from0) >= OPTION_START_PX;
         const isOut = isAway(x - x0, y - pageTop() - from0);
         if (isOut !== slide.isOut) {
           slide.isOut = isOut;
@@ -766,9 +768,25 @@ export function mountFood(app) {
 
   ui.setCancel.addEventListener('click', closeSet);
   // The amount in a row and a little around it, so a thumb finds it
-  function isOnAmount(e, row) {
+  function isAtAmount(x, row) {
     const chip = row.querySelector('.food-amount')?.getBoundingClientRect();
-    return Boolean(chip) && e.detail !== 0 && e.clientX >= chip.left - 8 && e.clientX <= chip.right + 6;
+    return Boolean(chip) && x >= chip.left - 8 && x <= chip.right + 6;
+  }
+  // A click from the keyboard or VoiceOver is on the food as a whole
+  const isOnAmount = (e, row) => e.detail !== 0 && isAtAmount(e.clientX, row);
+
+  // An amount held and let go without sliding is a tap after all. The click that follows would land on what
+  // it has just opened and put the keyboard away, so there is none.
+  let isSlowTap = false;
+  function onSlowTap(open) {
+    isSlowTap = true;
+    open();
+  }
+  for (const el of [ui.list, ui.options]) {
+    el.addEventListener('touchend', (e) => {
+      if (isSlowTap && e.cancelable) e.preventDefault();
+      isSlowTap = false;
+    }, { passive: false });
   }
 
   ui.options.addEventListener('click', (e) => {
@@ -783,7 +801,7 @@ export function mountFood(app) {
   });
 
   // Hold a food in the list or search results and slide sideways to set its amount before logging
-  let optionTouch = null; // { id, row, shown, x, y, now, state: 'wait' | 'slide', timer, slide }
+  let optionTouch = null; // { id, row, shown, onAmount, x, y, now, state: 'wait' | 'slide', timer, slide }
   const optionAt = (row) => shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)];
 
   function beginOptionSlide() {
@@ -806,7 +824,8 @@ export function mountFood(app) {
     if (t.state !== 'slide') return;
     t.slide.close();
     app.swallowClicks(60);
-    if (!cancelled && !t.slide.isOut) addOptions([{ ...t.shown, a: t.slide.amount }]);
+    if (!cancelled && t.onAmount && !t.slide.hasMoved) onSlowTap(() => openSet(t.shown, true));
+    else if (!cancelled && !t.slide.isOut) addOptions([{ ...t.shown, a: t.slide.amount }]);
     else renderOptions();
   }
 
@@ -816,7 +835,7 @@ export function mountFood(app) {
     const row = main?.closest('.food-option');
     const shown = row && optionAt(row);
     if (!shown?.id) return;
-    optionTouch = { id: e.pointerId, row, shown, x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
+    optionTouch = { id: e.pointerId, row, shown, onAmount: isAtAmount(e.clientX, row), x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
     optionTouch.timer = setTimeout(beginOptionSlide, OPTION_HOLD_MS);
   });
   ui.options.addEventListener('touchmove', (e) => {
@@ -1471,7 +1490,8 @@ export function mountFood(app) {
         },
         end(isKept) {
           slide.close();
-          if (isKept && !slide.isOut && itemOf(row)) saveItem(row.dataset.day, item, { a: slide.amount });
+          if (isKept && !slide.hasMoved) onSlowTap(() => openFood(row.dataset.day, item.i, true));
+          else if (isKept && !slide.isOut && itemOf(row)) saveItem(row.dataset.day, item, { a: slide.amount });
           else redraw();
         },
       };
