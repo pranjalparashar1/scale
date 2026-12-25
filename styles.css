@@ -848,7 +848,7 @@ html[data-kbd] :focus-visible {
   visibility: inherit;
 }
 
-/* Calories or Sleep 1-tap icon toggle, on the right of the calendar header */
+/* Calories (knife & fork in --ok green) or Sleep (moon in --sleep blue) 1-tap icon toggle */
 .cal-view-btn {
   position: relative;
   width: 32px;
@@ -858,7 +858,7 @@ html[data-kbd] :focus-visible {
   align-items: center;
   justify-content: center;
   border-radius: 9px;
-  color: var(--accent);
+  color: var(--ok);
   transition: color 180ms ease, transform 120ms ease;
 }
 
@@ -1230,7 +1230,7 @@ html[data-kbd] :focus-visible {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 1px;
+  gap: 4px;
   min-width: 0;
   height: 60px;
   padding: 0 4px;
@@ -1243,14 +1243,23 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-.dock-kicker {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-dim);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.dock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+}
+
+.dock-icon-weight {
+  color: var(--accent);
+}
+
+.dock-icon-cal {
+  color: var(--ok);
+}
+
+.dock-icon-sleep {
+  color: var(--sleep);
 }
 
 .dock-val {

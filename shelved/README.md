@@ -25,7 +25,8 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
 - A dark card surface (`.panel` background `#121214`) behind the calendar.
 - Always-visible previous/next month arrows (`#prev-month-btn`, `#next-month-btn`) beside the month title in month view.
 - Full year on the current month (`December 2026`) and a stacked second line under it (`14 of 23 on target` / `9 of 25 met 8h`).
-- A yellow `Calories ▾` / `Sleep ▾` dropdown pill (`#cal-view`, `#cal-view-list`) in place of the 1-tap flame/moon icon toggle.
+- A yellow `Calories ▾` / `Sleep ▾` dropdown pill (`#cal-view`, `#cal-view-list`) in place of the 1-tap knife-and-fork/moon icon toggle.
+- Text kickers (`Weight`, `Calories`, `Sleep`) above the bottom dock values (`.dock-kicker`, replaced by colour-coded scale, knife-and-fork, and moon icons in v1.107.0).
 
 **Why it is here.** The owner chose the Dieter Rams reduction (keeping the weekday letters and the bottom Weight, Calories, Sleep and `+` dock) on 2026-12-25, and asked to preserve the v1.104.0 overview in case any elements need to come back.
 
