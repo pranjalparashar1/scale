@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.120.3';
+const APP_VERSION = '1.121.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2958,7 +2958,13 @@ function attachDropdown(root, { name, onPick, onToggle, labelFor }) {
     button.focus();
   }, { capture: true });
   els.mainStage.addEventListener('scroll', () => setOpen(false), { capture: true, passive: true });
-  return { show };
+  // For a menu that holds something other than choices, such as the days of a month
+  function close() {
+    const hadFocus = list.contains(document.activeElement);
+    setOpen(false);
+    if (hadFocus) button.focus({ preventScroll: true });
+  }
+  return { show, close };
 }
 
 // More days close up towards today, fewer spread out from it
