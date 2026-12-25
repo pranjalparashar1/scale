@@ -508,6 +508,18 @@ export function buildCalendarMonth(
   };
 }
 
+// The sleep target where there is little room: '7h30', as on the graph
+export const formatSleepShort = (hours) => formatSleep(hours).replace(/ (\d+)m$/, '$1');
+
+// How many of the logged days reached the target, in words for under the month's name; '' with none logged
+export function formatReached(cells, view, sleepTargetHours = DEFAULT_SETTINGS.sleepTargetHours) {
+  const isSleep = view === 'sleep';
+  const logged = cells.filter((cell) => cell.inMonth && (isSleep ? cell.sleepHours : cell.calories) !== null);
+  if (!logged.length) return '';
+  const reached = logged.filter((cell) => (isSleep ? cell.sleepStatus === 'met' : cell.status === 'on')).length;
+  return `${reached} of ${logged.length} ${isSleep ? `met ${formatSleepShort(sleepTargetHours)}` : 'on target'}`;
+}
+
 export function getPromptFocus(nowDate, todayEntry) {
   const hour = nowDate.getHours();
   const hasWeight = typeof todayEntry?.weightKg === 'number';
