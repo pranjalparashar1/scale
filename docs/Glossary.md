@@ -12,8 +12,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
 | Toast Button | The yellow word at the right end of a message, such as Undo; tapping the rest of the message only puts it away | `.toast-action` built by `showToast` in `app.js` |
-| Main Stage | Everything on the main screen: the Top Bar and, under it, the Pages | `#main-stage` in `index.html` |
-| Pages | The Logbook Page and the Calendar Page side by side, in a scroller that rests on either | `#pages` in `index.html` |
+| Main Stage | Everything on the main screen: the Pages, with the Top Bar over them | `#main-stage` in `index.html` |
+| Pages | The Calendar Page and under it the Logbook Page, in a scroller that rests on either | `#pages` in `index.html` |
 | Page Button | Beside Settings: a calendar on the Logbook Page, a list on the Calendar Page; it goes to the other page | `#page-btn` in `index.html` |
 | Calendar Page | The graph, the calendar and the Quick-Log Dock | `#cal-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |

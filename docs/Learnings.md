@@ -107,3 +107,6 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-25: A press taken by something you can't see (`v1.91.1`)
 - **A layer that moves by `transform` still takes presses where it goes, even with nothing drawn there.** The time-lapse's sliding window covered the play button. Layers that only show something get `pointer-events: none`.
 - **Test a button from every state it can be pressed in.** Play had been checked at the end of the strip, where the window happens to be out of the way.
+
+## 2026-12-25: A bar at the wrong end (`v1.102.0`)
+- **`position: sticky; top: 0` does not hold in a `flex-direction: column-reverse` scroller in WebKit** (seen in WebKitGTK, v1.102.0): the bar stood at the bottom edge, while Chromium showed it right. To open a scroller at its end without a jump, set `scrollTop` in a script straight after it in the HTML.

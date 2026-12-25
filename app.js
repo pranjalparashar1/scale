@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.16';
+const APP_VERSION = '1.102.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -499,18 +499,18 @@ function scheduleDayEnd() {
   else scheduleSpotlightEnd();
 }
 
-/* The two pages: the logbook, where Scale opens, and the calendar with the graph. The logbook shows the day
-   in view, so the day stays for as long as the logbook does */
+/* The two pages: the logbook, where Scale opens, and above it the calendar with the graph. The logbook
+   shows the day in view, so the day stays for as long as the logbook does */
 let isLogShown = true;
 document.documentElement.dataset.page = 'log';
 
 function showPage(isLog, isSmooth = true) {
-  els.pages.scrollTo({ left: isLog ? 0 : els.pages.scrollWidth, behavior: isSmooth && !reduceMotion() ? 'smooth' : 'auto' });
+  els.pages.scrollTo({ top: isLog ? els.pages.scrollHeight : 0, behavior: isSmooth && !reduceMotion() ? 'smooth' : 'auto' });
 }
 
 // As soon as more than half of the other page shows
 function syncPage() {
-  const isLog = els.pages.scrollLeft < els.pages.clientWidth / 2;
+  const isLog = els.pages.scrollTop > (els.pages.scrollHeight - els.pages.clientHeight) / 2;
   if (isLog === isLogShown) return;
   isLogShown = isLog;
   document.documentElement.dataset.page = isLog ? 'log' : 'calendar';
