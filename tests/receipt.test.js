@@ -20,10 +20,10 @@ test('a name is cut only when it is too long, and then fits', () => {
   assert.equal(cutText('Rice', 0, measure), '…');
 });
 
-test('the totals say what is left or over, and the rating only when there is one', () => {
-  assert.deepEqual(receiptTotals({ total: 1267, target: 2100, protein: 44.4, rating: 0.35 }), [
-    ['Total', '1,267 kcal'], ['Target', '2,100'], ['Left', '833'], ['Protein', '44 g'], ['Protein rating', '0.35'],
+test('the totals say what is left or over', () => {
+  assert.deepEqual(receiptTotals({ total: 1267, target: 2100, protein: 44.4 }), [
+    ['Total', '1,267 kcal'], ['Target', '2,100'], ['Left', '833'], ['Protein', '44 g'],
   ]);
-  assert.deepEqual(receiptTotals({ total: 2300, target: 2100, protein: 0, rating: null })[2], ['Over', '200']);
-  assert.equal(receiptTotals({ total: 2300, target: 2100, protein: 0, rating: null }).length, 4);
+  assert.deepEqual(receiptTotals({ total: 2300, target: 2100, protein: 0 })[2], ['Over', '200']);
+  assert.equal(receiptTotals({ total: 2300, target: 2100, protein: 0 }).length, 4);
 });

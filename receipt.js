@@ -36,13 +36,12 @@ export function cutText(text, width, measure) {
 }
 
 /* What the receipt says under its foods */
-export function receiptTotals({ total, target, protein, rating }) {
+export function receiptTotals({ total, target, protein }) {
   return [
     ['Total', `${number(total)} kcal`],
     ['Target', number(target)],
     [total > target ? 'Over' : 'Left', number(Math.abs(target - total))],
     ['Protein', `${Math.round(protein)} g`],
-    ...(rating === null ? [] : [['Protein rating', rating.toFixed(2)]]),
   ];
 }
 
@@ -62,7 +61,7 @@ function tracePaper(ctx, x, y, w, h) {
 }
 
 /* data: { date, groups: [{ name, kcal, items: [{ name, amount, kcal }] }], rest the calories typed in,
-   total, target, protein, rating }. Resolves with a PNG, or null if the phone can't make one. */
+   total, target, protein }. Resolves with a PNG, or null if the phone can't make one. */
 export function drawReceipt(data) {
   const totals = receiptTotals(data);
   const foodsH = data.groups.reduce((sum, group) => sum + MEAL_H + group.items.length * ROW_H, 0)
