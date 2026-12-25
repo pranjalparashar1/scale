@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.124.0';
+const APP_VERSION = '1.124.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2739,6 +2739,63 @@ els.yearGrid.addEventListener('click', (e) => {
   closeYear(yearShown, Number(month.dataset.month));
 });
 
+/* A touch outside an open menu only closes it: whatever is under the finger gets no tap, hold or swipe,
+   and nothing scrolls. Every menu reports here as it opens and closes, and the press is caught on the
+   window, before anything on the page hears of it. A touch that was already down, such as the hold that
+   opened the menu, carries on. */
+const openMenus = new Map(); // each open menu's element, with what closes it
+const AWAY_CLICK_MS = 400; // a mouse's click follows its press; no later one is stopped
+let isAwayPress = false;
+let awayTimer = 0;
+
+function endAwayPress() {
+  clearTimeout(awayTimer);
+  isAwayPress = false;
+  if (!openMenus.size) window.removeEventListener('touchstart', stopAwayTouch, true);
+}
+
+function stopAwayTouch(e) {
+  if (!isAwayPress) return;
+  e.stopImmediatePropagation();
+  if (e.cancelable) e.preventDefault(); // no scroll and no click after it
+}
+
+function setMenuOpen(root, close) {
+  if (close) {
+    openMenus.set(root, close);
+    // Only while a menu is open, as a touch has to wait for a listener that can stop it
+    window.addEventListener('touchstart', stopAwayTouch, { capture: true, passive: false });
+  } else {
+    openMenus.delete(root);
+    if (!isAwayPress) endAwayPress();
+  }
+}
+
+window.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary) endAwayPress();
+  for (const [root, close] of [...openMenus]) {
+    if (root.contains(e.target)) continue;
+    // Not for a second finger: the first one's movements must still be heard
+    if (e.isPrimary) isAwayPress = true;
+    close();
+  }
+  if (!isAwayPress) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}, { capture: true });
+for (const type of ['pointerup', 'pointercancel']) {
+  window.addEventListener(type, () => {
+    if (!isAwayPress) return;
+    clearTimeout(awayTimer);
+    awayTimer = setTimeout(endAwayPress, AWAY_CLICK_MS);
+  }, { capture: true, passive: true });
+}
+window.addEventListener('click', (e) => {
+  if (!isAwayPress || e.detail === 0) return; // 0: from the keyboard
+  e.stopImmediatePropagation();
+  e.preventDefault();
+}, { capture: true });
+
 /* Holding a day opens a menu that grows out of it: Weight, Calories or Sleep for that day. Nothing else
    on the page moves, so the day stays under the finger. The day is picked as a tap would pick it, and
    stands a little raised for as long as the menu is open. */
@@ -2775,12 +2832,14 @@ function openDayMenu(cell) {
   dayMenu.setAttribute('aria-label', `Log for ${formatShortDate(cell.dataset.date)}`);
   dayMenu.inert = false;
   dayMenu.classList.add('is-open');
+  setMenuOpen(dayMenu, closeDayMenu);
   cell.classList.add('is-lifted');
 }
 
 function closeDayMenu() {
   if (!els.dayMenu.classList.contains('is-open')) return;
   els.dayMenu.classList.remove('is-open');
+  setMenuOpen(els.dayMenu, null);
   els.dayMenu.inert = true;
   els.calendarGrid.querySelector('.is-lifted')?.classList.remove('is-lifted');
   scheduleDayEnd();
@@ -2796,9 +2855,6 @@ els.dayMenu.addEventListener('click', (e) => {
   const option = e.target.closest('.drop-option');
   if (option) chooseForDay(option);
 });
-document.addEventListener('pointerdown', (e) => {
-  if (!els.dayMenu.contains(e.target)) closeDayMenu();
-}, { capture: true });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDayMenu();
 }, { capture: true });
@@ -2883,7 +2939,7 @@ function rippleCalendar(oldFaces) {
 }
 
 /* A dropdown (.drop in styles.css): the button says what is shown now, the list holds the choices. It
-   closes on a choice, a touch elsewhere, a scroll or Escape. onPick gets a choice that changes what is
+   closes on a choice, a touch elsewhere (which does nothing else), a scroll or Escape. onPick gets a choice that changes what is
    shown. A button without words (no .drop-label) has a menu of things to do instead: nothing is ticked,
    and onPick gets every choice. onToggle hears of the menu opening and closing. */
 function attachDropdown(root, { name, onPick, onToggle, labelFor }) {
@@ -2918,6 +2974,7 @@ function attachDropdown(root, { name, onPick, onToggle, labelFor }) {
     root.classList.toggle('is-open', open);
     button.setAttribute('aria-expanded', String(open));
     list.inert = !open;
+    setMenuOpen(root, open ? () => setOpen(false) : null);
     onToggle?.(open);
   }
 
@@ -2952,9 +3009,6 @@ function attachDropdown(root, { name, onPick, onToggle, labelFor }) {
     const option = e.target.closest('.drop-option');
     if (option) pick(option);
   });
-  document.addEventListener('pointerdown', (e) => {
-    if (!root.contains(e.target)) setOpen(false);
-  }, { capture: true });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !isOpen) return;
     e.stopPropagation(); // the sheet under it stays open
