@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.114.0';
+const APP_VERSION = '1.115.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2738,9 +2738,6 @@ els.yearGrid.addEventListener('click', (e) => {
    stands a little raised for as long as the menu is open. */
 const DAY_HOLD_MS = 360;
 const DAY_MENU_GAP = 10; // px between the day and its menu
-let dayHoldTimer = 0;
-let isDayHeld = false; // the finger that opened the menu may still send a click when it lifts
-
 function pickDay(dateKey) {
   selectedDateKey = dateKey;
   clearMarkerTimers();
@@ -2789,35 +2786,6 @@ function chooseForDay(option) {
   openLogSheet(option.dataset.value, day);
 }
 
-function cancelDayHold() {
-  clearTimeout(dayHoldTimer);
-}
-
-els.calendarGrid.addEventListener('pointerdown', (e) => {
-  cancelDayHold();
-  isDayHeld = false;
-  const cell = e.target.closest('.cal-cell:not(:disabled)');
-  if (!cell || e.button !== 0 || !e.isPrimary) return;
-  dayHoldTimer = setTimeout(() => {
-    isDayHeld = true;
-    openDayMenu(cell);
-  }, DAY_HOLD_MS);
-});
-
-els.calendarGrid.addEventListener('pointermove', (e) => {
-  if (landed && Math.hypot(e.clientX - landed.x, e.clientY - landed.y) > TAP_PX) cancelDayHold();
-});
-window.addEventListener('pointerup', cancelDayHold);
-window.addEventListener('pointercancel', cancelDayHold);
-els.calendarGrid.addEventListener('contextmenu', (e) => e.preventDefault());
-
-els.calendarGrid.addEventListener('click', (e) => {
-  const cell = e.target.closest('.cal-cell:not(:disabled)');
-  if (!cell || isDayHeld) return;
-  // Tapping another day moves the spotlight straight to it; tapping the lit day again lets it go
-  pickDay(getActiveDateKey() === cell.dataset.date ? null : cell.dataset.date);
-});
-
 els.dayMenu.addEventListener('click', (e) => {
   const option = e.target.closest('.drop-option');
   if (option) chooseForDay(option);
@@ -2833,7 +2801,7 @@ els.pages.addEventListener('scroll', closeDayMenu, { passive: true });
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
   if (isLogShown || !getActiveDateKey()) return;
-  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap')) return;
+  if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap, #cal-month')) return;
   releaseDay();
   renderAll();
 });
@@ -3116,21 +3084,28 @@ function hapticSwitch(hx) {
   let landedAt = 0;
   let lastFlip = 0;
   let wanted = 0;
+  let isOwed = false;
   return {
     land() {
       landedAt = performance.now();
       on = hx.checked;
       wanted = 0;
+      isOwed = false;
     },
-    tick() {
+    // Owed: for something that happens once under a finger that may be quite still. It waits for the
+    // finger's next movement however long that takes, or else for the finger to lift (see attachDrag)
+    tick(owed = false) {
       if (!wanted) wanted = performance.now();
+      isOwed ||= owed;
     },
+    isOwed: () => isOwed,
     // Called from the touchmove itself, before WebKit reads the switch's box for that move
     steer(x, y) {
       const now = performance.now();
-      if (wanted && now - wanted > HX_STALE_MS) wanted = 0;
+      if (wanted && !isOwed && now - wanted > HX_STALE_MS) wanted = 0;
       if (wanted && now - landedAt >= HX_HELD_MS && now - lastFlip >= HX_GAP_MS) {
         wanted = 0;
+        isOwed = false;
         lastFlip = now;
         on = !on;
       }
@@ -3180,7 +3155,9 @@ function attachDrag(host, hx, { start, move, end }) {
     host.addEventListener(type, (e) => {
       if (![...e.changedTouches].some((c) => c.identifier === touchId)) return;
       touchId = null;
-      haptics.lift();
+      // Left where it is, the switch takes the lifting finger as a tap and ticks, like any iOS switch
+      if (haptics.isOwed() && type === 'touchend') setTimeout(() => hx.removeAttribute('style'));
+      else haptics.lift();
       end(type === 'touchcancel');
     }, { passive: true });
   }
@@ -3202,6 +3179,107 @@ function attachDrag(host, hx, { start, move, end }) {
     });
   }
 }
+
+/* A finger on the month lands on an invisible iOS switch, so the phone can tick when the menu opens and
+   at each choice the finger then slides over (see hapticSwitch). The switch takes the touch from the
+   browser, so what the finger does is all read here: a tap, a hold, sliding from the hold to a choice
+   and letting go on it, as in the iPhone's own menus, or a swipe up to the number. */
+const PAGE_FLICK = 0.3; // px a ms: a swipe this fast changes the page however short it is
+let dayTouch = null;
+let dayTouchedAt = -Infinity;
+let snapTimer = 0;
+
+const findAt = (x, y, selector) => document.elementsFromPoint(x, y).find((el) => el.matches(selector));
+
+function startDayTouch(x, y, haptics) {
+  const cell = findAt(x, y, '.cal-cell:not(:disabled)');
+  const touch = { x, y, cell, option: null, isHeld: false, isDragged: false, page: null, timer: 0 };
+  dayTouch = touch;
+  if (!cell) return;
+  cell.classList.add('is-pressed');
+  touch.timer = setTimeout(() => {
+    touch.isHeld = true;
+    cell.classList.remove('is-pressed');
+    openDayMenu(cell);
+    haptics.tick(true);
+  }, DAY_HOLD_MS);
+}
+
+function moveDayTouch(x, y, haptics, t) {
+  const touch = dayTouch;
+  if (touch.isHeld) {
+    const option = findAt(x, y, '.day-menu.is-open .drop-option') ?? null;
+    if (option === touch.option) return;
+    touch.option?.classList.remove('is-pressed');
+    option?.classList.add('is-pressed');
+    touch.option = option;
+    if (option) haptics.tick();
+    return;
+  }
+  if (!touch.isDragged) {
+    const [dx, dy] = [Math.abs(x - touch.x), Math.abs(y - touch.y)];
+    if (Math.hypot(dx, dy) <= TAP_PX) return;
+    touch.isDragged = true;
+    clearTimeout(touch.timer);
+    touch.cell?.classList.remove('is-pressed');
+    if (dy <= dx) return;
+    // From where the finger is now, so the page doesn't jump
+    touch.page = { y, top: els.pages.scrollTop, trail: [] };
+    clearTimeout(snapTimer);
+    els.pages.style.scrollSnapType = 'none';
+  }
+  if (!touch.page) return;
+  touch.page.trail = [...touch.page.trail.filter((p) => t - p.t < 80), { y, t }];
+  els.pages.scrollTop = Math.min(els.pages.clientHeight, touch.page.top + touch.page.y - y); // one page at most
+}
+
+function endDayTouch(isCancelled) {
+  const touch = dayTouch;
+  dayTouch = null;
+  dayTouchedAt = performance.now();
+  clearTimeout(touch.timer);
+  touch.cell?.classList.remove('is-pressed');
+  touch.option?.classList.remove('is-pressed');
+  if (touch.isHeld) {
+    if (touch.option && !isCancelled) chooseForDay(touch.option);
+  } else if (touch.page) {
+    settlePage(touch.page.trail);
+  } else if (!touch.isDragged && !isCancelled) {
+    tapDay(touch.cell);
+  }
+}
+
+// On to the page the finger was going to, or the one that shows most. The snap waits for the glide to end
+function settlePage(trail) {
+  const [first, last] = [trail[0], trail.at(-1)];
+  const isMoving = last.t > first.t && performance.now() - last.t < 80;
+  const speed = isMoving ? (first.y - last.y) / (last.t - first.t) : 0;
+  showPage(Math.abs(speed) <= PAGE_FLICK ? pageShown : speed > 0 ? 'number' : 'calendar');
+  snapTimer = setTimeout(restoreSnap, 1000);
+}
+
+function restoreSnap() {
+  if (dayTouch?.page) return;
+  clearTimeout(snapTimer);
+  els.pages.style.scrollSnapType = '';
+}
+els.pages.addEventListener('scrollend', restoreSnap);
+
+// Tapping another day moves the spotlight straight to it; tapping the lit day again, or no day, lets it go
+function tapDay(cell) {
+  const activeKey = getActiveDateKey();
+  if (cell && cell.dataset.date !== activeKey) pickDay(cell.dataset.date);
+  else if (activeKey) pickDay(null);
+}
+
+attachDrag(els.calMonth, $('cal-hx'), { start: startDayTouch, move: moveDayTouch, end: endDayTouch });
+els.calMonth.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// From a keyboard or VoiceOver. A finger's tap was read above, but Chromium still sends its click to the day
+els.calendarGrid.addEventListener('click', (e) => {
+  const cell = e.target.closest('.cal-cell:not(:disabled)');
+  if (cell && performance.now() - dayTouchedAt > 400) tapDay(cell);
+});
 
 /* The weight dial: a ruler under the number, dragged sideways. Each tick is 0.01 kg. The finger
    moves it by script (a haptic switch lies over it, so it can't scroll natively); let go, it

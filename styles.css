@@ -1150,6 +1150,7 @@ html[data-kbd] :focus-visible {
 }
 
 .cal-month {
+  position: relative; /* for the haptic switch over it */
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;

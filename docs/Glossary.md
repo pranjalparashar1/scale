@@ -52,7 +52,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
 | Quick-Log Dock | Along the bottom of the Calendar Page: holds the morning Calendar Add Button while today's weight or sleep is still unlogged, and collapses once both are logged so the graph grows taller | `#log-dock` in `index.html` |
 | Day Menu | Solid dark grey menu that grows out of a calendar day held for a third of a second, above it or, without room, under it | `#day-menu` in `index.html` |
-| Day Menu Option | Weight, Calories or Sleep in the Day Menu; opens the Log Entry Sheet for that day | `#day-menu .drop-option` in `index.html` |
+| Day Menu Option | Weight, Calories or Sleep in the Day Menu; opens the Log Entry Sheet for that day, by a tap or by sliding from the hold and letting go on it | `#day-menu .drop-option` in `index.html` |
 | Calendar Add Button | The yellow plus; visible while today's weight or sleep is still unlogged; opens the sole missing sheet in 1 tap or the Calendar Add Popover when both are missing | `.cal-add .drop-btn` in `index.html` |
 | Calendar Add Popover | Solid dark grey menu over it, with Weight and Sleep | `#cal-add-list` in `index.html` |
 | Calendar Add Option | Weight or Sleep inside the Calendar Add Popover; opens the Log Entry Sheet for today | `#cal-add-list .drop-option` in `index.html` |
@@ -147,7 +147,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weigh-in Time Line | Over the number: when the last weigh-in was, or, once that day has a weight, when it was taken | `#weigh-in-line` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
 | Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; it holds at the weight the sheet opened on (the day's own or the last one), which a white dot marks | `.dial` in `index.html` |
-| Haptic Switch | Invisible real iOS switch over the weight dial and the bedtime ring; the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively | `.hx` in `index.html` |
+| Haptic Switch | Invisible real iOS switch over the weight dial, the bedtime ring and the calendar's month; the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
 | Calories Input Pane | Calorie numeric input and budget meter | `#pane-calories` in `index.html` |
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
 | Calories Minus Button | Takes away 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="-1"]` in `index.html` |
