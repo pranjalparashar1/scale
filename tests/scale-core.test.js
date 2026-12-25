@@ -416,6 +416,7 @@ test('1.15.2: the top reading comes from one day and says which', () => {
   assert.equal(formatRelativeDay('2026-12-22', '2026-12-22'), 'Today');
   assert.equal(formatRelativeDay('2026-12-21', '2026-12-22'), 'Yesterday');
   assert.equal(formatRelativeDay('2026-12-13', '2026-12-22'), 'Sun, 13 Dec');
+  assert.equal(formatRelativeDay('2024-12-24', '2026-12-22'), 'Tue, 24 Dec 2024');
 });
 
 test('the calendar sleep view marks nights that reach the sleep target', () => {

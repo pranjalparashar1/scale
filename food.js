@@ -37,7 +37,7 @@ import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, plainCalories, plainNumbers, typedAmount } from './food-typed.js';
-import { addDays, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry } from './scale-core.js';
+import { addDays, formatAxisDate, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry, yearIfOld } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
@@ -387,7 +387,9 @@ export function mountFood(app) {
 
   function renderSheet() {
     const today = app.todayKey();
-    ui.sheetTitle.textContent = sheetDay === today ? 'Add food' : formatRelativeDay(sheetDay, today);
+    const year = yearIfOld(sheetDay, today);
+    // With a year there is no room for the weekday beside the meals
+    ui.sheetTitle.textContent = sheetDay === today ? 'Add food' : year ? `${formatAxisDate(sheetDay)}${year}` : formatRelativeDay(sheetDay, today);
     ui.mainTab.textContent = MEALS[sheetMain];
     const isSnack = sheetMeal === SNACKS;
     ui.meals.dataset.active = isSnack ? '1' : '0';

@@ -272,7 +272,7 @@ export function mountLapse(app) {
     shown = n;
     const photo = lapse.photos[n];
     const today = app.todayKey();
-    const day = `${formatRelativeDay(photo.dateKey, today)}${yearIfOld(photo.dateKey, today)}`;
+    const day = formatRelativeDay(photo.dateKey, today);
     const isOwn = photo.weighedKey === photo.dateKey;
     const weight = photo.weighedKey ? formatWeight(photo.weightKg) : '';
     ui.day.textContent = day;
