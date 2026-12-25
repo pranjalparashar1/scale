@@ -124,9 +124,9 @@ export function proteinRating(kcal, protein) {
   return Math.round((protein / (kcal / 10)) * 100) / 100;
 }
 
-// How far the balance tips for it, in degrees: level at 1, the protein end down above it, up below
-export function balanceTilt(rating) {
-  return Math.max(-20, Math.min(20, (rating - 1) * 30));
+// How many of the protein tally's five cells it fills, one for each full 0.25: four at 1, five from 1.25
+export function proteinCells(rating) {
+  return Math.max(0, Math.min(5, Math.floor(rating * 4)));
 }
 
 // The part of a day's calories that was typed as a number, not logged as foods

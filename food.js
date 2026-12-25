@@ -4,7 +4,6 @@ import {
   MAX_AMOUNT,
   MEALS,
   addItems,
-  balanceTilt,
   biggestFirst,
   caloriesAfter,
   changeItem,
@@ -22,6 +21,7 @@ import {
   lastAmounts,
   parseFoodLog,
   pastAmounts,
+  proteinCells,
   proteinRating,
   putFood,
   rememberFood,
@@ -223,37 +223,36 @@ export function mountFood(app) {
     return el;
   };
 
-  /* The protein balance: Scale's own logo as the rating of a food or a day. The dot is the protein:
-     level at 1, and past it the protein end sinks and turns yellow. */
-  function buildBalance(hasNumber = false) {
-    const el = span('balance', '');
-    el.dataset.part = 'Protein Balance';
-    el.innerHTML = '<svg viewBox="0 0 26 18" aria-hidden="true"><path d="M13 8 17.5 17h-9Z" /><g><rect x="2" y="6" width="22" height="2.4" rx="1.2" /><circle cx="21.5" cy="4" r="3" /></g></svg>';
-    if (hasNumber) {
-      el.classList.add('has-number');
-      el.append(document.createElement('b'));
-    }
+  /* The protein tally: the rating of a food or a day as a battery of five cells, yellow at 1 and over. On a
+     food's row it is hidden when no cell is full; with its number it always shows. */
+  function buildTally(hasNumber = false) {
+    const el = span('tally', '');
+    el.dataset.part = 'Protein Tally';
+    const cells = [0, 1, 2, 3, 4].map((n) => `<rect x="${2.5 + n * 3.5}" y="2.5" width="2.5" height="7" rx="0.75" />`).join('');
+    el.innerHTML = `<svg viewBox="0 0 24 12" aria-hidden="true"><rect class="tally-case" x="0.5" y="0.5" width="20.5" height="11" rx="3" /><path d="M22.5 4v4a2.2 2.2 0 0 0 0-4Z" />${cells}</svg>`;
+    if (hasNumber) el.append(document.createElement('b'));
     return el;
   }
 
-  function setBalance(el, kcal, protein) {
+  function setTally(el, kcal, protein) {
     const rating = proteinRating(kcal, protein);
-    el.classList.toggle('is-none', rating === null);
-    if (rating === null) return el;
-    el.classList.toggle('is-good', rating >= 1);
-    el.querySelector('g').style.transform = `rotate(${balanceTilt(rating).toFixed(1)}deg)`;
+    const cells = proteinCells(rating ?? 0);
     const number = el.querySelector('b');
+    el.hidden = rating === null || (!number && cells === 0);
+    if (el.hidden) return el;
+    el.classList.toggle('is-good', rating >= 1);
+    el.dataset.cells = cells;
     if (number) number.textContent = rating.toFixed(2);
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', `Protein rating ${rating.toFixed(2)}`);
     return el;
   }
 
-  const cardBalance = buildBalance(true);
+  const cardTally = buildTally(true);
   const daySum = document.createElement('div');
   daySum.className = 'food-sum';
   daySum.dataset.part = 'Day Sum';
-  daySum.append(span('', ''), cardBalance);
+  daySum.append(span('', ''), cardTally);
 
   // The part before the comma says it: raw or cooked matters while adding, not once it is eaten. Two foods
   // that would then read the same keep their whole names
@@ -272,7 +271,7 @@ export function mountFood(app) {
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-pick', ''), span('food-name', name), setBalance(buildBalance(), item.k, item.p), span('food-kcal', formatCalories(item.k)));
+    row.append(span('food-pick', ''), span('food-name', name), setTally(buildTally(), item.k, item.p), span('food-kcal', formatCalories(item.k)));
     row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal`);
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
@@ -312,7 +311,7 @@ export function mountFood(app) {
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'Export today’s receipt' : 'Export this day’s receipt';
-    setBalance(cardBalance, kcal, protein);
+    setTally(cardTally, kcal, protein);
 
     // What was typed on the Calories tab beside the foods, so the logbook adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
@@ -536,7 +535,7 @@ export function mountFood(app) {
     const food = getFood(log, shown.id);
     const amount = formatAmount(food, shown.a);
     const kcal = foodKcal(food, shown.a);
-    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
+    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), setTally(buildTally(), food.k * shown.a, food.p * shown.a), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
     main.setAttribute('aria-label', `Add ${food.n}, ${amount}, ${kcal} kcal`);
     const plus = button('food-plus-btn', 'Add At Once Button');
     plus.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>';
@@ -1066,8 +1065,8 @@ export function mountFood(app) {
      details. save is what the keyboard's Done does. */
   function mountAmount(name, save) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
-    const balance = buildBalance(true);
-    line.after(balance);
+    const tally = buildTally(true);
+    line.after(tally);
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
     // The number there looks selected when typing begins: the first key takes its place
@@ -1130,7 +1129,7 @@ export function mountFood(app) {
         food = getFood(log, id);
         dial.open(food, amount, pastAmounts(log, id));
         write(amount);
-        setBalance(balance, food.k * 100, food.p * 100);
+        setTally(tally, food.k * 100, food.p * 100);
         renderDetails();
       },
       // Null if what was typed is no amount

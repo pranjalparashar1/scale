@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { COMMON_FOODS } from '../food-common.js';
 import {
   addItems,
-  balanceTilt,
   biggestFirst,
   caloriesAfter,
   changeItem,
@@ -22,6 +21,7 @@ import {
   mergeFoodLog,
   parseFoodLog,
   pastAmounts,
+  proteinCells,
   proteinRating,
   putFood,
   removeItem,
@@ -226,16 +226,14 @@ test('a food of your own is kept with its values, and correcting it leaves past 
   assert.equal(putFood(log, 'o:x', { n: '', k: 10 }), log);
 });
 
-test('the protein rating is grams for every ten kcal, and the balance tips with it', () => {
+test('the protein rating is grams for every ten kcal, and the tally fills with it', () => {
   assert.equal(proteinRating(112, 15), 1.34);
   assert.equal(proteinRating(120, 14), 1.17);
   assert.equal(proteinRating(150, 15), 1);
   assert.equal(proteinRating(884, 0), null);
   assert.equal(proteinRating(0, 0), null);
-  assert.equal(balanceTilt(1), 0);
-  assert.ok(balanceTilt(0.5) < 0 && balanceTilt(1.4) > 0);
-  assert.equal(balanceTilt(9), 20);
-  assert.equal(balanceTilt(0), -20);
+  assert.deepEqual([0, 0.24, 0.25, 0.5, 0.88, 0.99].map(proteinCells), [0, 0, 1, 2, 3, 3]);
+  assert.deepEqual([1, 1.24, 1.25, 1.39, 9].map(proteinCells), [4, 4, 5, 5, 5]);
 });
 
 test('by the clock, foods close together are one sitting; by size, the biggest comes first', () => {
