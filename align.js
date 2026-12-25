@@ -164,10 +164,12 @@ export function mountAlign(app, onDone) {
       video.classList.toggle('is-mirrored', isMirrored);
       ui.live.replaceChildren(video);
       await video.play();
-      if (mine === turn) setState('live');
+      // The last photo may have been opened for the outline meanwhile; the camera then waits behind it
+      if (mine === turn && state() === 'starting') setState('live');
     } catch (error) {
       if (mine !== turn) return;
       stopCamera();
+      if (state() !== 'starting') return; // it is asked for again after the outline
       ui.problemText.textContent = error?.name === 'NotAllowedError' ? 'Scale isn’t allowed to use the camera.' : 'The camera didn’t start.';
       setState('blocked');
     }
