@@ -31,9 +31,10 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <div class="app-shell" data-part="App Shell">
-      <!-- Two pages under one top bar: the logbook, where Scale opens, and above it the calendar with the graph -->
+      <!-- Three pages, one above the other: the calendar with the graph, the number, where Scale opens, and the day’s foods -->
       <main class="main-stage" id="main-stage" data-part="Main Stage">
         <div id="pages" class="pages" data-part="Pages">
+        <div class="page cal-page" id="cal-page" inert data-part="Calendar Page">
         <header class="top-bar" data-part="Top Bar">
           <button
             id="brand-trigger"
@@ -52,9 +53,8 @@
           </button>
 
           <div class="top-actions" data-part="Top Actions">
-            <button id="page-btn" class="icon-btn" type="button" aria-label="Calendar and graph" data-part="Page Button">
-              <svg class="to-calendar" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="3" /><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4" /></svg>
-              <svg class="to-logbook" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" /></svg>
+            <button id="page-btn" class="icon-btn" type="button" aria-label="Food" data-part="Page Button">
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" /></svg>
             </button>
             <button
               id="settings-btn"
@@ -70,7 +70,6 @@
             </button>
           </div>
         </header>
-        <div class="page cal-page" id="cal-page" inert data-part="Calendar Page">
         <div class="home-panels">
         <!-- Weight Trend Card -->
         <section class="panel weight-panel" aria-label="Weight trend" data-part="Weight Card">
@@ -172,35 +171,16 @@
         </div>
         </div>
 
-        <section class="page food-card" id="food-card" aria-label="Logbook" data-part="Logbook Page">
-          <div id="food-top" class="food-top" data-part="Logbook Header">
-            <div class="food-day">
-              <button id="log-prev-day" class="mini-nav-btn" type="button" aria-label="Previous day" data-part="Logbook Previous Day Button">‹</button>
-              <h1 id="food-title" class="food-title">Today</h1>
-              <button id="log-next-day" class="mini-nav-btn" type="button" aria-label="Next day" data-part="Logbook Next Day Button">›</button>
-              <button id="log-today-btn" class="log-today-btn" type="button" hidden data-part="Back To Today Button">Today</button>
-            <div id="food-more" class="drop food-more">
-              <button id="food-more-btn" class="drop-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="food-more-list" data-part="Food More Button">
-                <svg viewBox="0 0 4 20" width="4" height="20" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3.5" r="1.7" /><circle cx="2" cy="10" r="1.7" /><circle cx="2" cy="16.5" r="1.7" /></svg>
-              </button>
-              <div id="food-more-list" class="drop-list" role="group" aria-label="More" inert data-part="Food More Popover">
-                <button class="drop-option" type="button" data-value="some" data-part="Food More Option">Select</button>
-                <button class="drop-option" type="button" data-value="all" data-part="Food More Option">Select all</button>
-                <button id="food-receipt-option" class="drop-option" type="button" data-value="receipt" data-part="Food More Option">Export today’s receipt</button>
-              </div>
-            </div>
-            <button id="food-cancel-btn" class="food-cancel-btn" type="button" hidden data-part="Cancel Selecting Button">Cancel</button>
-            </div>
-            <div class="food-total">
-              <button id="food-total-btn" type="button" data-part="Day Total Button"><span id="food-kcal" class="food-total-kcal"></span> kcal</button>
-              <span id="food-left" class="food-left" data-part="Calories Left"></span>
-            </div>
-            <div id="food-protein-row" class="food-protein-row"><span id="food-protein"></span></div>
+        <div class="log-pages" id="log-pages">
+        <!-- Stands still while the number page and the list pass under it -->
+        <div class="log-over">
+          <div id="log-day" class="log-day" hidden data-part="Logbook Day">
+            <h1 id="food-title" class="food-title">Today</h1>
+            <button id="log-today-btn" class="log-today-btn" type="button" data-part="Back To Today Button">Today</button>
           </div>
-          <div id="log-stage" class="log-stage">
-            <p id="food-none" class="food-none" hidden data-part="Empty Logbook Line"></p>
-            <div id="food-list" class="food-list" data-part="Food List"></div>
-          </div>
+          <div class="log-number"><div class="log-number-path">
+            <button id="food-total-btn" class="log-number-btn" type="button" disabled data-part="Logbook Number"><span id="food-left" class="log-number-value"></span><span class="log-number-word in-list" aria-hidden="true"></span><span class="log-number-word" aria-hidden="true"></span></button>
+          </div></div>
           <!-- At the bottom of the screen: how the day is shown, and Add food -->
           <div id="food-actions" class="food-actions">
             <div id="food-view" class="drop food-view">
@@ -240,10 +220,34 @@
               </div>
             </div>
           </div>
+        </div>
+        <section class="page number-page" id="number-page" aria-label="Today" data-part="Number Page">
+          <button class="spoken-btn" type="button" data-to="calendar" data-part="Spoken Page Button">Calendar and graph</button>
+          <button class="spoken-btn" type="button" data-to="list" data-part="Spoken Page Button">Foods</button>
+        </section>
+        <section class="page food-card" id="food-card" aria-label="Foods" inert data-part="Food List Page">
+          <div id="food-top" class="food-top" data-part="Food List Header">
+            <div id="food-more" class="drop food-more">
+              <button id="food-more-btn" class="drop-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="food-more-list" data-part="Food More Button">
+                <svg viewBox="0 0 4 20" width="4" height="20" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3.5" r="1.7" /><circle cx="2" cy="10" r="1.7" /><circle cx="2" cy="16.5" r="1.7" /></svg>
+              </button>
+              <div id="food-more-list" class="drop-list" role="group" aria-label="More" inert data-part="Food More Popover">
+                <button class="drop-option" type="button" data-value="some" data-part="Food More Option">Select</button>
+                <button class="drop-option" type="button" data-value="all" data-part="Food More Option">Select all</button>
+                <button id="food-receipt-option" class="drop-option" type="button" data-value="receipt" data-part="Food More Option">Export today’s receipt</button>
+              </div>
+            </div>
+            <button id="food-cancel-btn" class="food-cancel-btn" type="button" hidden data-part="Cancel Selecting Button">Cancel</button>
+          </div>
+          <div id="log-stage" class="log-stage">
+            <p id="food-none" class="food-none" hidden data-part="Empty Logbook Line"></p>
+            <div id="food-list" class="food-list" data-part="Food List"></div>
+          </div>
         </section>
         </div>
-        <!-- On the logbook from the first frame -->
-        <script>document.getElementById('pages').scrollTop = 1e6;</script>
+        </div>
+        <!-- On the number from the first frame -->
+        <script>pages.scrollTop = pages.clientHeight;</script>
       </main>
     </div>
 
@@ -688,7 +692,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.112.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.113.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
