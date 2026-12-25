@@ -85,7 +85,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
-| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, View today’s receipt and Compare two days | `#food-more-list` and `#food-meal-more-list` in `index.html` |
+| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, Compare two days, the three Food View Options and, last, View today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
 | Food More Option | One of those: starts picking several foods, with none or all of them picked, opens the Receipt Sheet, or shows Two Days | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
 | Pick Bar | Stands in place of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |

@@ -3936,13 +3936,14 @@ p.align-more {
   width: 204px;
 }
 
-/* How the foods are shown, with a tick at the one chosen, apart from what the menu does */
+/* How the foods are shown, with a tick at the one chosen, apart from what the menu does over and under them */
 .food-more .drop-option svg {
   right: 14px;
   left: auto;
 }
 
-.food-more .drop-option:not(:has(svg)) + :has(svg) {
+.food-more .drop-option:not(:has(svg)) + :has(svg),
+.food-more .drop-option:has(svg) + :not(:has(svg)) {
   box-shadow: inset 0 4px rgba(0, 0, 0, 0.5);
   padding-top: 4px;
   height: 48px;
