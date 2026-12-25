@@ -2433,6 +2433,298 @@ body {
   pointer-events: none;
 }
 
+.lapse-btn {
+  min-height: 44px;
+  margin-top: 10px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: 14px;
+  font-weight: 650;
+  transition: transform 150ms ease;
+}
+
+.lapse-btn.is-pressed {
+  transform: scale(0.97);
+  transition: none;
+}
+
+/* Time-lapse: the same card as Add food. The photo is as wide as the card when the screen is tall
+   enough for its 3 to 4 shape, and the strip of days takes the rest */
+.lapse-sheet {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--screen) - var(--card-top));
+  padding: 10px 12px max(20px, env(safe-area-inset-bottom));
+  box-shadow: 0 0 18px 2px #000;
+}
+
+.lapse-top {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  min-height: 38px;
+  margin-bottom: 10px;
+}
+
+.lapse-top .sheet-title {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.lapse-kind {
+  width: 84px;
+}
+
+.lapse-kind .drop-btn {
+  height: 38px;
+  padding: 0 12px;
+  background: var(--toast);
+  font-size: 14px;
+  --corner: var(--radius-button);
+}
+
+.lapse-kind .drop-btn::before {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+.lapse-kind .drop-list {
+  top: calc(100% + 8px);
+  right: 0;
+  width: 126px;
+  transform-origin: calc(100% - 42px) 0;
+}
+
+.lapse-kind .drop-option {
+  height: 44px;
+  padding: 0 0 0 34px;
+  font-size: 15px;
+}
+
+.lapse-room {
+  flex: 0 1 calc((min(100vw, 500px) - 24px) * 4 / 3);
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  transition: opacity 200ms ease;
+}
+
+.lapse-stage {
+  position: relative;
+  width: min(100cqw, 75cqh);
+  aspect-ratio: 3 / 4;
+  border-radius: 14px;
+  background: var(--surface-2);
+  overflow: clip;
+  cursor: grab;
+}
+
+.lapse-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The words stay readable on a white wall */
+.lapse-read {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  height: 112px;
+  padding: 14px 14px 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.62) 60%, transparent);
+  pointer-events: none;
+}
+
+.is-empty .lapse-read {
+  visibility: hidden;
+}
+
+.lapse-weight {
+  display: block;
+  min-height: 32px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+/* The weigh-in of an earlier day */
+.lapse-weight.is-earlier {
+  color: var(--text-dim);
+}
+
+.lapse-change,
+.lapse-day {
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lapse-change {
+  display: block;
+  margin-top: 5px;
+}
+
+.lapse-change.is-less {
+  color: var(--ok);
+}
+
+.lapse-day {
+  margin-top: 4px;
+}
+
+.lapse-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
+.lapse-foot {
+  position: relative;
+  flex: 1 0 118px;
+  max-height: 208px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  transition: opacity 200ms ease;
+}
+
+.lapse-sheet:has(.lapse-kind.is-open) :is(.lapse-room, .lapse-foot) {
+  opacity: 0.55;
+}
+
+.lapse-play {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  transition: transform 150ms ease;
+}
+
+.lapse-play.is-pressed {
+  transform: scale(0.9);
+  transition: none;
+}
+
+.lapse-play:not(.is-playing) .lapse-pause-icon,
+.lapse-play.is-playing .lapse-play-icon {
+  display: none;
+}
+
+.lapse-track {
+  position: relative;
+  height: 100%;
+  cursor: grab;
+}
+
+.lapse-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.lapse-layer svg {
+  display: block;
+}
+
+.lapse-lit {
+  overflow: clip;
+}
+
+.lapse-here {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 26px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.lapse-head {
+  position: absolute;
+  left: -0.5px;
+  top: 0;
+  bottom: 32px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.lapse-dot {
+  position: absolute;
+  left: -4px;
+  top: -4.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.lapse-hint {
+  display: none;
+}
+
+.is-single :is(.lapse-play, .lapse-track) {
+  display: none;
+}
+
+.is-single .lapse-hint {
+  display: block;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 15px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* On its side: the photo on the left, the rest beside it */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sheet.lapse-sheet {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / auto minmax(0, 1fr);
+    column-gap: 20px;
+    max-width: 900px;
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  }
+
+  .lapse-sheet .sheet-handle {
+    grid-column: 1 / -1;
+  }
+
+  .lapse-room {
+    grid-area: 2 / 1 / -1;
+    width: calc((var(--screen) - var(--card-top) - 47px) * 0.75);
+  }
+
+  .lapse-top {
+    grid-area: 2 / 2;
+  }
+
+  .lapse-foot {
+    grid-area: 3 / 2;
+    align-self: center;
+    height: 100%;
+    max-height: 180px;
+  }
+}
+
 /* Photo Viewer: one image over black, moved only by transform and opacity */
 .photo-viewer {
   position: fixed;

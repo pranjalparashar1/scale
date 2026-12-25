@@ -67,6 +67,7 @@ const requiredAssets = [
   'food-scan.js',
   'food-ean.js',
   'photos.js',
+  'lapse.js',
   'backup.js',
   'burn.js',
   'app.js',
