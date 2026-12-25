@@ -614,19 +614,25 @@ export function mountFood(app) {
   }
 
   // Above the food the finger is on, or below one too near the top. It stays there, whatever the finger
-  // does. With the keyboard up, iOS may have moved the page up under the screen's top edge (offsetTop),
-  // and the readout must not go with it.
+  // does. It stands inside the card that holds the food: with the keyboard up, iOS can move the page up
+  // while the finger slides, and the card makes up for that (setLift), so the two can't come apart.
   function placeReadout(anchor) {
+    const [card, edge] = isOpen() ? [ui.sheet, ui.sheet] : [ui.card, ui.head];
+    if (ui.slide.parentElement !== card) card.append(ui.slide);
+    const from = card.getBoundingClientRect();
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
-    const view = window.visualViewport;
-    const seenFrom = Math.max((view?.offsetTop ?? 0) + 8, ui.stage.getBoundingClientRect().top);
-    const seenTo = (view ? view.offsetTop + view.height : window.innerHeight) - 8;
+    const seenFrom = edge.getBoundingClientRect().top;
+    const seenTo = pageTop() + (window.visualViewport?.height ?? window.innerHeight) - 8;
     const isBelow = box.top - height < seenFrom && box.bottom + HAND_PX + height <= seenTo;
     const top = isBelow ? box.bottom + HAND_PX : Math.max(seenFrom, box.top - height - READOUT_GAP);
-    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left}px`, width: `${box.width}px` });
+    Object.assign(ui.slide.style, { top: `${top - from.top}px`, left: `${box.left - from.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
   }
+
+  // How far iOS has moved the page up under the screen's top edge. A finger's y counts from the page's
+  // top, so a finger that rests while the page moves seems to move too.
+  const pageTop = () => window.visualViewport?.offsetTop ?? 0;
 
   /* The number and ruler shown while a finger that is at x0, y0 sets an amount: the ruler goes with
      the finger, so left is more, as on the weight dial. anchor is what the readout stands above. */
@@ -643,7 +649,9 @@ export function mountFood(app) {
       last = travel;
     };
     let last = 0;
+    const from0 = y0 - pageTop();
     app.hideToast();
+    ui.sheet.classList.add('is-sliding');
     ui.slide.classList.remove('is-out');
     ui.slideName.textContent = food.n;
     show(from, 0);
@@ -653,7 +661,7 @@ export function mountFood(app) {
       isOut: false, // the finger went up or down, where letting go changes nothing
       // Returns whether the amount changed, which is when the phone ticks
       move(x, y) {
-        const isOut = isAway(x - x0, y - y0);
+        const isOut = isAway(x - x0, y - pageTop() - from0);
         if (isOut !== slide.isOut) {
           slide.isOut = isOut;
           showOut(isOut);
@@ -666,7 +674,10 @@ export function mountFood(app) {
         show(amount, travel);
         return isNew;
       },
-      close: () => ui.slide.classList.remove('is-shown'),
+      close() {
+        ui.slide.classList.remove('is-shown');
+        ui.sheet.classList.remove('is-sliding');
+      },
     };
     return slide;
   }

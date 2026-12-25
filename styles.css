@@ -3602,6 +3602,11 @@ html[data-toast] .food-meal-list::after {
   transform: translate3d(0, var(--view-top, 0px), 0);
 }
 
+/* While an amount is slid, a page that iOS moves must not show, so the card makes up for it at once */
+.food-sheet.is-sliding {
+  transition: none;
+}
+
 .is-searching .food-meal-head,
 .is-searching .food-meal-list,
 .is-searching .food-scan-btn {
@@ -3789,9 +3794,9 @@ html[data-toast] .food-meal-list::after {
 
 }
 
-/* The amount under a sliding finger: above or below the food it belongs to (set in food.js) */
+/* The amount under a sliding finger: above or below the food it belongs to, in the same card (food.js) */
 .food-slide {
-  position: fixed;
+  position: absolute;
   z-index: 75;
   display: grid;
   justify-items: center;
