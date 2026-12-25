@@ -492,11 +492,10 @@ export function mountFood(app) {
       })),
       rest,
       total: kcal + rest,
-      target: app.persisted.settings.calorieTarget,
       protein,
     };
     try {
-      const { drawReceipt, pictureOf, receiptTotals } = await import('./receipt.js');
+      const { drawReceipt, pictureOf, receiptTotal } = await import('./receipt.js');
       if (over) return; // something else opened while this loaded
       showReceipt = () => {
         data.showProtein = ui.receiptProtein.checked;
@@ -506,7 +505,7 @@ export function mountFood(app) {
         const label = [
           date,
           ...data.groups.map((group) => `${group.name} ${formatCalories(group.kcal)}${data.showProtein ? `, ${Math.round(group.protein)} g protein` : ''}`),
-          ...receiptTotals({ ...data, showProtein: false }).map((line) => line.join(' ')),
+          `${receiptTotal({ ...data, showProtein: false }).join(' ')}${data.showProtein ? `, ${Math.round(protein)} g protein` : ''}`,
         ];
         paper.setAttribute('aria-label', label.join(', '));
         ui.receiptRoom.replaceChildren(paper);
