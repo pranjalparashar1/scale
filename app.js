@@ -3489,6 +3489,7 @@ food = mountFood({
   attachSheetDrag,
   reduceMotion,
   shake: shakeElement,
+  typeOver,
   clearPress: clearActivePress,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
   // A sheet of its own has closed: the time the day in view has left starts again, and a waiting update may load

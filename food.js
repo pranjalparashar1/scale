@@ -484,24 +484,25 @@ export function mountFood(app) {
     return el;
   };
 
-  // Tapping the food opens it with its amount to set, and the plus logs the amount it shows at once
+  // Tapping the food opens it with its amount to set, tapping the amount types it, and the plus logs the
+  // amount it shows at once
   function buildOption(shown) {
     const row = document.createElement('div');
     row.className = 'food-option';
     if (shown.make) {
       row.classList.add('is-new');
-      row.append(button('food-option-main', 'New Food Row', span('food-name', 'New food'), span('food-option-amount', `“${shown.make}”`)));
+      row.append(button('food-option-main', 'New Food Row', span('food-name', 'New food'), span('food-option-note', `“${shown.make}”`)));
       return row;
     }
     if (!shown.id) {
       row.classList.add('is-missing');
-      row.append(span('food-name', shown.text), span('food-option-amount', 'Not found'));
+      row.append(span('food-name', shown.text), span('food-option-note', 'Not found'));
       return row;
     }
     const food = getFood(log, shown.id);
     const amount = formatAmount(food, shown.a);
     const kcal = foodKcal(food, shown.a);
-    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-option-amount', amount), span('food-kcal', formatCalories(kcal)));
+    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), setBalance(buildBalance(), food.k * shown.a, food.p * shown.a), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
     main.setAttribute('aria-label', `${food.n}, ${amount}, ${kcal} kcal`);
     const plus = button('food-plus-btn', 'Add At Once Button');
     plus.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>';
@@ -685,7 +686,8 @@ export function mountFood(app) {
   let optionsAt = 0; // how far the foods were scrolled
   const setAmount = mountAmount('set', keepPending);
 
-  function openSet(shown) {
+  // isTyping: with the keyboard up for another amount, from a tap on the one in the list
+  function openSet(shown, isTyping = false) {
     if (!pending) optionsAt = ui.options.scrollTop;
     pending = shown;
     stopPicking();
@@ -697,8 +699,10 @@ export function mountFood(app) {
     }
     ui.setName.textContent = getFood(log, shown.id).n;
     setAmount.open(shown.id, shown.a);
-    ui.search.blur();
+    ui.sheet.classList.toggle('is-typing', isTyping);
+    if (!isTyping) ui.search.blur();
     renderBar();
+    if (isTyping) setAmount.type(); // straight from the search line, so a keyboard that is up stays up
     if (!app.reduceMotion()) ui.set.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
   }
 
@@ -738,16 +742,20 @@ export function mountFood(app) {
     deleteItems(sheetDay, [item]);
   });
 
-  function takeOption(shown, isAtOnce) {
-    if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
-    else if (isAtOnce) addOptions([shown]);
-    else openSet(shown);
+  // The amount in a row and a little around it, so a thumb finds it
+  function isOnAmount(e, row) {
+    const chip = row.querySelector('.food-amount')?.getBoundingClientRect();
+    return Boolean(chip) && e.detail !== 0 && e.clientX >= chip.left - 8 && e.clientX <= chip.right + 6;
   }
 
   ui.options.addEventListener('click', (e) => {
     const pressed = e.target.closest('button');
     const row = pressed?.closest('.food-option');
-    if (row) takeOption(shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)], pressed.matches('.food-plus-btn'));
+    const shown = row && optionAt(row);
+    if (!shown) return;
+    if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
+    else if (pressed.matches('.food-plus-btn')) addOptions([shown]);
+    else openSet(shown, isOnAmount(e, row));
   });
 
   // Hold a food in the list or search results and slide sideways to set its amount before logging
@@ -802,7 +810,7 @@ export function mountFood(app) {
     }
     if (optionTouch.state === 'slide' && optionTouch.slide.move(e.clientX, e.clientY)) {
       const food = getFood(log, optionTouch.shown.id);
-      optionTouch.row.querySelector('.food-option-amount').textContent = formatAmount(food, optionTouch.slide.amount);
+      optionTouch.row.querySelector('.food-amount').textContent = formatAmount(food, optionTouch.slide.amount);
       optionTouch.row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, optionTouch.slide.amount));
     }
   });
@@ -972,6 +980,8 @@ export function mountFood(app) {
     line.after(balance);
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
+    // The number there looks selected when typing begins: the first key takes its place
+    const setFresh = (isFresh) => input.classList.toggle('is-fresh', isFresh);
 
     function render() {
       input.style.width = `${Math.max(1, input.value.length) + 0.3}ch`; // the unit stays right beside the number
@@ -1004,6 +1014,16 @@ export function mountFood(app) {
     }
 
     const dial = createDial(host, { attachDrag: app.attachDrag, changed: write, text: (amount) => formatAmount(food, amount) });
+    input.addEventListener('focus', () => setFresh(true));
+    input.addEventListener('blur', () => {
+      setFresh(false);
+      ui.sheet.classList.remove('is-typing');
+    });
+    input.addEventListener('beforeinput', (e) => {
+      const isFresh = input.matches('.is-fresh');
+      setFresh(false);
+      if (isFresh) app.typeOver(input, e);
+    });
     input.addEventListener('input', () => {
       const amount = read();
       if (amount !== null) dial.set(amount);
@@ -1015,6 +1035,7 @@ export function mountFood(app) {
     return {
       input,
       isHeld: dial.isHeld,
+      type: () => input.focus({ preventScroll: true }),
       open(id, amount) {
         food = getFood(log, id);
         dial.open(food, amount, pastAmounts(log, id));
@@ -1035,11 +1056,11 @@ export function mountFood(app) {
   let editing = null; // { day, item, meal }
   const amountSheet = mountAmount('amount', saveAmount);
 
-  function openFood(day, itemId) {
+  function openFood(day, itemId, isTyping) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
     if (isOpen()) {
-      openSet({ id: item.f, a: item.a, item });
+      openSet({ id: item.f, a: item.a, item }, isTyping);
       return;
     }
     editing = { day, item, meal: item.m };
@@ -1047,6 +1068,7 @@ export function mountFood(app) {
     setMealTabs(ui.amountMeals, item.m);
     amountSheet.open(item.f, item.a);
     openOver(ui.amountSheet);
+    if (isTyping) amountSheet.type();
   }
 
   function saveAmount() {
@@ -1281,10 +1303,10 @@ export function mountFood(app) {
     change(day, next, `${items.length} foods moved to ${MEALS[meal].toLowerCase()}.`, dropped);
   }
 
-  /* Picking several logged foods. The word Select over a list puts a circle beside each of its foods,
-     and a bar in place of what stands under it. It ends with the same word, which reads Cancel
+  /* Picking several logged foods. The empty circle over a list puts one beside each of its foods,
+     and a bar in place of what stands under it. It ends with the same button, which reads Cancel
      meanwhile, once the foods are deleted or moved, and when the list shows another day or meal. */
-  let picking = null; // { list, host what the bar stands in place of, button the Select that began it, day, place the day and meal it began in, ids: Set of the picked items' }
+  let picking = null; // { list, host what the bar stands in place of, button the one that began it, day, place the day and meal it began in, ids: Set of the picked items' }
 
   const placeOf = (list) => (list === ui.list ? app.activeDay() : `${sheetDay} ${sheetMeal}`);
   const pickedItems = () => itemsOn(picking.day).filter((item) => picking.ids.has(item.i));
@@ -1298,6 +1320,7 @@ export function mountFood(app) {
     const [host, button, day] = isCard ? [ui.actions, ui.select, app.activeDay()] : [ui.bar, ui.mealSelect, sheetDay];
     picking = { list, host, button, day, place: placeOf(list), ids: new Set() };
     button.textContent = 'Cancel';
+    button.removeAttribute('aria-label');
     button.setAttribute('aria-pressed', 'true');
     list.classList.add('is-picking');
     host.classList.add('has-pick-bar');
@@ -1319,7 +1342,8 @@ export function mountFood(app) {
     if (!picking) return;
     const { list, host, button } = picking;
     picking = null;
-    button.textContent = 'Select';
+    button.textContent = '';
+    button.setAttribute('aria-label', 'Select foods');
     button.setAttribute('aria-pressed', 'false');
     list.classList.remove('is-picking');
     host.classList.remove('has-pick-bar');
@@ -1386,7 +1410,7 @@ export function mountFood(app) {
     } else if (row.dataset.typed) {
       app.openCalories(row.dataset.typed);
     } else {
-      openFood(row.dataset.day, row.dataset.id);
+      openFood(row.dataset.day, row.dataset.id, isOnAmount(e, row));
     }
   }
 
