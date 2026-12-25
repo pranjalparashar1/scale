@@ -84,3 +84,8 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **A card moved down by `transform` makes its scroller longer.** While it was still 80 px lower than its place, WebKit's scroll length was 80 px more, and shrank during the swipe. `overflow: clip` on the page around it keeps the length fixed; room for the card's shadow is padding taken back by a negative margin, `scroll-margin-top` and `view-timeline-inset`.
 - **Round corners on a sticky head let the list show through beside them.** With the corners on the card (`overflow: clip`) and on the scroller itself, the head can be square and nothing shows.
 - **With nothing standing over the end of the scroller, `scroll-margin-bottom` is not needed** (see v1.78.0): the end of a long day is reached in both engines.
+
+## 2026-12-25: A scale that left the screen (`v1.80.1`)
+- **Something that belongs to a row must stand in the same box as the row.** The amount's readout was a fixed layer of its own, placed once from the row's `getBoundingClientRect()`. The Add food screen follows `visualViewport.offsetTop`, the readout did not, so when iOS moved the page during the slide only the readout left. Inside the same card there is nothing to keep in step.
+- **With the keyboard up, a touch's `clientY` changes when iOS moves the page, even if the finger rests.** Take `visualViewport.offsetTop` off before deciding that a finger has moved away.
+- **To imitate it in Chromium,** override `visualViewport.offsetTop`, send its `scroll` event and move the touch by the same amount, then compare places on the screen (`top - offsetTop`), not on the page. Checks with a keyboard that stays still passed all along.
