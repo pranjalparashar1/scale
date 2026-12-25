@@ -86,7 +86,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Delete Foods Button | Deletes the picked foods, with one Undo | `#pick-delete-btn` in `index.html` |
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
 | Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
-| Typed Calories Row | The part of the day's calories typed as a number; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
+| Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Menu | Dropdown button that says how the Logbook Page shows the day and opens the Food View Popover | `#food-view-btn` in `index.html` |
 | Food View Popover | Solid dark grey menu over Food View Menu, By meal, By time and Biggest first, with a tick at the one shown | `#food-view-list` in `index.html` |
 | Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
@@ -109,6 +109,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Barcode Line | What to do, or what went wrong | `#scan-line` in `index.html` |
 | Barcode Photo Button | Reads the barcode from a photo instead | `#scan-photo-btn` in `index.html` |
 | Barcode Photo Picker | Hidden file input behind it | `#scan-photo` in `index.html` |
+| Plain Calories Row | The first line under a search that is only a number, such as 450: adds that many calories to the day without a food | `.food-option.is-new` built in `food.js` |
 | New Food Row | The last line under a search: makes a food with the typed name | `.food-option.is-new` built in `food.js` |
 | New Food Sheet | Inline form inside Add Food Screen for a food of your own from its label, logged in the same step | `#food-label` in `index.html` |
 | Cancel New Food Button | Closes the inline New Food Sheet and returns to Add Food | `#label-cancel-btn` in `index.html` |
