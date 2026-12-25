@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.118.1';
+const APP_VERSION = '1.120.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1465,7 +1465,7 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
   function land(target, x, y, t) {
     pull = null;
     if (!sheetEl.classList.contains('is-open')) return false;
-    const list = target.closest('.food-list, .food-options, .food-subview');
+    const list = target.closest('.food-list, .food-options, .food-subview, .receipt-room');
     if (list && list.scrollTop >= 1) return false;
     pull = {
       x,

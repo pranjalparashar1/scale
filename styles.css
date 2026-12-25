@@ -478,7 +478,8 @@ html[data-kbd] :focus-visible {
 /* Under the number on its own page, beside it over the foods */
 .log-number-word {
   position: absolute;
-  top: calc(100% + 4px);
+  /* Clear of the comma in 2,000 */
+  top: calc(100% + 16px);
   left: 0;
   color: var(--text-dim);
   font-size: 24px;
@@ -515,7 +516,8 @@ html[data-kbd] :focus-visible {
     animation-range: 50% 100%;
   }
 
-  .log-number-word {
+  .log-number-word,
+  .day-protein {
     animation: word-out linear both;
     animation-timeline: --pages;
     animation-range: 50% 65%;
@@ -530,7 +532,8 @@ html[data-kbd] :focus-visible {
 /* A browser that can't tie them to the scroll moves them once the foods are more than half in view */
 @supports not (animation-timeline: --pages) {
   .log-number-path,
-  .log-number-word {
+  .log-number-word,
+  .day-protein {
     transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
   }
 
@@ -538,7 +541,8 @@ html[data-kbd] :focus-visible {
     transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(var(--day-line) + 8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
   }
 
-  [data-page='list'] .log-number-word {
+  [data-page='list'] .log-number-word,
+  [data-page='list'] .day-protein {
     opacity: 0;
   }
 
@@ -3377,6 +3381,33 @@ p.align-more {
   margin-left: auto;
 }
 
+/* The day's protein, level with the plus and far from the calories, so the two never read as one number. Only on the
+   number page: the line under the last food says it on the next */
+.day-protein {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 60px;
+  margin: 0 0 0 8px;
+  color: var(--text-dim);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-protein[hidden] {
+  display: none;
+}
+
+.day-protein b {
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
 .food-list {
   position: relative;
   padding: 0 14px;
@@ -4554,6 +4585,36 @@ p.align-more {
 
 .amount-sheet .food-details {
   margin-bottom: 12px;
+}
+
+/* The day's receipt: as high as its paper, and a long one scrolls over Export */
+.receipt-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--screen) - var(--card-top));
+}
+
+.receipt-sheet :is(.sheet-handle, .sheet-footer) {
+  flex: none;
+}
+
+.receipt-room {
+  min-height: 0;
+  margin-bottom: 18px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.receipt-room::-webkit-scrollbar {
+  display: none;
+}
+
+.receipt-paper {
+  display: block;
+  width: min(100%, 340px);
+  margin: 0 auto;
 }
 
 /* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */

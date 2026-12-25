@@ -1,8 +1,9 @@
-// The day's food as a receipt: a picture to share or keep, drawn on a canvas. Loaded only when it is asked for.
+// The day's food as a receipt, drawn on a canvas: to look at on its sheet, and as a picture to share or
+// keep. Loaded only when it is asked for.
 
 const SHARP = 3; // pixels of the picture for each px here
 const PAPER_W = 340;
-const MARGIN = 24; // black around the paper
+const MARGIN = 24; // black around the paper in the picture
 const PAD = 18; // from the paper's edge to its print
 const TOP = 22;
 const BOTTOM = 26;
@@ -61,28 +62,30 @@ function tracePaper(ctx, x, y, w, h) {
 }
 
 /* data: { date, groups: [{ name, kcal, items: [{ name, amount, kcal }] }], rest the calories typed in,
-   total, target, protein }. Resolves with a PNG, or null if the phone can't make one. */
-export function drawReceipt(data) {
+   total, target, protein }. Returns the paper on a canvas, with that much black around it, or none. */
+export function drawReceipt(data, margin = 0) {
   const totals = receiptTotals(data);
   const foodsH = data.groups.reduce((sum, group) => sum + MEAL_H + group.items.length * ROW_H, 0)
     + Math.max(0, data.groups.length - 1) * MEAL_GAP + (data.rest !== 0 ? ROW_H + 6 : 0);
   const paperH = TOP + HEAD_H + foodsH + 20 + totals.length * ROW_H + BOTTOM;
 
   const canvas = document.createElement('canvas');
-  canvas.width = (PAPER_W + MARGIN * 2) * SHARP;
-  canvas.height = (paperH + MARGIN * 2) * SHARP;
+  canvas.width = (PAPER_W + margin * 2) * SHARP;
+  canvas.height = (paperH + margin * 2) * SHARP;
   const ctx = canvas.getContext('2d');
   ctx.scale(SHARP, SHARP);
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, PAPER_W + MARGIN * 2, paperH + MARGIN * 2);
-  tracePaper(ctx, MARGIN, MARGIN, PAPER_W, paperH);
+  if (margin > 0) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, PAPER_W + margin * 2, paperH + margin * 2);
+  }
+  tracePaper(ctx, margin, margin, PAPER_W, paperH);
   ctx.fillStyle = PAPER;
   ctx.fill();
 
-  const left = MARGIN + PAD;
-  const right = MARGIN + PAPER_W - PAD;
-  const middle = MARGIN + PAPER_W / 2;
-  let y = MARGIN + TOP;
+  const left = margin + PAD;
+  const right = margin + PAPER_W - PAD;
+  const middle = margin + PAPER_W / 2;
+  let y = margin + TOP;
 
   const write = (text, x, align, font, color = INK) => {
     ctx.font = font;
@@ -118,7 +121,7 @@ export function drawReceipt(data) {
   write(data.date, middle, 'center', `400 12px ${MONO}`, INK_DIM);
   y += 17;
   rule(1, RULE, [4, 3]);
-  y = MARGIN + TOP + HEAD_H;
+  y = margin + TOP + HEAD_H;
 
   const row = (name, amount, kcal) => {
     y += ROW_H / 2;
@@ -157,5 +160,10 @@ export function drawReceipt(data) {
     y += ROW_H / 2;
   });
 
-  return new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); });
+  return canvas;
+}
+
+/* The same receipt on black, as a PNG. Resolves with null if the phone can't make one. */
+export function pictureOf(data) {
+  return new Promise((resolve) => { drawReceipt(data, MARGIN).toBlob(resolve, 'image/png'); });
 }
