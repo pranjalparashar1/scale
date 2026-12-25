@@ -4655,12 +4655,17 @@ p.align-more {
   fill: currentColor;
 }
 
-.protein-badge-mark {
+.protein-badge-tick,
+.protein-badge-bowl {
   fill: none;
   stroke: var(--accent-text);
-  stroke-width: 1.75;
+  stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.protein-badge-bowl {
+  stroke-width: 1.5;
 }
 
 /* What an amount comes to, with the protein badge beside it */
