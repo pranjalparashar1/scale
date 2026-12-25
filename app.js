@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.117.2';
+const APP_VERSION = '1.117.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -175,6 +175,7 @@ const els = {
   sleepTargetDec: $('sleep-target-dec'),
   sleepTargetInc: $('sleep-target-inc'),
   sleepTargetValue: $('sleep-target-value'),
+  burnRow: $('burn-row'),
   burnValue: $('burn-value'),
   burnStatus: $('burn-status'),
   gapRow: $('gap-row'),
@@ -1266,6 +1267,7 @@ function renderBurn() {
   const { calorieTarget, burnGap } = persisted.settings;
   burnPlan = burn.ready ? planTarget(burn, burnGap) : null;
   els.gapRow.hidden = !burnPlan;
+  els.burnRow.classList.toggle('is-locked', !burn.ready);
   if (!burnPlan) return;
   const { gap, mostGap, target } = burnPlan;
   els.gapValue.textContent = formatCalories(gap);

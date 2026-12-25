@@ -2286,6 +2286,11 @@ body {
   display: none;
 }
 
+/* No burn yet: its name is as grey as the line that says what it needs */
+.setting-burn.is-locked .setting-label {
+  color: var(--text-muted);
+}
+
 .setting-figure {
   font-size: 15px;
   font-weight: 650;
