@@ -329,43 +329,43 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-/* Main Stage: one native scroller with two resting points, the opening page and the food card. The card
-   lies below the screen, and a swipe up pulls it over the opening page, which stands still under it. */
+/* Main Stage: the top bar, and under it two pages side by side, the logbook and the calendar. They stand in
+   one native scroller that rests on either page. */
 .main-stage {
-  --dock-height: calc(60px + max(20px, env(safe-area-inset-bottom)));
-  position: relative;
+  --dock-height: calc(66px + max(20px, env(safe-area-inset-bottom)));
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.main-stage > .top-bar {
+  padding: 0 var(--edge-right) 0 var(--edge-left);
+}
+
+.pages {
+  display: flex;
   flex: 1 1 0;
   min-height: 0;
-  /* So the card keeps its round corners while a long day scrolls in it */
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: none;
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
+  /* Only the button in the top bar goes from one to the other */
+  overflow: hidden;
+  scroll-snap-type: x mandatory;
 }
 
-.main-stage::-webkit-scrollbar {
-  display: none;
-}
-
-/* The first resting point. Not the page itself, which stands still while the card comes over it */
-.main-stage::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 1px;
-  height: 1px;
+.page {
+  position: relative;
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 var(--edge-right) 0 var(--edge-left);
   scroll-snap-align: start;
 }
 
-.home-page {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding: 0 var(--edge-right) 0 var(--edge-left);
+/* The page button shows where it goes */
+[data-page='log'] .to-logbook,
+[data-page='calendar'] .to-calendar {
+  display: none;
 }
 
 .home-panels {
@@ -535,8 +535,8 @@ html[data-kbd] :focus-visible {
   flex: 1 1 0;
   min-height: 120px;
   width: 100%;
-  /* Sideways reads the graph; up and down belongs to the page */
-  touch-action: pan-y;
+  /* A finger on it reads the graph */
+  touch-action: none;
 }
 
 .weight-chart {
@@ -1239,19 +1239,6 @@ html[data-kbd] :focus-visible {
 
 .log-dock.is-spotlit .dock-btn::after {
   opacity: 1;
-}
-
-/* On Calories: there is a card to pull up, the day's food */
-.dock-grip {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 22px;
-  height: 3px;
-  margin-left: -11px;
-  border-radius: 2px;
-  background: currentColor;
-  opacity: 0.34;
 }
 
 .dock-btn.is-pressed {
@@ -2261,6 +2248,33 @@ body {
     max-width: 900px;
   }
 
+  /* The day on the left, its calories on the right */
+  .food-top {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 24px;
+    align-items: center;
+    padding-block: 2px;
+  }
+
+  .food-day {
+    grid-row: 1 / 3;
+    padding-right: 44px;
+  }
+
+  .food-top .food-more,
+  .food-top .food-cancel-btn {
+    right: 0;
+  }
+
+  .food-total {
+    gap: 24px;
+  }
+
+  .food-total-kcal {
+    font-size: 32px;
+  }
+
   .home-panels {
     flex-direction: row;
     gap: 16px;
@@ -3157,144 +3171,144 @@ p.align-more {
   transition: none;
 }
 
-/* The food card: the same card as the Add food screen, from its top edge to the bottom of the screen */
-.food-page {
-  display: grid;
-  min-height: 100%;
-  scroll-snap-align: start;
-}
-
-.food-card {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  min-width: 0;
-  padding: 0;
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  /* Cuts the head to the round corners. Once a long day scrolls, the stage does */
-  overflow: clip;
-}
-
-/* Their edges have to show over the calendar and over each other, which are as dark */
-.food-card,
+/* Its edge has to show over the page it covers, which is as dark */
 .food-sheet {
   box-shadow: 0 0 18px 2px #000;
 }
 
+/* The logbook: the day with its calories, its foods, and along the bottom how they are shown and Add food */
 .food-top {
-  grid-area: 1 / 1;
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  flex: none;
+  padding: 10px 4px 8px;
 }
 
-.food-head {
-  display: grid;
-  align-content: start;
-  width: 100%;
-  --end: 136px; /* what the protein balance and the three dots need */
-  height: 72px;
-  padding: 10px var(--end) 0 16px;
-  background: var(--surface);
-  text-align: left;
-}
-
-/* In the middle of the card, not of the head's text */
-.food-head .sheet-handle {
-  margin: 0 calc(16px - var(--end)) 12px 0;
-  justify-self: center;
+.food-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  margin-left: -4px;
 }
 
 .food-title {
-  font-size: 16px;
+  margin: 0 4px;
+  font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.01em;
-  line-height: 1.25;
 }
 
-.food-sum {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
+.log-today-btn {
+  height: 44px;
+  padding: 0 10px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.log-today-btn[hidden] {
+  display: none;
+}
+
+.log-today-btn.is-pressed,
+#food-total-btn.is-pressed {
+  opacity: 0.6;
+}
+
+.food-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#food-total-btn {
+  color: var(--text-dim);
+  font-size: 17px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.food-total-kcal {
+  color: var(--text);
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-left {
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--ok);
+  font-variant-numeric: tabular-nums;
+}
+
+.food-left.is-over {
+  color: var(--over);
+}
+
+.food-protein-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  font-size: 14px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
-  line-height: 1.3;
 }
 
-/* The finger moves the card by native scrolling, and these follow that scroll without script. The finger
-   lands on the dock, above the card's edge, so the card first comes up a little faster than the finger
-   until it is held by its head, and from there it goes exactly with it. The opening page dims as it does
-   behind every sheet. Without them (reduced motion, an older Safari) the card just comes over the page. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .main-stage {
-      timeline-scope: --food-page;
-    }
-
-    /* Cut at the bottom, or the card, still lower than its place, would make the scroller longer and then
-       shorter as it comes up. The 24 px over the card leave room for its shadow. */
-    .food-page {
-      min-height: calc(100% + 24px);
-      margin-top: calc(-24px - var(--dock-height));
-      padding-top: 24px;
-      scroll-margin-top: -24px;
-      overflow: clip;
-      view-timeline: --food-page y;
-      view-timeline-inset: -24px calc(24px + var(--dock-height));
-    }
-
-    .home-page {
-      animation: home-dim linear both;
-      animation-timeline: --food-page;
-      animation-range: entry;
-    }
-
-    .food-card {
-      animation: card-lift ease-out both;
-      animation-timeline: --food-page;
-      animation-range: entry 0% entry 45%;
-    }
-  }
+.log-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
 }
 
-@keyframes home-dim {
-  to { opacity: 0.38; }
+.log-stage::-webkit-scrollbar {
+  display: none;
 }
 
-/* From just under the bottom of the screen */
-@keyframes card-lift {
-  from { transform: translate3d(0, var(--dock-height), 0); }
+.food-none {
+  margin: 0;
+  padding: 14px 4px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text-dim);
 }
 
-/* Its menu on the left and Add food on the right, along the bottom of the screen, where the Add food
-   screen has its search line and Done. They come up with the card, and a long day scrolls under them. */
+/* A long day scrolls under them */
 .food-actions {
-  --from-top: calc(var(--screen) - var(--card-top) - var(--dock-height));
-  grid-area: 1 / 1 / -1 / -1;
-  align-self: start;
-  position: sticky;
+  position: absolute;
+  inset: auto 0 0;
   z-index: 2;
-  top: var(--from-top);
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
-  height: var(--dock-height);
-  margin-top: var(--from-top);
-  padding: 12px 12px max(20px, env(safe-area-inset-bottom));
-  background: linear-gradient(transparent, var(--surface) 12px);
+  padding: 26px var(--edge-right) max(20px, env(safe-area-inset-bottom)) var(--edge-left);
+  background: linear-gradient(transparent, var(--bg) 26px);
+  pointer-events: none;
+}
+
+.food-actions > * {
+  pointer-events: auto;
 }
 
 .food-actions .pick-bar {
-  inset: 12px 12px max(20px, env(safe-area-inset-bottom));
+  inset: auto var(--edge-right) max(20px, env(safe-area-inset-bottom)) var(--edge-left);
+  height: 48px;
 }
 
 .add-food-btn {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
+  width: 60px;
+  height: 60px;
   margin-left: auto;
+  padding: 0;
+  border-radius: 18px;
 }
 
 /* How the card shows the day. Its menu opens upward, from the middle of the button.
@@ -3345,10 +3359,8 @@ p.align-more {
   transition: opacity 200ms ease;
 }
 
-/* Down to the bottom of the screen, so a row that glides to its place is not cut off under the last food */
 .food-card .food-list {
-  grid-area: 2 / 1;
-  padding: 0 16px var(--dock-height);
+  padding: 0 4px calc(var(--dock-height) + 20px);
 }
 
 .food-card:has(.food-view.is-open) .food-list {
@@ -3547,8 +3559,8 @@ p.align-more {
 
 .food-top :is(.food-more, .food-cancel-btn) {
   position: absolute;
-  top: 23px;
-  right: 5px;
+  top: -2px;
+  right: -11px;
 }
 
 :is(.food-top, .food-meal-head).has-food :is(.food-more, .food-cancel-btn) {
@@ -4341,18 +4353,6 @@ html[data-toast] .food-meal-list::after {
 }
 
 @media (max-width: 360px) {
-  .food-head {
-    --end: 120px;
-  }
-
-  .food-head .balance {
-    gap: 4px;
-  }
-
-  .food-head .balance svg {
-    width: 22px;
-  }
-
   .food-sheet .sheet-top > .balance {
     display: none;
   }
@@ -4537,20 +4537,7 @@ html[data-toast] .food-meal-list::after {
   display: none;
 }
 
-.food-head .balance {
-  position: absolute;
-  top: 18px;
-  bottom: 0;
-  right: 54px;
-  transition: opacity 160ms ease;
-}
-
-/* Cancel is wider than the dots, and the balances of the foods make room for circles too */
-.food-top:has(.food-cancel-btn:not([hidden])) .balance {
-  opacity: 0;
-}
-
-.food-head .balance svg {
+.food-protein-row .balance svg {
   width: 32px;
 }
 
