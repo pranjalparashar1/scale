@@ -25,6 +25,7 @@ import {
   getCalorieStatus,
   getSleepStatus,
   getGraphWindow,
+  GRAPH_RANGES,
   getLatestReading,
   getPromptFocus,
   describeSleepTimes,
@@ -144,11 +145,12 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories' });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14 });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
     calendarView: 'calories',
+    graphDays: 14,
   });
 });
 
@@ -263,6 +265,28 @@ test('1.13.0: the graph follows the calendar month and always includes the selec
   // Early in a month the two weeks reach back into the previous one
   const early = getGraphWindow({ todayKey: '2027-01-02', viewYear: 2027, viewMonth: 0 });
   assert.deepEqual([early.startKey, early.endKey, early.days], ['2026-12-20', '2027-01-02', 14]);
+});
+
+test('1.76.0: the graph shows the chosen number of days, and its label is always true', () => {
+  const at = (graphDays, viewYear, viewMonth, selectedKey) => {
+    const w = getGraphWindow({ todayKey: '2026-12-25', viewYear, viewMonth, selectedKey, graphDays });
+    return [w.startKey, w.endKey, w.days, w.label, w.isRange];
+  };
+  assert.deepEqual(GRAPH_RANGES, [7, 14, 30, 90]);
+  assert.deepEqual(at(7, 2026, 11), ['2026-12-19', '2026-12-25', 7, '7 days', true]);
+  assert.deepEqual(at(30, 2026, 11), ['2026-11-26', '2026-12-25', 30, '30 days', true]);
+  assert.deepEqual(at(90, 2026, 11), ['2026-09-27', '2026-12-25', 90, '90 days', true]);
+  // A picked day inside the range changes nothing; one before it shows the month so far
+  assert.deepEqual(at(7, 2026, 11, '2026-12-20'), ['2026-12-19', '2026-12-25', 7, '7 days', true]);
+  assert.deepEqual(at(7, 2026, 11, '2026-12-03'), ['2026-12-01', '2026-12-25', 25, 'December', false]);
+  // An earlier month is shown whole, whatever the range
+  assert.deepEqual(at(90, 2026, 10), ['2026-11-01', '2026-11-30', 30, 'November', false]);
+  assert.deepEqual(at(30, 2026, 10), ['2026-11-01', '2026-11-30', 30, 'November', false]);
+});
+
+test('1.76.0: only a range the menu offers is kept', () => {
+  assert.equal(sanitizeSettings({ graphDays: 90 }).graphDays, 90);
+  for (const graphDays of [undefined, 15, '30', null]) assert.equal(sanitizeSettings({ graphDays }).graphDays, 14);
 });
 
 test('1.14.0: sleep bars start at zero and use one fixed scale', () => {

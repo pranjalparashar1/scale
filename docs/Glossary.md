@@ -19,7 +19,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Reading Date | Day of the reading at the top when it is not today's | `#hero-date` in `index.html` |
-| Weight Trend Graph | Scrubbable graph and calorie bars for the month on the calendar (last two weeks for the current month) | `#chart-wrap` in `index.html` |
+| Graph Range Menu | Grey words and an arrow on the right of the weight, such as 14 days, with no box; it says how many days the graph shows (or which month) and opens the Graph Range Popover | `#graph-range-btn` in `index.html` |
+| Graph Range Popover | Solid dark grey menu under Graph Range Menu, 7, 14, 30 and 90 days, with a tick at the one shown | `#graph-range-list` in `index.html` |
+| Graph Range Option | One selectable number of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |
+| Weight Trend Graph | Scrubbable graph, sleep bars and calorie bars for the days in Graph Range Menu, or for the whole of an earlier month on the calendar | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |

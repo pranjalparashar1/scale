@@ -1,11 +1,12 @@
+// How many days up to today the graph can show
+export const GRAPH_RANGES = [7, 14, 30, 90];
+
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   sleepTargetHours: 8,
   calendarView: 'calories',
+  graphDays: 14,
 });
-
-// The graph shows the last two weeks of the current month
-const GRAPH_DAYS = 14;
 
 export const SLEEP_TARGET_MIN = 4;
 export const SLEEP_TARGET_MAX = 12;
@@ -245,7 +246,8 @@ export function sanitizeSettings(raw) {
       : DEFAULT_SETTINGS.calorieTarget;
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
   const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
-  return { calorieTarget, sleepTargetHours, calendarView };
+  const graphDays = GRAPH_RANGES.includes(src.graphDays) ? src.graphDays : DEFAULT_SETTINGS.graphDays;
+  return { calorieTarget, sleepTargetHours, calendarView, graphDays };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -297,21 +299,23 @@ export function upsertEntry(entries, dateKey, patch) {
   return next;
 }
 
-// The days the graph shows for the month on the calendar: the last two weeks for the current
-// month, the whole month for a past one. It stretches just enough to include a selected day.
-export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null }) {
+// The days the graph shows for the month on the calendar: the chosen number up to today for the
+// current month, the whole month for a past one. It stretches just enough to include a selected day.
+// The label says which it is: the number of days while it shows exactly those, else the month.
+export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = null, graphDays = DEFAULT_SETTINGS.graphDays }) {
   const monthStart = formatDateKey(new Date(viewYear, viewMonth, 1, 12));
   const monthEnd = formatDateKey(new Date(viewYear, viewMonth + 1, 0, 12));
   const isCurrent = monthEnd >= todayKey;
 
   let endKey = isCurrent ? todayKey : monthEnd;
-  let startKey = isCurrent ? addDays(todayKey, -(GRAPH_DAYS - 1)) : monthStart;
+  let startKey = isCurrent ? addDays(todayKey, -(graphDays - 1)) : monthStart;
   if (selectedKey && selectedKey <= todayKey) {
     if (selectedKey < startKey) startKey = selectedKey < monthStart ? selectedKey : monthStart;
     if (selectedKey > endKey) endKey = selectedKey;
   }
   const days = Math.round((parseDateKey(endKey) - parseDateKey(startKey)) / 86400000) + 1;
-  return { startKey, endKey, days, isCurrent };
+  const isRange = isCurrent && days === graphDays;
+  return { startKey, endKey, days, isCurrent, isRange, label: isRange ? `${days} days` : FULL_MONTHS[viewMonth] };
 }
 
 // Keeps only well-formed days and in-range values, so one bad record can never break the app
@@ -357,7 +361,7 @@ export function parseLogInput(mode, text) {
   return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: roundTo(num, 2) } } : invalid;
 }
 
-export function buildWeightSeries(entries, endDateKey, dayCount = GRAPH_DAYS, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
+export function buildWeightSeries(entries, endDateKey, dayCount = DEFAULT_SETTINGS.graphDays, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
   const startKey = addDays(endDateKey, -(dayCount - 1));
   const days = [];
 

@@ -51,7 +51,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.75.0';
+const APP_VERSION = '1.76.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -96,6 +96,7 @@ const els = {
   calendarPanel: document.querySelector('.calendar-panel'),
   calMonth: $('cal-month'),
   yearGrid: $('year-grid'),
+  graphRange: $('graph-range'),
   calView: $('cal-view'),
   calViewBtn: $('cal-view-btn'),
   dockWeightBtn: $('dock-weight-btn'),
@@ -560,14 +561,15 @@ function renderWeightChart(series, dropDateKey = null) {
     if (!series.isCurrent) {
       els.emptyCopy.textContent = 'No weight logged this month.';
     } else if (series.latestWeightKg !== null) {
-      els.emptyCopy.textContent = 'No weight logged in the last two weeks.';
+      els.emptyCopy.textContent = `No weight logged in the last ${series.days.length} days.`;
     } else {
       els.emptyCopy.textContent = 'No weight logged yet.';
     }
   }
 
   const n = series.days.length;
-  const barW = n > 20 ? 5 : 9;
+  // Bars never take more than two thirds of a day's width, so 90 days stay apart
+  const barW = n > 20 ? Math.min(5, Math.round((plotW / (n - 1)) * 6.5) / 10) : 9;
   const barRx = Math.min(3, barW * 0.42);
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
   const yFor = (kg) => {
@@ -1153,7 +1155,11 @@ function renderAll(dropDateKey = null) {
     viewYear,
     viewMonth,
     selectedKey: selectedDateKey,
+    graphDays: persisted.settings.graphDays,
   });
+  // Before anything is logged there is no graph to choose days for
+  els.graphRange.hidden = Object.keys(entries).length === 0;
+  graphRange.show(graphWindow.isRange ? String(graphWindow.days) : null, graphWindow.label);
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
   series.isCurrent = graphWindow.isCurrent;
   renderWeightChart(series, dropDateKey);
@@ -2674,12 +2680,12 @@ function attachDropdown(root, { name, onPick }) {
   let shown = null;
   let isOpen = false;
 
-  function show(value) {
-    const option = options.find((o) => o.dataset.value === value);
-    if (!option || value === shown) return;
+  // text: what the button says, for something shown that isn't one of the choices (then value is null)
+  function show(value, text = options.find((o) => o.dataset.value === value)?.textContent.trim()) {
+    if (!text || (value === shown && text === label.textContent)) return;
     shown = value;
-    label.textContent = option.textContent.trim();
-    button.setAttribute('aria-label', `${name} ${label.textContent}`);
+    label.textContent = text;
+    button.setAttribute('aria-label', `${name} ${text}`);
   }
 
   function setOpen(open) {
@@ -2734,6 +2740,37 @@ function attachDropdown(root, { name, onPick }) {
   els.mainStage.addEventListener('scroll', () => setOpen(false), { passive: true });
   return { show };
 }
+
+// More days close up towards today, fewer spread out from it
+function animateGraphRange(isMore) {
+  if (reduceMotion()) return;
+  els.chartSvg.animate?.(
+    [
+      { opacity: 0.25, transform: `scaleX(${isMore ? 1.1 : 0.92})` },
+      { opacity: 1, transform: 'none' },
+    ],
+    { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  );
+}
+
+/* How many days the graph shows, up to today. On an earlier month, and while a day picked on the
+   calendar is outside those days, the button names the month instead; a choice comes back to today. */
+const graphRange = attachDropdown(els.graphRange, {
+  name: 'Graph shows',
+  onPick(next) {
+    const daysBefore = currentSeries.days.length;
+    const isPastMonth = !currentSeries.isCurrent;
+    persisted.settings.graphDays = Number(next);
+    saveState(persisted);
+    viewYear = today.getFullYear();
+    viewMonth = today.getMonth();
+    releaseDay();
+    renderAll();
+    // The year card keeps its year; only the graph moves
+    if (isPastMonth && yearShown === null) animateMonthTransition(1);
+    else animateGraphRange(currentSeries.days.length > daysBefore);
+  },
+});
 
 const calView = attachDropdown(els.calView, {
   name: 'Calendar shows',
