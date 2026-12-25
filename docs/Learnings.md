@@ -102,3 +102,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **iOS has three faults around a live camera to build around** (read in WebKit's bug reports, not seen on the owner's phone). A Home Screen app is asked for the camera again on each launch (215884, 280394). A stream asked for upright gets its width and height mixed up (323550), so ask for it lying down and use only `videoWidth` and `videoHeight`. On iOS 27 a second stream in the same `<video>` shows smaller (330932), so make a new element each time.
 - **`getUserMedia` can answer after the camera is no longer wanted.** Closing the card while iOS still asks would leave the camera on. Count the starts, and stop any stream that belongs to an earlier one.
 - **A mouse let go after a drag still sends a click; a finger doesn't.** Only a check by mouse shows a drag on the time-lapse's photo also starting playback.
+
+## 2026-12-25: A press taken by something you can't see (`v1.91.1`)
+- **A layer that moves by `transform` still takes presses where it goes, even with nothing drawn there.** The time-lapse's sliding window covered the play button. Layers that only show something get `pointer-events: none`.
+- **Test a button from every state it can be pressed in.** Play had been checked at the end of the strip, where the window happens to be out of the way.
