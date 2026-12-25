@@ -3500,6 +3500,11 @@ p.align-more {
     padding-bottom: 10px;
   }
 
+  /* Half of the plus would show under it */
+  .log-pages:has(.day-picker:not([inert])) .log-over .food-actions {
+    filter: opacity(0);
+  }
+
   .day-picker-grid {
     --day-h: 29px;
   }
@@ -3601,6 +3606,16 @@ p.align-more {
 
 /* At once, which the opacity of the list is not */
 .food-card:has(.food-top > .is-open) .food-list {
+  filter: opacity(0.55);
+}
+
+/* The small calendar is black on black, so all behind it fades further than behind a menu */
+.food-card:has(.food-day.is-open) .food-list,
+.compare:has(.is-open) :is(.compare-body, .compare-number, .compare-sum) {
+  filter: opacity(0.3);
+}
+
+.log-pages:has(.day-picker:not([inert])) :is(.log-number, .food-actions, .food-more) {
   filter: opacity(0.55);
 }
 
@@ -3728,10 +3743,6 @@ p.align-more {
 
 .compare-body::-webkit-scrollbar {
   display: none;
-}
-
-.compare:has(.is-open) .compare-body {
-  filter: opacity(0.55);
 }
 
 .compare-cell {
