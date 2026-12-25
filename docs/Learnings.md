@@ -100,6 +100,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 
 ## 2026-12-25: A camera inside the app (`v1.91.0`)
 - **iOS has three faults around a live camera to build around** (read in WebKit's bug reports, not seen on the owner's phone). A Home Screen app is asked for the camera again on each launch (215884, 280394). A stream asked for upright gets its width and height mixed up (323550), so ask for it lying down and use only `videoWidth` and `videoHeight`. On iOS 27 a second stream in the same `<video>` shows smaller (330932), so make a new element each time.
+- **Safari picks the ultra wide front camera on iPhones that have one** (iPhone 17 on; `v1.92.2`). Tell it by its square sensor (`width.max` equals `height.max` in `getCapabilities()`), not by its name, which follows the phone's language, and open the other front camera by its `deviceId`. Stop the first one before that.
 - **`getUserMedia` can answer after the camera is no longer wanted.** Closing the card while iOS still asks would leave the camera on. Count the starts, and stop any stream that belongs to an earlier one.
 - **A mouse let go after a drag still sends a click; a finger doesn't.** Only a check by mouse shows a drag on the time-lapse's photo also starting playback.
 

@@ -13,6 +13,18 @@ export function cropOf(width, height) {
   return { x: (width - w) / 2, y: (height - h) / 2, w, h };
 }
 
+// iPhones from the 17 on have two front cameras, and Safari opens the ultra wide one by itself. Its sensor is
+// square, so its largest width and height are the same; the normal one's are 4 to 3. The names can't be
+// used, since they follow the phone's language.
+export function isUltraWide({ width, height } = {}) {
+  return Boolean(width?.max && width.max === height?.max);
+}
+
+// The normal front camera among the phone's: { id, facing, width, height } each, or null
+export function normalFront(cameras) {
+  return cameras.find((c) => c.facing?.includes('user') && c.width?.max && c.height?.max && !isUltraWide(c))?.id ?? null;
+}
+
 export function readPrefs(text) {
   let saved = null;
   try {
@@ -48,6 +60,7 @@ export function mountAlign(app, onDone) {
   let turn = 0; // a camera that starts after it was no longer wanted is switched off again
   let isMirrored = true;
   let isSaving = false;
+  let frontId = null; // the normal front camera, once it had to be looked for
 
   // starting, live, taken, paused (the picker is open, or iOS took the camera away) or blocked
   function setState(state) {
@@ -68,17 +81,53 @@ export function mountAlign(app, onDone) {
     ui.live.replaceChildren();
   }
 
+  // Asked for lying down, because iOS mixes up the two sides of an upright one (WebKit bug 323550);
+  // the frames themselves come upright, and only their real size is used
+  const SIZE = { width: { ideal: 1920 }, height: { ideal: 1440 } };
+  const ask = (which) => navigator.mediaDevices.getUserMedia({ audio: false, video: { ...which, ...SIZE } });
+
+  // The camera at its normal view, never the ultra wide one
+  async function openCamera(isWanted) {
+    const facing = { facingMode: { ideal: prefs.side } };
+    if (prefs.side === 'user' && frontId) {
+      try {
+        return await ask({ deviceId: { exact: frontId } });
+      } catch {
+        frontId = null;
+      }
+    }
+    const first = await ask(facing);
+    const [track] = first.getVideoTracks();
+    const can = track.getCapabilities?.() ?? {};
+    if (prefs.side === 'environment') {
+      // Back cameras that act as one go down to 0.5, the ultra wide; 1 is the normal view
+      if (can.zoom?.min < 1) await track.applyConstraints({ ...facing, ...SIZE, advanced: [{ zoom: 1 }] }).catch(() => {});
+      return first;
+    }
+    if (!isUltraWide(can)) return first;
+    const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+    const cameras = devices.filter((d) => d.kind === 'videoinput').map((d) => {
+      const { facingMode, width, height } = d.getCapabilities?.() ?? {};
+      return { id: d.deviceId, facing: facingMode, width, height };
+    });
+    const id = normalFront(cameras);
+    if (!id || !isWanted()) return first;
+    first.getTracks().forEach((t) => t.stop()); // iOS runs one camera at a time
+    try {
+      const normal = await ask({ deviceId: { exact: id } });
+      frontId = id;
+      return normal;
+    } catch {
+      return ask(facing);
+    }
+  }
+
   async function startCamera() {
     stopCamera();
     const mine = turn;
     setState('starting');
     try {
-      // Asked for lying down, because iOS mixes up the two sides of an upright one (WebKit bug 323550);
-      // the frames themselves come upright, and only their real size is used
-      const got = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: prefs.side }, width: { ideal: 1920 }, height: { ideal: 1440 } },
-      });
+      const got = await openCamera(() => mine === turn);
       if (mine !== turn) {
         got.getTracks().forEach((track) => track.stop());
         return;
