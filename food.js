@@ -1,4 +1,4 @@
-// The food log on screen: the logbook, where Scale opens, the Add food screen, and the
+// The food log on screen: the logbook (the number, where Scale opens, and the day's foods), the Add food screen, and the
 // sheet for one logged food. The rules and sums are in food-core.js; app.js hands over what both share.
 import {
   MAX_AMOUNT,
@@ -36,7 +36,7 @@ import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, plainCalories, plainNumbers, typedAmount } from './food-typed.js';
-import { addDays, formatAxisDate, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry, yearIfOld } from './scale-core.js';
+import { formatAxisDate, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry, yearIfOld } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
@@ -71,14 +71,11 @@ export function mountFood(app) {
     stage: $('log-stage'),
     card: $('food-card'),
     top: $('food-top'),
-    prevLogDay: $('log-prev-day'),
-    nextLogDay: $('log-next-day'),
+    dayLine: $('log-day'),
     toToday: $('log-today-btn'),
     total: $('food-total-btn'),
-    kcal: $('food-kcal'),
     left: $('food-left'),
-    proteinRow: $('food-protein-row'),
-    protein: $('food-protein'),
+    leftWords: document.querySelectorAll('.log-number-word'),
     none: $('food-none'),
     more: $('food-more'),
     cancel: $('food-cancel-btn'),
@@ -254,7 +251,10 @@ export function mountFood(app) {
   }
 
   const cardBalance = buildBalance(true);
-  ui.proteinRow.append(cardBalance);
+  const daySum = document.createElement('div');
+  daySum.className = 'food-sum';
+  daySum.dataset.part = 'Day Sum';
+  daySum.append(span('', ''), cardBalance);
 
   function buildRow(day, item) {
     const food = getFood(log, item.f);
@@ -272,6 +272,24 @@ export function mountFood(app) {
     return row;
   }
 
+  /* The one number: what is left of the day's target, or how far over it is. A new number comes up into place */
+  let numberDay = null;
+
+  function renderNumber(day, eaten) {
+    const target = app.persisted.settings.calorieTarget;
+    const left = target - (eaten ?? 0);
+    const text = formatCalories(Math.abs(left));
+    const word = left < 0 ? 'over' : 'left';
+    const isNew = numberDay === day && ui.left.textContent !== text;
+    numberDay = day;
+    ui.left.textContent = text;
+    for (const el of ui.leftWords) el.textContent = word;
+    ui.total.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
+    ui.total.classList.toggle('is-long', text.length > 5);
+    ui.total.setAttribute('aria-label', `${text} kcal ${word}`);
+    if (isNew && !app.reduceMotion()) ui.left.animate?.([{ opacity: 0.2, transform: 'translate3d(0, 0.1em, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
+  }
+
   // The logbook: the day the screen is about, meal by meal
   function renderCard() {
     const day = app.activeDay();
@@ -279,15 +297,10 @@ export function mountFood(app) {
     const { kcal, protein } = sumItems(items);
     const today = app.todayKey();
     const eaten = app.persisted.entries[day]?.calories;
-    const target = app.persisted.settings.calorieTarget;
-    const left = target - (eaten ?? 0);
     ui.title.textContent = formatRelativeDay(day, today);
-    ui.nextLogDay.disabled = day >= today;
-    ui.toToday.hidden = day === today;
-    ui.kcal.textContent = formatCalories(eaten ?? 0);
-    ui.left.textContent = `${formatCalories(Math.abs(left))} ${left < 0 ? 'over' : 'left'}`;
-    ui.left.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
-    ui.protein.textContent = `${Math.round(protein)} g protein`;
+    ui.dayLine.hidden = day === today;
+    renderNumber(day, eaten);
+    daySum.firstChild.textContent = `${formatCalories(eaten ?? 0)} kcal, ${Math.round(protein)} g protein`;
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'Export today’s receipt' : 'Export this day’s receipt';
@@ -317,6 +330,7 @@ export function mountFood(app) {
       row.append(span('food-name', 'Calories typed in'), span('food-kcal', formatCalories(rest)));
       parts.push(row);
     }
+    if (items.length > 0) parts.push(daySum);
     ui.list.replaceChildren(...parts);
     keepPicking();
   }
@@ -618,7 +632,7 @@ export function mountFood(app) {
 
   // A food just logged is brought into view over the card, so it is seen landing in the day
   function showLogged(row) {
-    if (!row) return;
+    if (!row || !app.isListShown()) return; // on the number page, the number says it
     const box = row.getBoundingClientRect();
     // The room under the foods is as high as the card at rest
     const over = box.bottom - window.innerHeight + parseFloat(getComputedStyle(ui.list).paddingBottom);
@@ -1545,19 +1559,15 @@ export function mountFood(app) {
     renderSheet();
   });
 
-  /* The logbook's own day arrows */
-  function turnTo(day) {
-    const direction = day > app.activeDay() ? 1 : -1;
-    app.showDay(day);
+  /* From a day picked on the calendar back to today */
+  ui.toToday.addEventListener('click', () => {
+    app.showDay(app.todayKey());
     ui.stage.scrollTop = 0;
     if (app.reduceMotion()) return;
-    for (const el of [ui.title, ui.list, ui.none]) {
-      el.animate?.([{ opacity: 0.25, transform: `translate3d(${direction * 18}px, 0, 0)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    for (const el of [ui.left, ui.list, ui.none]) {
+      el.animate?.([{ opacity: 0.25, transform: 'translate3d(18px, 0, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     }
-  }
-  ui.prevLogDay.addEventListener('click', () => turnTo(addDays(app.activeDay(), -1)));
-  ui.nextLogDay.addEventListener('click', () => turnTo(addDays(app.activeDay(), 1)));
-  ui.toToday.addEventListener('click', () => turnTo(app.todayKey()));
+  });
   ui.total.addEventListener('click', () => app.openCalories(app.activeDay()));
 
   let isStale = false; // something changed while a finger held a row, so the rows wait for it to lift

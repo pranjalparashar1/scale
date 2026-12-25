@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.113.0';
+const APP_VERSION = '1.114.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -93,7 +93,10 @@ const els = {
   heroMetrics: $('hero-metrics'),
   mainStage: $('main-stage'),
   pages: $('pages'),
-  logPage: $('food-card'),
+  numberPage: $('number-page'),
+  listPage: $('food-card'),
+  logNumber: $('food-total-btn'),
+  foodActions: $('food-actions'),
   calPage: $('cal-page'),
   logDock: $('log-dock'),
   calAdd: $('cal-add'),
@@ -492,34 +495,43 @@ function scheduleDayEnd() {
   else scheduleSpotlightEnd();
 }
 
-/* The two pages: the logbook, where Scale opens, and above it the calendar with the graph. The logbook
-   shows the day in view, so the day stays for as long as the logbook does */
+/* The three pages, one above the other: the calendar with the graph, the number, where Scale opens, and the
+   day's foods. The last two are the logbook. It shows the day in view, so the day stays for as long as it does */
+const PAGES = ['calendar', 'number', 'list'];
+let pageShown = 'number';
 let isLogShown = true;
-document.documentElement.dataset.page = 'log';
+document.documentElement.dataset.page = pageShown;
 
-function showPage(isLog, isSmooth = true) {
-  els.pages.scrollTo({ top: isLog ? els.pages.scrollHeight : 0, behavior: isSmooth && !reduceMotion() ? 'smooth' : 'auto' });
+function showPage(page, isSmooth = true) {
+  els.pages.scrollTo({ top: PAGES.indexOf(page) * els.pages.clientHeight, behavior: isSmooth && !reduceMotion() ? 'smooth' : 'auto' });
 }
 
 // As soon as more than half of the other page shows
 function syncPage() {
-  const isLog = els.pages.scrollTop > (els.pages.scrollHeight - els.pages.clientHeight) / 2;
+  const page = PAGES[Math.round(els.pages.scrollTop / els.pages.clientHeight)];
+  if (!page || page === pageShown) return;
+  pageShown = page;
+  document.documentElement.dataset.page = page;
+  els.calPage.inert = page !== 'calendar';
+  els.numberPage.inert = page !== 'number';
+  els.listPage.inert = page !== 'list';
+  els.foodActions.inert = page === 'calendar';
+  els.logNumber.disabled = page !== 'list';
+  if (page !== 'list') food.stopPicking();
+  const isLog = page !== 'calendar';
   if (isLog === isLogShown) return;
   isLogShown = isLog;
-  document.documentElement.dataset.page = isLog ? 'log' : 'calendar';
-  els.logPage.inert = !isLog;
-  els.calPage.inert = isLog;
-  els.pageBtn.setAttribute('aria-label', isLog ? 'Calendar and graph' : 'Logbook');
-  if (isLog) {
-    holdDay();
-  } else {
-    food.stopPicking();
-    scheduleDayEnd();
-  }
+  if (isLog) holdDay();
+  else scheduleDayEnd();
 }
 
 els.pages.addEventListener('scroll', syncPage, { passive: true });
-els.pageBtn.addEventListener('click', () => showPage(!isLogShown));
+els.pageBtn.addEventListener('click', () => showPage('number'));
+// For VoiceOver, which reads these two where others swipe
+els.numberPage.addEventListener('click', (e) => {
+  const { to } = e.target.closest('button')?.dataset ?? {};
+  if (to) showPage(to);
+});
 
 // The logbook on another day
 function showLogDay(dateKey) {
@@ -3171,7 +3183,7 @@ function attachDrag(host, hx, { start, move, end }) {
 /* A finger on the month lands on an invisible iOS switch, so the phone can tick when the menu opens and
    at each choice the finger then slides over (see hapticSwitch). The switch takes the touch from the
    browser, so what the finger does is all read here: a tap, a hold, sliding from the hold to a choice
-   and letting go on it, as in the iPhone's own menus, or a swipe to the logbook. */
+   and letting go on it, as in the iPhone's own menus, or a swipe up to the number. */
 const PAGE_FLICK = 0.3; // px a ms: a swipe this fast changes the page however short it is
 let dayTouch = null;
 let dayTouchedAt = -Infinity;
@@ -3218,7 +3230,7 @@ function moveDayTouch(x, y, haptics, t) {
   }
   if (!touch.page) return;
   touch.page.trail = [...touch.page.trail.filter((p) => t - p.t < 80), { y, t }];
-  els.pages.scrollTop = touch.page.top + touch.page.y - y;
+  els.pages.scrollTop = Math.min(els.pages.clientHeight, touch.page.top + touch.page.y - y); // one page at most
 }
 
 function endDayTouch(isCancelled) {
@@ -3242,7 +3254,7 @@ function settlePage(trail) {
   const [first, last] = [trail[0], trail.at(-1)];
   const isMoving = last.t > first.t && performance.now() - last.t < 80;
   const speed = isMoving ? (first.y - last.y) / (last.t - first.t) : 0;
-  showPage(Math.abs(speed) > PAGE_FLICK ? speed > 0 : isLogShown);
+  showPage(Math.abs(speed) <= PAGE_FLICK ? pageShown : speed > 0 ? 'number' : 'calendar');
   snapTimer = setTimeout(restoreSnap, 1000);
 }
 
@@ -3732,6 +3744,7 @@ food = mountFood({
   todayKey: () => todayKey,
   activeDay: () => getActiveDateKey() || todayKey,
   activeSheet: () => activeSheet,
+  isListShown: () => pageShown === 'list',
   // A day's calories count its foods, so the two are stored together or not at all
   saveWithFoods(log) {
     if (uiTestActive) return true;
@@ -3930,7 +3943,7 @@ document.addEventListener('visibilitychange', () => {
   } else if (Date.now() - hiddenAt > RELEASE_AFTER_MS) {
     food.syncMeal();
     if (activeSheet || food.overSheet()) return;
-    showPage(true, false);
+    showPage('number', false);
     if (!getActiveDateKey()) return;
     releaseDay();
     renderAll();
