@@ -678,7 +678,7 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* A dropdown: a button that names what is shown now, and a dark see-through menu a little wider than the
+/* A dropdown: a button that names what is shown now, and a solid dark grey menu a little wider than the
    button, with a tick at the choice shown, while what it changes dims behind it. attachDropdown in app.js
    opens and closes it. Where it stands says how wide the menu is, and which way it opens */
 .drop {
@@ -720,9 +720,7 @@ html[data-kbd] :focus-visible {
   --corner: var(--radius-button);
   position: absolute;
   border-radius: var(--corner);
-  background: rgba(44, 44, 46, 0.82);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
+  background: var(--toast);
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
@@ -756,7 +754,7 @@ html[data-kbd] :focus-visible {
 }
 
 .drop-option + .drop-option {
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
 }
 
 .drop-option.is-pressed {
