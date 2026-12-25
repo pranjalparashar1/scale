@@ -1,4 +1,4 @@
-// Touching a logged food, in the food card and on the Add food screen:
+// Touching a logged food in the logbook:
 //   a tap opens it (a click, handled in food.js);
 //   holding its amount, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
@@ -20,7 +20,6 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
      canMove(row)                 false for rows that are not a food
      amount(row).start(x, y) / .move(x, y) / .end(save)
      meals()                      the four places to drop on, in meal order, and shows them
-     ceiling()                    the highest the held row may go
      moved(rows, meal | null, held row, its top)
      deleted(row)
      picked()                     the ids of the picked foods, or null while none are being picked
@@ -192,8 +191,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   }
 
   function moveGhost(x, y) {
-    // It stops under places it would hide, such as the meal tabs, while the finger goes on
-    touch.dy = Math.max(y - touch.y, on.ceiling() - touch.top);
+    touch.dy = Math.max(y - touch.y, -touch.top);
     touch.ghost.style.transform = `translate3d(${(x - touch.x) * 0.1}px, ${touch.dy}px, 0)`;
     // The places come up under a finger that has not moved yet: letting go there must change nothing
     touch.isCarried ||= Math.hypot(x - touch.x, y - touch.y) >= START_PX;

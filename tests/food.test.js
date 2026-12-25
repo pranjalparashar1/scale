@@ -29,6 +29,7 @@ import {
   rankFoods,
   singulars,
   slideAmount,
+  mainMeal,
   startingMeal,
   sumItems,
   typedRest,
@@ -301,4 +302,10 @@ test('describeFood returns compact offline nutrition facts with no middle dots',
       assert.ok(!s || !s.includes('·'));
     }
   }
+});
+
+test('beside Snack stands the meal of the hour, or a past day\'s first empty one', () => {
+  assert.deepEqual([60, 480, 780, 1020, 1260].map((minutes) => mainMeal([], minutes)), [2, 0, 1, 2, 2]);
+  assert.equal(mainMeal([{ m: 0 }, { m: 3 }], null), 1);
+  assert.equal(mainMeal([{ m: 0 }, { m: 1 }, { m: 2 }], null), 2);
 });

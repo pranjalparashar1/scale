@@ -122,6 +122,21 @@
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </button>
+            <!-- While several logged foods are picked, in place of the menu and Add food -->
+            <div id="pick-bar" class="pick-bar" data-part="Pick Bar">
+              <div class="pick-main">
+                <span id="pick-text" class="pick-text" aria-live="polite"></span>
+                <button id="pick-move-btn" type="button" data-part="Move Foods Button">Move</button>
+                <button id="pick-delete-btn" class="pick-delete-btn" type="button" data-part="Delete Foods Button">Delete</button>
+              </div>
+              <div id="pick-meals" class="pick-meals">
+                <button id="pick-back-btn" class="pick-icon-btn" type="button" aria-label="Back" data-part="Move Back Button">‹</button>
+                <button type="button" data-meal="0" data-part="Move To Meal Button">Breakfast</button>
+                <button type="button" data-meal="1" data-part="Move To Meal Button">Lunch</button>
+                <button type="button" data-meal="2" data-part="Move To Meal Button">Dinner</button>
+                <button type="button" data-meal="3" data-part="Move To Meal Button">Snacks</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -412,58 +427,32 @@
       </div>
     </section>
 
-    <!-- Add food: a tall sheet with the meal's list above, and under it the foods you log most, or the one being added -->
+    <!-- Add food: a short card over the day: meal or snack, the foods you log most, or the one being added, and the search -->
     <section
       id="food-sheet"
       class="sheet food-sheet"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="food-date-label"
+      aria-labelledby="add-food-title"
       aria-hidden="true"
       inert
       data-part="Add Food Screen"
     >
       <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-top">
-        <div class="date-switcher" data-part="Food Date Switcher">
-          <button id="food-prev-day" class="mini-nav-btn" type="button" aria-label="Previous day" data-part="Food Previous Day Button">‹</button>
-          <h2 id="food-date-label" class="sheet-title sheet-date-label">Today</h2>
-          <button id="food-next-day" class="mini-nav-btn" type="button" aria-label="Next day" data-part="Food Next Day Button">›</button>
+      <div class="add-food-head">
+        <h2 id="add-food-title" class="sheet-title">Add food</h2>
+        <div id="food-meals" class="seg-control seg-mode meal-or-snack" role="tablist" aria-label="Meal or snack" data-active="0" data-part="Meal Or Snack Switcher">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button id="food-main-tab" type="button" class="seg-btn" role="tab" aria-selected="true" data-part="Meal Tab">Breakfast</button>
+          <button id="food-snack-tab" type="button" class="seg-btn" role="tab" aria-selected="false" data-part="Meal Tab">Snack</button>
         </div>
-        <span id="food-day-sum" class="food-day-sum" data-part="Food Day Total"></span>
       </div>
-      <div id="food-meals" class="seg-control seg-mode" role="tablist" aria-label="Meal" data-active="0" data-part="Meal Switcher">
-        <span class="seg-thumb" aria-hidden="true"></span>
-        <button type="button" class="seg-btn" role="tab" data-meal="0" aria-selected="false" data-part="Meal Tab">Breakfast</button>
-        <button type="button" class="seg-btn" role="tab" data-meal="1" aria-selected="false" data-part="Meal Tab">Lunch</button>
-        <button type="button" class="seg-btn" role="tab" data-meal="2" aria-selected="false" data-part="Meal Tab">Dinner</button>
-        <button type="button" class="seg-btn" role="tab" data-meal="3" aria-selected="false" data-part="Meal Tab">Snacks</button>
-      </div>
-      <div id="food-meal-head" class="food-meal-head">
-        <span id="food-meal-sum" class="food-meal-sum" data-part="Meal Total"></span>
-        <div id="food-meal-more" class="drop food-more">
-          <button id="food-meal-more-btn" class="drop-btn" type="button" aria-label="More" aria-expanded="false" aria-controls="food-meal-more-list" data-part="Food More Button">
-            <svg viewBox="0 0 4 20" width="4" height="20" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3.5" r="1.7" /><circle cx="2" cy="10" r="1.7" /><circle cx="2" cy="16.5" r="1.7" /></svg>
-          </button>
-          <div id="food-meal-more-list" class="drop-list" role="group" aria-label="More" inert data-part="Food More Popover">
-            <button class="drop-option" type="button" data-value="some" data-part="Food More Option">Select</button>
-            <button class="drop-option" type="button" data-value="all" data-part="Food More Option">Select all</button>
-          </div>
-        </div>
-        <button id="food-meal-cancel-btn" class="food-cancel-btn" type="button" hidden data-part="Cancel Selecting Button">Cancel</button>
-      </div>
-      <div id="food-meal-list" class="food-list food-meal-list" data-part="Meal List"></div>
       <div id="food-lower" class="food-lower">
         <h3 id="food-usual-title" class="food-usual-title" data-part="Common Foods Heading">Commonly used foods</h3>
         <div id="food-options" class="food-options" data-part="Foods To Add"></div>
-        <!-- The food being added, or a logged one being changed: its amount and nutrition details, always at this one place -->
+        <!-- The food being added: its amount and nutrition details -->
         <div id="food-set" class="food-set" role="group" aria-labelledby="set-name" data-part="Food Being Added">
           <div class="food-set-top">
-            <button id="set-delete-btn" class="food-set-delete" type="button" aria-label="Delete this food" hidden data-part="Delete Food Button">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
-              </svg>
-            </button>
             <button id="set-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
           </div>
           <div class="amount-head">
@@ -563,22 +552,6 @@
       <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
       <span id="food-slide-line" class="food-slide-line"></span>
       <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
-    </div>
-
-    <!-- While several logged foods are picked, in place of the search line or of Add food (moved there by food.js) -->
-    <div id="pick-bar" class="pick-bar" data-part="Pick Bar">
-      <div class="pick-main">
-        <span id="pick-text" class="pick-text" aria-live="polite"></span>
-        <button id="pick-move-btn" type="button" data-part="Move Foods Button">Move</button>
-        <button id="pick-delete-btn" class="pick-delete-btn" type="button" data-part="Delete Foods Button">Delete</button>
-      </div>
-      <div id="pick-meals" class="pick-meals">
-        <button id="pick-back-btn" class="pick-icon-btn" type="button" aria-label="Back" data-part="Move Back Button">‹</button>
-        <button type="button" data-meal="0" data-part="Move To Meal Button">Breakfast</button>
-        <button type="button" data-meal="1" data-part="Move To Meal Button">Lunch</button>
-        <button type="button" data-meal="2" data-part="Move To Meal Button">Dinner</button>
-        <button type="button" data-meal="3" data-part="Move To Meal Button">Snacks</button>
-      </div>
     </div>
 
     <!-- The four meals, over the food card's list while a logged food is held -->
@@ -730,7 +703,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.97.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.98.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>

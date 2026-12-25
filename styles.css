@@ -30,6 +30,7 @@
   /* The top edge of the food card and of the Add food screen, which are the same card, and where the
      opening page starts: just under the status bar */
   --screen: 100dvh;
+  --add-food-height: min(600px, calc(var(--screen) * 0.62));
   --card-top: max(8px, env(safe-area-inset-top));
 }
 
@@ -1303,6 +1304,11 @@ html[data-kbd] :focus-visible {
   transition: opacity 210ms ease, visibility 0s linear 0s;
 }
 
+/* Lighter behind Add food, where the day it adds to stays in sight */
+.sheet-backdrop.is-light {
+  background: rgba(0, 0, 0, 0.42);
+}
+
 .sheet-backdrop.is-dragging {
   transition: none;
 }
@@ -2187,8 +2193,8 @@ body {
    up height so the graph never slides under it */
 @media (orientation: portrait) and (max-height: 700px) {
   /* Next to a keyboard, room for the foods or the amount matters more than the day */
-  .is-searching .sheet-top,
-  .is-setting.has-lift :is(.sheet-top, .food-meal-head) {
+  .is-searching .add-food-head,
+  .is-setting.has-lift .add-food-head {
     display: none;
   }
 
@@ -2278,44 +2284,29 @@ body {
     aspect-ratio: auto;
   }
 
-  /* Add food: the meal on the left, the foods to add and the search line on the right */
+  /* Add food: as high as the screen, there is little of it */
   .sheet.food-sheet {
-    display: grid;
-    grid-template: auto auto auto auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
-    column-gap: 20px;
+    height: calc(var(--screen) - var(--card-top));
     max-width: 900px;
     padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
 
-  .food-sheet .sheet-handle {
-    grid-column: 1 / -1;
-  }
-
-  .sheet .food-lower {
-    grid-area: 2 / 2 / -1;
-    margin: 0;
-    padding: 0 0 max(12px, env(safe-area-inset-bottom));
-  }
-
   /* Next to a keyboard there is only room for the search line and what it finds */
-  .is-searching.food-sheet .sheet-top,
-  .is-searching.food-sheet .seg-mode {
+  .is-searching .add-food-head,
+  .is-setting .add-food-head {
     display: none;
   }
 
+  .sheet .food-lower {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
   .sheet.is-searching .food-lower {
-    grid-area: 2 / 1 / -1 / -1;
     padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 8px));
   }
 
   .sheet.is-setting.has-lift .food-lower {
-    position: relative;
-    inset: auto;
     padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-
-  .is-setting.has-lift .food-bar {
-    margin-top: 6px;
   }
 
   .food-set .food-set-top,
@@ -2330,10 +2321,6 @@ body {
 
   .amount-sheet .food-details {
     margin-bottom: 4px;
-  }
-
-  .sheet .food-subview {
-    grid-area: 2 / 1 / -1 / -1;
   }
 
   .food-sheet.is-scanning .scan-video {
@@ -3141,11 +3128,6 @@ p.align-more {
   transition: none;
 }
 
-/* Its edge has to show over the page it covers, which is as dark */
-.food-sheet {
-  box-shadow: 0 0 18px 2px #000;
-}
-
 /* The logbook: the day with its calories, its foods, and along the bottom how they are shown and Add food */
 .food-top {
   flex: none;
@@ -3331,9 +3313,8 @@ p.align-more {
   opacity: 0.55;
 }
 
-/* As dim, but at once: the opacity of these lists fades */
-.food-card:has(.food-more.is-open) .food-list,
-.food-meal-head:has(.food-more.is-open) ~ .food-meal-list {
+/* As dim, but at once: the opacity of the list fades */
+.food-card:has(.food-more.is-open) .food-list {
   filter: opacity(0.55);
 }
 
@@ -3527,30 +3508,7 @@ p.align-more {
   right: -11px;
 }
 
-:is(.food-top, .food-meal-head).has-food :is(.food-more, .food-cancel-btn) {
-  visibility: visible;
-}
-
-/* Over the meal's foods on the Add food screen. It keeps its place on an empty meal, so nothing jumps
-   once a food is added. */
-.food-meal-head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  height: 36px;
-  margin-right: -7px;
-  padding-left: 4px;
-}
-
-.food-meal-sum {
-  visibility: hidden;
-  font-size: 14px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-.food-meal-head.has-food .food-meal-sum {
+.food-top.has-food :is(.food-more, .food-cancel-btn) {
   visibility: visible;
 }
 
@@ -3743,14 +3701,9 @@ p.align-more {
   color: var(--text-dim);
 }
 
-.meal-bands > .is-drop,
-.food-sheet .seg-btn.is-drop {
+.meal-bands > .is-drop {
   background: var(--accent);
   color: #000;
-}
-
-.food-sheet .seg-btn.is-drop {
-  border-radius: var(--radius-tile);
 }
 
 .food-kcal {
@@ -3766,12 +3719,30 @@ p.align-more {
   color: var(--text-dim);
 }
 
-/* The Add food screen: the meal's list above, the foods and the search line by the thumb */
+/* The Add food screen: a short card, so the day it adds to stays in sight over it. It is as high as the
+   screen while a search or a label needs the room. */
 .food-sheet {
   display: flex;
   flex-direction: column;
-  height: calc(var(--screen) - var(--card-top));
+  height: var(--add-food-height);
   padding: 10px 12px 0;
+  /* The second one is for the moment the card glides to a smaller height (glideSheet in food.js) */
+  box-shadow: 0 0 18px 2px #000, 0 60vh 0 var(--surface);
+}
+
+.food-sheet:is(.is-searching, .is-scanning, .is-labeling) {
+  height: calc(var(--screen) - var(--card-top));
+}
+
+/* A food being added may need more on a small phone */
+.food-sheet.is-setting {
+  height: auto;
+  min-height: var(--add-food-height);
+  max-height: calc(var(--screen) - var(--card-top));
+}
+
+.food-sheet.is-setting:is(.is-typing, .has-lift) {
+  height: max(var(--add-food-height), calc(var(--search-lift, 0px) + 330px));
 }
 
 /* Only the foods and the search line move for the keyboard, never the whole screen */
@@ -3780,45 +3751,47 @@ p.align-more {
 }
 
 .food-sheet .sheet-handle,
-.food-sheet .sheet-top,
 .food-sheet .seg-control {
   flex: none;
 }
 
-.food-sheet .sheet-top,
-.food-sheet .seg-mode {
-  margin-bottom: 10px;
+.add-food-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 6px 4px;
 }
 
-.food-day-sum {
-  padding-right: 4px;
-  white-space: nowrap;
-  font-size: 15px;
+.add-food-head h2 {
+  overflow: hidden;
+  margin: 0;
+  font-size: 18px;
   font-weight: 650;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.food-meal-list {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  /* At its top a pull moves the whole screen down, so the list must not stretch as well */
-  overscroll-behavior: none;
-  scrollbar-width: none;
-  margin-bottom: var(--search-lift, 0px);
-  padding: 0 4px 8px;
+.seg-mode.meal-or-snack {
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  width: 196px;
+  margin: 0;
 }
 
-/* Room for the undo bar, so it never lies over the food just added */
-html[data-toast] .food-meal-list::after {
-  content: '';
-  display: block;
-  height: 54px;
+.meal-or-snack .seg-btn {
+  min-height: 38px;
 }
 
-.food-meal-list::-webkit-scrollbar {
-  display: none;
+.meal-or-snack .seg-thumb {
+  width: calc((100% - 6px) / 2);
+}
+
+/* Room under the day's foods while the card is up, so the last one can stand over it */
+.food-card.has-room .food-list {
+  padding-bottom: calc(var(--add-food-height) + 14px);
 }
 
 .food-empty {
@@ -3828,30 +3801,32 @@ html[data-toast] .food-meal-list::after {
   color: var(--text-muted);
 }
 
-/* The foods to add and the search line under them. It is about twice as high as the meal's list, and
-   stays so, so nothing under a finger moves as foods are added. */
+/* The foods to add and the search line under them */
 .food-lower {
   position: relative;
   display: flex;
-  flex: 1.9 1 0;
+  flex: 1 1 0;
   flex-direction: column;
   min-height: 0;
   margin: 0 -12px;
-  padding: 8px 12px max(20px, env(safe-area-inset-bottom));
+  padding: 0 12px max(20px, env(safe-area-inset-bottom));
   background: var(--surface);
   transform: translate3d(0, calc(-1 * var(--search-lift, 0px)), 0);
   transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Says what the list is, in the size of a meal's name on the food card. A search, a food being set and an
-   empty list are something else. */
+/* Says what the list is. As high as the undo bar, which stands here for a moment after each food. A search,
+   a food being set and an empty list are something else. */
 .food-usual-title {
+  display: flex;
   flex: none;
+  align-items: center;
+  height: 54px;
   margin: 0;
-  padding: 0 4px 8px;
-  font-size: 17px;
+  padding: 4px 4px 0;
+  font-size: 15px;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  color: var(--text-dim);
 }
 
 .is-searching .food-usual-title,
@@ -3860,7 +3835,7 @@ html[data-toast] .food-meal-list::after {
   display: none;
 }
 
-/* On a tile of their own, which tells them from the foods already logged above */
+/* On a tile of their own */
 .food-options,
 .food-set {
   --surface: #161616;
@@ -3871,7 +3846,7 @@ html[data-toast] .food-meal-list::after {
 }
 
 .food-options {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: none;
@@ -3885,7 +3860,7 @@ html[data-toast] .food-meal-list::after {
 .food-option {
   display: flex;
   align-items: stretch;
-  min-height: 44px;
+  min-height: 46px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -3967,12 +3942,6 @@ html[data-toast] .food-meal-list::after {
   opacity: 0.6;
 }
 
-/* Nothing is added while logged foods are picked */
-.food-meal-list.is-picking ~ .food-lower :is(.food-usual-title, .food-options) {
-  pointer-events: none;
-  opacity: 0.35;
-}
-
 /* The food being added takes the foods' place, and only the height it needs */
 .food-set {
   display: none;
@@ -3982,11 +3951,10 @@ html[data-toast] .food-meal-list::after {
 }
 
 .is-setting .food-lower {
-  flex: none;
+  flex: 1 0 auto;
 }
 
-/* While an amount is typed there is only room for the amount and the button that keeps it, over the meal's
-   foods where they are in the way. The 60 px are for the bar iOS draws on top of the keyboard (see below). */
+/* While an amount is typed there is only room for the amount and the button that keeps it. The 60 px are for the bar iOS draws on top of the keyboard (see below). */
 .is-setting.has-lift .food-lower {
   position: absolute;
   inset: auto 0 0;
@@ -4035,10 +4003,6 @@ html[data-toast] .food-meal-list::after {
   height: 44px;
   margin-left: -9px;
   color: var(--text-dim);
-}
-
-.food-set-delete[hidden] {
-  display: none;
 }
 
 .food-set-cancel {
@@ -4126,17 +4090,11 @@ html[data-toast] .food-meal-list::after {
   opacity: 0.6;
 }
 
-/* The logged food the dial belongs to */
-.food-row.is-set .food-amount {
-  background: var(--surface-3);
-  color: var(--text);
-}
-
 .food-set .dial {
   margin: 0 -10px;
 }
 
-/* While searching, the search line stands under the meals and the foods found drop down from it, as far
+/* While searching, the search line stands under the meal and the foods found drop down from it, as far
    as the keyboard. The 60 px are for the bar iOS draws over the page on top of the keyboard, whose
    height it doesn't report. */
 .food-sheet.is-open.is-searching {
@@ -4148,8 +4106,6 @@ html[data-toast] .food-meal-list::after {
   transition: none;
 }
 
-.is-searching .food-meal-head,
-.is-searching .food-meal-list,
 .is-searching .food-scan-btn {
   display: none;
 }
@@ -4163,18 +4119,16 @@ html[data-toast] .food-meal-list::after {
 
 .is-searching .food-bar {
   order: -1;
-  margin: 0 0 8px;
-}
-
-.is-searching .food-options {
-  flex: 0 1 auto;
+  margin: 0;
+  padding: 0 0 8px;
 }
 
 .food-bar {
   position: relative;
   display: flex;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: auto;
+  padding-top: 10px;
 }
 
 .food-search-box {
@@ -4267,16 +4221,7 @@ html[data-toast] .food-meal-list::after {
   display: none;
 }
 
-.food-sheet.is-scanning .sheet-top,
-.food-sheet.is-scanning .seg-mode,
-.food-sheet.is-scanning .food-meal-head,
-.food-sheet.is-scanning .food-meal-list,
-.food-sheet.is-scanning .food-lower,
-.food-sheet.is-labeling .sheet-top,
-.food-sheet.is-labeling .seg-mode,
-.food-sheet.is-labeling .food-meal-head,
-.food-sheet.is-labeling .food-meal-list,
-.food-sheet.is-labeling .food-lower {
+.food-sheet:is(.is-scanning, .is-labeling) :is(.add-food-head, .food-lower) {
   display: none;
 }
 
@@ -4314,13 +4259,6 @@ html[data-toast] .food-meal-list::after {
   background: var(--surface-2);
   font-size: 15px;
   font-weight: 650;
-}
-
-@media (max-width: 360px) {
-  .food-sheet .sheet-top > .balance {
-    display: none;
-  }
-
 }
 
 /* The amount under a sliding finger: above or below the food it belongs to, in the same card (food.js) */
@@ -4513,14 +4451,6 @@ html[data-toast] .food-meal-list::after {
 
 .balance.is-good b {
   color: var(--accent);
-}
-
-.food-sheet .sheet-top > .balance {
-  margin: 0 8px 0 auto;
-}
-
-.food-sheet .sheet-top > .balance svg {
-  width: 26px;
 }
 
 /* What an amount comes to, with the food's rating beside it */

@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.97.0';
+const APP_VERSION = '1.98.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1315,6 +1315,7 @@ function openSheet(which) {
   sheetEl.inert = false;
   sheetEl.setAttribute('aria-hidden', 'false');
   els.backdrop.setAttribute('aria-hidden', 'false');
+  els.backdrop.classList.toggle('is-light', which === 'food');
   els.backdrop.classList.add('is-open');
   sheetMover(which).classList.add('is-open');
   food?.placeToast();
@@ -1358,6 +1359,7 @@ function closeSheets() {
     sheetEl.inert = true;
     if (sheetEl.contains(document.activeElement)) document.activeElement.blur();
   }
+  if (activeSheet === 'food') food.closed();
   activeSheet = null;
   food?.stopPicking();
   food?.stopScan();
@@ -1447,7 +1449,7 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
       x,
       y,
       t,
-      isHeader: Boolean(target.closest('.sheet-handle, .sheet-top')) && !target.closest('button'),
+      isHeader: Boolean(target.closest('.sheet-handle, .sheet-top, .add-food-head')) && !target.closest('button'),
       isField: target === document.activeElement && target.matches('input'),
       isOn: false,
       dy: 0,
