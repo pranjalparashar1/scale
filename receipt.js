@@ -7,7 +7,8 @@ const MARGIN = 24; // black around the paper in the picture
 const PAD = 18; // from the paper's edge to its print
 const TOP = 22;
 const BOTTOM = 26;
-const HEAD_H = 81;
+const HEAD_H = 78;
+const COLUMNS_H = 21; // the columns' names, over the foods
 const MEAL_H = 21;
 const MEAL_GAP = 4;
 const ROW_H = 19;
@@ -67,7 +68,7 @@ export function drawReceipt(data, margin = 0) {
   const totals = receiptTotals(data);
   const foodsH = data.groups.reduce((sum, group) => sum + MEAL_H + group.items.length * ROW_H, 0)
     + Math.max(0, data.groups.length - 1) * MEAL_GAP + (data.rest !== 0 ? ROW_H + 6 : 0);
-  const paperH = TOP + HEAD_H + foodsH + 20 + totals.length * ROW_H + BOTTOM;
+  const paperH = TOP + HEAD_H + COLUMNS_H + foodsH + 20 + totals.length * ROW_H + BOTTOM;
 
   const canvas = document.createElement('canvas');
   canvas.width = (PAPER_W + margin * 2) * SHARP;
@@ -121,7 +122,9 @@ export function drawReceipt(data, margin = 0) {
   write(data.date, middle, 'center', `400 12px ${MONO}`, INK_DIM);
   y += 17;
   rule(1, RULE, [4, 3]);
-  y = margin + TOP + HEAD_H;
+  y = margin + TOP + HEAD_H + 9;
+  write('kcal', right, 'right', `400 11px ${MONO}`, INK_DIM);
+  y = margin + TOP + HEAD_H + COLUMNS_H;
 
   const row = (name, amount, kcal) => {
     y += ROW_H / 2;
