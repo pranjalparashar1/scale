@@ -75,6 +75,8 @@ export function mountFood(app) {
     total: $('food-total-btn'),
     left: $('food-left'),
     leftWords: document.querySelectorAll('.log-number-word'),
+    protein: $('day-protein'),
+    proteinValue: $('day-protein-value'),
     none: $('food-none'),
     more: $('food-more'),
     cancel: $('food-cancel-btn'),
@@ -279,10 +281,10 @@ export function mountFood(app) {
     const isNew = numberDay === day && ui.left.textContent !== text;
     numberDay = day;
     ui.left.textContent = text;
-    for (const el of ui.leftWords) el.textContent = word;
+    for (const el of ui.leftWords) el.textContent = el.classList.contains('in-list') ? word : `calories ${word}`;
     ui.total.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
     ui.total.classList.toggle('is-long', text.length > 5);
-    ui.total.setAttribute('aria-label', `${text} kcal ${word}`);
+    ui.total.setAttribute('aria-label', `${text} calories ${word}`);
     if (isNew && !app.reduceMotion()) ui.left.animate?.([{ opacity: 0.2, transform: 'translate3d(0, 0.1em, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
   }
 
@@ -296,6 +298,9 @@ export function mountFood(app) {
     ui.title.textContent = formatRelativeDay(day, today);
     ui.dayLine.hidden = day === today;
     renderNumber(day, eaten);
+    ui.proteinValue.textContent = `${Math.round(protein)} g`;
+    // A day with only typed calories has no protein to tell
+    ui.protein.hidden = items.length === 0 && Boolean(eaten);
     daySum.textContent = `${formatCalories(eaten ?? 0)} kcal, ${Math.round(protein)} g protein`;
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
