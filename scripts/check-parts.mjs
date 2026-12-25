@@ -68,6 +68,7 @@ const requiredAssets = [
   'food-ean.js',
   'photos.js',
   'backup.js',
+  'burn.js',
   'app.js',
   'dev-mode.js',
   'debug-log.js',
