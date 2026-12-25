@@ -135,6 +135,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
 | Receipt Sheet | The day's food as a receipt, opened from the Food More Popover | `#receipt-sheet` in `index.html` |
 | Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
+| Receipt Protein Switch | The iPhone's own switch, between the paper and Export: puts a column with each food's protein on the receipt or takes it off; remembered | `#receipt-protein` in `index.html` |
 | Export Receipt Button | Under it: hands the receipt to the phone's share sheet as a picture | `#receipt-export-btn` in `index.html` |
 | Food Amount Sheet | One logged food, opened by tapping it on the Food List Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |

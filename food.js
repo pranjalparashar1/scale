@@ -43,6 +43,7 @@ export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
 const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const VIEW_KEY = 'scale.v1.foodView';
+const RECEIPT_PROTEIN_KEY = 'scale.v1.receiptProtein'; // '1' or '0'
 const READOUT_GAP = 24; // between the amount shown and the food under the finger, for the tip of a thumb
 const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
 const OPEN_MS = 380; // the Add food screen's slide up, as in styles.css
@@ -125,6 +126,7 @@ export function mountFood(app) {
     amountSheet: $('amount-sheet'),
     receiptSheet: $('receipt-sheet'),
     receiptRoom: $('receipt-room'),
+    receiptProtein: $('receipt-protein'),
     receiptExport: $('receipt-export-btn'),
     overBackdrop: $('over-backdrop'),
     amountTitle: $('amount-title'),
@@ -468,6 +470,12 @@ export function mountFood(app) {
      It is always by meal, whatever the card shows */
   let receiptPicture = null; // the receipt on the sheet as a file, begun as it opens so Export needn't wait: { name, blob (a promise) }
 
+  let showReceipt = null; // draws the sheet's receipt again, with protein or without
+
+  try {
+    ui.receiptProtein.checked = localStorage.getItem(RECEIPT_PROTEIN_KEY) !== '0';
+  } catch { /* no storage, so with protein */ }
+
   async function openReceipt() {
     const day = app.activeDay();
     const items = itemsOn(day);
@@ -479,7 +487,8 @@ export function mountFood(app) {
       groups: groupByMeal(items).map((group) => ({
         name: group.name,
         kcal: group.kcal,
-        items: group.items.map((item) => ({ name: getFood(log, item.f).n, amount: formatAmount(getFood(log, item.f), item.a), kcal: item.k })),
+        protein: group.items.reduce((sum, item) => sum + item.p, 0),
+        items: group.items.map((item) => ({ name: getFood(log, item.f).n, amount: formatAmount(getFood(log, item.f), item.a), kcal: item.k, protein: item.p })),
       })),
       rest,
       total: kcal + rest,
@@ -489,14 +498,23 @@ export function mountFood(app) {
     try {
       const { drawReceipt, pictureOf, receiptTotals } = await import('./receipt.js');
       if (over) return; // something else opened while this loaded
-      const paper = drawReceipt(data);
-      paper.className = 'receipt-paper';
-      paper.setAttribute('role', 'img');
-      paper.setAttribute('aria-label', [date, ...data.groups.map((group) => `${group.name} ${formatCalories(group.kcal)}`), ...receiptTotals(data).map((line) => line.join(' '))].join(', '));
-      ui.receiptRoom.replaceChildren(paper);
+      showReceipt = () => {
+        data.showProtein = ui.receiptProtein.checked;
+        const paper = drawReceipt(data);
+        paper.className = 'receipt-paper';
+        paper.setAttribute('role', 'img');
+        const label = [
+          date,
+          ...data.groups.map((group) => `${group.name} ${formatCalories(group.kcal)}${data.showProtein ? `, ${Math.round(group.protein)} g protein` : ''}`),
+          ...receiptTotals({ ...data, showProtein: false }).map((line) => line.join(' ')),
+        ];
+        paper.setAttribute('aria-label', label.join(', '));
+        ui.receiptRoom.replaceChildren(paper);
+        receiptPicture = { name: `Scale receipt ${day}.png`, blob: pictureOf(data) };
+      };
+      showReceipt();
       ui.receiptRoom.scrollTop = 0;
       openOver(ui.receiptSheet);
-      receiptPicture = { name: `Scale receipt ${day}.png`, blob: pictureOf(data) };
     } catch {
       app.showToast('Couldn’t make the receipt. Try again.', { duration: 4000 });
     }
@@ -1719,6 +1737,10 @@ export function mountFood(app) {
   ui.overBackdrop.addEventListener('click', closeOver);
   app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
   app.attachSheetDrag(ui.receiptSheet, ui.overBackdrop, closeOver);
+  ui.receiptProtein.addEventListener('change', () => {
+    app.write(RECEIPT_PROTEIN_KEY, ui.receiptProtein.checked ? '1' : '0');
+    showReceipt?.();
+  });
   ui.receiptExport.addEventListener('click', exportReceipt);
 
   ui.addBtn.addEventListener('click', open);
