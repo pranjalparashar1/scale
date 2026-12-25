@@ -68,7 +68,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food List Page | A swipe up from the Number Page: the day's foods, meal by meal | `#food-card` in `index.html` |
 | Food List Header | The room for the Logbook Number, the Food Day Button and the three dots | `#food-top` in `index.html` |
 | Food Day Button | The name of the day the foods are from, such as Today, beside the Logbook Number on the Food List Page; opens the Day Picker | `#food-day-btn` in `index.html` |
-| Day Picker | Solid dark grey menu under it with one month in the colours of the calendar; tapping a day shows its foods | `#day-picker` in `index.html`, filled by `day-picker.js` |
+| Day Picker | Black card with a thin dark blue edge under it, with one month in the colours of the calendar; tapping a day shows its foods | `#day-picker` in `index.html`, filled by `day-picker.js` |
 | Day Picker Day | One day in it, with a white ring on the day shown | `.day-picker-day` built in `day-picker.js` |
 | Day Picker Arrow | To the month before or after, at the top right of the Day Picker | `.day-picker-arrow` built in `day-picker.js` |
 | Two Days | The day shown beside an earlier one, meal beside meal; opened by Compare two days in the Food More Popover | `#compare` in `index.html` |
