@@ -3600,7 +3600,7 @@ p.align-more {
 .food-top :is(.food-more, .food-cancel-btn) {
   position: absolute;
   top: calc(var(--day-line) + 12px);
-  right: -11px;
+  right: -3px;
 }
 
 .food-top.has-food :is(.food-more, .food-cancel-btn) {
