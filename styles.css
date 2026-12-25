@@ -1691,6 +1691,22 @@ body {
   color: var(--text-dim);
 }
 
+/* When the day's weight was taken or, before today's, the last one. It stands in the row's own top
+   padding, so the sheet is no taller for it, and its space stays when no time is known. */
+.weigh-in-line {
+  margin: 0;
+  min-height: 18px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.weigh-in-line + .input-hero-row {
+  padding-top: 0;
+}
+
 /* Weight dial: a ruler dragged sideways under the number. Each tick is 8 px (0.01 kg). The finger
    moves it by script, since the haptic switch over it swallows the touch; the track moves by
    transform only. The ticks are drawn by the track's background; the stops are empty boxes that

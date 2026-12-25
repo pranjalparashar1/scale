@@ -139,6 +139,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Sleep Tab | Switches Log Entry Sheet to Sleep pane | `#tab-sleep` in `index.html` |
 | Photos Tab | Switches Log Entry Sheet to the daily check-in photos | `#tab-photos` in `index.html` |
 | Weight Input Pane | Weight numeric input with the weight dial under it | `#pane-weight` in `index.html` |
+| Weigh-in Time Line | Over the number: when the last weigh-in was, or, once that day has a weight, when it was taken | `#weigh-in-line` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
 | Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; it holds at the weight the sheet opened on (the day's own or the last one), which a white dot marks | `.dial` in `index.html` |
 | Haptic Switch | Invisible real iOS switch over the weight dial and the bedtime ring; the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively | `.hx` in `index.html` |
