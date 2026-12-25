@@ -13,6 +13,7 @@ const COLUMNS_H = 21; // the columns' names, over the foods
 const MEAL_H = 21;
 const MEAL_GAP = 4;
 const ROW_H = 19;
+const TOTAL_H = 24; // from one total to the next
 const KCAL_W = 54; // the calories' column
 const PROTEIN_W = 54; // and the protein's, when it is there
 const PAPER = '#f4f1ea';
@@ -46,9 +47,11 @@ export function cutText(text, width, measure) {
   return `${text.slice(0, end).trimEnd()}…`;
 }
 
-/* The line under the foods. With a column for it, the day's protein stands between the word and the calories */
-export function receiptTotal({ total, protein, showProtein = false }) {
-  return showProtein ? ['Total', grams(protein), number(total)] : ['Total', `${number(total)} kcal`];
+/* The lines under the foods: the day's calories and, when the foods say their protein, the day's protein */
+export function receiptTotals({ total, protein, showProtein = false }) {
+  const lines = [['Total (kcal)', number(total)]];
+  if (showProtein) lines.push(['Total protein', grams(protein)]);
+  return lines;
 }
 
 function tracePaper(ctx, w, h) {
@@ -72,7 +75,8 @@ function tracePaper(ctx, w, h) {
 export function drawReceipt(data, margin = 0) {
   const foodsH = data.groups.reduce((sum, group) => sum + MEAL_H + group.items.length * ROW_H, 0)
     + Math.max(0, data.groups.length - 1) * MEAL_GAP + (data.rest !== 0 ? ROW_H + 6 : 0);
-  const paperH = TOP + HEAD_H + COLUMNS_H + foodsH + 20 + ROW_H + BOTTOM;
+  const totals = receiptTotals(data);
+  const paperH = TOP + HEAD_H + COLUMNS_H + foodsH + 20 + ROW_H + (totals.length - 1) * TOTAL_H + BOTTOM;
 
   const canvas = document.createElement('canvas');
   const box = leaningBox(PAPER_W, paperH, TILT);
@@ -176,11 +180,11 @@ export function drawReceipt(data, margin = 0) {
   rule(2, INK, []);
   y += 10;
   y += ROW_H / 2;
-  const [word, ...sums] = receiptTotal(data);
-  const font = `700 ${data.showProtein ? 14 : 16}px ${MONO}`; // 14 keeps the two sums apart
-  write(word, left, 'left', font);
-  write(sums.at(-1), right, 'right', font);
-  if (sums.length > 1) write(sums[0], right - KCAL_W, 'right', font);
+  for (const [word, sum] of totals) {
+    write(word, left, 'left', `700 16px ${MONO}`);
+    write(sum, right, 'right', `700 16px ${MONO}`);
+    y += TOTAL_H;
+  }
 
   return canvas;
 }
