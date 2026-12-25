@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.112.0';
+const APP_VERSION = '1.113.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -100,9 +100,7 @@ const els = {
   calPage: $('cal-page'),
   logDock: $('log-dock'),
   calAdd: $('cal-add'),
-  calEditBar: $('cal-edit-bar'),
-  calEditDay: $('cal-edit-day'),
-  calHxLabel: $('cal-hx-label'),
+  dayMenu: $('day-menu'),
   pageBtn: $('page-btn'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
@@ -430,14 +428,12 @@ function getActiveDateKey() {
   return selectedDateKey;
 }
 
-let editDateKey = null;
-
 function releaseDay() {
   clearMarkerTimers();
   clearTimeout(spotlightTimer);
   selectedDateKey = null;
   scrubbedIndex = null;
-  editDateKey = null;
+  closeDayMenu();
 }
 
 function clearMarkerTimers() {
@@ -1183,28 +1179,12 @@ function renderActiveDay() {
   if (marker) renderMarker();
   renderSelection();
   renderHeroMetrics();
-  renderDock();
   food?.renderCard();
 }
 
-function triggerTapHaptic() {
-  try {
-    navigator.vibrate?.(12);
-  } catch {}
-  els.calHxLabel?.click();
-}
-
-// Bottom dock: shows the edit strip on a calendar long-press, else the morning + only while
-// today's weight or sleep is still unlogged; collapses once both are in so the graph gets the space.
+// Bottom dock: the morning + only while today's weight or sleep is still unlogged; collapses once
+// both are in so the graph gets the space.
 function renderDock() {
-  if (editDateKey) {
-    els.calAdd.hidden = true;
-    els.calEditBar.hidden = false;
-    els.calEditDay.textContent = editDateKey === todayKey ? 'Today' : formatShortDate(editDateKey);
-    els.logDock.classList.remove('is-empty');
-    return;
-  }
-  els.calEditBar.hidden = true;
   const todayEntry = getActiveEntries()[todayKey];
   const hasWeight = typeof todayEntry?.weightKg === 'number';
   const hasSleep = typeof todayEntry?.sleepHours === 'number';
@@ -2753,94 +2733,106 @@ els.yearGrid.addEventListener('click', (e) => {
   closeYear(yearShown, Number(month.dataset.month));
 });
 
-const CAL_LONG_PRESS_MS = 360;
-const CAL_LONG_PRESS_SLOP = 10;
-let calLongPressTimer = 0;
-let calLongPressPointer = null;
-let calLongPressStart = null;
-let calLongPressHandled = false;
+/* Holding a day opens a menu that grows out of it: Weight, Calories or Sleep for that day. Nothing else
+   on the page moves, so the day stays under the finger. The day is picked as a tap would pick it, and
+   stands a little raised for as long as the menu is open. */
+const DAY_HOLD_MS = 360;
+const DAY_MENU_GAP = 10; // px between the day and its menu
+let dayHoldTimer = 0;
+let isDayHeld = false; // the finger that opened the menu may still send a click when it lifts
 
-function cancelCalLongPress() {
-  clearTimeout(calLongPressTimer);
-  calLongPressTimer = 0;
-  calLongPressPointer = null;
-  calLongPressStart = null;
-}
-
-els.calendarGrid.addEventListener('pointerdown', (e) => {
-  if (e.button && e.button !== 0) return;
-  const cell = e.target.closest('.cal-cell');
-  if (!cell || cell.disabled) return;
-  cancelCalLongPress();
-  calLongPressHandled = false;
-  calLongPressPointer = e.pointerId;
-  calLongPressStart = { x: e.clientX, y: e.clientY };
-  const dateKey = cell.dataset.date;
-  calLongPressTimer = setTimeout(() => {
-    calLongPressTimer = 0;
-    calLongPressHandled = true;
-    editDateKey = dateKey;
-    selectedDateKey = dateKey;
-    clearMarkerTimers();
-    clearTimeout(spotlightTimer);
-    scrubbedIndex = null;
-    triggerTapHaptic();
-    cell.classList.add('is-press-pop');
-    setTimeout(() => cell.classList.remove('is-press-pop'), 220);
-    renderActiveDay();
-  }, CAL_LONG_PRESS_MS);
-});
-
-els.calendarGrid.addEventListener('pointermove', (e) => {
-  if (!calLongPressTimer || e.pointerId !== calLongPressPointer || !calLongPressStart) return;
-  if (Math.hypot(e.clientX - calLongPressStart.x, e.clientY - calLongPressStart.y) > CAL_LONG_PRESS_SLOP) {
-    cancelCalLongPress();
-  }
-});
-
-window.addEventListener('pointerup', () => {
-  cancelCalLongPress();
-  if (calLongPressHandled) {
-    calLongPressHandled = false;
-    swallowClicksUntil = performance.now() + 280;
-  }
-});
-window.addEventListener('pointercancel', cancelCalLongPress);
-els.calendarGrid.addEventListener('contextmenu', (e) => {
-  if (e.target.closest('.cal-cell')) e.preventDefault();
-});
-
-els.calendarGrid.addEventListener('click', (e) => {
-  if (calLongPressHandled) {
-    calLongPressHandled = false;
-    return;
-  }
-  const cell = e.target.closest('.cal-cell');
-  if (!cell || cell.disabled) return;
-  const dateKey = cell.dataset.date;
-  editDateKey = null;
-  // Tapping another day moves the spotlight straight to it; tapping the lit day again lets it go
-  selectedDateKey = getActiveDateKey() === dateKey ? null : dateKey;
+function pickDay(dateKey) {
+  selectedDateKey = dateKey;
   clearMarkerTimers();
   scrubbedIndex = null;
   scheduleSpotlightEnd();
   renderAll();
+}
+
+function openDayMenu(cell) {
+  pickDay(cell.dataset.date);
+  holdDay();
+  hideToast(); // it could lie over the menu and take its taps
+  clearActivePress();
+  // Measured from the layout, not the tile's box, which the press has made smaller. Above the day, where
+  // the hand doesn't cover it, unless there is no room; and never past the edge of the graph and calendar
+  const { dayMenu, calPage } = els;
+  const page = calPage.getBoundingClientRect();
+  const box = cell.getBoundingClientRect();
+  const x = (box.left + box.right) / 2 - page.left;
+  const y = (box.top + box.bottom) / 2 - page.top;
+  const { offsetWidth: w, offsetHeight: h } = dayMenu;
+  const { paddingLeft, paddingRight } = getComputedStyle(calPage);
+  const left = Math.max(parseFloat(paddingLeft), Math.min(page.width - parseFloat(paddingRight) - w, x - w / 2));
+  const reach = cell.offsetHeight / 2 + DAY_MENU_GAP;
+  const isAbove = y - reach - h >= 0;
+  dayMenu.style.left = `${Math.round(left)}px`;
+  dayMenu.style.top = `${Math.round(isAbove ? y - reach - h : y + reach)}px`;
+  dayMenu.style.transformOrigin = `${Math.round(x - left)}px ${isAbove ? '100%' : '0'}`;
+  dayMenu.setAttribute('aria-label', `Log for ${formatShortDate(cell.dataset.date)}`);
+  dayMenu.inert = false;
+  dayMenu.classList.add('is-open');
+  cell.classList.add('is-lifted');
+}
+
+function closeDayMenu() {
+  if (!els.dayMenu.classList.contains('is-open')) return;
+  els.dayMenu.classList.remove('is-open');
+  els.dayMenu.inert = true;
+  els.calendarGrid.querySelector('.is-lifted')?.classList.remove('is-lifted');
+  scheduleDayEnd();
+}
+
+function chooseForDay(option) {
+  const day = selectedDateKey;
+  closeDayMenu();
+  openLogSheet(option.dataset.value, day);
+}
+
+function cancelDayHold() {
+  clearTimeout(dayHoldTimer);
+}
+
+els.calendarGrid.addEventListener('pointerdown', (e) => {
+  cancelDayHold();
+  isDayHeld = false;
+  const cell = e.target.closest('.cal-cell:not(:disabled)');
+  if (!cell || e.button !== 0 || !e.isPrimary) return;
+  dayHoldTimer = setTimeout(() => {
+    isDayHeld = true;
+    openDayMenu(cell);
+  }, DAY_HOLD_MS);
 });
 
-els.calEditBar.addEventListener('click', (e) => {
-  const btn = e.target.closest('.cal-edit-btn');
-  if (!btn) return;
-  const what = btn.dataset.edit;
-  const day = editDateKey || getActiveDateKey() || todayKey;
-  triggerTapHaptic();
-  editDateKey = null;
-  renderDock();
-  openLogSheet(what, day);
+els.calendarGrid.addEventListener('pointermove', (e) => {
+  if (landed && Math.hypot(e.clientX - landed.x, e.clientY - landed.y) > TAP_PX) cancelDayHold();
 });
+window.addEventListener('pointerup', cancelDayHold);
+window.addEventListener('pointercancel', cancelDayHold);
+els.calendarGrid.addEventListener('contextmenu', (e) => e.preventDefault());
+
+els.calendarGrid.addEventListener('click', (e) => {
+  const cell = e.target.closest('.cal-cell:not(:disabled)');
+  if (!cell || isDayHeld) return;
+  // Tapping another day moves the spotlight straight to it; tapping the lit day again lets it go
+  pickDay(getActiveDateKey() === cell.dataset.date ? null : cell.dataset.date);
+});
+
+els.dayMenu.addEventListener('click', (e) => {
+  const option = e.target.closest('.drop-option');
+  if (option) chooseForDay(option);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!els.dayMenu.contains(e.target)) closeDayMenu();
+}, { capture: true });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDayMenu();
+}, { capture: true });
+els.pages.addEventListener('scroll', closeDayMenu, { passive: true });
 
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
-  if (isLogShown || (!getActiveDateKey() && !editDateKey)) return;
+  if (isLogShown || !getActiveDateKey()) return;
   if (e.target.closest('button:not(:disabled), input, select, label, #chart-wrap')) return;
   releaseDay();
   renderAll();

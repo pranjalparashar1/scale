@@ -965,7 +965,8 @@ html[data-kbd] :focus-visible {
   transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
 }
 
-.drop.is-open .drop-list {
+.drop.is-open .drop-list,
+.day-menu.is-open {
   visibility: inherit;
   pointer-events: auto;
   opacity: 1;
@@ -1300,9 +1301,11 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-.cal-cell.is-press-pop {
-  transform: scale(1.14);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+/* The day whose menu is open: one movement up from the press, and back when the menu closes */
+.cal-cell.is-lifted {
+  z-index: 1;
+  transform: scale(1.12);
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms ease;
 }
 
 .cal-cell.is-future {
@@ -1411,7 +1414,7 @@ html[data-kbd] :focus-visible {
   color: var(--sleep);
 }
 
-/* Single floating yellow + along the bottom-right, or the day edit strip on calendar long-press.
+/* Single floating yellow + along the bottom-right.
    Collapses when today's morning weight & sleep are already logged so the graph gets the space. */
 .log-dock {
   display: flex;
@@ -1425,86 +1428,6 @@ html[data-kbd] :focus-visible {
 .log-dock.is-empty {
   padding-top: 0;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
-}
-
-.cal-edit-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 52px;
-  padding: 4px 2px;
-  animation: editBarIn 180ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.cal-edit-bar[hidden] {
-  display: none;
-}
-
-@keyframes editBarIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.cal-edit-day {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.cal-edit-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cal-edit-btn {
-  min-height: 44px;
-  padding: 0 13px;
-  border: none;
-  border-radius: 14px;
-  background: var(--toast);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: transform 100ms ease, opacity 120ms ease;
-}
-
-.cal-edit-btn:active {
-  transform: scale(0.95);
-}
-
-.cal-edit-weight {
-  color: var(--text);
-}
-
-.cal-edit-calories {
-  color: var(--ok);
-}
-
-.cal-edit-sleep {
-  color: var(--sleep);
-}
-
-/* Rendered in viewport with native appearance intact so iOS Taptic Engine can fire on label click */
-.cal-hx {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .cal-add .drop-btn,
@@ -1522,6 +1445,12 @@ html[data-kbd] :focus-visible {
   transform: rotate(45deg);
 }
 
+/* The menu of a held day; app.js places it over the day and has it grow from there */
+.day-menu {
+  z-index: 4;
+  width: 168px;
+}
+
 .cal-add .drop-list {
   right: 0;
   bottom: calc(100% + 10px);
@@ -1529,7 +1458,8 @@ html[data-kbd] :focus-visible {
   transform-origin: calc(100% - 30px) 100%;
 }
 
-.cal-add .drop-option {
+.cal-add .drop-option,
+.day-menu .drop-option {
   height: 54px;
   padding: 0 18px;
   font-size: 18px;
