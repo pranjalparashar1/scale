@@ -71,7 +71,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
 | Day Sum | Under the last food: the day's kcal and protein, and its Protein Balance | built in `food.js` |
-| Food Row | One logged food: name, amount and kcal; tapping it opens it on the Food Amount Sheet, tapping the amount does the same with the keyboard up to type another, holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
+| Food Row | One logged food: name and kcal; tapping it opens it on the Food Amount Sheet, holding the kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it lifts it to another meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
+| Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
 | Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, Export today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
@@ -85,9 +86,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
 | Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
-| Food View Menu | Dropdown button that says how the Food List Page shows the day and opens the Food View Popover | `#food-view-btn` in `index.html` |
-| Food View Popover | Solid dark grey menu over Food View Menu, By meal, By time and Biggest first, with a tick at the one shown | `#food-view-list` in `index.html` |
-| Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
+| Food View Option | By meal, By time or Biggest first, in the Food More Popover of the Food List Page, with a tick at the one shown | `#food-more-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |
 | Add Food Screen | Short card over the logbook that logs foods to the day shown; as high as the screen while searching, scanning or reading a label; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Chosen Meal | On the Add Food Screen, the name of the meal chosen in the Meal Icon Switcher | `#food-meal-name` in `index.html` |
