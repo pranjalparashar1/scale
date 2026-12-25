@@ -21,7 +21,6 @@ import {
   lastAmounts,
   parseFoodLog,
   pastAmounts,
-  proteinCells,
   proteinRating,
   putFood,
   rememberFood,
@@ -223,36 +222,22 @@ export function mountFood(app) {
     return el;
   };
 
-  /* The protein tally: the rating of a food or a day as a battery of five cells, yellow at 1 and over. On a
-     food's row it is hidden when no cell is full; with its number it always shows. */
-  function buildTally(hasNumber = false) {
-    const el = span('tally', '');
-    el.dataset.part = 'Protein Tally';
-    const cells = [0, 1, 2, 3, 4].map((n) => `<rect x="${2.5 + n * 3.5}" y="2.5" width="2.5" height="7" rx="0.75" />`).join('');
-    el.innerHTML = `<svg viewBox="0 0 24 12" aria-hidden="true"><rect class="tally-case" x="0.5" y="0.5" width="20.5" height="11" rx="3" /><path d="M22.5 4v4a2.2 2.2 0 0 0 0-4Z" />${cells}</svg>`;
-    if (hasNumber) el.append(document.createElement('b'));
-    return el;
-  }
+  /* The protein badge: a P in a scalloped badge, on foods with a protein rating of 1 or more only */
+  const isHighProtein = (kcal, protein) => proteinRating(kcal, protein) >= 1;
 
-  function setTally(el, kcal, protein) {
-    const rating = proteinRating(kcal, protein);
-    const cells = proteinCells(rating ?? 0);
-    const number = el.querySelector('b');
-    el.hidden = rating === null || (!number && cells === 0);
-    if (el.hidden) return el;
-    el.classList.toggle('is-good', rating >= 1);
-    el.dataset.cells = cells;
-    if (number) number.textContent = rating.toFixed(2);
+  function buildBadge(isShown = false) {
+    const el = span('protein-badge', '');
+    el.dataset.part = 'Protein Badge';
+    el.hidden = !isShown;
     el.setAttribute('role', 'img');
-    el.setAttribute('aria-label', `Protein rating ${rating.toFixed(2)}`);
+    el.setAttribute('aria-label', 'High protein');
+    el.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M6.71 2.05A4.3 4.3 0 0 1 13.29 2.05A4.3 4.3 0 0 1 17.95 6.71A4.3 4.3 0 0 1 17.95 13.29A4.3 4.3 0 0 1 13.29 17.95A4.3 4.3 0 0 1 6.71 17.95A4.3 4.3 0 0 1 2.05 13.29A4.3 4.3 0 0 1 2.05 6.71A4.3 4.3 0 0 1 6.71 2.05ZM7 4.9h3.7a3.35 3.35 0 0 1 0 6.7H9.3v3.5H7ZM9.3 6.95v2.6h1.2a1.3 1.3 0 0 0 0-2.6Z" /></svg>';
     return el;
   }
 
-  const cardTally = buildTally(true);
   const daySum = document.createElement('div');
   daySum.className = 'food-sum';
   daySum.dataset.part = 'Day Sum';
-  daySum.append(span('', ''), cardTally);
 
   // The part before the comma says it: raw or cooked matters while adding, not once it is eaten. Two foods
   // that would then read the same keep their whole names
@@ -265,14 +250,15 @@ export function mountFood(app) {
 
   function buildRow(day, item, name) {
     const food = getFood(log, item.f);
+    const isRich = isHighProtein(item.k, item.p);
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'food-row';
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-pick', ''), span('food-name', name), setTally(buildTally(), item.k, item.p), span('food-kcal', formatCalories(item.k)));
-    row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal`);
+    row.append(span('food-pick', ''), span('food-name', name), buildBadge(isRich), span('food-kcal', formatCalories(item.k)));
+    row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal${isRich ? ', high protein' : ''}`);
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
@@ -301,17 +287,16 @@ export function mountFood(app) {
   function renderCard() {
     const day = app.activeDay();
     const items = itemsOn(day);
-    const { kcal, protein } = sumItems(items);
+    const { protein } = sumItems(items);
     const today = app.todayKey();
     const eaten = app.persisted.entries[day]?.calories;
     ui.title.textContent = formatRelativeDay(day, today);
     ui.dayLine.hidden = day === today;
     renderNumber(day, eaten);
-    daySum.firstChild.textContent = `${formatCalories(eaten ?? 0)} kcal, ${Math.round(protein)} g protein`;
+    daySum.textContent = `${formatCalories(eaten ?? 0)} kcal, ${Math.round(protein)} g protein`;
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'Export today’s receipt' : 'Export this day’s receipt';
-    setTally(cardTally, kcal, protein);
 
     // What was typed on the Calories tab beside the foods, so the logbook adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
@@ -369,7 +354,6 @@ export function mountFood(app) {
         total: kcal + rest,
         target: app.persisted.settings.calorieTarget,
         protein,
-        rating: proteinRating(kcal, protein),
       });
       if (!picture) throw new Error('No picture');
       await app.shareFile(new File([picture], `Scale receipt ${day}.png`, { type: 'image/png' }), 'Your receipt is ready.');
@@ -535,8 +519,9 @@ export function mountFood(app) {
     const food = getFood(log, shown.id);
     const amount = formatAmount(food, shown.a);
     const kcal = foodKcal(food, shown.a);
-    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), setTally(buildTally(), food.k * shown.a, food.p * shown.a), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
-    main.setAttribute('aria-label', `Add ${food.n}, ${amount}, ${kcal} kcal`);
+    const isRich = isHighProtein(food.k * shown.a, food.p * shown.a);
+    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), buildBadge(isRich), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
+    main.setAttribute('aria-label', `Add ${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
     const plus = button('food-plus-btn', 'Add At Once Button');
     plus.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>';
     plus.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
@@ -1065,8 +1050,8 @@ export function mountFood(app) {
      details. save is what the keyboard's Done does. */
   function mountAmount(name, save) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
-    const tally = buildTally(true);
-    line.after(tally);
+    const badge = buildBadge();
+    line.after(badge);
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
     // The number there looks selected when typing begins: the first key takes its place
@@ -1129,7 +1114,7 @@ export function mountFood(app) {
         food = getFood(log, id);
         dial.open(food, amount, pastAmounts(log, id));
         write(amount);
-        setTally(tally, food.k * 100, food.p * 100);
+        badge.hidden = !isHighProtein(food.k * 100, food.p * 100);
         renderDetails();
       },
       // Null if what was typed is no amount

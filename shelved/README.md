@@ -48,3 +48,11 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
 **Why it is here.** The owner, 2026-12-25: "let's remove the seesaw for now for the protein rating", for "something like a battery sign that almost fills up".
 
 **To bring it back.** `git diff v1.116.3 v1.117.0 -- food.js food-core.js styles.css tests/food.test.js` shows all of it: `buildBalance`, `setBalance`, `balanceTilt` and `.balance`. The rating itself (`proteinRating`) did not change.
+
+## The protein battery (v1.117.0 to v1.117.3)
+
+**What it was.** The protein rating of a food or a day as a battery of five cells, one for each full 0.25, yellow from 1 and grey below. It stood on every food with at least one cell, and with the rating as a number on a food's card and under the last food of the day. The receipt had the day's rating as a number too.
+
+**Why it is here.** The owner, 2026-12-25: "let's just get rid of the battery signs completely for now ... we'll find a way to bring those back". A yellow badge with a P on foods with a rating of 1 or more took its place.
+
+**To bring it back.** `git diff v1.117.3 v1.118.0 -- food.js food-core.js receipt.js styles.css tests/` shows all of it: `buildTally`, `setTally`, `proteinCells` and `.tally`.

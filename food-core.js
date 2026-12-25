@@ -118,15 +118,10 @@ export function sumItems(items) {
 }
 
 // The owner's own rating of a food: grams of protein for every ten kcal. 1 and over is good. Null
-// without protein to speak of. The day's rating is that of its foods together.
+// without protein to speak of.
 export function proteinRating(kcal, protein) {
   if (!(protein >= 0.5) || !(kcal > 0)) return null;
   return Math.round((protein / (kcal / 10)) * 100) / 100;
-}
-
-// How many of the protein tally's five cells it fills, one for each full 0.25: four at 1, five from 1.25
-export function proteinCells(rating) {
-  return Math.max(0, Math.min(5, Math.floor(rating * 4)));
 }
 
 // The part of a day's calories that was typed as a number, not logged as foods
