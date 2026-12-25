@@ -225,6 +225,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   // While a Delete button shows, a press anywhere else closes that row. In the list it does nothing
   // more, unless it becomes a swipe.
   document.addEventListener('pointerdown', (e) => {
+    if (touch && e.isPrimary) end(true); // a first finger comes down, so the one before has gone unheard
     if (open && !open.row.isConnected) open = null; // the list was drawn again
     isShutting = Boolean(open) && !open.button.contains(e.target);
     if (isShutting && open.row !== e.target.closest('.food-row')) shut();
@@ -277,11 +278,18 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (touch.state === 'lift') moveGhost(e.clientX, e.clientY);
     if (touch.state === 'swipe') swipeTo(e.clientX, e.timeStamp);
   });
-  list.addEventListener('pointerup', (e) => {
+  // Heard on the whole window: when iOS cancels a touch that has not moved since it lifted a food, the
+  // pointercancel goes to what lies under the finger, and that is the meals, not the list
+  window.addEventListener('pointerup', (e) => {
     if (e.pointerId === touch?.id) end(false, e.timeStamp);
-  });
-  list.addEventListener('pointercancel', (e) => {
+  }, true);
+  window.addEventListener('pointercancel', (e) => {
     if (e.pointerId === touch?.id) end(true);
+  }, true);
+  // Nothing may stay held without a finger, so Scale going away ends it too
+  window.addEventListener('blur', () => end(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) end(true);
   });
   list.addEventListener('contextmenu', (e) => {
     if (touch) e.preventDefault();
