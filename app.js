@@ -58,7 +58,7 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.84.0';
+const APP_VERSION = '1.85.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1656,15 +1656,22 @@ document.addEventListener('input', (e) => {
   if (e.target.classList?.contains('hero-input')) fitInput(e.target);
 });
 
+// The first key typed takes the place of the number already there, so nobody has to delete it first.
+// The key is put in by hand: Safari's engine loses it if the value is only emptied here.
+function typeOver(input, e) {
+  if (!e.inputType?.startsWith('insert') || !e.data) return;
+  e.preventDefault();
+  input.value = e.data;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 const logInputs = { weight: els.weightInput, calories: els.calInput };
 // What shakes when a tab has nothing to save, or something it can't
 const shakeTargets = { ...logInputs, sleep: els.bedRing };
 
 for (const [mode, input] of Object.entries(logInputs)) {
   input.addEventListener('beforeinput', (e) => {
-    // Typing over a starting value replaces it, so nobody has to delete it first
-    if (suggestedInputs.has(input) && e.inputType?.startsWith('insert')) input.value = '';
-    suggestedInputs.delete(input);
+    if (suggestedInputs.delete(input)) typeOver(input, e);
   });
   input.addEventListener('input', () => draftModes.add(mode));
 }
@@ -3459,7 +3466,6 @@ food = mountFood({
   attachDropdown,
   attachSheetDrag,
   reduceMotion,
-  fitInput,
   shake: shakeElement,
   clearPress: clearActivePress,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
