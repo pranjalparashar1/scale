@@ -1566,6 +1566,7 @@ export function mountFood(app) {
   });
 
   return {
+    open,
     render,
     renderCard: () => (rowTouches.some((rows) => rows.isActive()) ? undefined : renderCard()),
     closeOver,
