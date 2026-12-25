@@ -378,6 +378,7 @@
               <span class="photo-slot-sub" hidden></span>
             </button>
           </div>
+          <button id="lapse-btn" class="lapse-btn" type="button" data-part="Time-lapse Button">Time-lapse</button>
           <input id="photo-input" class="photo-input" type="file" accept="image/*" tabindex="-1" aria-hidden="true" data-part="Photo Picker" />
         </div>
       </div>
@@ -697,11 +698,75 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.89.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.90.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
     </div>
+
+    <!-- Time-lapse: the check-in photos day by day, each with its weight, over a strip of the days -->
+    <div id="lapse-backdrop" class="sheet-backdrop over-backdrop" aria-hidden="true"></div>
+    <section
+      id="lapse-sheet"
+      class="sheet over-sheet lapse-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lapse-title"
+      aria-hidden="true"
+      inert
+      data-part="Time-lapse Screen"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-top lapse-top">
+        <button id="lapse-close" class="photo-round-btn" type="button" aria-label="Close time-lapse" data-part="Close Time-lapse Button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+        <h2 id="lapse-title" class="sheet-title">Time-lapse</h2>
+        <div id="lapse-kind" class="drop lapse-kind">
+          <button id="lapse-kind-btn" class="drop-btn" type="button" aria-expanded="false" aria-controls="lapse-kind-list" data-part="Photo Kind Menu">
+            <span class="drop-label">Body</span>
+            <svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 6l4.5 4.5L12.5 6" />
+            </svg>
+          </button>
+          <div id="lapse-kind-list" class="drop-list" role="group" aria-label="Photos shown" inert data-part="Photo Kind Popover">
+            <button class="drop-option" type="button" data-value="body" data-part="Photo Kind Option">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>Body</button>
+            <button class="drop-option" type="button" data-value="face" data-part="Photo Kind Option">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg>Face</button>
+          </div>
+        </div>
+      </div>
+      <div class="lapse-room">
+        <div id="lapse-stage" class="lapse-stage" data-part="Time-lapse Photo">
+          <canvas id="lapse-photo" class="lapse-photo" aria-hidden="true"></canvas>
+          <p id="lapse-empty" class="lapse-empty"></p>
+          <div class="lapse-read">
+            <div>
+              <span id="lapse-weight" class="lapse-weight" data-part="Photo Weight"></span>
+              <span id="lapse-change" class="lapse-change" data-part="Weight Change"></span>
+            </div>
+            <span id="lapse-day" class="lapse-day" data-part="Photo Day"></span>
+          </div>
+        </div>
+      </div>
+      <div id="lapse-foot" class="lapse-foot">
+        <button id="lapse-play" class="lapse-play" type="button" aria-label="Play" data-part="Play Button">
+          <svg class="lapse-play-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.6-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z" /></svg>
+          <svg class="lapse-pause-icon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2" /><rect x="13.5" y="5" width="4" height="14" rx="1.2" /></svg>
+        </button>
+        <div id="lapse-track" class="lapse-track" role="slider" tabindex="0" aria-label="Day" aria-valuemin="1" aria-valuemax="1" data-part="Time-lapse Strip">
+          <div id="lapse-days" class="lapse-layer"></div>
+          <div id="lapse-lit" class="lapse-layer lapse-lit"><div class="lapse-layer"></div></div>
+          <span id="lapse-here" class="lapse-here"></span>
+          <span id="lapse-head" class="lapse-head"><span id="lapse-dot" class="lapse-dot"></span></span>
+        </div>
+        <p id="lapse-hint" class="lapse-hint"></p>
+      </div>
+    </section>
 
     <!-- Photo Viewer: the photo grows out of its tile; drag it down to put it back -->
     <div id="photo-viewer" class="photo-viewer" role="dialog" aria-modal="true" aria-label="Photo" aria-hidden="true" inert data-part="Photo Viewer">

@@ -59,9 +59,10 @@ import {
 import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
+import { mountLapse } from './lapse.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.89.0';
+const APP_VERSION = '1.90.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1415,8 +1416,8 @@ window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
 const FIELD_HOLD_MS = 250; // a finger resting this long in the field being typed in moves the cursor
 const PULL_CLICK_MS = 60; // a mouse let go on the button it pulled by still sends a click
 
-// A finger that is already turning the dial or the ring, holding a stepper, or on a food
-const isFingerTaken = () => Boolean(dialDrag || ringDrag || stepTouch?.isHeld || food.holdsFinger());
+// A finger that is already turning the dial or the ring, holding a stepper, on a food, or going through photos
+const isFingerTaken = () => Boolean(dialDrag || ringDrag || stepTouch?.isHeld || food.holdsFinger() || lapse.holdsFinger());
 
 function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) {
   let pull = null; // { x, y, t where the finger landed, isHeader, isField, isOn, from, base, dy, trail, height }
@@ -2359,6 +2360,9 @@ document.addEventListener('keydown', (e) => {
     document.documentElement.dataset.kbd = '1';
   }
   if (e.key === 'Escape' && viewerKind) closePhotoViewer();
+  else if (e.key === 'Escape' && lapse.isOpen()) {
+    if (!lapse.hasMenuOpen()) lapse.close();
+  }
   else if (e.key === 'Escape' && food?.overSheet()) food.closeOver();
   else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
   else if (e.key === 'Escape' && activeSheet) closeSheets();
@@ -3503,6 +3507,20 @@ food = mountFood({
   onPage,
 });
 
+/* The time-lapse of the check-in photos, opened from the Photos tab (lapse.js) */
+const lapse = mountLapse({
+  todayKey: () => todayKey,
+  entries: getActiveEntries,
+  photoKeys: () => photoIndex,
+  readPhoto,
+  attachDropdown,
+  attachSheetDrag,
+  reduceMotion,
+  hideToast,
+  swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
+});
+$('lapse-btn').addEventListener('click', lapse.open);
+
 /* Settings Actions */
 function setCalorieTarget(nextTarget) {
   if (guardDomainMutation('Change calorie target')) {
@@ -3582,6 +3600,7 @@ function syncToday() {
     syncLogSheetFields();
   }
   nameViewerDay();
+  lapse.syncToday();
   food.syncToday(previousKey);
   renderAll();
 }

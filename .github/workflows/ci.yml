@@ -31,6 +31,7 @@ jobs:
           node --check food-scan.js
           node --check food-ean.js
           node --check photos.js
+          node --check lapse.js
           node --check backup.js
           node --check app.js
           node --check dev-mode.js

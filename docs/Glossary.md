@@ -154,9 +154,26 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
 | Body Photo Tile | Takes the body photo, or shows a tick and opens it once taken | `#photo-slot-body` in `index.html` |
 | Face Photo Tile | Takes the face photo, or shows a tick and opens it once taken | `#photo-slot-face` in `index.html` |
+| Time-lapse Button | Opens the Time-lapse Screen | `#lapse-btn` in `index.html` |
 | Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu | `#photo-input` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
+
+## Time-lapse Screen
+
+| Plain name | What it is | In code |
+| :--- | :--- | :--- |
+| Time-lapse Screen | Card with the check-in photos of one kind, day by day; swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js` |
+| Close Time-lapse Button | Goes back to the Photos tab | `#lapse-close` in `index.html` |
+| Photo Kind Menu | Says Body or Face and opens the Photo Kind Popover | `#lapse-kind-btn` in `index.html` |
+| Photo Kind Popover | Solid dark grey menu under Photo Kind Menu, with a tick at the kind shown | `#lapse-kind-list` in `index.html` |
+| Photo Kind Option | Body or Face inside Photo Kind Popover | `#lapse-kind-list .drop-option` in `index.html` |
+| Time-lapse Photo | The photo of the day; a tap plays or stops, a finger sideways goes through them one by one | `#lapse-stage` in `index.html` |
+| Photo Weight | The weight of the photo's day, or in grey the weigh-in before it | `#lapse-weight` in `index.html` |
+| Weight Change | The change since the first photo with a weight, or the date of the earlier weigh-in | `#lapse-change` in `index.html` |
+| Photo Day | The day the photo belongs to | `#lapse-day` in `index.html` |
+| Play Button | Plays the photos from the first, or on from the one shown; stops them | `#lapse-play` in `index.html` |
+| Time-lapse Strip | The weight line over a cell for each day from the first photo to the last; a finger on it goes to that day | `#lapse-track` in `index.html` |
 
 ## Photo Viewer
 
