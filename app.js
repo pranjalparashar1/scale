@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.5';
+const APP_VERSION = '1.101.6';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3707,13 +3707,15 @@ function syncToday() {
 }
 
 /* A day picked long ago should not quietly receive the next entry, and after a while away Scale is on
-   the logbook again, ready for a food */
+   the logbook again, ready for a food. Add food, if it was left open, is on the meal of the hour again */
 const RELEASE_AFTER_MS = 10 * 60 * 1000;
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-  } else if (!activeSheet && !food.overSheet() && Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+  } else if (Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+    food.syncMeal();
+    if (activeSheet || food.overSheet()) return;
     showPage(true, false);
     if (!getActiveDateKey()) return;
     releaseDay();
