@@ -4659,7 +4659,7 @@ p.align-more {
 .protein-badge-bowl {
   fill: none;
   stroke: var(--accent-text);
-  stroke-width: 2.6;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
