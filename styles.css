@@ -1208,6 +1208,7 @@ html[data-kbd] :focus-visible {
   font-weight: 700;
 }
 
+.cal-cell.status-short .cal-day-num,
 .cal-cell.status-over .cal-day-num {
   color: #ffffff;
   font-weight: 700;
