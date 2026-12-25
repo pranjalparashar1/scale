@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.2';
+const APP_VERSION = '1.101.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3577,7 +3577,15 @@ async function saveCameraPhoto(kind, dateKey, record) {
   showToast(`${PHOTO_NAMES[kind]} photo replaced.`, {
     duration: 6000,
     action: 'Undo',
-    onClick: () => writePhoto(key, before).then(lapse.refresh, showPhotoProblem),
+    onClick: async () => {
+      try {
+        await writePhoto(key, before);
+        if (viewerKey === key) await showViewerRecord(before);
+        lapse.refresh();
+      } catch (err) {
+        showPhotoProblem(err);
+      }
+    },
   });
   return true;
 }
