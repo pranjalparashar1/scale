@@ -44,6 +44,14 @@ test('1.83.0: a backup holds the time of each weigh-in', async () => {
   assert.deepEqual(back.state.entries, entries);
 });
 
+test('1.94.0: a backup holds the photo outlines, and one from before them restores with none', async () => {
+  const outlines = { face: { head: [150, 70], chin: [150, 280], eyeL: [120, 170] } };
+  const state = { settings: {}, entries: {} };
+  const back = await readBackup(join(buildBackup({ state, outlines, photos: [], appVersion: '1.94.0' })));
+  assert.deepEqual(back.outlines, outlines);
+  assert.deepEqual((await readBackup(fs.readFileSync('tests/fixtures/scale-backup-v2.zip'))).outlines, {});
+});
+
 // Never change tests/fixtures/scale-backup-v2.zip either
 test('1.44.0: a version 2 backup file still restores', async () => {
   const back = await readBackup(fs.readFileSync('tests/fixtures/scale-backup-v2.zip'));

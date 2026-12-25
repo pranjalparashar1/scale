@@ -485,11 +485,11 @@ export function mountLapse(app) {
   function setView(next) {
     view = next;
     ui.sheet.dataset.view = view;
-    ui.title.textContent = view === 'align' ? 'New photo' : 'Time-lapse';
     if (view === 'align') {
       stopMotion();
       align.open(kind, alignDay);
     } else {
+      ui.title.textContent = 'Time-lapse';
       show();
     }
   }
@@ -556,8 +556,10 @@ export function mountLapse(app) {
     openAlign,
     close,
     isOpen: () => isOpen,
-    hasMenuOpen: () => ui.kind.classList.contains('is-open'),
-    holdsFinger: () => Boolean(finger?.isOn),
+    hasMenuOpen: () => Boolean(ui.sheet.querySelector('.drop.is-open')),
+    holdsFinger: () => Boolean(finger?.isOn) || align.outline.holdsFinger(),
+    outlines: align.outline.all,
+    addOutlines: align.outline.addMissing,
     // The iPhone's own menu has given a photo, or was closed without one
     onPicked: align.onPicked,
     onPickCancel: align.resume,

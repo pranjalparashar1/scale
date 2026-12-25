@@ -4,6 +4,7 @@
 // version 1 file kept in tests/fixtures; never change that file, add a new one instead.
 // No DOM here, so the same code runs in the app and in the tests.
 import { emptyFoodLog, sanitizeFoodLog } from './food-core.js';
+import { sanitizeOutlines } from './outline.js';
 import { parseSavedState } from './scale-core.js';
 
 export const BACKUP_FORMAT = 'scale-backup';
@@ -18,7 +19,7 @@ To put it back, open Scale, tap Settings, then Restore from backup, and choose t
 Restoring adds anything the phone is missing and never removes what is already there.
 
 The photos folder holds the daily check-in photos as ordinary JPEG files.
-scale-backup.json holds the weights, calories, sleep, foods and settings.
+scale-backup.json holds the weights, calories, sleep, foods, settings and photo outlines.
 `;
 
 /* CRC-32, needed by the zip format */
@@ -158,7 +159,7 @@ function photoFileName(key) {
 }
 
 // Builds the backup's files. photos is [{ key, record }] with records as photos.js stores them.
-export function buildBackup({ state, food, photos, appVersion, now = new Date() }) {
+export function buildBackup({ state, food, outlines, photos, appVersion, now = new Date() }) {
   const encoder = new TextEncoder();
   const manifest = {
     format: BACKUP_FORMAT,
@@ -167,6 +168,7 @@ export function buildBackup({ state, food, photos, appVersion, now = new Date() 
     savedAt: now.toISOString(),
     state: { settings: state.settings, entries: state.entries },
     food: food ?? emptyFoodLog(),
+    outlines: outlines ?? {}, // since 1.94.0; earlier versions pass over it
     photos: photos.map(({ key, record }) => ({
       key,
       file: photoFileName(key),
@@ -191,7 +193,7 @@ export class BackupError extends Error {
   }
 }
 
-// Reads a backup of any version up to this one into { savedAt, state, food, photos: [{ key, record }] }
+// Reads a backup of any version up to this one into { savedAt, state, food, outlines, photos: [{ key, record }] }
 export async function readBackup(buffer) {
   let zip;
   try {
@@ -236,5 +238,5 @@ export async function readBackup(buffer) {
       },
     });
   }
-  return { savedAt: manifest.savedAt, state, food, photos };
+  return { savedAt: manifest.savedAt, state, food, outlines: sanitizeOutlines(manifest.outlines), photos };
 }

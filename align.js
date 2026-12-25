@@ -1,5 +1,7 @@
 // Align: a live camera with a fixed outline to stand or fit into, one for the body and one for the face, so
-// each photo is taken from the same place. The frame is only kept, on the phone, once "Use photo" is tapped.
+// each photo is taken from the same place. The owner can set the outline themselves (outline.js). The frame is only kept, on the phone, once "Use photo" is tapped.
+
+import { mountOutline } from './outline.js';
 
 const SHAPE = 3 / 4; // width to height, as the iPhone's own photos held upright
 const PREFS_KEY = 'scale.v1.align';
@@ -39,6 +41,7 @@ export function readPrefs(text) {
 export function mountAlign(app, onDone) {
   const $ = (id) => document.getElementById(id);
   const ui = {
+    title: $('lapse-title'),
     stage: $('align-stage'),
     live: $('align-live'),
     still: $('align-still'),
@@ -51,6 +54,14 @@ export function mountAlign(app, onDone) {
     turn: $('align-turn'),
     retake: $('align-retake'),
     use: $('align-use'),
+    outlineMenu: $('align-outline'),
+    outlineLabel: $('align-outline-label'),
+    outlineLast: $('align-outline-last'),
+    outlineSwap: $('align-outline-swap'),
+    posing: $('align-posing'),
+    stopPosing: $('align-stop-posing'),
+    mark: $('align-mark'),
+    marked: $('align-marked'),
   };
 
   let prefs = readPrefs(app.read(PREFS_KEY));
@@ -61,16 +72,24 @@ export function mountAlign(app, onDone) {
   let isMirrored = true;
   let isSaving = false;
   let frontId = null; // the normal front camera, once it had to be looked for
+  let isPosing = false; // the next photo is for the owner's outline
+  let isShotOnStill = false; // the photo being tapped was just taken, so it can still be the day's
 
-  // starting, live, taken, paused (the picker is open, or iOS took the camera away) or blocked
+  // starting, live, taken, marking (the outline is tapped on a photo), paused (the picker is open, or iOS took
+  // the camera away) or blocked
   function setState(state) {
     ui.stage.dataset.state = state;
     ui.foot.dataset.state = state;
     ui.shutter.disabled = state === 'starting' || state === 'blocked';
     ui.turn.disabled = state === 'starting' || state === 'blocked';
     ui.problem.hidden = state !== 'blocked';
+    showTitle();
   }
   const state = () => ui.stage.dataset.state;
+
+  function showTitle() {
+    if (target) ui.title.textContent = isPosing || state() === 'marking' ? 'Your outline' : 'New photo';
+  }
 
   function stopCamera() {
     turn += 1;
@@ -172,8 +191,109 @@ export function mountAlign(app, onDone) {
       context.scale(-1, 1);
     }
     context.drawImage(video, x, y, w, h, 0, 0, canvas.width, canvas.height);
+    ui.marked.hidden = true;
+    ui.mark.hidden = false;
     setState('taken');
+    if (isPosing) {
+      setPosing(false);
+      mark(true);
+    }
   }
+
+  function backToCamera() {
+    if (stream?.active) setState('live');
+    else startCamera();
+  }
+
+  /* The owner's outline: tapped on a photo taken for it, on the shot just taken, or on the last photo kept */
+  const outline = mountOutline(app, ui.still, (isSaved) => {
+    showOutlineChoices();
+    if (!isShotOnStill) {
+      backToCamera();
+      return;
+    }
+    ui.marked.hidden = !isSaved;
+    ui.mark.hidden = isSaved;
+    setState('taken');
+  });
+
+  function mark(isShot) {
+    isShotOnStill = isShot;
+    outline.start(target.kind);
+    setState('marking');
+  }
+
+  function setPosing(on) {
+    isPosing = on;
+    ui.stage.classList.toggle('is-posing', on);
+    ui.foot.classList.toggle('is-posing', on);
+    ui.posing.hidden = !on;
+    ui.stopPosing.hidden = !on;
+    ui.outlineMenu.hidden = on;
+    showTitle();
+  }
+
+  const lastPhoto = () => [...app.photoKeys()].filter((key) => key.endsWith(`/${target.kind}`)).sort().at(-1);
+
+  function showOutlineChoices() {
+    const { kind } = target;
+    const words = outline.has(kind) ? 'Change outline' : 'Set your own outline';
+    ui.outlineLabel.textContent = words;
+    ui.mark.textContent = words;
+    ui.outlineLast.hidden = !lastPhoto();
+    ui.outlineSwap.hidden = !outline.has(kind);
+    ui.outlineSwap.textContent = outline.isShown(kind) ? 'Show the standard outline' : 'Show my own outline';
+  }
+
+  async function markLastPhoto() {
+    const mine = target;
+    let picture = null;
+    try {
+      const record = await app.readPhoto(lastPhoto());
+      picture = await createImageBitmap(new Blob([record.bytes], { type: record.type || 'image/jpeg' }));
+    } catch {
+      if (target === mine) app.say('That photo couldn’t be opened. Take a new one.');
+      return;
+    }
+    if (target !== mine || state() === 'taken' || state() === 'marking') {
+      picture.close();
+      return;
+    }
+    // Whole inside the frame, as the time-lapse shows it
+    const canvas = ui.still;
+    [canvas.width, canvas.height] = [810, 1080];
+    const k = Math.min(canvas.width / picture.width, canvas.height / picture.height);
+    const [w, h] = [picture.width * k, picture.height * k];
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(picture, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    picture.close();
+    mark(false);
+  }
+
+  app.attachDropdown(ui.outlineMenu, {
+    name: 'Outline',
+    onPick(choice) {
+      if (choice === 'new') {
+        setPosing(true);
+      } else if (choice === 'last') {
+        markLastPhoto();
+      } else {
+        outline.swap(target.kind);
+        showOutlineChoices();
+      }
+    },
+  });
+  // With nothing to choose between, straight on to the photo
+  ui.outlineMenu.addEventListener('click', (e) => {
+    if (lastPhoto() || outline.has(target.kind)) return;
+    e.stopPropagation();
+    setPosing(true);
+  }, { capture: true });
+  ui.stopPosing.addEventListener('click', () => setPosing(false));
+  ui.mark.addEventListener('click', () => {
+    if (state() === 'taken' && !isSaving) mark(true);
+  });
 
   async function keep() {
     if (state() !== 'taken' || isSaving) return;
@@ -194,12 +314,17 @@ export function mountAlign(app, onDone) {
     const isNew = !target;
     target = { kind, dateKey };
     ui.stage.dataset.kind = kind;
+    outline.leave();
+    setPosing(false);
+    showOutlineChoices();
     if (isNew || state() !== 'live') startCamera();
   }
 
   function close() {
     if (!target) return;
     target = null;
+    outline.leave();
+    setPosing(false);
     stopCamera();
     setState('paused');
   }
@@ -218,10 +343,7 @@ export function mountAlign(app, onDone) {
     startCamera();
   });
   ui.shutter.addEventListener('click', shoot);
-  ui.retake.addEventListener('click', () => {
-    if (stream?.active) setState('live');
-    else startCamera();
-  });
+  ui.retake.addEventListener('click', backToCamera);
   ui.use.addEventListener('click', keep);
   ui.library.addEventListener('click', pick);
   ui.phoneCamera.addEventListener('click', pick);
@@ -231,7 +353,7 @@ export function mountAlign(app, onDone) {
     if (!target) return;
     if (document.hidden) {
       stopCamera();
-      if (state() !== 'taken' && state() !== 'blocked') setState('paused');
+      if (!['taken', 'marking', 'blocked'].includes(state())) setState('paused');
     } else if (state() === 'paused') {
       startCamera();
     }
@@ -248,5 +370,6 @@ export function mountAlign(app, onDone) {
     resume: () => {
       if (target && state() === 'paused') startCamera();
     },
+    outline,
   };
 }

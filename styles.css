@@ -2755,15 +2755,16 @@ body {
 }
 
 .align-stage[data-state="live"] .align-live,
-.align-stage[data-state="taken"] .align-still {
+.align-stage:is([data-state="taken"], [data-state="marking"]) .align-still {
   opacity: 1;
 }
 
 /* The shot is there at once, over the camera that goes on behind it */
-.align-stage[data-state="taken"] .align-still {
+.align-stage:is([data-state="taken"], [data-state="marking"]) .align-still {
   transition: none;
 }
 
+.align-stage.is-posing .align-guides,
 .align-stage:is([data-state="taken"], [data-state="blocked"]) .align-guides,
 .align-stage[data-kind="face"] .align-outline-body,
 .align-stage:not([data-kind="face"]) .align-outline-face {
@@ -2782,6 +2783,65 @@ body {
 .align-outline use:first-child {
   stroke: rgba(0, 0, 0, 0.5);
   stroke-width: 5;
+}
+
+/* Tapping the owner's own outline: the lines over the photo, a dot at each place, and a loupe beside the finger */
+.align-stage[data-state="marking"] .align-guides {
+  z-index: 1;
+}
+
+.align-stage[data-state="marking"] .align-outline {
+  stroke-width: 1.8;
+}
+
+.outline-dots circle {
+  fill: #fff;
+  stroke: rgba(0, 0, 0, 0.7);
+  stroke-width: 1.5;
+}
+
+.outline-dots .is-held {
+  visibility: hidden;
+}
+
+.outline-pad {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.align-stage:not([data-state="marking"]) .outline-pad {
+  display: none;
+}
+
+.outline-loupe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 112px;
+  height: 112px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.outline-loupe.is-on {
+  opacity: 1;
+}
+
+.align-posing {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  padding: 14px 14px 34px;
+  background: linear-gradient(rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.62) 60%, transparent);
+  font-size: 15px;
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 .align-problem {
@@ -2815,10 +2875,89 @@ body {
   display: grid;
   align-items: center;
   justify-items: center;
+  align-content: center;
 }
 
 .align-shoot {
   grid-template-columns: 1fr auto 1fr;
+  row-gap: 4px;
+}
+
+/* Under the buttons: the way to an outline of one's own */
+.align-more {
+  grid-column: 1 / -1;
+}
+
+p.align-more {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 44px;
+}
+
+.align-more .drop-btn {
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.align-more .drop-list {
+  bottom: calc(100% + 4px);
+  left: 50%;
+  width: 216px;
+  margin-left: -108px;
+  overflow: clip;
+  transform-origin: 50% 100%;
+}
+
+.align-more .drop-option {
+  height: 48px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+.align-more .drop-option[hidden] {
+  display: none;
+}
+
+.lapse-sheet:has(.align-more.is-open) .lapse-room {
+  opacity: 0.55;
+}
+
+.align-foot[data-state="blocked"] .align-more {
+  visibility: hidden;
+}
+
+.align-marking {
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 10px;
+}
+
+.align-marking .primary-btn {
+  width: 100%;
+}
+
+.primary-btn.is-grey {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.primary-btn:disabled {
+  opacity: 0.35;
+}
+
+/* Two lines of room, so the buttons stay where they are from one question to the next */
+.outline-ask {
+  grid-column: 1 / -1;
+  display: grid;
+  place-content: center;
+  min-height: 46px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 23px;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .align-answer {
@@ -2830,8 +2969,9 @@ body {
   width: 100%;
 }
 
-.align-foot[data-state="taken"] .align-shoot,
-.align-foot:not([data-state="taken"]) .align-answer {
+.align-foot:is([data-state="taken"], [data-state="marking"]) .align-shoot,
+.align-foot:not([data-state="taken"]) .align-answer,
+.align-foot:not([data-state="marking"]) .align-marking {
   visibility: hidden;
 }
 
