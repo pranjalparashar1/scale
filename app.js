@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.3';
+const APP_VERSION = '1.101.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1889,6 +1889,7 @@ els.photoInput.addEventListener('change', async () => {
     // The EXIF block sits at the start of the file; a selfie taken just now is turned to match its preview
     const info = readJpegCameraInfo(await file.slice(0, 256 * 1024).arrayBuffer());
     const record = await shrinkPhoto(file, { mirror: shouldMirrorSelfie(info, new Date()) });
+    const before = photoIndex.has(key) ? await readPhoto(key) : null;
     await writePhoto(key, record);
     photoIndex.add(key);
     requestDurableStorage();
@@ -1896,6 +1897,7 @@ els.photoInput.addEventListener('change', async () => {
     photoSaving.delete(key);
     renderPhotoSlots(pick.dateKey === logSheetDateKey ? pick.kind : null);
     lapse.onPicked();
+    if (before) offerOldPhoto(pick.kind, key, before);
   } catch (err) {
     photoSaving.delete(key);
     renderPhotoSlots();
@@ -3555,7 +3557,7 @@ food = mountFood({
   showDay: showLogDay,
 });
 
-// Keeps a photo from Scale's own camera. The one it takes the place of can be brought back
+// Keeps a photo from Scale's own camera
 async function saveCameraPhoto(kind, dateKey, record) {
   if (guardDomainMutation(`Save ${kind} photo`)) return true;
   const key = photoKey(dateKey, kind);
@@ -3572,7 +3574,12 @@ async function saveCameraPhoto(kind, dateKey, record) {
   photoIndex.add(key);
   requestDurableStorage();
   renderPhotoSlots(dateKey === logSheetDateKey ? kind : null);
-  if (!before) return true;
+  if (before) offerOldPhoto(kind, key, before);
+  return true;
+}
+
+// Says a photo took another's place, with a tap to bring that one back
+function offerOldPhoto(kind, key, before) {
   undoUntil = performance.now() + 6000;
   showToast(`${PHOTO_NAMES[kind]} photo replaced.`, {
     duration: 6000,
@@ -3587,7 +3594,6 @@ async function saveCameraPhoto(kind, dateKey, record) {
       }
     },
   });
-  return true;
 }
 
 /* The photo card: a new photo taken in an outline, and all of them as a time-lapse (lapse.js) */
