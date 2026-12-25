@@ -177,7 +177,18 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Play Button | Plays the photos from the first, or on from the one shown; stops them | `#lapse-play` in `index.html` |
 | Time-lapse Strip | The weight line over a cell for each day from the first photo to the last; a finger on it goes to that day | `#lapse-track` in `index.html` |
 | Camera View | What the camera sees in Align, under the Outline; once taken, the shot itself | `#align-stage` in `index.html`, `align.js` |
-| Outline | The white outline to stand or fit into, one for Body and one for Face | `.align-guides` in `index.html` |
+| Outline | The white outline to stand or fit into, one for Body and one for Face: the standard one, or the owner's own | `.align-guides` in `index.html`, `outline.js` |
+| Outline Menu | Under the Shutter Button: "Set your own outline", or "Change outline" once there is one | `#align-outline` in `index.html` |
+| Outline Popover | Its menu | `#align-outline-list` in `index.html` |
+| Outline Option | A row of it: take a new photo, use the last photo, or change between the standard outline and one's own | `.drop-option` in `index.html` |
+| Cancel Outline Button | Goes back to a normal photo before the one for the outline is taken | `#align-stop-posing` in `index.html` |
+| Outline On Shot Button | Under a shot just taken: tap the outline on it | `#align-mark` in `index.html` |
+| Outline Pad | The photo while the outline is tapped on it | `#outline-pad` in `index.html`, `outline.js` |
+| Loupe | The round close-up beside the finger while a dot is placed or moved | `#outline-loupe` in `index.html` |
+| Outline Question | Says which place to tap next | `#outline-ask` in `index.html` |
+| Outline Back Button | Takes back the last place; at the first one, leaves | `#outline-back` in `index.html` |
+| Not In Photo Button | Leaves out a place that the mirror cuts off | `#outline-skip` in `index.html` |
+| Save Outline Button | Keeps the outline | `#outline-save` in `index.html` |
 | Photo Library Button | Opens the Photo Picker from Align | `#align-library` in `index.html` |
 | Shutter Button | Takes the photo | `#align-shutter` in `index.html` |
 | Other Camera Button | Changes between the front and the back camera | `#align-turn` in `index.html` |

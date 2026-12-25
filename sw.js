@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   './photos.js',
   './lapse.js',
   './align.js',
+  './outline.js',
   './backup.js',
   './burn.js',
   `./app.js?v=${BUILD}`,

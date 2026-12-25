@@ -62,7 +62,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.93.2';
+const APP_VERSION = '1.94.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2237,7 +2237,7 @@ async function makeBackupFile() {
     const record = await readPhoto(key);
     if (record) photos.push({ key, record });
   }
-  const parts = buildBackup({ state: persisted, food: food.getLog(), photos, appVersion: APP_VERSION });
+  const parts = buildBackup({ state: persisted, food: food.getLog(), outlines: lapse.outlines(), photos, appVersion: APP_VERSION });
   return new File(parts, `Scale backup ${todayKey}.zip`, { type: 'application/zip' });
 }
 
@@ -2336,6 +2336,7 @@ els.restoreInput.addEventListener('change', async () => {
       photoIndex.add(key);
       photosAdded += 1;
     }
+    const outlinesAdded = lapse.addOutlines(backup.outlines);
     requestDurableStorage();
     renderAll();
     renderPhotoSlots();
@@ -2345,6 +2346,7 @@ els.restoreInput.addEventListener('change', async () => {
       daysAdded && countText(daysAdded, 'day'),
       foodDays && `food on ${countText(foodDays, 'day')}`,
       photosAdded && countText(photosAdded, 'photo'),
+      outlinesAdded && countText(outlinesAdded, 'photo outline'),
     ].filter(Boolean);
     const list = added.length > 2 ? `${added.slice(0, -1).join(', ')} and ${added.at(-1)}` : added.join(' and ');
     showToast(added.length ? `Restored ${list}.` : 'This phone already has everything in that backup.', {
@@ -3578,6 +3580,7 @@ const lapse = mountLapse({
   attachSheetDrag,
   reduceMotion,
   hideToast,
+  say: (message) => showToast(message, { duration: 4000 }),
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
 });
 $('lapse-btn').addEventListener('click', lapse.openLapse);
