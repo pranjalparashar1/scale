@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cutText, leaningBox, receiptTotals, tornEdge } from '../receipt.js';
+import { cutText, leaningBox, receiptTotal, tornEdge } from '../receipt.js';
 
 test('the torn edge has whole bites, as far from the left end as from the right', () => {
   for (const width of [300, 320, 340, 375]) {
@@ -28,13 +28,7 @@ test('a leaning paper gets the room its corners need', () => {
   assert.ok(slight.width > 360 && slight.width < 361);
 });
 
-test('the totals say what is left or over', () => {
-  assert.deepEqual(receiptTotals({ total: 1267, target: 2100, protein: 44.4 }), [
-    ['Total', '1,267 kcal'], ['Target', '2,100'], ['Left', '833'], ['Protein', '44 g'],
-  ]);
-  assert.deepEqual(receiptTotals({ total: 2300, target: 2100, protein: 0 })[2], ['Over', '200']);
-  assert.equal(receiptTotals({ total: 2300, target: 2100, protein: 0 }).length, 4);
-  assert.deepEqual(receiptTotals({ total: 1267, target: 2100, protein: 44.4, showProtein: true }), [
-    ['Total', '44 g', '1,267'], ['Target', '2,100'], ['Left', '833'],
-  ]);
+test('the total is the calories, with the protein only when it is asked for', () => {
+  assert.deepEqual(receiptTotal({ total: 1267, protein: 44.4 }), ['Total', '1,267 kcal']);
+  assert.deepEqual(receiptTotal({ total: 1267, protein: 44.4, showProtein: true }), ['Total', '44 g', '1,267']);
 });

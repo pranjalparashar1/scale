@@ -46,15 +46,9 @@ export function cutText(text, width, measure) {
   return `${text.slice(0, end).trimEnd()}…`;
 }
 
-/* What the receipt says under its foods. With a column of its own, the day's protein is under that
-   column, between the word and the calories, in place of on a line. */
-export function receiptTotals({ total, target, protein, showProtein = false }) {
-  return [
-    showProtein ? ['Total', grams(protein), number(total)] : ['Total', `${number(total)} kcal`],
-    ['Target', number(target)],
-    [total > target ? 'Over' : 'Left', number(Math.abs(target - total))],
-    ...(showProtein ? [] : [['Protein', grams(protein)]]),
-  ];
+/* The line under the foods. With a column for it, the day's protein stands between the word and the calories */
+export function receiptTotal({ total, protein, showProtein = false }) {
+  return showProtein ? ['Total', grams(protein), number(total)] : ['Total', `${number(total)} kcal`];
 }
 
 function tracePaper(ctx, w, h) {
@@ -73,13 +67,12 @@ function tracePaper(ctx, w, h) {
 }
 
 /* data: { date, groups: [{ name, kcal, protein, items: [{ name, amount, kcal, protein }] }], rest the calories typed in,
-   total, target, protein, showProtein whether each food says its protein }. Returns the leaning paper on a canvas, with that much black around it,
+   total, protein, showProtein whether each food says its protein }. Returns the leaning paper on a canvas, with that much black around it,
    or none and as wide as its print is meant to be read, or as its place on the page. */
 export function drawReceipt(data, margin = 0) {
-  const totals = receiptTotals(data);
   const foodsH = data.groups.reduce((sum, group) => sum + MEAL_H + group.items.length * ROW_H, 0)
     + Math.max(0, data.groups.length - 1) * MEAL_GAP + (data.rest !== 0 ? ROW_H + 6 : 0);
-  const paperH = TOP + HEAD_H + COLUMNS_H + foodsH + 20 + totals.length * ROW_H + BOTTOM;
+  const paperH = TOP + HEAD_H + COLUMNS_H + foodsH + 20 + ROW_H + BOTTOM;
 
   const canvas = document.createElement('canvas');
   const box = leaningBox(PAPER_W, paperH, TILT);
@@ -182,14 +175,12 @@ export function drawReceipt(data, margin = 0) {
   y += 10;
   rule(2, INK, []);
   y += 10;
-  totals.forEach(([name, ...values], n) => {
-    y += ROW_H / 2;
-    const font = n > 0 ? `400 13px ${MONO}` : `700 ${data.showProtein ? 14 : 16}px ${MONO}`; // 14 keeps the two sums apart
-    write(name, left, 'left', font);
-    write(values.at(-1), right, 'right', font);
-    if (values.length > 1) write(values[0], right - KCAL_W, 'right', font);
-    y += ROW_H / 2;
-  });
+  y += ROW_H / 2;
+  const [word, ...sums] = receiptTotal(data);
+  const font = `700 ${data.showProtein ? 14 : 16}px ${MONO}`; // 14 keeps the two sums apart
+  write(word, left, 'left', font);
+  write(sums.at(-1), right, 'right', font);
+  if (sums.length > 1) write(sums[0], right - KCAL_W, 'right', font);
 
   return canvas;
 }
