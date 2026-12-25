@@ -356,7 +356,7 @@ html[data-kbd] :focus-visible {
 
 .weight-header {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 6px;
@@ -503,6 +503,8 @@ html[data-kbd] :focus-visible {
   width: 100%;
   height: 100%;
   overflow: visible;
+  /* Today stays put as the days close up or spread out (CHART_PAD_R in app.js) */
+  transform-origin: calc(100% - 8px) 50%;
 }
 
 /* The stone (app.js, dropStone): a saved weight falls onto the line and lands with two rings */
@@ -793,34 +795,76 @@ html[data-kbd] :focus-visible {
   inset: -7px 0;
 }
 
-/* The gap under it belongs to the first row while the menu is open */
-.cal-view.is-open .drop-btn::before {
+/* The number of days on the graph, on the line of the weight: words and an arrow with no box. The
+   arrow ends over the graph's last bar, and the button adds nothing to the height of the line */
+.graph-range {
+  z-index: 4; /* its menu reaches over the calendar's button on a short screen */
+  margin: 0 2px -4px 0;
+}
+
+.graph-range .drop-btn {
+  height: 20px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.graph-range .drop-btn::before {
+  content: '';
+  position: absolute;
+  inset: -11px -10px -13px -14px;
+}
+
+/* These two menus open downward from the right end of their button. The gap under the button belongs
+   to the first row while the menu is open */
+:is(.cal-view, .graph-range).is-open .drop-btn::before {
   bottom: 0;
 }
 
-/* It grows from the middle of its button, 46 px from the right */
-.cal-view .drop-list {
+/* It grows from the middle of its button */
+:is(.cal-view, .graph-range) .drop-list {
+  --from-right: 46px;
   top: calc(100% + 8px);
   right: 0;
   width: 126px;
-  transform-origin: calc(100% - 46px) 0;
+  transform-origin: calc(100% - var(--from-right)) 0;
 }
 
-.cal-view .drop-option {
+.graph-range .drop-list {
+  --from-right: 32px;
+}
+
+:is(.cal-view, .graph-range) .drop-option {
   height: 41px;
   padding: 0 0 0 34px;
   font-size: 15px;
 }
 
-/* At least 44 px to tap: the rows reach 8 px past the menu, up to the button and down */
-.cal-view .drop-option::before {
+.graph-range .drop-option {
+  height: 44px;
+}
+
+/* At least 44 px to tap: the first and last rows reach 8 px past the menu, up to the button and down */
+:is(.cal-view, .graph-range) .drop-option:first-child::before {
   content: '';
   position: absolute;
   inset: -8px 0 0;
 }
 
-.cal-view .drop-option:last-child::before {
+:is(.cal-view, .graph-range) .drop-option:last-child::before {
+  content: '';
+  position: absolute;
   inset: 0 0 -8px;
+}
+
+.chart-wrap,
+.chart-foot {
+  transition: opacity 200ms ease;
+}
+
+.weight-panel:has(.graph-range.is-open) :is(.chart-wrap, .chart-foot) {
+  opacity: 0.55;
 }
 
 .cal-body {
