@@ -330,11 +330,10 @@ html[data-kbd] :focus-visible {
   transition: none;
 }
 
-/* Main Stage: the top bar, and under it two pages, the calendar and below it the logbook. They stand in
-   one native scroller that rests on either page. */
+/* Main Stage: three pages, the calendar, the number and the day's foods. They stand one above the other in
+   one native scroller that rests on any of them. */
 .main-stage {
   --dock-height: calc(66px + max(20px, env(safe-area-inset-bottom)));
-  --top-bar: 38px;
   position: relative;
   display: flex;
   flex: 1 1 0;
@@ -342,28 +341,14 @@ html[data-kbd] :focus-visible {
   min-height: 0;
 }
 
-/* Inside the scroller, so a swipe can start on it too */
-.pages > .top-bar {
-  position: sticky;
-  z-index: 5;
-  top: 0;
-  height: var(--top-bar);
-  /* The logo is tall to tap; over the edge it would make the scroller longer */
-  overflow: clip;
-  padding: 0 var(--edge-right) 0 var(--edge-left);
-  background: var(--bg);
-}
-
 .pages {
-  display: flex;
   flex: 1 1 0;
-  flex-direction: column;
   min-height: 0;
-  /* A swipe up or down, or the button in the top bar, goes from one to the other */
+  /* A swipe up or down goes to the next one, and the browser moves everything, also the number */
   overflow: hidden auto;
   overscroll-behavior: none;
-  scroll-padding-top: var(--top-bar);
   scroll-snap-type: y mandatory;
+  scroll-timeline: --pages y;
   scrollbar-width: none;
 }
 
@@ -379,19 +364,196 @@ html[data-kbd] :focus-visible {
 .page {
   position: relative;
   display: flex;
-  flex: 0 0 calc(100% - var(--top-bar));
   flex-direction: column;
-  min-width: 0;
-  min-height: 0;
+  height: 100%;
   padding: 0 var(--edge-right) 0 var(--edge-left);
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
 
-/* The page button shows where it goes */
-[data-page='log'] .to-logbook,
-[data-page='calendar'] .to-calendar {
+/* The number page and the foods under it. What both need stands still over them, and leaves with the number
+   page for the calendar */
+.log-pages {
+  --day-line: 0px;
+  display: grid;
+  grid-template: 50% 50% / 100%;
+  height: 200%;
+}
+
+.log-pages:has(> .log-over > .log-day:not([hidden])) {
+  --day-line: 44px;
+}
+
+.log-pages > .page {
+  grid-area: 1 / 1;
+  height: auto;
+  min-height: 0;
+}
+
+.log-pages > .food-card {
+  grid-row: 2;
+}
+
+.log-over {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  grid-area: 1 / 1 / 3 / 2;
+  height: 50%;
+  pointer-events: none;
+}
+
+.log-over button {
+  pointer-events: auto;
+}
+
+/* The day, only when it isn't today */
+.log-day {
+  position: absolute;
+  inset: 0 var(--edge-right) auto calc(var(--edge-left) + 8px);
+  display: flex;
+  align-items: center;
+  height: 44px;
+}
+
+.log-day[hidden] {
   display: none;
+}
+
+/* The one number. On its way to the foods it shrinks into their heading, moved by the scroll itself: --rest is
+   how far under the middle of the page it stands, --small how much of its size is left at the end. */
+.log-number,
+.log-number-path {
+  position: absolute;
+  inset: 0;
+}
+
+.log-number {
+  --rest: -133px;
+  --small: 0.38;
+  transition: transform 380ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Over Add food, in the middle of the room it leaves */
+[data-page='number'] .log-pages:has(> .has-room) .log-number {
+  transform: translate3d(0, calc(48px - var(--add-food-height) / 2), 0);
+}
+
+.log-number-path {
+  transform-origin: 0 0;
+}
+
+.log-number-btn {
+  position: absolute;
+  top: calc(50% + var(--rest));
+  left: calc(var(--edge-left) + 8px);
+  display: flex;
+  align-items: baseline;
+  color: var(--text);
+  font-size: min(34vw, 138px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 10,000 and more */
+.log-number-btn.is-long {
+  font-size: min(27vw, 110px);
+}
+
+.log-number-value {
+  margin-left: -0.04em;
+}
+
+.is-over > .log-number-value {
+  color: var(--over);
+}
+
+.log-number-btn.is-pressed {
+  opacity: 0.6;
+}
+
+/* Under the number on its own page, beside it over the foods */
+.log-number-word {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  color: var(--text-dim);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.log-number-word.in-list {
+  position: static;
+  width: 0;
+  padding-left: 0.42em;
+  font-size: 0.385em;
+  opacity: 0;
+}
+
+@keyframes number-to-list {
+  to {
+    transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(var(--day-line) + 8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
+  }
+}
+
+@keyframes word-out {
+  to { opacity: 0; }
+}
+
+@keyframes word-in {
+  to { opacity: 1; }
+}
+
+@supports (animation-timeline: --pages) {
+  .log-number-path {
+    animation: number-to-list linear both;
+    animation-timeline: --pages;
+    animation-range: 50% 100%;
+  }
+
+  .log-number-word {
+    animation: word-out linear both;
+    animation-timeline: --pages;
+    animation-range: 50% 65%;
+  }
+
+  .log-number-word.in-list {
+    animation-name: word-in;
+    animation-range: 80% 100%;
+  }
+}
+
+/* A browser that can't tie them to the scroll moves them once the foods are more than half in view */
+@supports not (animation-timeline: --pages) {
+  .log-number-path,
+  .log-number-word {
+    transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
+  }
+
+  [data-page='list'] .log-number-path {
+    transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(var(--day-line) + 8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
+  }
+
+  [data-page='list'] .log-number-word {
+    opacity: 0;
+  }
+
+  [data-page='list'] .log-number-word.in-list {
+    opacity: 1;
+  }
+}
+
+/* Read by VoiceOver, never seen */
+.spoken-btn {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
 }
 
 .home-panels {
@@ -2322,33 +2484,6 @@ body {
     max-width: 900px;
   }
 
-  /* The day on the left, its calories on the right */
-  .food-top {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    column-gap: 24px;
-    align-items: center;
-    padding-block: 2px;
-  }
-
-  .food-day {
-    grid-row: 1 / 3;
-    padding-right: 44px;
-  }
-
-  .food-top .food-more,
-  .food-top .food-cancel-btn {
-    right: 0;
-  }
-
-  .food-total {
-    gap: 24px;
-  }
-
-  .food-total-kcal {
-    font-size: 32px;
-  }
-
   .home-panels {
     flex-direction: row;
     gap: 16px;
@@ -3226,23 +3361,22 @@ p.align-more {
   transition: none;
 }
 
-/* The logbook: the day with its calories, its foods, and along the bottom how they are shown and Add food */
+/* The day's foods: over them the number and the three dots, and along the bottom how they are shown and Add food */
 .food-top {
+  position: relative;
   flex: none;
-  padding: 10px 4px 8px;
+  /* So high that the amount being slid fits over the first food, clear of the thumb (placeReadout in food.js) */
+  height: max(126px, calc(var(--day-line) + 72px));
 }
 
-.food-day {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 40px;
-  margin-left: -4px;
+@media (orientation: landscape) and (max-height: 500px) {
+  .food-top {
+    height: calc(var(--day-line) + 72px);
+  }
 }
 
 .food-title {
-  margin: 0 4px;
+  margin: 0;
   font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -3256,53 +3390,17 @@ p.align-more {
   font-weight: 600;
 }
 
-.log-today-btn[hidden] {
-  display: none;
-}
-
-.log-today-btn.is-pressed,
-#food-total-btn.is-pressed {
+.log-today-btn.is-pressed {
   opacity: 0.6;
 }
 
-.food-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-#food-total-btn {
-  color: var(--text-dim);
-  font-size: 17px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.food-total-kcal {
-  color: var(--text);
-  font-size: 46px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.food-left {
-  font-size: 17px;
-  font-weight: 650;
-  color: var(--ok);
-  font-variant-numeric: tabular-nums;
-}
-
-.food-left.is-over {
-  color: var(--over);
-}
-
-.food-protein-row {
+/* What the foods come to, under the last one */
+.food-sum {
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 22px;
+  margin-top: 14px;
   font-size: 14px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
@@ -3312,7 +3410,7 @@ p.align-more {
   flex: 1 1 0;
   min-height: 0;
   overflow-x: clip;
-  /* At its top, a swipe down goes on to the calendar */
+  /* At its top, a swipe down goes on to the number */
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -3342,7 +3440,7 @@ p.align-more {
   pointer-events: none;
 }
 
-.food-actions > * {
+.food-actions > .is-shown {
   pointer-events: auto;
 }
 
@@ -3365,7 +3463,7 @@ p.align-more {
   transition: opacity 180ms ease, visibility 180ms, transform 150ms ease;
 }
 
-.food-actions.has-food:not(.has-pick-bar) .food-view {
+[data-page='list'] .food-actions.has-food:not(.has-pick-bar) .food-view {
   opacity: 1;
   visibility: visible;
 }
@@ -3602,7 +3700,7 @@ p.align-more {
 
 .food-top :is(.food-more, .food-cancel-btn) {
   position: absolute;
-  top: -2px;
+  top: calc(var(--day-line) + 12px);
   right: -11px;
 }
 
@@ -4599,7 +4697,7 @@ p.align-more {
   display: none;
 }
 
-.food-protein-row .balance svg {
+.food-sum .balance svg {
   width: 32px;
 }
 

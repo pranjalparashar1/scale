@@ -7,14 +7,14 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | App Shell | Root single-screen container | `.app-shell` in `index.html` |
-| Top Bar | Header holding Scale logo, Page Button and Settings; the same over both pages | `.top-bar` in `index.html` |
+| Top Bar | Header of the Calendar Page: Scale logo, Page Button and Settings | `.top-bar` in `index.html` |
 | Scale Logo | Brand mark and title; tap 5 times to toggle Developer Mode | `#brand-trigger` in `index.html` |
 | Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
 | Toast Button | The yellow word at the right end of a message, such as Undo; tapping the rest of the message only puts it away | `.toast-action` built by `showToast` in `app.js` |
-| Main Stage | Everything on the main screen: the Pages, with the Top Bar over them | `#main-stage` in `index.html` |
-| Pages | The Calendar Page and under it the Logbook Page, in a scroller that rests on either | `#pages` in `index.html` |
-| Page Button | Beside Settings: a calendar on the Logbook Page, a list on the Calendar Page; it goes to the other page | `#page-btn` in `index.html` |
+| Main Stage | Everything on the main screen: the Pages | `#main-stage` in `index.html` |
+| Pages | The Calendar Page, the Number Page and the Food List Page, one above the other in a scroller that rests on any of them | `#pages` in `index.html` |
+| Page Button | A list icon beside Settings; it goes to the Number Page | `#page-btn` in `index.html` |
 | Calendar Page | The graph, the calendar and the Quick-Log Dock | `#cal-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
@@ -62,19 +62,20 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Logbook Page | Where Scale opens: a day's calories and foods, meal by meal, with Add Food Button | `#food-card` in `index.html` |
-| Logbook Header | The day with its arrows, its kcal, what is left, and its protein | `#food-top` in `index.html` |
-| Logbook Previous Day Button | Shows the day before | `#log-prev-day` in `index.html` |
-| Logbook Next Day Button | Shows the day after; dimmed on today | `#log-next-day` in `index.html` |
-| Back To Today Button | Yellow word beside the arrows on any day but today | `#log-today-btn` in `index.html` |
-| Day Total Button | The day's kcal in large numbers; tapping it opens the Calories tab to type them | `#food-total-btn` in `index.html` |
-| Calories Left | How many kcal are left until the target, or how many over it, in red more than 100 over | `#food-left` in `index.html` |
-| Empty Logbook Line | One sentence on a day with nothing logged | `#food-none` in `index.html` |
-| Food List | The meals and foods on the Logbook Page | `#food-list` in `index.html` |
+| Number Page | Where Scale opens: the Logbook Number and Add Food Button, nothing else | `#number-page` in `index.html` |
+| Spoken Page Button | Two buttons VoiceOver reads on the Number Page, to the Calendar Page and the Food List Page; never seen | `.spoken-btn` in `index.html` |
+| Logbook Number | What is left of the day's target, or how far over it is, in red more than 100 over. It shrinks into the heading of the Food List Page as that comes up; tapping it there opens the Calories tab to type the day's calories | `#food-total-btn` in `index.html` |
+| Food List Page | A swipe up from the Number Page: the day's foods, meal by meal | `#food-card` in `index.html` |
+| Food List Header | The room for the Logbook Number, and the three dots | `#food-top` in `index.html` |
+| Back To Today Button | Yellow word beside the Logbook Day | `#log-today-btn` in `index.html` |
+| Logbook Day | The day the Number Page and the Food List Page show, at the top left; only when it isn't today | `#log-day` in `index.html` |
+| Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
+| Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
+| Day Sum | Under the last food: the day's kcal and protein, and its Protein Balance | built in `food.js` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens it on the Food Amount Sheet, tapping the amount does the same with the keyboard up to type another, holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
-| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Logbook Page, Export today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
+| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, Export today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
 | Food More Option | One of those: starts picking several foods, with none or all of them picked, or hands over the day's receipt as a picture (`receipt.js`) | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
 | Pick Bar | Stands in place of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
@@ -85,10 +86,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
 | Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
-| Food View Menu | Dropdown button that says how the Logbook Page shows the day and opens the Food View Popover | `#food-view-btn` in `index.html` |
+| Food View Menu | Dropdown button that says how the Food List Page shows the day and opens the Food View Popover | `#food-view-btn` in `index.html` |
 | Food View Popover | Solid dark grey menu over Food View Menu, By meal, By time and Biggest first, with a tick at the one shown | `#food-view-list` in `index.html` |
 | Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
-| Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Logbook Page | `#add-food-btn` in `index.html` |
+| Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |
 | Add Food Screen | Short card over the logbook that logs foods to the day shown; as high as the screen while searching, scanning or reading a label; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Chosen Meal | On the Add Food Screen, the name of the meal chosen in the Meal Icon Switcher | `#food-meal-name` in `index.html` |
 | Meal Icon Switcher | On the Add Food Screen: a rising sun, a full sun, a moon and an apple for the four meals; it opens on the meal of the hour, for a past day on its first empty meal | `#food-meals` in `index.html` |
@@ -120,11 +121,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | New Food Amount | How much you had | `#label-amount` in `index.html` |
 | New Food Line | What that amount comes to, or what can't be right | `#label-line` in `index.html` |
 | Add New Food Button | Keeps the food and logs it | `#label-save-btn` in `index.html` |
-| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the Add Food Screen, or over the Logbook Page |
+| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the Add Food Screen, or over the Food List Page |
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
-| Food Amount Sheet | One logged food, opened by tapping it on the Logbook Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
+| Food Amount Sheet | One logged food, opened by tapping it on the Food List Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces, in the field across from the food's name | `#set-input` and `#amount-input` in `index.html` |
 | Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
