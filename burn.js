@@ -217,10 +217,13 @@ export function planTarget({ kcal }, wantedGap) {
   const mostGap = Math.max(0, Math.min(BURN_GAP_MAX, burn - BURN.leastTarget));
   const gap = Math.min(wantedGap, mostGap);
   const kgAWeek = ((gap * 7) / BURN.kcalPerKg).toFixed(2);
+  let status = gap === 0 ? 'Your weight stays about the same.' : `About ${kgAWeek} kg lost a week.`;
+  // A burn this low mostly means food that wasn't logged, so nothing is said about the weight
+  if (burn < BURN.leastTarget) status = `Scale doesn’t set a target under ${formatCalories(BURN.leastTarget)}.`;
   return {
     gap,
     mostGap,
-    target: burn - gap,
-    status: gap === 0 ? 'Your weight stays about the same.' : `About ${kgAWeek} kg lost a week.`,
+    target: Math.max(BURN.leastTarget, burn - gap),
+    status,
   };
 }
