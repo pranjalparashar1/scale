@@ -70,7 +70,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Logbook Day | The day the Number Page and the Food List Page show, at the top left; only when it isn't today | `#log-day` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
-| Day Sum | Under the last food: the day's kcal and protein, and its Protein Balance | built in `food.js` |
+| Day Sum | Under the last food: the day's kcal and protein, and its Protein Tally | built in `food.js` |
 | Food Row | One logged food: name and kcal; tapping it opens it on the Food Amount Sheet, holding the kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it lifts it to another meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
@@ -84,7 +84,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Move To Meal Button | One of those meals; dimmed when all the picked foods are in it already | `.pick-meals` in `index.html` |
 | Delete Foods Button | Deletes the picked foods, with one Undo | `#pick-delete-btn` in `index.html` |
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
-| Protein Balance | Scale's logo as the protein rating of a food or a day, tipping towards protein at 1 and over | `buildBalance` in `food.js` |
+| Protein Tally | The protein rating of a food or a day as a battery of five cells, yellow at 1 and over | `buildTally` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Option | By meal, By time or Biggest first, in the Food More Popover of the Food List Page, with a tick at the one shown | `#food-more-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |

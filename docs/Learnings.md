@@ -69,7 +69,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **A control you set by hand must not travel with the hand.** The amount's readout follows the finger's row, which was fine for one quick slide and wrong for setting a number. The dial now has one place, by the search line, and a Cancel you can see.
 
 ## 2026-12-24: A mark on every row marks nothing (`v1.64.2`, `v1.64.10`)
-- **Show a badge only for the exception.** The protein balance stood on every logged food, grey and tipped nearly the same way on most, and the owner only read the one with a number. Kept for foods rated 1 or more, it points at something.
+- **Show a badge only for the exception.** The protein balance stood on every logged food, grey and tipped nearly the same way on most, and the owner only read the one with a number. Kept for foods rated 1 or more, it points at something. Since v1.117.0 the tally that replaced it stands on most foods again, because its levels can be told apart without a number.
 - **Check that a warning is seen, not only that it is sent.** "Couldn't save" was raised inside the save and covered in the same instant by "Weight saved.", so a full phone claimed success. Anything that reports a result must ask the save how it went.
 
 ## 2026-12-25: A page that grows out of a button by scrolling (`v1.78.0`)

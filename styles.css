@@ -3420,7 +3420,7 @@ p.align-more {
 .food-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 22px 60px;
+  grid-template-columns: minmax(0, 1fr) 24px 60px;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -3672,7 +3672,7 @@ p.align-more {
   transform: translate3d(32px, 0, 0);
 }
 
-.is-picking .food-row .balance {
+.is-picking .food-row .tally {
   opacity: 0;
 }
 
@@ -4018,7 +4018,7 @@ p.align-more {
 .food-option.is-missing {
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: minmax(0, 1fr) 22px 72px 42px;
+  grid-template-columns: minmax(0, 1fr) 24px 72px 42px;
   align-items: center;
   gap: 10px;
   min-width: 0;
@@ -4042,14 +4042,14 @@ p.align-more {
   white-space: normal;
 }
 
-.food-row > .balance,
-.food-option-main > .balance {
+.food-row > .tally,
+.food-option-main > .tally {
   grid-column: 2;
   justify-self: center;
 }
 
-.food-row[data-id]:not(:has(> .balance.is-good)) .food-name,
-.food-option:not(.is-new, .is-missing) .food-option-main:not(:has(> .balance.is-good)) .food-name {
+.food-row[data-id]:has(> .tally[hidden]) .food-name,
+.food-option-main:has(> .tally[hidden]) .food-name {
   grid-column: 1 / 3;
 }
 
@@ -4588,8 +4588,8 @@ p.align-more {
   font-variant-numeric: tabular-nums;
 }
 
-/* The protein balance: Scale's logo, tipping (buildBalance in food.js) */
-.balance {
+/* The protein tally: a battery that fills up with the rating (buildTally in food.js) */
+.tally {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -4598,46 +4598,43 @@ p.align-more {
   font-variant-numeric: tabular-nums;
 }
 
-.balance svg {
-  display: block;
-  width: 22px;
-  fill: currentColor;
-}
-
-.balance path {
-  opacity: 0.45;
-}
-
-.balance g {
-  transform-origin: 13px 7px;
-  /* It swings past and settles, as a balance does */
-  transition: transform 700ms cubic-bezier(0.3, 1.8, 0.5, 1);
-}
-
-.balance.is-good g {
-  fill: var(--accent);
-}
-
-.balance.is-none {
-  visibility: hidden;
-}
-
-/* With no number beside it, it only points out a good one */
-.balance:not(.has-number, .is-good) {
+.tally[hidden] {
   display: none;
 }
 
-.food-sum .balance svg {
-  width: 32px;
+.tally svg {
+  display: block;
+  width: 24px;
+  fill: currentColor;
 }
 
-.balance b {
+.tally-case {
+  fill: none;
+  stroke: currentColor;
+  opacity: 0.7;
+}
+
+/* The cells past the full ones. They fill from the left when the rating of the day changes */
+.tally-case ~ rect {
+  transition: opacity 200ms ease;
+}
+
+.tally[data-cells='0'] .tally-case ~ rect,
+.tally[data-cells='1'] .tally-case ~ rect:nth-of-type(n + 3),
+.tally[data-cells='2'] .tally-case ~ rect:nth-of-type(n + 4),
+.tally[data-cells='3'] .tally-case ~ rect:nth-of-type(n + 5),
+.tally[data-cells='4'] .tally-case ~ rect:nth-of-type(n + 6) {
+  opacity: 0;
+}
+
+.tally b {
   font-size: 17px;
   font-weight: 650;
   color: var(--text);
 }
 
-.balance.is-good b {
+.tally.is-good,
+.tally.is-good b {
   color: var(--accent);
 }
 
@@ -4655,12 +4652,8 @@ p.align-more {
   margin: 0;
 }
 
-.amount-sum .balance b {
+.amount-sum .tally b {
   font-size: 14px;
-}
-
-.amount-sum .balance.is-none {
-  display: none;
 }
 
 /* A new food from its label */
