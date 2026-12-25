@@ -65,7 +65,7 @@ export function mountAlign(app, onDone) {
   };
 
   let prefs = readPrefs(app.read(PREFS_KEY));
-  let target = null; // { kind, dateKey } while Align is open
+  let target = null; // { kind, dateKey } while Align is open, dateKey being the day the photo is taken
   let stream = null;
   let video = null;
   let turn = 0; // a camera that starts after it was no longer wanted is switched off again
@@ -191,6 +191,7 @@ export function mountAlign(app, onDone) {
       context.scale(-1, 1);
     }
     context.drawImage(video, x, y, w, h, 0, 0, canvas.width, canvas.height);
+    target.dateKey = app.todayKey(); // the camera may have been left open since yesterday
     ui.marked.hidden = true;
     ui.mark.hidden = false;
     setState('taken');
@@ -331,10 +332,10 @@ export function mountAlign(app, onDone) {
 
   // The iPhone's own menu, with its camera and the photo library. The camera is given up for it
   function pick() {
-    const { kind, dateKey } = target;
+    const { kind } = target;
     stopCamera();
     setState('paused');
-    app.pickPhoto(kind, dateKey);
+    app.pickPhoto(kind, app.todayKey());
   }
 
   ui.turn.addEventListener('click', () => {
