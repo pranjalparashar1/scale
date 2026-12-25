@@ -21,6 +21,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Reading Date | Day of the reading at the top when it is not today's | `#hero-date` in `index.html` |
+| Picked Day Metrics | Quiet single-line readout under the hero weight showing the picked day's date, calories and sleep when a day is tapped on the calendar or scrubbed on the graph | `#hero-metrics` in `index.html` |
 | Graph Range Menu | Compact grey range label on the right of the weight, such as `2w`, with no box or arrow; it says how far back the graph goes (or which month it shows) and opens the Graph Range Popover | `#graph-range-btn` in `index.html` |
 | Graph Range Popover | Solid dark grey menu under Graph Range Menu, 2 weeks, 1 month, 90 days, 1 year and All, with a tick at the one shown | `#graph-range-list` in `index.html` |
 | Graph Range Option | One selectable stretch of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |
@@ -49,13 +50,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
-| Quick-Log Dock | Along the bottom of the Calendar Page: three borderless tappable buttons showing the day's weight (`kg` in yellow), calories (`kcal` in green) and sleep (`6h 35m` in blue) without icons, plus the Calendar Add Button | `.log-dock` in `index.html` |
+| Quick-Log Dock | Along the bottom of the Calendar Page: holds only the right-aligned Calendar Add Button, leaving the bottom-left space open | `.log-dock` in `index.html` |
 | Calendar Add Button | The yellow plus; opens the Calendar Add Popover | `.cal-add .drop-btn` in `index.html` |
 | Calendar Add Popover | Solid dark grey menu over it, with Weight, Calories and Sleep | `#cal-add-list` in `index.html` |
 | Calendar Add Option | One of those three: Weight and Sleep open the Log Entry Sheet, Calories opens the Add Food Screen | `#cal-add-list .drop-option` in `index.html` |
-| Weight Log Button | The day's weight; opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
-| Calories Log Button | The day's calories; opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
-| Sleep Log Button | The day's sleep; opens Log Entry Sheet on Sleep tab | `#dock-sleep-btn` in `index.html` |
 
 ## Food
 

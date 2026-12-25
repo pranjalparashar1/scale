@@ -97,7 +97,7 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.doesNotMatch(css, /\.cal-bar\b/);
   assert.doesNotMatch(html, /seg-range|seg-detail|reset-all-btn|accountability-line|setting-hint|Morning · Weight|Night · Calories/);
   assert.doesNotMatch(js, /Daily Weigh-In Dot|✓/);
-  assert.match(html, /id="dock-cal-val"/);
+  assert.match(html, /id="hero-metrics"/);
   assert.match(js, /Weight Y-Axis/);
   assert.match(js, /function commitLogSheet\(\)[\s\S]*?releaseDay\(\);/);
   assert.match(js, /new ResizeObserver/);
@@ -110,7 +110,7 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.doesNotMatch(html, /class="stats-slot"|id="hero-sub"|id="inspector-close-btn"|class="section-title"/);
   assert.match(js, /scheduleMarkerFade/);
   assert.match(css, /--sleep:\s*#38bdf8;/);
-  assert.match(html, /id="dock-sleep-btn"/);
+  assert.match(html, /id="cal-add"/);
   assert.doesNotMatch(html + js, /sleep-graph-toggle|showSleepOnGraph/);
 });
 
