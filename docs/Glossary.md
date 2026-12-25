@@ -71,6 +71,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Picker | Solid dark grey menu under it with one month in the colours of the calendar; tapping a day shows its foods | `#day-picker` in `index.html`, filled by `day-picker.js` |
 | Day Picker Day | One day in it, with a white ring on the day shown | `.day-picker-day` built in `day-picker.js` |
 | Day Picker Arrow | To the month before or after, at the top right of the Day Picker | `.day-picker-arrow` built in `day-picker.js` |
+| Two Days | The day shown beside an earlier one, meal beside meal; opened by Compare two days in the Food More Popover | `#compare` in `index.html` |
+| Compared Day Button | A day's name at the top of its column; opens a Day Picker for that column | `.compare-name .drop-btn` in `index.html` |
+| Compare Arrow | Moves the earlier day by one; not on phones 360 px wide or less | `.compare-arrow` in `index.html` |
+| Compared Food | One food in a column; a tap opens its card | `.compare-row` built in `food.js` |
+| Compare Done Button | Yellow word at the bottom left that goes back to the foods | `#compare-done-btn` in `index.html` |
 | Back To Today Button | Yellow word, only when it isn't today: beside the Logbook Day on the Number Page, at the bottom left on the Food List Page | `#log-today-btn` and `#list-today-btn` in `index.html` |
 | Logbook Day | The day the Number Page shows, at the top left; only when it isn't today | `#log-day` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
@@ -80,8 +85,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
-| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, View today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
-| Food More Option | One of those: starts picking several foods, with none or all of them picked, or opens the Receipt Sheet | `.food-more .drop-option` in `index.html` |
+| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, View today’s receipt and Compare two days | `#food-more-list` and `#food-meal-more-list` in `index.html` |
+| Food More Option | One of those: starts picking several foods, with none or all of them picked, opens the Receipt Sheet, or shows Two Days | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
 | Pick Bar | Stands in place of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
 | Move Foods Button | Shows the four meals to move the picked foods to | `#pick-move-btn` in `index.html` |
@@ -130,6 +135,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
 | Receipt Sheet | The day's food as a receipt, opened from the Food More Popover | `#receipt-sheet` in `index.html` |
 | Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
+| Receipt Protein Switch | The iPhone's own switch, between the paper and Export: puts a column with each food's protein on the receipt or takes it off; remembered | `#receipt-protein` in `index.html` |
 | Export Receipt Button | Under it: hands the receipt to the phone's share sheet as a picture | `#receipt-export-btn` in `index.html` |
 | Food Amount Sheet | One logged food, opened by tapping it on the Food List Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |

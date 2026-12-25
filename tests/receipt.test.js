@@ -34,4 +34,7 @@ test('the totals say what is left or over', () => {
   ]);
   assert.deepEqual(receiptTotals({ total: 2300, target: 2100, protein: 0 })[2], ['Over', '200']);
   assert.equal(receiptTotals({ total: 2300, target: 2100, protein: 0 }).length, 4);
+  assert.deepEqual(receiptTotals({ total: 1267, target: 2100, protein: 44.4, showProtein: true }), [
+    ['Total', '44 g', '1,267'], ['Target', '2,100'], ['Left', '833'],
+  ]);
 });

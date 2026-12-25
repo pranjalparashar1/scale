@@ -356,8 +356,8 @@ html[data-kbd] :focus-visible {
   display: none;
 }
 
-/* While foods are picked, a swipe would undo the choice */
-.pages:has(.is-picking) {
+/* While foods are picked or two days are compared, a swipe would undo the choice */
+.pages:has(.is-picking, .is-comparing) {
   overflow: hidden;
 }
 
@@ -3368,6 +3368,12 @@ p.align-more {
   display: none;
 }
 
+/* Done stands there while two days are compared, and Today otherwise */
+.is-comparing .list-today-btn:not(.compare-done-btn),
+:not(.is-comparing) > .log-over .compare-done-btn {
+  display: none;
+}
+
 [data-page='list'] .food-actions:not(.has-pick-bar) .list-today-btn {
   opacity: 1;
   visibility: visible;
@@ -3476,12 +3482,12 @@ p.align-more {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  /* It reaches down to the plus here, and lies over it; the foods still end above the plus */
-  .food-card:has(.food-day.is-open) {
+  /* The menus reach down to the plus here, and lie over it; the foods still end above the plus */
+  .food-card:has(.drop.is-open) {
     z-index: 4;
   }
 
-  .food-card:has(.food-day.is-open) .log-stage {
+  .food-card:has(.drop.is-open) :is(.log-stage, .compare-body) {
     clip-path: inset(0 0 100px);
   }
 
@@ -3591,6 +3597,169 @@ p.align-more {
 /* At once, which the opacity of the list is not */
 .food-card:has(.food-top > .is-open) .food-list {
   filter: opacity(0.55);
+}
+
+/* Two days side by side, over the foods. The room between the columns is wider than any within one */
+.compare {
+  position: absolute;
+  z-index: 2;
+  inset: 0 var(--edge-right) 0 var(--edge-left);
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
+}
+
+.is-comparing .compare {
+  opacity: 1;
+  visibility: inherit;
+  transition: opacity 180ms ease;
+}
+
+.is-comparing .log-number {
+  visibility: hidden;
+}
+
+.compare-head,
+.compare-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 26px;
+}
+
+.compare-head {
+  flex: none;
+  z-index: 1;
+  padding-bottom: 14px;
+}
+
+.compare-name {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 48px;
+}
+
+.compare-name .drop-btn {
+  height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.compare-arrow {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 44px;
+  color: var(--text-dim);
+}
+
+.compare-arrow:first-child {
+  margin-left: -10px;
+}
+
+.compare-arrow:disabled {
+  opacity: 0.25;
+}
+
+.compare-arrow.is-pressed {
+  opacity: 0.6;
+}
+
+/* No room for them beside a date; the name opens the calendar all the same */
+@media (max-width: 360px) {
+  .compare-arrow {
+    display: none;
+  }
+}
+
+/* Each calendar keeps to its own edge of the screen, wherever the day's name stands */
+.compare-name .drop {
+  position: static;
+}
+
+.compare-name .day-picker {
+  right: auto;
+  left: -8px;
+  transform-origin: 60px 0;
+}
+
+.compare-side:last-child .day-picker {
+  right: -8px;
+  left: auto;
+  transform-origin: calc(100% - 130px) 0;
+}
+
+.compare-number {
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.compare-sum {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.compare-body {
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  padding-bottom: calc(var(--dock-height) + 20px);
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+
+.compare-body::-webkit-scrollbar {
+  display: none;
+}
+
+.compare:has(.is-open) .compare-body {
+  filter: opacity(0.55);
+}
+
+.compare-cell {
+  padding-bottom: 14px;
+}
+
+.compare-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  line-height: 28px;
+  text-align: left;
+}
+
+.compare-row > :last-child {
+  color: var(--text-dim);
+}
+
+.compare-row.is-pressed {
+  opacity: 0.6;
+}
+
+.compare-row.compare-meal,
+.compare-row.compare-meal > :last-child {
+  height: 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 18px;
 }
 
 /* Which meal the foods under it are, said as quietly as it can be read */
@@ -3767,6 +3936,12 @@ p.align-more {
   height: 44px;
   padding: 0 14px;
   font-size: 15px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .food-top .food-more .drop-option {
+    height: 40px;
+  }
 }
 
 .food-cancel-btn {
@@ -4093,7 +4268,7 @@ p.align-more {
 }
 
 /* Room under the day's foods while the card is up, so the last one can stand over it */
-.food-card.has-room .food-list {
+.food-card.has-room :is(.food-list, .compare-body) {
   padding-bottom: calc(var(--add-food-height) + 14px);
 }
 
@@ -4762,13 +4937,13 @@ p.align-more {
   max-height: calc(var(--screen) - var(--card-top));
 }
 
-.receipt-sheet :is(.sheet-handle, .sheet-footer) {
+.receipt-sheet :is(.sheet-handle, .receipt-protein, .sheet-footer) {
   flex: none;
 }
 
 .receipt-room {
   min-height: 0;
-  margin-bottom: 18px;
+  margin-bottom: 8px;
   overflow-y: auto;
   overscroll-behavior: none;
   scrollbar-width: none;
@@ -4782,6 +4957,17 @@ p.align-more {
 .receipt-paper { /* receipt.js sets its width */
   display: block;
   margin: 0 auto;
+}
+
+/* The whole line is the switch's target */
+.receipt-protein {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--text-dim);
+  font-size: 15px;
 }
 
 /* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */
