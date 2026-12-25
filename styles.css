@@ -678,9 +678,9 @@ html[data-kbd] :focus-visible {
   cursor: default;
 }
 
-/* A dropdown: a button that names what is shown now, and a dark see-through menu as wide as the button, with
-   a tick at the choice shown, while what it changes dims behind it. attachDropdown in app.js opens and
-   closes it. The menu opens down unless the place it stands in says otherwise */
+/* A dropdown: a button that names what is shown now, and a dark see-through menu a little wider than the
+   button, with a tick at the choice shown, while what it changes dims behind it. attachDropdown in app.js
+   opens and closes it. Where it stands says how wide the menu is, and which way it opens */
 .drop {
   --corner: var(--radius-tile);
   position: relative;
@@ -717,10 +717,8 @@ html[data-kbd] :focus-visible {
 }
 
 .drop-list {
+  --corner: var(--radius-button);
   position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  right: 0;
   border-radius: var(--corner);
   background: rgba(44, 44, 46, 0.82);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
@@ -729,7 +727,6 @@ html[data-kbd] :focus-visible {
   pointer-events: none;
   opacity: 0;
   transform: scale(0.8);
-  transform-origin: top;
   transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
 }
 
@@ -768,9 +765,9 @@ html[data-kbd] :focus-visible {
 
 .drop-option svg {
   position: absolute;
-  left: 10px;
+  left: 12px;
   top: 50%;
-  margin-top: -6px;
+  margin-top: -6.5px;
   visibility: hidden;
 }
 
@@ -803,13 +800,21 @@ html[data-kbd] :focus-visible {
   bottom: 0;
 }
 
-.cal-view .drop-option {
-  height: 36px;
-  padding: 0 0 0 28px;
-  font-size: 13px;
+/* It grows from the middle of its button, 46 px from the right */
+.cal-view .drop-list {
+  top: calc(100% + 8px);
+  right: 0;
+  width: 126px;
+  transform-origin: calc(100% - 46px) 0;
 }
 
-/* 44 px to tap: the rows reach 8 px past the menu, up to the button and down */
+.cal-view .drop-option {
+  height: 41px;
+  padding: 0 0 0 34px;
+  font-size: 15px;
+}
+
+/* At least 44 px to tap: the rows reach 8 px past the menu, up to the button and down */
 .cal-view .drop-option::before {
   content: '';
   position: absolute;
@@ -2479,8 +2484,8 @@ body {
 }
 
 /* How the card shows the day, only on the food page: on the first page the card's title is here. Its menu
-   opens upward, away from the dock, and every row is the size of the button. As wide as its longest choice
-   with the tick, so it never changes size */
+   opens upward, away from the dock, from the middle of the button. The button is wider than its longest
+   choice, so it never changes size */
 .food-view {
   --corner: var(--radius-button);
   min-width: 136px;
@@ -2495,26 +2500,25 @@ body {
   pointer-events: auto;
 }
 
-.food-view .drop-btn,
-.food-view .drop-option {
+.food-view .drop-btn {
   height: 44px;
   padding: 0 14px;
   font-size: 14px;
-}
-
-.food-view .drop-btn {
   background: var(--toast);
   color: var(--text);
 }
 
 .food-view .drop-list {
-  top: auto;
   bottom: calc(100% + 8px);
-  transform-origin: bottom;
+  left: 0;
+  width: 160px;
+  transform-origin: 68px 100%;
 }
 
 .food-view .drop-option {
-  padding: 0 0 0 34px;
+  height: 48px;
+  padding: 0 0 0 36px;
+  font-size: 16px;
 }
 
 .food-view .drop-option svg {
