@@ -398,9 +398,9 @@ html[data-kbd] :focus-visible {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-height: 0;
-  padding-bottom: 8px;
+  padding-bottom: 0;
 }
 
 /* Panels */
@@ -661,7 +661,7 @@ html[data-kbd] :focus-visible {
   flex-direction: column;
   overflow: clip;
   background: transparent;
-  padding: 6px 2px 4px;
+  padding: 2px 2px 0;
 }
 
 /* Fixed-Height Calendar Header (Month on left, 1-tap Calories/Sleep icon on right) */
@@ -671,7 +671,7 @@ html[data-kbd] :focus-visible {
   justify-content: space-between;
   gap: 8px;
   height: 36px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   flex-shrink: 0;
 }
 
@@ -911,7 +911,9 @@ html[data-kbd] :focus-visible {
   --from-right: 32px;
   top: calc(100% + 8px);
   right: 0;
-  width: 126px;
+  width: 156px;
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
   transform-origin: calc(100% - var(--from-right)) 0;
 }
 
@@ -1245,9 +1247,8 @@ html[data-kbd] :focus-visible {
   flex: none;
   justify-content: flex-end;
   align-items: center;
-  height: var(--dock-height);
-  padding-top: 6px;
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  padding-top: 2px;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
 }
 
 .cal-add .drop-btn,
