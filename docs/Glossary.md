@@ -154,7 +154,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
 | Body Photo Tile | Opens Align for today's body photo, or the Photo Picker for an earlier day's; once taken, shows a tick and opens the photo | `#photo-slot-body` in `index.html` |
 | Face Photo Tile | Opens Align for today's face photo, or the Photo Picker for an earlier day's; once taken, shows a tick and opens the photo | `#photo-slot-face` in `index.html` |
-| Time-lapse Button | Opens the Photo Card on Time-lapse | `#lapse-btn` in `index.html` |
+| Time-lapse Button | Opens the Photo Card as the time-lapse | `#lapse-btn` in `index.html` |
 | Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu, for an earlier day or from Align | `#photo-input` in `index.html` |
 | Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
 | Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
@@ -163,11 +163,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Photo Card | Card for the check-in photos of one kind: Align to take one, Time-lapse to see them day by day; swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js`, `align.js` |
+| Photo Card | Card that opens either to take a check-in photo (Align) or to see one kind day by day (Time-lapse); swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js`, `align.js` |
 | Close Photo Card Button | Goes back to the Photos tab | `#lapse-close` in `index.html` |
-| Photo Card Switcher | 2-way Align / Time-lapse switcher | `#lapse-view` in `index.html` |
-| Align Tab | Shows the camera with an outline to stand or fit into | `#lapse-view-align` in `index.html` |
-| Time-lapse Tab | Shows the photos day by day | `#lapse-view-lapse` in `index.html` |
 | Photo Kind Menu | Says Body or Face and opens the Photo Kind Popover | `#lapse-kind-btn` in `index.html` |
 | Photo Kind Popover | Solid dark grey menu under Photo Kind Menu, with a tick at the kind shown | `#lapse-kind-list` in `index.html` |
 | Photo Kind Option | Body or Face inside Photo Kind Popover | `#lapse-kind-list .drop-option` in `index.html` |

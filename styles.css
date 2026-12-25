@@ -2472,30 +2472,12 @@ body {
   margin-bottom: 10px;
 }
 
-.lapse-view {
+.lapse-top .sheet-title {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(180px, 100% - 138px);
-  grid-template-columns: 1fr 1fr;
   transform: translate(-50%, -50%);
-}
-
-/* The cross is narrower than the menu, so on a narrow phone it sits midway between them */
-@media (max-width: 380px) {
-  .lapse-view {
-    left: calc(50% - 23px);
-  }
-}
-
-.lapse-view .seg-thumb {
-  width: calc((100% - 6px) / 2);
-}
-
-.lapse-view .seg-btn {
-  height: 32px;
-  padding: 0;
-  font-size: 13px;
+  pointer-events: none;
 }
 
 .lapse-kind {
