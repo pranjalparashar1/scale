@@ -220,7 +220,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
-| Calorie Burn Setting | Row under the calorie target with the calories burned a day (TDEE), worked out from the food and weight logged | `.setting-burn` in `index.html` |
+| Calorie Burn Setting | Row under the calorie target with the calories burned a day (TDEE), worked out from the food and weight logged; all grey (`.is-locked`) until there is enough data | `#burn-row` in `index.html` |
 | Calorie Burn Value | The estimate, such as About 2,600; a range while it is early; empty until there is enough data | `#burn-value` in `index.html` |
 | Calorie Burn Status | The line under it: how many more days it needs, or its likely range, and how many days were skipped | `#burn-status` in `index.html` |
 | Calorie Gap Setting | Row under the burn, once there is one: how much less than the burn to eat, and the button that sets the target from it | `#gap-row` in `index.html` |
