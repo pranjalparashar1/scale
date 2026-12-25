@@ -71,3 +71,9 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-24: A mark on every row marks nothing (`v1.64.2`, `v1.64.10`)
 - **Show a badge only for the exception.** The protein balance stood on every logged food, grey and tipped nearly the same way on most, and the owner only read the one with a number. Kept for foods rated 1 or more, it points at something.
 - **Check that a warning is seen, not only that it is sent.** "Couldn't save" was raised inside the save and covered in the same instant by "Weight saved.", so a full phone claimed success. Anything that reports a result must ask the save how it went.
+
+## 2026-12-25: A page that grows out of a button by scrolling (`v1.78.0`)
+- **To let a swipe start on a bar that stands still, put the bar inside the scroller** (`position: sticky; bottom: 0`), and the browser scrolls from it as from anywhere else. Following the finger by script from the button would have been limited to the page's own rate.
+- **A snap page that ends above such a bar needs `scroll-margin-bottom` of the bar's height.** Safari's engine lets a tall page scroll freely only while it covers the whole scroller; in the last 80 px it no longer did, and the page jumped back to its top. `scroll-padding-bottom` fixed that in Chromium but not in WebKit. Seen in WebKitGTK 2.52.
+- **`overflow-x: clip` with `overflow-y: visible` can leave part of a scaled layer unpainted in Safari's engine.** Half of the food card stayed blank after it had grown, also at rest. `overflow: clip` both ways, on a box that reaches as far down as anything inside it moves, painted all of it. Seen in WebKitGTK 2.52 and not in Chromium, so look at every new layout in both. Not known whether the iPhone would have shown it.
+- **Snap to a box that is not itself transformed or sticky.** The card scales inside a plain wrapper, and the first page's resting point is a 1 px mark, so the resting points never move.

@@ -12,7 +12,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
 | Toast Button | The yellow word at the right end of a message, such as Undo; tapping the rest of the message only puts it away | `.toast-action` built by `showToast` in `app.js` |
-| Main Stage | Vertical scroller with two resting points: the Home Page and the Food Card | `#main-stage` in `index.html` |
+| Main Stage | Vertical scroller with two resting points, the Home Page and the Food Card, and the Quick-Log Dock standing still over both | `#main-stage` in `index.html` |
 | Home Page | The first page: Weight Card and Calories Card | `#home-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
@@ -49,17 +49,17 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid | `.cal-cell` in `app.js` |
-| Quick-Log Dock | Fixed bottom thumb-zone logging bar; its buttons glow faintly while a day is spotlit | `.log-dock` in `index.html` |
+| Quick-Log Dock | Bottom thumb-zone logging bar, on both pages; a swipe up from it brings the Food Card; its buttons glow faintly while a day is spotlit | `.log-dock` in `index.html` |
 | Weight Log Button | Opens Log Entry Sheet on Weight tab | `#dock-weight-btn` in `index.html` |
-| Calories Log Button | Opens Log Entry Sheet on Calories tab | `#dock-cal-btn` in `index.html` |
+| Calories Log Button | Tapped, opens Log Entry Sheet on Calories tab; swiped up, brings the Food Card, which its small handle hints at | `#dock-cal-btn` in `index.html` |
 | Sleep Log Button | Opens Log Entry Sheet on Sleep tab | `#dock-sleep-btn` in `index.html` |
 
 ## Food
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Food Card | The second page of the Main Stage: the day's foods, meal by meal; its head shows above the dock on the first | `#food-card` in `index.html` |
-| Food Header | The card's head, with the day, kcal and protein; tapping it goes to the card and back | `#food-head` in `index.html` |
+| Food Card | The second page of the Main Stage: the day's foods, meal by meal; out of sight on the first, and comes up out of the Calories Log Button | `#food-card` in `index.html` |
+| Food Header | The card's head, with the day, kcal and protein; tapping it goes back to the Home Page | `#food-head` in `index.html` |
 | Food List | The meals and foods on the Food Card | `#food-list` in `index.html` |
 | Food Row | One logged food: name, amount and kcal; tapping the name opens its nutrition details, tapping the amount opens its dial (or the Food Amount Sheet on the Food Card), holding the amount and sliding sideways changes it, pulling it left shows its Delete button, holding it picks it up | `.food-row` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
@@ -76,7 +76,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food View Menu | Dropdown button that says how the Food Card shows the day and opens the Food View Popover | `#food-view-btn` in `index.html` |
 | Food View Popover | Solid dark grey menu over Food View Menu, By meal, By time, Biggest first and As a receipt, with a tick at the one shown | `#food-view-list` in `index.html` |
 | Food View Option | One selectable view row inside Food View Popover | `#food-view-list .drop-option` in `index.html` |
-| Add Food Button | Opens the Add Food Screen; a compact plus icon at the same place on both pages | `#add-food-btn` in `index.html` |
+| Add Food Button | Opens the Add Food Screen; a compact plus icon on the food page, above the dock at the right | `#add-food-btn` in `index.html` |
 | Add Food Screen | Tall sheet that logs foods to one day and meal; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Food Date Switcher | Previous and next day on the Add Food Screen | `.date-switcher` in `index.html` |
 | Food Previous Day Button | Moves the Add Food Screen back one day | `#food-prev-day` in `index.html` |

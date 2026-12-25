@@ -64,8 +64,8 @@
         </div>
       </header>
 
-      <!-- Two pages in one vertical scroller: the graph and calendar, and the food card under them,
-           whose top edge always shows above the dock -->
+      <!-- Two pages in one vertical scroller: the graph and calendar, and the food card, which comes up
+           out of the Calories button over them -->
       <main class="main-stage" id="main-stage" data-part="Main Stage">
         <div class="home-page" id="home-page" data-part="Home Page">
         <!-- Weight Trend Card -->
@@ -165,7 +165,8 @@
         </section>
         </div>
 
-        <!-- The day's food: only its head shows until the page is pulled up -->
+        <!-- The day's food: out of sight until the page is swiped up -->
+        <div class="food-page">
         <section class="panel food-card" id="food-card" aria-label="Food" data-part="Food Card">
           <div id="food-top" class="food-top">
             <button id="food-head" class="food-head" type="button" data-part="Food Header">
@@ -177,8 +178,9 @@
           </div>
           <div id="food-list" class="food-list" data-part="Food List"></div>
         </section>
+        </div>
 
-        <!-- Above the dock at all times: how the food card shows the day, and Add food -->
+        <!-- Above the dock on the food page: how the food card shows the day, and Add food -->
         <div id="food-actions" class="food-actions">
           <div id="food-view" class="drop food-view">
             <button id="food-view-btn" class="drop-btn" type="button" aria-expanded="false" aria-controls="food-view-list" data-part="Food View Menu">
@@ -204,26 +206,28 @@
             </svg>
           </button>
         </div>
-      </main>
 
-      <!-- Bottom Quick-Log Dock -->
-      <footer class="log-dock" aria-label="Today's quick log" data-part="Quick-Log Dock">
-        <button id="dock-weight-btn" class="dock-btn" type="button" data-part="Weight Log Button">
-          <span id="dock-weight-kicker" class="dock-kicker">Weight</span>
-          <span id="dock-weight-val" class="dock-val">Log weight</span>
-        </button>
-        <button id="dock-cal-btn" class="dock-btn" type="button" data-part="Calories Log Button">
-          <span id="dock-cal-kicker" class="dock-kicker">Calories</span>
-          <span class="dock-val-row">
-            <span id="dock-cal-val" class="dock-val">Log calories</span>
-            <span id="dock-cal-delta" class="dock-delta" hidden></span>
-          </span>
-        </button>
-        <button id="dock-sleep-btn" class="dock-btn" type="button" data-part="Sleep Log Button">
-          <span id="dock-sleep-kicker" class="dock-kicker">Sleep</span>
-          <span id="dock-sleep-val" class="dock-val">Log sleep</span>
-        </button>
-      </footer>
+        <!-- Bottom Quick-Log Dock. It stands still inside the scroller, so a swipe up that starts on Calories
+             scrolls the page like any other -->
+        <footer class="log-dock" aria-label="Today's quick log" data-part="Quick-Log Dock">
+          <button id="dock-weight-btn" class="dock-btn" type="button" data-part="Weight Log Button">
+            <span id="dock-weight-kicker" class="dock-kicker">Weight</span>
+            <span id="dock-weight-val" class="dock-val">Log weight</span>
+          </button>
+          <button id="dock-cal-btn" class="dock-btn" type="button" data-part="Calories Log Button">
+            <span class="dock-grip" aria-hidden="true"></span>
+            <span id="dock-cal-kicker" class="dock-kicker">Calories</span>
+            <span class="dock-val-row">
+              <span id="dock-cal-val" class="dock-val">Log calories</span>
+              <span id="dock-cal-delta" class="dock-delta" hidden></span>
+            </span>
+          </button>
+          <button id="dock-sleep-btn" class="dock-btn" type="button" data-part="Sleep Log Button">
+            <span id="dock-sleep-kicker" class="dock-kicker">Sleep</span>
+            <span id="dock-sleep-val" class="dock-val">Log sleep</span>
+          </button>
+        </footer>
+      </main>
     </div>
 
     <!-- Quick Log Bottom Sheet -->
@@ -697,7 +701,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.77.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.78.0</button>
         <p class="data-credit" data-part="Food Data Credit">Food values come from <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>, and packets from <a href="https://openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
       </div>
     </section>
