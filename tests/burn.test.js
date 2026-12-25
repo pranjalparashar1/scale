@@ -157,10 +157,18 @@ test('1.88.0: the target from the burn is the burn less the gap, in the number S
   assert.deepEqual(planTarget(burn, 0), { gap: 0, mostGap: 1000, target: 2350, status: 'Your weight stays about the same.' });
 });
 
-test('1.88.0: the button never sets a target under 1,200, or over the burn', () => {
+test('1.88.0: the button never sets a target under 1,200', () => {
   assert.deepEqual(planTarget({ kcal: 1890 }, 900), { gap: 700, mostGap: 700, target: 1200, status: 'About 0.64 kg lost a week.' });
   const small = planTarget({ kcal: 1120 }, 500);
   assert.equal(small.gap, 0);
   assert.equal(small.mostGap, 0);
-  assert.equal(small.target, 1100);
+  assert.equal(small.target, 1200);
+});
+
+test('a burn under the least target sets the least target, and says why', () => {
+  const plan = planTarget({ kcal: 450 }, 500);
+  assert.equal(plan.target, 1200);
+  assert.equal(plan.gap, 0);
+  assert.equal(plan.status, 'Scale doesn’t set a target under 1,200.');
+  assert.equal(planTarget({ kcal: 1200 }, 500).status, 'Your weight stays about the same.');
 });
