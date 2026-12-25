@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.106.0';
+const APP_VERSION = '1.107.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -109,13 +109,10 @@ const els = {
   graphRange: $('graph-range'),
   calViewBtn: $('cal-view-btn'),
   dockWeightBtn: $('dock-weight-btn'),
-  dockWeightKicker: $('dock-weight-kicker'),
   dockWeightVal: $('dock-weight-val'),
   dockCalBtn: $('dock-cal-btn'),
-  dockCalKicker: $('dock-cal-kicker'),
   dockCalVal: $('dock-cal-val'),
   dockSleepBtn: $('dock-sleep-btn'),
-  dockSleepKicker: $('dock-sleep-kicker'),
   dockSleepVal: $('dock-sleep-val'),
   backdrop: $('sheet-backdrop'),
   logSheet: $('log-sheet'),
@@ -1185,13 +1182,14 @@ function renderDock() {
   const viewingToday = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   const dayLabel = activeKey === todayKey && !viewingToday ? ', today' : '';
   const values = [
-    [els.dockWeightKicker, 'Weight', els.dockWeightVal, typeof entry?.weightKg === 'number' ? formatWeight(entry.weightKg) : null],
-    [els.dockCalKicker, 'Calories', els.dockCalVal, typeof entry?.calories === 'number' ? formatCalories(entry.calories) : null],
-    [els.dockSleepKicker, 'Sleep', els.dockSleepVal, typeof entry?.sleepHours === 'number' ? formatSleep(entry.sleepHours) : null],
+    [els.dockWeightBtn, 'Weight', els.dockWeightVal, typeof entry?.weightKg === 'number' ? formatWeight(entry.weightKg) : null],
+    [els.dockCalBtn, 'Calories', els.dockCalVal, typeof entry?.calories === 'number' ? formatCalories(entry.calories) : null],
+    [els.dockSleepBtn, 'Sleep', els.dockSleepVal, typeof entry?.sleepHours === 'number' ? formatSleep(entry.sleepHours) : null],
   ];
-  values.forEach(([kicker, name, el, text], n) => {
-    kicker.textContent = `${name}${dayLabel}`;
-    el.textContent = text ?? 'Not yet';
+  values.forEach(([btn, name, el, text], n) => {
+    const shownText = text ?? 'Not yet';
+    btn.setAttribute('aria-label', `${name}${dayLabel}, ${shownText}`);
+    el.textContent = shownText;
     el.classList.toggle('is-missing', text === null);
     // One that was just saved comes in yellow at its place
     const isNew = shownDock?.day === activeKey && shownDock.texts[n] !== text && text !== null;
