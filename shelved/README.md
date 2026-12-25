@@ -19,8 +19,7 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
 
 ## Previous overview (v1.104.0)
 
-**What it was.** The calendar and graph overview page (`#cal-page`) before the v1.105.0 Dieter Rams reduction. It had:
-- Left Y-axis weight labels, sleep target text (`8h`) and small blue moon (`Sleep Lane Moon`), and `kcal` label on the graph (`CHART_PAD_L = 34`).
+**What it was.** The calendar and graph overview page (`#cal-page`) before the v1.105.0 Dieter Rams reduction. Still shelved from v1.104.0 (the left Y-axis weight ticks, sleep target text/moon, and `kcal` label were brought back in v1.106.0):
 - Start and end date labels under the graph (`.chart-foot`, `#axis-start`, `#axis-end`).
 - Full words and a downward chevron on `#graph-range-btn` (`2 weeks ▾`).
 - A dark card surface (`.panel` background `#121214`) behind the calendar.
@@ -33,8 +32,7 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
 **To bring all or any part back.**
 1. The exact v1.104.0 snapshot is preserved at git tag `v1.104.0`.
 2. `git diff v1.104.0 v1.105.0 -- index.html styles.css app.js docs/Glossary.md` shows every line changed or removed.
-3. Each piece is self-contained and can be restored independently:
-   - **Graph Y-axis / sleep moon / `kcal` label**: restore `CHART_PAD_L = 34` and the `<text>` / moon `<path>` lines in `renderWeightChart` in `app.js`.
+3. Each remaining shelved piece is self-contained and can be restored independently:
    - **Graph date footer**: restore `.chart-foot` in `index.html`, `.chart-foot` in `styles.css`, and `axisStart`/`axisEnd` updates in `app.js`.
    - **Month arrows in month view**: remove the `.calendar-panel:not(.is-year) .month-btn { display: none; }` rule in `styles.css`.
    - **Calendar card background**: remove `.calendar-panel { background: transparent; }` in `styles.css`.
