@@ -3429,7 +3429,10 @@ p.align-more {
 
 .day-picker-grid {
   display: grid;
+  --day-h: 38px;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* Always six weeks high, so the calendar is the same size in every month */
+  grid-template-rows: 20px repeat(6, var(--day-h));
   gap: 4px;
   text-align: center;
 }
@@ -3442,7 +3445,6 @@ p.align-more {
 
 .day-picker-day {
   position: relative;
-  height: 38px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
   color: var(--text-dim);
@@ -3498,8 +3500,8 @@ p.align-more {
     padding-bottom: 10px;
   }
 
-  .day-picker-day {
-    height: 29px;
+  .day-picker-grid {
+    --day-h: 29px;
   }
 }
 
