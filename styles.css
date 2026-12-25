@@ -2590,15 +2590,16 @@ body {
   display: grid;
   align-content: start;
   width: 100%;
+  --end: 136px; /* what the protein balance and the circle need */
   height: 72px;
-  padding: 10px 178px 0 16px;
+  padding: 10px var(--end) 0 16px;
   background: var(--surface);
   text-align: left;
 }
 
 /* In the middle of the card, not of the head's text */
 .food-head .sheet-handle {
-  margin: 0 -162px 12px 0;
+  margin: 0 calc(16px - var(--end)) 12px 0;
   justify-self: center;
 }
 
@@ -2880,46 +2881,44 @@ body {
   text-align: center;
 }
 
-/* Picking several foods: a circle comes in beside each, in place of its balance. The word that starts
-   and ends it stands over the list, as wide for Cancel as for Select, and ends where the calories do. */
+/* Picking several foods: a circle comes in beside each, in place of its balance. What starts it is the same
+   empty circle, alone over the list and ending where the calories do. It reads Cancel until picking ends. */
 .food-select-btn {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  min-width: 68px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-button);
-  background: var(--surface-2);
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--text);
-  text-align: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  height: 44px;
+  padding-right: 11px;
+  font-size: 15px;
+  font-weight: 600;
   visibility: hidden;
-  transition: transform 150ms ease;
 }
 
 .food-select-btn::before {
   content: '';
   position: absolute;
-  inset: -6px -4px;
+  right: 11px;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 50%;
+  transition: opacity 160ms ease;
+}
+
+.food-select-btn[aria-pressed="true"]::before {
+  opacity: 0;
 }
 
 .food-select-btn.is-pressed {
-  background: var(--surface-3);
-  transform: scale(0.96);
-  transition: none;
-}
-
-.food-select-btn[aria-pressed="true"] {
-  background: var(--surface-3);
+  opacity: 0.6;
 }
 
 .food-top .food-select-btn {
   position: absolute;
-  top: 29px;
-  right: 16px;
+  top: 23px;
+  right: 5px;
 }
 
 .food-top.has-food .food-select-btn,
@@ -2935,11 +2934,8 @@ body {
   align-items: center;
   justify-content: space-between;
   height: 36px;
+  margin-right: -7px;
   padding-left: 4px;
-}
-
-.food-meal-head .food-select-btn {
-  margin-right: 0;
 }
 
 .food-meal-sum {
@@ -3859,7 +3855,7 @@ html[data-toast] .food-meal-list::after {
 
 @media (max-width: 360px) {
   .food-head {
-    padding-right: 162px;
+    --end: 120px;
   }
 
   .food-head .balance {
@@ -4058,7 +4054,13 @@ html[data-toast] .food-meal-list::after {
   position: absolute;
   top: 18px;
   bottom: 0;
-  right: 96px;
+  right: 54px;
+  transition: opacity 160ms ease;
+}
+
+/* Cancel is wider than the circle, and the balances of the foods make room for circles too */
+.food-top:has([aria-pressed="true"]) .balance {
+  opacity: 0;
 }
 
 .food-head .balance svg {
