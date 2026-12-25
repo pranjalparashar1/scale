@@ -31,6 +31,7 @@ import {
   typedRest,
   usualFoods,
 } from './food-core.js';
+import { attachDayPicker } from './day-picker.js';
 import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
@@ -72,6 +73,9 @@ export function mountFood(app) {
     top: $('food-top'),
     dayLine: $('log-day'),
     toToday: $('log-today-btn'),
+    listToday: $('list-today-btn'),
+    day: $('food-day'),
+    dayBtn: $('food-day-btn'),
     total: $('food-total-btn'),
     left: $('food-left'),
     leftWords: document.querySelectorAll('.log-number-word'),
@@ -301,7 +305,12 @@ export function mountFood(app) {
     const today = app.todayKey();
     const eaten = app.persisted.entries[day]?.calories;
     ui.title.textContent = formatRelativeDay(day, today);
+    // Beside the number there is no room for a weekday as well as a year
+    const year = yearIfOld(day, today);
+    ui.dayBtn.textContent = year ? formatAxisDate(day) + year : ui.title.textContent;
+    ui.dayBtn.setAttribute('aria-label', `${ui.title.textContent}, choose a day`);
     ui.dayLine.hidden = day === today;
+    ui.listToday.hidden = day === today;
     renderNumber(day, eaten);
     ui.proteinValue.textContent = `${Math.round(protein)} g`;
     // A day with only typed calories has no protein to tell
@@ -1606,15 +1615,18 @@ export function mountFood(app) {
     renderSheet();
   });
 
-  /* From a day picked on the calendar back to today */
-  ui.toToday.addEventListener('click', () => {
-    app.showDay(app.todayKey());
+  /* To another day, which comes in from the side it lies on */
+  function goToDay(day) {
+    const x = day < app.activeDay() ? -18 : 18;
+    app.showDay(day);
     ui.stage.scrollTop = 0;
     if (app.reduceMotion()) return;
     for (const el of [ui.left, ui.list, ui.none]) {
-      el.animate?.([{ opacity: 0.25, transform: 'translate3d(18px, 0, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      el.animate?.([{ opacity: 0.25, transform: `translate3d(${x}px, 0, 0)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     }
-  });
+  }
+  for (const button of [ui.toToday, ui.listToday]) button.addEventListener('click', () => goToDay(app.todayKey()));
+  attachDayPicker(ui.day, { app, shown: app.activeDay, onPick: goToDay });
   ui.total.addEventListener('click', () => app.openCalories(app.activeDay()));
 
   let isStale = false; // something changed while a finger held a row, so the rows wait for it to lift
