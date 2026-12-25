@@ -3612,11 +3612,11 @@ p.align-more {
 /* The small calendar is black on black, so all behind it fades further than behind a menu */
 .food-card:has(.food-day.is-open) .food-list,
 .compare:has(.is-open) :is(.compare-body, .compare-number, .compare-sum) {
-  filter: opacity(0.3);
+  filter: opacity(0.4);
 }
 
 .log-pages:has(.day-picker:not([inert])) :is(.log-number, .food-actions, .food-more) {
-  filter: opacity(0.55);
+  filter: opacity(0.65);
 }
 
 /* Two days side by side, over the foods. The room between the columns is wider than any within one */
