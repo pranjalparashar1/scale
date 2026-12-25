@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.101.13';
+const APP_VERSION = '1.101.14';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2258,15 +2258,22 @@ function setBackupBusy(busy, button, idleText) {
   button.textContent = busy ? 'Working…' : idleText;
 }
 
+// If the phone's photo storage fails, the numbers are still worth a file: hasPhotos is false then
 async function makeBackupFile() {
   const { buildBackup } = await import('./backup.js');
-  const photos = [];
-  for (const key of (await listPhotoKeys()).sort()) {
-    const record = await readPhoto(key);
-    if (record) photos.push({ key, record });
+  let photos = [];
+  let hasPhotos = true;
+  try {
+    for (const key of (await listPhotoKeys()).sort()) {
+      const record = await readPhoto(key);
+      if (record) photos.push({ key, record });
+    }
+  } catch {
+    photos = [];
+    hasPhotos = false;
   }
   const parts = buildBackup({ state: persisted, food: food.getLog(), outlines: lapse.outlines(), photos, appVersion: APP_VERSION });
-  return new File(parts, `Scale backup ${todayKey}.zip`, { type: 'application/zip' });
+  return { file: new File(parts, `Scale backup ${todayKey}${hasPhotos ? '' : ' without photos'}.zip`, { type: 'application/zip' }), hasPhotos };
 }
 
 // Through the phone's share sheet, or as a download where there is none.
@@ -2298,8 +2305,13 @@ async function shareFile(file, readyText) {
   }
 }
 
-async function handOverBackup(file) {
+async function handOverBackup({ file, hasPhotos }) {
   await handOver(file, 'Scale backup');
+  // The day of the last backup stays that of the last whole one
+  if (!hasPhotos) {
+    showToast('Saved without your photos. Scale couldn’t open them.', { duration: 6000 });
+    return;
+  }
   try {
     localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
   } catch {
@@ -2311,17 +2323,17 @@ async function handOverBackup(file) {
 els.backupBtn.addEventListener('click', async () => {
   if (backupBusy) return;
   setBackupBusy(true, els.backupBtn, 'Save');
-  let file = null;
+  let backup = null;
   try {
-    file = await makeBackupFile();
-    await handOverBackup(file);
+    backup = await makeBackupFile();
+    await handOverBackup(backup);
   } catch (err) {
-    if (err?.name === 'NotAllowedError' && file) {
+    if (err?.name === 'NotAllowedError' && backup) {
       // Making a large file can outlast the tap; a fresh tap opens the share sheet
       showToast('Your backup is ready.', {
         duration: 0,
         action: 'Save',
-        onClick: () => handOverBackup(file).catch(() => {}),
+        onClick: () => handOverBackup(backup).catch(() => {}),
       });
     } else if (err?.name !== 'AbortError') {
       showToast('Couldn’t make the backup. Try again.', { duration: 4000 });
@@ -2373,13 +2385,19 @@ els.restoreInput.addEventListener('change', async () => {
     storeRestored(restored, restoredFood.log);
     Object.assign(persisted, restored);
     food.setLog(restoredFood.log, { keep: false });
-    const have = new Set(await listPhotoKeys());
+    // The days are stored by now, so a problem with the photos doesn't undo them, but it is said
     let photosAdded = 0;
-    for (const { key, record } of backup.photos) {
-      if (have.has(key)) continue;
-      await writePhoto(key, record);
-      photoIndex.add(key);
-      photosAdded += 1;
+    let photoProblem = '';
+    try {
+      const have = backup.photos.length > 0 ? new Set(await listPhotoKeys()) : null;
+      for (const { key, record } of backup.photos) {
+        if (have.has(key)) continue;
+        await writePhoto(key, record);
+        photoIndex.add(key);
+        photosAdded += 1;
+      }
+    } catch (err) {
+      photoProblem = err?.name === 'QuotaExceededError' ? 'There isn’t room for all the photos.' : 'The photos couldn’t be saved on this phone.';
     }
     const outlinesAdded = lapse.addOutlines(backup.outlines);
     requestDurableStorage();
@@ -2394,9 +2412,8 @@ els.restoreInput.addEventListener('change', async () => {
       outlinesAdded && countText(outlinesAdded, 'photo outline'),
     ].filter(Boolean);
     const list = added.length > 2 ? `${added.slice(0, -1).join(', ')} and ${added.at(-1)}` : added.join(' and ');
-    showToast(added.length ? `Restored ${list}.` : 'This phone already has everything in that backup.', {
-      duration: 4000,
-    });
+    const restoredText = added.length ? `Restored ${list}.` : photoProblem ? '' : 'This phone already has everything in that backup.';
+    showToast([restoredText, photoProblem].filter(Boolean).join(' '), { duration: photoProblem ? 8000 : 4000 });
   } catch (err) {
     const message =
       err?.reason === 'not-backup'
