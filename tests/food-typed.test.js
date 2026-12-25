@@ -3,7 +3,7 @@ import test from 'node:test';
 import { emptyFoodLog, getFood, rankFoods } from '../food-core.js';
 
 const searchFoods = (log, query, max = 8) => rankFoods(log, query).slice(0, max).map((hit) => hit.id);
-import { parseTyped, plainCalories, typedAmount } from '../food-typed.js';
+import { parseTyped, plainCalories, plainNumbers, typedAmount } from '../food-typed.js';
 
 // What a line logs, using Scale's own list of foods: "egg 3, oil 28"
 const read = (line) => parseTyped(line).map((part) => {
@@ -69,4 +69,20 @@ test('one, two or three of a weighed food means portions, unless it is used by t
 test('a number alone is calories, a food or a barcode is not', () => {
   assert.deepEqual(['450', ' 1200 ', '450 kcal', '450kcal', '90 cal', '300 calories'].map(plainCalories), [450, 1200, 450, 450, 90, 300]);
   assert.deepEqual(['', '5', '00', '450 g', '28 oil', 'rice 55', '7up', '89012345', '12345'].map(plainCalories), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('a comma is a decimal, or groups thousands, and still parts foods', () => {
+  assert.equal(plainNumbers('0,5'), '0.5');
+  assert.equal(plainNumbers('1,000'), '1000');
+  assert.equal(plainNumbers('1,234.5'), '1234.5');
+  assert.equal(plainNumbers('0,125'), '0.125');
+  assert.equal(plainNumbers('1,2,3'), '1,2,3');
+  assert.equal(plainCalories('1,200'), 1200);
+  assert.equal(plainCalories('1,200 kcal'), 1200);
+  const read = (line) => parseTyped(line).map(({ amount, unit, text }) => [amount, unit?.grams ?? null, text]);
+  assert.deepEqual(read('0,5 kg potato'), [[0.5, 1000, 'potato']]);
+  assert.deepEqual(read('.5 kg potato'), [[0.5, 1000, 'potato']]);
+  assert.deepEqual(read('oil 2,5'), [[2.5, null, 'oil']]);
+  assert.deepEqual(read('1,000 ml milk'), [[1000, 1, 'milk']]);
+  assert.deepEqual(read('2 eggs,3 bread'), [[2, null, 'eggs'], [3, null, 'bread']]);
 });
