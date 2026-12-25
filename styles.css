@@ -3425,7 +3425,7 @@ p.align-more {
   gap: 10px;
   width: 100%;
   min-height: 37px;
-  font-size: 19px;
+  font-size: 17px;
   letter-spacing: -0.01em;
   text-align: left;
   font-variant-numeric: tabular-nums;
@@ -3809,7 +3809,7 @@ p.align-more {
 }
 
 .food-row > .food-kcal {
-  font-size: 19px;
+  font-size: 17px;
 }
 
 .food-row.is-typed {
