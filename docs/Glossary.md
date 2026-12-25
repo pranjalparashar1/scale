@@ -239,7 +239,6 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Restore Backup Button | Opens Files to choose a backup; adds anything this phone is missing | `#restore-btn` in `index.html` |
 | Backup File Picker | Hidden file input for choosing a backup file | `#restore-input` in `index.html` |
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
-| Food Data Credit | Where the food values come from, with links | `.data-credit` in `index.html` |
 
 ## Colour roles
 `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--ok-dark`, `--over`, `--over-dark`, `--over-mid`, `--sleep`
