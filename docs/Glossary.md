@@ -84,7 +84,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Move To Meal Button | One of those meals; dimmed when all the picked foods are in it already | `.pick-meals` in `index.html` |
 | Delete Foods Button | Deletes the picked foods, with one Undo | `#pick-delete-btn` in `index.html` |
 | Meal Bands | The four meals over the Food List while a held food waits to be dropped | `#meal-bands` in `index.html` |
-| Protein Badge | A yellow scalloped badge with a P, on foods with a protein rating of 1 or more | `buildBadge` in `food.js` |
+| Protein Badge | A yellow verified-style badge with a P that ends in a check mark, on foods with a protein rating of 1 or more | `buildBadge` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Option | By meal, By time or Biggest first, in the Food More Popover of the Food List Page, with a tick at the one shown | `#food-more-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |
