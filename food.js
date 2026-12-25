@@ -110,6 +110,9 @@ export function mountFood(app) {
     clear: $('food-clear-btn'),
     doneBtn: $('food-done-btn'),
     amountSheet: $('amount-sheet'),
+    receiptSheet: $('receipt-sheet'),
+    receiptRoom: $('receipt-room'),
+    receiptExport: $('receipt-export-btn'),
     overBackdrop: $('over-backdrop'),
     amountTitle: $('amount-title'),
     amountCancel: $('amount-cancel-btn'),
@@ -296,7 +299,7 @@ export function mountFood(app) {
     daySum.textContent = `${formatCalories(eaten ?? 0)} kcal, ${Math.round(protein)} g protein`;
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
-    ui.receipt.textContent = day === today ? 'Export today’s receipt' : 'Export this day’s receipt';
+    ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
 
     // What was typed on the Calories tab beside the foods, so the logbook adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
@@ -331,34 +334,56 @@ export function mountFood(app) {
     keepPicking();
   }
 
-  /* The day as a receipt, a picture for the phone's share sheet. It is always by meal, whatever the card shows */
-  let isExporting = false;
+  /* The day as a receipt on a sheet, with a button that hands it to the phone's share sheet as a picture.
+     It is always by meal, whatever the card shows */
+  let receiptPicture = null; // the receipt on the sheet as a file, begun as it opens so Export needn't wait: { name, blob (a promise) }
 
-  async function exportReceipt() {
-    if (isExporting) return;
-    isExporting = true;
+  async function openReceipt() {
     const day = app.activeDay();
     const items = itemsOn(day);
     const { kcal, protein } = sumItems(items);
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
+    const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const data = {
+      date,
+      groups: groupByMeal(items).map((group) => ({
+        name: group.name,
+        kcal: group.kcal,
+        items: group.items.map((item) => ({ name: getFood(log, item.f).n, amount: formatAmount(getFood(log, item.f), item.a), kcal: item.k })),
+      })),
+      rest,
+      total: kcal + rest,
+      target: app.persisted.settings.calorieTarget,
+      protein,
+    };
     try {
-      const { drawReceipt } = await import('./receipt.js');
-      const picture = await drawReceipt({
-        date: new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
-        groups: groupByMeal(items).map((group) => ({
-          name: group.name,
-          kcal: group.kcal,
-          items: group.items.map((item) => ({ name: getFood(log, item.f).n, amount: formatAmount(getFood(log, item.f), item.a), kcal: item.k })),
-        })),
-        rest,
-        total: kcal + rest,
-        target: app.persisted.settings.calorieTarget,
-        protein,
-      });
-      if (!picture) throw new Error('No picture');
-      await app.shareFile(new File([picture], `Scale receipt ${day}.png`, { type: 'image/png' }), 'Your receipt is ready.');
+      const { drawReceipt, pictureOf, receiptTotals } = await import('./receipt.js');
+      if (over) return; // something else opened while this loaded
+      const paper = drawReceipt(data);
+      paper.className = 'receipt-paper';
+      paper.setAttribute('role', 'img');
+      paper.setAttribute('aria-label', [date, ...data.groups.map((group) => `${group.name} ${formatCalories(group.kcal)}`), ...receiptTotals(data).map((line) => line.join(' '))].join(', '));
+      ui.receiptRoom.replaceChildren(paper);
+      ui.receiptRoom.scrollTop = 0;
+      openOver(ui.receiptSheet);
+      receiptPicture = { name: `Scale receipt ${day}.png`, blob: pictureOf(data) };
     } catch {
       app.showToast('Couldn’t make the receipt. Try again.', { duration: 4000 });
+    }
+  }
+
+  let isExporting = false;
+
+  async function exportReceipt() {
+    if (isExporting || !receiptPicture) return;
+    isExporting = true;
+    try {
+      const { name, blob } = receiptPicture;
+      const picture = await blob;
+      if (!picture) throw new Error('No picture');
+      await app.shareFile(new File([picture], name, { type: 'image/png' }), 'Your receipt is ready.');
+    } catch {
+      app.showToast('Couldn’t export the receipt. Try again.', { duration: 4000 });
     } finally {
       isExporting = false;
     }
@@ -980,7 +1005,7 @@ export function mountFood(app) {
     placeToast();
   }
 
-  /* A small sheet over whatever is open: one logged food, or a new one */
+  /* A small sheet over whatever is open: one logged food, or the day's receipt */
   let over = null; // the sheet that is up
 
   function openOver(sheet) {
@@ -1398,7 +1423,7 @@ export function mountFood(app) {
         return;
       }
       if (what === 'receipt') {
-        exportReceipt();
+        openReceipt();
         return;
       }
       startPicking();
@@ -1558,6 +1583,8 @@ export function mountFood(app) {
   });
   ui.overBackdrop.addEventListener('click', closeOver);
   app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
+  app.attachSheetDrag(ui.receiptSheet, ui.overBackdrop, closeOver);
+  ui.receiptExport.addEventListener('click', exportReceipt);
 
   ui.addBtn.addEventListener('click', open);
   ui.meals.addEventListener('click', (e) => {

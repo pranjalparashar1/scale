@@ -4556,6 +4556,36 @@ p.align-more {
   margin-bottom: 12px;
 }
 
+/* The day's receipt: as high as its paper, and a long one scrolls over Export */
+.receipt-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--screen) - var(--card-top));
+}
+
+.receipt-sheet :is(.sheet-handle, .sheet-footer) {
+  flex: none;
+}
+
+.receipt-room {
+  min-height: 0;
+  margin-bottom: 18px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+
+.receipt-room::-webkit-scrollbar {
+  display: none;
+}
+
+.receipt-paper {
+  display: block;
+  width: min(100%, 340px);
+  margin: 0 auto;
+}
+
 /* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */
 @media (max-height: 760px) {
   .amount-sheet:has(.amount-field :focus) :is(.dial, .food-details) {

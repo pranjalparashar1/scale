@@ -75,8 +75,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
-| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, Export today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
-| Food More Option | One of those: starts picking several foods, with none or all of them picked, or hands over the day's receipt as a picture (`receipt.js`) | `.food-more .drop-option` in `index.html` |
+| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, View today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
+| Food More Option | One of those: starts picking several foods, with none or all of them picked, or opens the Receipt Sheet | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
 | Pick Bar | Stands in place of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
 | Move Foods Button | Shows the four meals to move the picked foods to | `#pick-move-btn` in `index.html` |
@@ -123,6 +123,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
+| Receipt Sheet | The day's food as a receipt, opened from the Food More Popover | `#receipt-sheet` in `index.html` |
+| Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
+| Export Receipt Button | Under it: hands the receipt to the phone's share sheet as a picture | `#receipt-export-btn` in `index.html` |
 | Food Amount Sheet | One logged food, opened by tapping it on the Food List Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces, in the field across from the food's name | `#set-input` and `#amount-input` in `index.html` |

@@ -219,7 +219,7 @@
               <div id="food-more-list" class="drop-list" role="group" aria-label="More" inert data-part="Food More Popover">
                 <button class="drop-option" type="button" data-value="some" data-part="Food More Option">Select</button>
                 <button class="drop-option" type="button" data-value="all" data-part="Food More Option">Select all</button>
-                <button id="food-receipt-option" class="drop-option" type="button" data-value="receipt" data-part="Food More Option">Export today’s receipt</button>
+                <button id="food-receipt-option" class="drop-option" type="button" data-value="receipt" data-part="Food More Option">View today’s receipt</button>
                 <button class="drop-option" type="button" data-value="meal" data-part="Food View Option">By meal<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
                 <button class="drop-option" type="button" data-value="time" data-part="Food View Option">By time<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
                 <button class="drop-option" type="button" data-value="big" data-part="Food View Option">Biggest first<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" /></svg></button>
@@ -598,6 +598,24 @@
       </div>
     </section>
 
+    <!-- The day's receipt, to look at and then export (food.js puts the paper in, receipt.js draws it) -->
+    <section
+      id="receipt-sheet"
+      class="sheet over-sheet receipt-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Receipt"
+      aria-hidden="true"
+      inert
+      data-part="Receipt Sheet"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div id="receipt-room" class="receipt-room" data-part="Receipt"></div>
+      <div class="sheet-footer">
+        <button id="receipt-export-btn" class="primary-btn" type="button" data-part="Export Receipt Button">Export</button>
+      </div>
+    </section>
+
     <!-- Settings Bottom Sheet: it sits in its own scroller, so dragging it down is native scrolling -->
     <div id="settings-scroller" class="sheet-scroller">
     <div class="sheet-scroller-gap" aria-hidden="true"></div>
@@ -680,7 +698,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.118.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.119.0</button>
       </div>
     </section>
     </div>
