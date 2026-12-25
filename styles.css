@@ -2121,6 +2121,30 @@ body {
   display: none;
 }
 
+/* The burn stands under the calorie target's number, and what is known about it under both */
+.setting-burn {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.setting-burn .setting-label {
+  flex: 1;
+}
+
+.setting-figure {
+  width: 180px;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.setting-burn .setting-sub {
+  flex-basis: 100%;
+  margin: 0;
+  line-height: 1.45;
+}
+
 .setting-action-btn {
   flex: none;
   min-width: 88px;

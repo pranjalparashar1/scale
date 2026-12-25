@@ -53,11 +53,12 @@ import {
   timeWeighIn,
   upsertEntry,
 } from './scale-core.js';
+import { describeBurn, estimateBurn } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.84.0';
+const APP_VERSION = '1.85.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -175,6 +176,8 @@ const els = {
   sleepTargetDec: $('sleep-target-dec'),
   sleepTargetInc: $('sleep-target-inc'),
   sleepTargetValue: $('sleep-target-value'),
+  burnValue: $('burn-value'),
+  burnStatus: $('burn-status'),
   settingsVersion: $('settings-version'),
 };
 
@@ -1200,7 +1203,15 @@ function renderAll(dropDateKey = null) {
   renderCalendar();
   renderDock();
   food?.render();
+  if (activeSheet === 'settings') renderBurn();
   devModeInstance?.refresh();
+}
+
+// The calories burned a day are worked out only while Settings shows them
+function renderBurn() {
+  const { value, status } = describeBurn(estimateBurn(persisted.entries, todayKey));
+  els.burnValue.textContent = value;
+  els.burnStatus.textContent = status;
 }
 
 /* Sheet Controls (Pre-Laid-Out Instant Open; attachSheetDrag below pulls them shut) */
@@ -1246,6 +1257,7 @@ function openSheet(which) {
 
   releaseDimFromScroll();
   if (which === 'settings') {
+    renderBurn();
     // Rest on the open point before showing, and start below the screen by the sheet's height
     // (with no transition, then a style flush, so the slide starts from this height)
     const scroller = els.settingsScroller;

@@ -172,11 +172,14 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Settings Sheet | Bottom sheet for the daily calorie and sleep targets | `#settings-sheet` in `index.html` |
+| Settings Sheet | Bottom sheet for the daily calorie and sleep targets, the calorie burn and backups | `#settings-sheet` in `index.html` |
 | Calorie Target Setting | Daily calorie budget row | `.setting-row` in `index.html` |
 | Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
 | Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
+| Calorie Burn Setting | Row under the calorie target with the calories burned a day (TDEE), worked out from the food and weight logged | `.setting-burn` in `index.html` |
+| Calorie Burn Value | The estimate, such as About 2,600; a range while it is early; empty until there is enough data | `#burn-value` in `index.html` |
+| Calorie Burn Status | The line under it: how many more days it needs, or its likely range, and how many days were skipped | `#burn-status` in `index.html` |
 | Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |

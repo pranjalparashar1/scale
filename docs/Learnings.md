@@ -90,7 +90,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **With the keyboard up, a touch's `clientY` changes when iOS moves the page, even if the finger rests.** Take `visualViewport.offsetTop` off before deciding that a finger has moved away.
 - **To imitate it in Chromium,** override `visualViewport.offsetTop`, send its `scroll` event and move the touch by the same amount, then compare places on the screen (`top - offsetTop`), not on the page. Checks with a keyboard that stays still passed all along.
 
-## 2026-12-25: One food, one card (`v1.84.0`)
+## 2026-12-25: One food, one card (`v1.85.0`)
 - **A card that only shows a thing makes the owner look for its Edit button.** The amount was editable by a second card, reached from another spot on the row. One card with the amount in it needed no button and less code.
 - **A margin doesn't shrink.** The meal's list kept a bottom margin as high as the keyboard, and once that no longer fitted, flexbox pushed the button below it under the keys. A part that must stand at the bottom while the rest may be covered belongs at `position: absolute; bottom: 0`.
 - **To glide a layout change together with a moving parent, measure before the parent is told to move.** Reading a place after setting `--search-lift` already gave the new layout, and the card dropped 55 px before it rose.
