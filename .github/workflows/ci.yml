@@ -35,6 +35,7 @@ jobs:
           node --check align.js
           node --check outline.js
           node --check backup.js
+          node --check receipt.js
           node --check app.js
           node --check dev-mode.js
           node --check debug-log.js

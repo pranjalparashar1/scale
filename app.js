@@ -62,7 +62,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.94.0';
+const APP_VERSION = '1.95.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2241,10 +2241,11 @@ async function makeBackupFile() {
   return new File(parts, `Scale backup ${todayKey}.zip`, { type: 'application/zip' });
 }
 
+// Through the phone's share sheet, or as a download where there is none.
 // Throws AbortError if the share sheet is dismissed, NotAllowedError if the tap is too long ago
-async function handOverBackup(file) {
+async function handOver(file, title) {
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'Scale backup' });
+    await navigator.share({ files: [file], title });
   } else {
     const url = URL.createObjectURL(file);
     const link = document.createElement('a');
@@ -2255,6 +2256,22 @@ async function handOverBackup(file) {
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
+}
+
+// readyText is for a file that took longer to make than the tap counts: a fresh tap opens the share sheet
+async function shareFile(file, readyText) {
+  const title = file.name.replace(/\.\w+$/, '');
+  try {
+    await handOver(file, title);
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+    if (err?.name !== 'NotAllowedError') throw err;
+    showToast(readyText, { duration: 0, action: 'Save', onClick: () => handOver(file, title).catch(() => {}) });
+  }
+}
+
+async function handOverBackup(file) {
+  await handOver(file, 'Scale backup');
   try {
     localStorage.setItem(LAST_BACKUP_KEY, String(Date.now()));
   } catch {
@@ -3512,7 +3529,9 @@ food = mountFood({
   guard: guardDomainMutation,
   renderAll,
   offerUndo,
+  showToast,
   hideToast,
+  shareFile,
   openSheet,
   closeSheets,
   openCalories: (day) => openLogSheet('calories', day),

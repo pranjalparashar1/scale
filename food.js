@@ -75,6 +75,7 @@ export function mountFood(app) {
     head: $('food-head'),
     more: $('food-more'),
     cancel: $('food-cancel-btn'),
+    receipt: $('food-receipt-option'),
     title: $('food-title'),
     sum: $('food-sum'),
     list: $('food-list'),
@@ -288,21 +289,20 @@ export function mountFood(app) {
     const items = itemsOn(day);
     const { kcal, protein } = sumItems(items);
     ui.title.textContent = dayTitle(day);
+    ui.receipt.textContent = day === app.todayKey() ? 'Export today’s receipt' : 'Export this day’s receipt';
     ui.sum.textContent = items.length > 0 ? `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein` : 'No food logged';
 
     setBalance(cardBalance, kcal, protein);
 
     // What was typed on the Calories tab beside the foods, so the card adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
-    const isReceipt = view === 'receipt' && (items.length > 0 || rest !== 0);
-    ui.list.classList.toggle('is-receipt', isReceipt);
     for (const el of [ui.top, ui.actions]) el.classList.toggle('has-food', items.length > 0);
     const rows = (list) => list.map((item) => buildRow(day, item));
     const group = (key, name, list, sum) => {
       const head = document.createElement('div');
       head.className = 'food-meal';
       head.dataset.meal = key;
-      head.append(span('food-meal-name', name), span('food-meal-kcal', isReceipt ? formatCalories(sum) : `${formatCalories(sum)} kcal`));
+      head.append(span('food-meal-name', name), span('food-meal-kcal', `${formatCalories(sum)} kcal`));
       return [head, ...rows(list)];
     };
     const parts = [];
@@ -318,43 +318,46 @@ export function mountFood(app) {
       row.append(span('food-name', 'Calories typed in'), span('food-kcal', formatCalories(rest)));
       parts.push(row);
     }
-    if (isReceipt) {
-      parts.unshift(receiptHead(day));
-      parts.push(receiptTotals(kcal + rest, protein, proteinRating(kcal, protein)));
-    }
     ui.list.replaceChildren(...parts);
     keepPicking(ui.list);
   }
 
-  /* The day as a receipt: the same rows on paper, so they still slide, swipe and move */
-  function receiptHead(day) {
-    const head = document.createElement('div');
-    head.className = 'receipt-head';
-    head.innerHTML = '<svg viewBox="0 0 26 18" aria-hidden="true"><path d="M13 8 17.5 17h-9Z" opacity="0.5" /><rect x="2" y="6" width="22" height="2.4" rx="1.2" /></svg>';
-    const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    head.append(span('receipt-name', 'Scale'), span('receipt-date', date));
-    return head;
-  }
+  /* The day as a receipt, a picture for the phone's share sheet. It is always by meal, whatever the card shows */
+  let isExporting = false;
 
-  function receiptTotals(total, protein, rating) {
-    const target = app.persisted.settings.calorieTarget;
-    const foot = document.createElement('div');
-    foot.className = 'receipt-totals';
-    const line = (name, value, className = '') => {
-      const row = span(`receipt-line ${className}`, '');
-      row.append(span('', name), span('', value));
-      foot.append(row);
-    };
-    line('Total', `${formatCalories(total)} kcal`, 'is-total');
-    line('Target', formatCalories(target));
-    line(total > target ? 'Over' : 'Left', formatCalories(Math.abs(target - total)));
-    line('Protein', `${Math.round(protein)} g`);
-    if (rating !== null) line('Protein rating', rating.toFixed(2));
-    return foot;
+  async function exportReceipt() {
+    if (isExporting) return;
+    isExporting = true;
+    const day = app.activeDay();
+    const items = itemsOn(day);
+    const { kcal, protein } = sumItems(items);
+    const rest = typedRest(app.persisted.entries[day]?.calories, items);
+    try {
+      const { drawReceipt } = await import('./receipt.js');
+      const picture = await drawReceipt({
+        date: new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+        groups: groupByMeal(items).map((group) => ({
+          name: group.name,
+          kcal: group.kcal,
+          items: group.items.map((item) => ({ name: getFood(log, item.f).n, amount: formatAmount(getFood(log, item.f), item.a), kcal: item.k })),
+        })),
+        rest,
+        total: kcal + rest,
+        target: app.persisted.settings.calorieTarget,
+        protein,
+        rating: proteinRating(kcal, protein),
+      });
+      if (!picture) throw new Error('No picture');
+      await app.shareFile(new File([picture], `Scale receipt ${day}.png`, { type: 'image/png' }), 'Your receipt is ready.');
+    } catch {
+      app.showToast('Couldn’t make the receipt. Try again.', { duration: 4000 });
+    } finally {
+      isExporting = false;
+    }
   }
 
   /* How the card shows the day, remembered on this phone */
-  const VIEWS = ['meal', 'time', 'big', 'receipt'];
+  const VIEWS = ['meal', 'time', 'big'];
   let view = 'meal';
   try {
     const saved = localStorage.getItem(VIEW_KEY);
@@ -1337,6 +1340,10 @@ export function mountFood(app) {
     app.attachDropdown(more, {
       name: 'More',
       onPick(what) {
+        if (what === 'receipt') {
+          exportReceipt();
+          return;
+        }
         startPicking(list);
         if (what === 'all') pick(new Set([...list.querySelectorAll('.food-row[data-id]')].map((row) => row.dataset.id)));
       },
