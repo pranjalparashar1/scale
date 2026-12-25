@@ -18,6 +18,13 @@ function readUnit(word) {
   return null;
 }
 
+// "450", "450 kcal" or "450 calories": the calories alone, without a food. 0 for anything else; a barcode
+// is longer.
+export function plainCalories(line) {
+  const m = line.trim().match(/^(\d{2,4})(?:\s*(?:k?cals?|calories))?$/i);
+  return m ? Number(m[1]) : 0;
+}
+
 // The foods in the line, each { amount, unit, text, raw }, raw being the words it was typed with, or an empty list if it isn't such a line. A
 // number with no food after it yet is left out: it is still being typed.
 export function parseTyped(line) {

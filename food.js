@@ -36,7 +36,7 @@ import {
 import { createDial } from './food-dial.js';
 import { attachRowTouch } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
-import { parseTyped, typedAmount } from './food-typed.js';
+import { parseTyped, plainCalories, typedAmount } from './food-typed.js';
 import { addDays, formatCalories, formatClock, formatRelativeDay, getCalorieStatus, upsertEntry } from './scale-core.js';
 
 export const FOOD_KEY = 'scale.v1.food';
@@ -172,9 +172,11 @@ export function mountFood(app) {
     return app.saveState();
   }
 
-  function change(day, next, message, dropped) {
+  // extra is what was typed as plain calories, without a food
+  function change(day, next, message, dropped, extra = 0) {
     const before = { log, calories: app.persisted.entries[day]?.calories ?? null };
-    const calories = caloriesAfter(before.calories, log.days[day], next.days[day]);
+    const foods = caloriesAfter(before.calories, log.days[day], next.days[day]);
+    const calories = extra > 0 ? (foods ?? 0) + extra : foods;
     log = next;
     const foodSaved = save();
     const stateSaved = setDayCalories(day, calories);
@@ -217,7 +219,7 @@ export function mountFood(app) {
       ? `${getFood(next, added[0].f).n}, ${formatAmount(getFood(next, added[0].f), added[0].a)}, added`
       : `${added.length} foods added`;
     change(sheetDay, next, `${what}.`);
-    showLogged(added.at(-1).i);
+    showLogged(ui.list.querySelector(`[data-id="${added.at(-1).i}"]`));
     return true;
   }
 
@@ -398,11 +400,12 @@ export function mountFood(app) {
 
   /* The foods to add: the ones you log most, or the results of a search. What each row holds:
      { id, a the amount it would log, part its place in a typed line }, { text } for a food of the
-     line that wasn't found, or { make: name } for a new food. */
+     line that wasn't found, { kcal } for a plain number of calories, or { make: name } for a new food. */
   let shownOptions = [];
   let usualIds = []; // the foods logged most, in an order that stays while the screen shows one meal
   let typedParts = []; // the foods of the typed line, as typed
   let typed = []; // and the ones found, ready to be added together
+  let typedKcal = 0; // or the calories, when the line is only a number
 
   /* Searching looks at your foods and the everyday ones first, then at the two large tables. The
      tables are fetched when the Add food screen first opens, and stay on the phone after that. */
@@ -433,6 +436,7 @@ export function mountFood(app) {
     const usual = (id) => ({ id, a: usualAmount(id, last) });
     typedParts = parseTyped(query);
     typed = [];
+    typedKcal = plainCalories(query);
     if (query === '') {
       refreshUsual();
       return usualIds.map(usual);
@@ -443,6 +447,8 @@ export function mountFood(app) {
       const packet = findPacket(tables, query);
       return packet ? [usual(rememberFood(packet.id, packet.food))] : [{ make: query, code: query.replace(/^0+/, '') }];
     }
+    // Only your own foods have a use beside it: in the large tables a number is mostly a packet's size
+    if (typedKcal > 0) return [{ kcal: typedKcal }, ...findFoods(log, null, query, MAX_RESULTS - 1).map(usual)];
     if (typedParts.length === 0) return [...findFoods(log, tables, query, MAX_RESULTS - 1).map(usual), { make: query }];
     const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
     if (typedParts.length === 1) {
@@ -488,6 +494,11 @@ export function mountFood(app) {
       row.append(button('food-option-main', 'New Food Row', span('food-name', 'New food'), span('food-option-note', `“${shown.make}”`)));
       return row;
     }
+    if (shown.kcal) {
+      row.classList.add('is-new');
+      row.append(button('food-option-main', 'Plain Calories Row', span('food-name', `Add ${formatCalories(shown.kcal)} kcal`), span('food-option-note', 'Only the number')));
+      return row;
+    }
     if (!shown.id) {
       row.classList.add('is-missing');
       row.append(span('food-name', shown.text), span('food-option-note', 'Not found'));
@@ -529,6 +540,7 @@ export function mountFood(app) {
   // The button beside the search line: what it says is what it does
   function barAction() {
     if (pending) return { name: 'Add', run: keepPending };
+    if (typedKcal > 0) return { name: 'Add', run: addPlain };
     if (typed.length > 0) return { name: typed.length === 1 ? 'Add' : `Add ${typed.length}`, run: addTyped };
     if (isSearching()) return { name: 'Cancel', run: endSearch, isQuiet: true };
     return { name: 'Done', run: app.closeSheets };
@@ -608,8 +620,7 @@ export function mountFood(app) {
   }
 
   // A food just logged is brought into view over the card, so it is seen landing in the day
-  function showLogged(id) {
-    const row = ui.list.querySelector(`[data-id="${id}"]`);
+  function showLogged(row) {
     if (!row) return;
     const box = row.getBoundingClientRect();
     // The room under the foods is as high as the card at rest
@@ -759,7 +770,8 @@ export function mountFood(app) {
     const row = pressed?.closest('.food-option');
     const shown = row && optionAt(row);
     if (!shown) return;
-    if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
+    if (shown.kcal) addPlain();
+    else if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
     else if (isOnAmount(e, row)) openSet(shown, true);
     else addOptions([shown]);
   });
@@ -840,6 +852,15 @@ export function mountFood(app) {
     return isLogged;
   }
 
+  // A plain number joins the calories typed for the day, beside its foods
+  function addPlain() {
+    if (app.guard('Add calories')) return;
+    const kcal = typedKcal;
+    endSearch();
+    change(sheetDay, log, `${formatCalories(kcal)} kcal added.`, undefined, kcal);
+    showLogged(ui.list.querySelector('.is-typed'));
+  }
+
   function addTyped() {
     if (addOptions(typed)) endSearch();
   }
@@ -890,7 +911,8 @@ export function mountFood(app) {
   ui.search.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    if (typed.length > 0) addTyped();
+    if (typedKcal > 0) addPlain();
+    else if (typed.length > 0) addTyped();
     else ui.search.blur();
   });
 

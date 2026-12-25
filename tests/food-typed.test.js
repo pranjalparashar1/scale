@@ -3,7 +3,7 @@ import test from 'node:test';
 import { emptyFoodLog, getFood, rankFoods } from '../food-core.js';
 
 const searchFoods = (log, query, max = 8) => rankFoods(log, query).slice(0, max).map((hit) => hit.id);
-import { parseTyped, typedAmount } from '../food-typed.js';
+import { parseTyped, plainCalories, typedAmount } from '../food-typed.js';
 
 // What a line logs, using Scale's own list of foods: "egg 3, oil 28"
 const read = (line) => parseTyped(line).map((part) => {
@@ -64,4 +64,9 @@ test('one, two or three of a weighed food means portions, unless it is used by t
   assert.equal(read('4 mango'), 'mango 4');
   assert.equal(read('1 g mango'), 'mango 1');
   assert.equal(read('2 ghee 3 sugar'), 'ghee 2, sugar 3');
+});
+
+test('a number alone is calories, a food or a barcode is not', () => {
+  assert.deepEqual(['450', ' 1200 ', '450 kcal', '450kcal', '90 cal', '300 calories'].map(plainCalories), [450, 1200, 450, 450, 90, 300]);
+  assert.deepEqual(['', '5', '00', '450 g', '28 oil', 'rice 55', '7up', '89012345', '12345'].map(plainCalories), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
 });
