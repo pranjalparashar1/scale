@@ -63,7 +63,7 @@ import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.157.0';
+const APP_VERSION = '1.159.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1121,7 +1121,7 @@ function updateCalendarTile(btn, cell, view) {
   // Off the target, either way: a white number on the darker colours
   btn.classList.toggle('status-off', isSleep ? Boolean(colour) : cell.status === 'under' || cell.status === 'over');
   btn.classList.toggle('status-over', isSleep && cell.sleepStatus === 'missed' && !colour);
-  // Today is a yellow plus until its weight and sleep are both in (see homePage in index.html)
+  // Today is a yellow plus on a grey circle until its weight and sleep are both in (see homePage in index.html)
   const today = cell.isToday ? getActiveEntries()[cell.dateKey] : null;
   const isDue = cell.isToday && !(typeof today?.weightKg === 'number' && typeof today?.sleepHours === 'number');
   btn.classList.toggle('is-due', isDue);
