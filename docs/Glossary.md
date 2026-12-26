@@ -27,7 +27,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Graph Range Option | One selectable stretch of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |
 | Weight Trend Graph | Scrubbable graph, sleep bars and calorie bars for the days in Graph Range Menu, or for the whole of an earlier month on the calendar | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
-| Steps Hills | The days' steps as slate hills behind the weight line, with a dotted line at 10,000; there only with the Steps Overlay Switch on | `drawStepsHills` in `app.js` |
+| Steps Hills | The days' steps as slate hills behind the weight line, with a dotted line at the steps target; there only with the Steps Overlay Switch on | `drawStepsHills` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
 | Lone Weigh-In Point | A weigh-in with no neighbour to join, drawn as a point | `<circle>` in `app.js` |
@@ -43,7 +43,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Navigation | Month title (plus previous/next arrows in Year view) | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates to previous year in Year view | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar (year omitted for current year); a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
-| Month Count | A small bullseye with an arrow (green for calories, blue for sleep) and a count beside the month's name, or after the year's arrows (such as `14 of 23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `#month-count` in `index.html` |
+| Month Count | A small bullseye with an arrow (green for calories, blue for sleep, slate for steps) and a count beside the month's name, or after the year's arrows (such as `14 of 23`): how many logged days reached the calorie, sleep or steps target; today waits while its calories or steps are under | `#month-count` in `index.html` |
 | Next Month Button | Navigates to next year in Year view | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Button | Icon on the right of the calendar header that says what the calendar shows: a green disc with a bite out of it for Calories, a blue crescent for Sleep, a pale slate disc with two footprints for Steps. A tap goes on to the next; a press opens the View Slide | `#cal-view-btn` in `index.html` |
@@ -266,6 +266,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Burn Value | The estimate, such as About 2,600; a range while it is early; empty until there is enough data | `#burn-value` in `index.html` |
 | Calorie Burn Status | The line under it: how many more days it needs, or its likely range, and how many days were skipped | `#burn-status` in `index.html` |
 | Settings Done Button | At the top right, across from the title; closes Settings, as swiping down does | `#settings-done-btn` in `index.html` |
+| Steps Target Setting | Daily steps target row, right under the calorie target | `.setting-row` in `index.html` |
+| Decrease Steps Target Button | Lowers the steps target by 500, down to 1,000 | `#steps-target-dec` in `index.html` |
+| Steps Target Input | The steps target, typed or stepped; kept to whole hundreds | `#steps-target-input` in `index.html` |
+| Increase Steps Target Button | Raises the steps target by 500, up to 50,000 | `#steps-target-inc` in `index.html` |
 | Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |

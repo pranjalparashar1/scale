@@ -58,6 +58,10 @@ import {
   shouldMirrorSelfie,
   parseSavedState,
   clampSleepTarget,
+  clampStepsTarget,
+  formatStepsShort,
+  STEPS_TARGET_MIN,
+  STEPS_TARGET_MAX,
   SLEEP_TARGET_MIN,
   SLEEP_TARGET_MAX,
   splitWeightRuns,
@@ -74,7 +78,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.190.0';
+const APP_VERSION = '1.191.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -187,6 +191,9 @@ const els = {
   targetDec: $('target-dec'),
   targetInc: $('target-inc'),
   targetInput: $('target-input'),
+  stepsTargetDec: $('steps-target-dec'),
+  stepsTargetInc: $('steps-target-inc'),
+  stepsTargetInput: $('steps-target-input'),
   sleepTargetDec: $('sleep-target-dec'),
   sleepTargetInc: $('sleep-target-inc'),
   sleepTargetValue: $('sleep-target-value'),
@@ -627,14 +634,15 @@ function renderMarker() {
   renderHeroReadout(currentSeries, idx === -1 ? null : idx);
 }
 
-// The days' steps as slate hills on the floor of the weight, two thirds of its height, with a line at 10,000 to
+// The days' steps as slate hills on the floor of the weight, two thirds of its height, with a line at the target to
 // read them by. Their scale starts at zero and is their own; the weight's numbers have nothing to do with it
 function drawStepsHills(days, { W, xFor, top, floor }) {
   const runs = buildStepsHills(days);
   if (!runs.length) return '';
-  const most = Math.max(12000, ...runs.flat().map((p) => p.steps)) * 1.04;
+  const { stepsTarget } = persisted.settings;
+  const most = Math.max(stepsTarget * 1.2, ...runs.flat().map((p) => p.steps)) * 1.04;
   const yFor = (steps) => floor - (steps / most) * (floor - top) * 0.66;
-  const ten = yFor(10000).toFixed(1);
+  const goal = yFor(stepsTarget).toFixed(1);
   const thick = days.length > 100 ? 0.7 : 1.4; // a year of days is a point each, and the weight must stay in front
   const shapes = runs.map((run) => {
     // A day with none beside it stands as a narrow hill of its own
@@ -650,8 +658,8 @@ function drawStepsHills(days, { W, xFor, top, floor }) {
     `<linearGradient id="steps-hill-grad" gradientUnits="userSpaceOnUse" x1="0" y1="${yFor(most).toFixed(1)}" x2="0" y2="${floor.toFixed(1)}">` +
     '<stop offset="0%" stop-color="var(--steps)" stop-opacity="0.62" /><stop offset="100%" stop-color="var(--steps)" stop-opacity="0.2" /></linearGradient>' +
     shapes.join('') +
-    `<line x1="${CHART_PAD_L}" y1="${ten}" x2="${(W - CHART_PAD_R).toFixed(1)}" y2="${ten}" stroke="rgba(255,255,255,0.3)" stroke-width="1" stroke-dasharray="2 4" />` +
-    `<text x="${CHART_PAD_L + 3}" y="${(ten - 5).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500">10k</text></g>`;
+    `<line x1="${CHART_PAD_L}" y1="${goal}" x2="${(W - CHART_PAD_R).toFixed(1)}" y2="${goal}" stroke="rgba(255,255,255,0.3)" stroke-width="1" stroke-dasharray="2 4" />` +
+    `<text x="${CHART_PAD_L + 3}" y="${(goal - 5).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500">${formatStepsShort(stepsTarget)}</text></g>`;
 }
 
 function renderWeightChart(series, dropDateKey = null) {
@@ -963,7 +971,7 @@ const yearZoom = createYearZoom({
 });
 
 function renderYear() {
-  const { sleepTargetHours, calendarView } = persisted.settings;
+  const { sleepTargetHours, stepsTarget, calendarView } = persisted.settings;
   const yearCells = fillYear(els.yearGrid, {
     entries: getActiveEntries(),
     year: yearShown,
@@ -971,9 +979,10 @@ function renderYear() {
     today: todayKey,
     calorieTarget: getDayTarget,
     sleepTargetHours,
+    stepsTarget,
     view: calendarView,
   });
-  const count = formatReached(yearCells, calendarView, sleepTargetHours);
+  const count = formatReached(yearCells, calendarView, persisted.settings);
   els.monthTitle.textContent = String(yearShown);
   renderMonthCount(count, calendarView);
   els.monthTitle.setAttribute('aria-label', `${[yearShown, count].filter(Boolean).join(', ')}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
@@ -1076,7 +1085,7 @@ function createCalendarTile() {
 
 // Calories view: the colour of the day's bar on the graph (see calorieColour). Sleep view: blue when the
 // night reached the sleep target, red under half of it, and in between the colour of its bar on the
-// graph. Steps view: one of five shades by how many (see stepsShade). A day not logged stays grey in all three.
+// graph. Steps view: one of five shades by how near the target (see stepsShade). A day not logged stays grey in all three.
 function updateCalendarTile(btn, cell, view) {
   const isSleep = view === 'sleep';
   const isSteps = view === 'steps';
@@ -1101,7 +1110,7 @@ function updateCalendarTile(btn, cell, view) {
   btn.firstElementChild.textContent = String(cell.dayNumber);
   let detail;
   if (isSteps) {
-    detail = cell.steps !== null ? `${cell.steps.toLocaleString('en-US')} steps` : 'steps not logged';
+    detail = cell.steps !== null ? `${cell.steps.toLocaleString('en-US')} steps, ${cell.stepsShade === 5 ? 'target reached' : 'under target'}` : 'steps not logged';
   } else if (isSleep) {
     detail = cell.sleepHours !== null
       ? `${formatSleep(cell.sleepHours)} sleep, ${cell.sleepStatus === 'met' ? 'target reached' : 'under target'}`
@@ -1126,8 +1135,8 @@ const VIEW_NAMES = { calories: 'Calories', sleep: 'Sleep', steps: 'Steps' };
 
 function renderCalendar() {
   const entries = getActiveEntries();
-  const { sleepTargetHours, calendarView } = persisted.settings;
-  const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, getDayTarget, sleepTargetHours);
+  const { sleepTargetHours, stepsTarget, calendarView } = persisted.settings;
+  const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, getDayTarget, sleepTargetHours, stepsTarget);
   els.calViewBtn.dataset.view = calendarView;
   els.calViewBtn.setAttribute('aria-label', `Calendar shows ${VIEW_NAMES[calendarView]}. Tap for ${VIEW_NAMES[nextCalendarView(calendarView)]}`);
   els.calendarGrid.setAttribute('aria-label', `${VIEW_NAMES[calendarView]} by ${calendarView === 'sleep' ? 'night' : 'day'} this month`);
@@ -1141,7 +1150,7 @@ function renderCalendar() {
   const shortTitle = document.createElement('span');
   shortTitle.className = 'month-short';
   shortTitle.textContent = isCurrentYear ? monthName.slice(0, 3) : `${monthName.slice(0, 3)} ${yearText}`;
-  const count = formatReached(cal.cells, calendarView, sleepTargetHours);
+  const count = formatReached(cal.cells, calendarView, persisted.settings);
   els.monthTitle.replaceChildren(longTitle, shortTitle);
   renderMonthCount(count, calendarView);
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
@@ -1211,6 +1220,9 @@ function renderAll(dropDateKey = null) {
   const { calorieTarget } = persisted.settings;
 
   els.targetInput.value = formatCalories(calorieTarget);
+  els.stepsTargetInput.value = formatCalories(persisted.settings.stepsTarget);
+  els.stepsTargetDec.disabled = persisted.settings.stepsTarget <= STEPS_TARGET_MIN;
+  els.stepsTargetInc.disabled = persisted.settings.stepsTarget >= STEPS_TARGET_MAX;
   els.sleepTargetValue.textContent = formatSleep(persisted.settings.sleepTargetHours);
   els.sleepTargetDec.disabled = persisted.settings.sleepTargetHours <= SLEEP_TARGET_MIN;
   els.sleepTargetInc.disabled = persisted.settings.sleepTargetHours >= SLEEP_TARGET_MAX;
@@ -4100,6 +4112,21 @@ els.targetInput.addEventListener('change', () => {
   } else {
     els.targetInput.value = formatCalories(persisted.settings.calorieTarget);
   }
+});
+
+function setStepsTarget(next) {
+  if (!guardDomainMutation('Change steps target')) {
+    persisted.settings.stepsTarget = clampStepsTarget(next);
+    saveState(persisted);
+  }
+  renderAll(); // also shows the target it keeps
+}
+
+els.stepsTargetDec.addEventListener('click', () => setStepsTarget(persisted.settings.stepsTarget - 500));
+els.stepsTargetInc.addEventListener('click', () => setStepsTarget(persisted.settings.stepsTarget + 500));
+els.stepsTargetInput.addEventListener('change', () => {
+  const typed = Number(els.stepsTargetInput.value.replace(/[^\d]/g, ''));
+  setStepsTarget(typed >= STEPS_TARGET_MIN ? typed : persisted.settings.stepsTarget);
 });
 
 function setSleepTarget(nextHours) {

@@ -30,7 +30,7 @@
   --over-mid: #b82a23;
   --sleep: #38bdf8;
   --steps: #a2b0ad;
-  /* A day's steps on the calendar, from few to many (Wada 335, 249 and 11) */
+  /* A day's steps on the calendar, from far under the target to reached (Wada 335, 249 and 11) */
   --steps-1: #222b2f;
   --steps-2: #34454c;
   --steps-3: #445a61;
@@ -932,6 +932,10 @@ html[data-kbd] :focus-visible {
 
 .month-count[data-view='sleep'] svg {
   color: var(--sleep);
+}
+
+.month-count[data-view='steps'] svg {
+  color: var(--steps);
 }
 
 .month-title::before {

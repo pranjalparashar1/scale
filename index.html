@@ -813,6 +813,25 @@
         </div>
       </div>
 
+      <div class="setting-row" data-part="Steps Target Setting">
+        <div class="setting-label-col">
+          <span class="setting-label">Daily steps target</span>
+        </div>
+        <div class="stepper-inline">
+          <button type="button" class="mini-nav-btn" id="steps-target-dec" aria-label="Decrease steps target" data-part="Decrease Steps Target Button">−</button>
+          <input
+            id="steps-target-input"
+            class="compact-num-input"
+            type="text"
+            inputmode="numeric"
+            value="10,000"
+            aria-label="Daily steps target"
+            data-part="Steps Target Input"
+          />
+          <button type="button" class="mini-nav-btn" id="steps-target-inc" aria-label="Increase steps target" data-part="Increase Steps Target Button">+</button>
+        </div>
+      </div>
+
       <div id="burn-row" class="setting-row setting-burn" data-part="Calorie Burn Setting">
         <span class="setting-label">Daily calorie burn</span>
         <span id="burn-value" class="setting-figure" data-part="Calorie Burn Value"></span>
@@ -868,7 +887,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.190.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.191.0</button>
       </div>
     </section>
     </div>
