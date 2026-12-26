@@ -108,7 +108,6 @@ export function mountFood(app) {
     mealName: $('food-meal-name'),
     lower: $('food-lower'),
     slide: $('food-slide'),
-    slideName: $('food-slide-name'),
     slideNumber: $('food-slide-number'),
     slideUnit: $('food-slide-unit'),
     slideLine: $('food-slide-line'),
@@ -117,6 +116,8 @@ export function mountFood(app) {
     options: $('food-options'),
     set: $('food-set'),
     setName: $('set-name'),
+    setKcal: $('set-kcal'),
+    setAmount: $('set-amount'),
     setCancel: $('set-cancel-btn'),
     bands: $('meal-bands'),
     bar: $('food-bar'),
@@ -208,18 +209,23 @@ export function mountFood(app) {
   // Rows and meal names that end up elsewhere after a change glide there from where they were.
   // dropped is a row let go in mid-air: { id, top }.
   function glide(update, dropped) {
+    // An open food's own row is hidden, and what stands in its place isn't one of these: they only make room
+    const parts = () => [...ui.list.querySelectorAll('[data-id]:not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? 'sum', el]);
+    glideParts(ui.stage, parts, update, dropped);
+  }
+
+  // parts: what may move, as [key, el], asked for before and after the update. stage is what scrolls them.
+  function glideParts(stage, parts, update, dropped) {
     if (app.reduceMotion()) {
       update();
       return;
     }
-    // An open food's own row is hidden, and what stands in its place isn't one of these: they only make room
-    const parts = () => [...ui.list.querySelectorAll('[data-id]:not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? 'sum', el]);
     // The list may scroll by itself when it gets shorter
-    const scrolled = ui.stage.scrollTop;
+    const scrolled = stage.scrollTop;
     const before = new Map(parts().map(([key, el]) => [key, el.offsetTop - scrolled]));
     update();
     for (const [key, el] of parts()) {
-      const from = key === dropped?.id ? dropped.top - el.getBoundingClientRect().top + el.offsetTop : before.has(key) ? before.get(key) + ui.stage.scrollTop : undefined;
+      const from = key === dropped?.id ? dropped.top - el.getBoundingClientRect().top + el.offsetTop : before.has(key) ? before.get(key) + stage.scrollTop : undefined;
       const dy = from === undefined ? 0 : from - el.offsetTop;
       if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     }
@@ -709,7 +715,7 @@ export function mountFood(app) {
     return el;
   };
 
-  // Tapping the food logs the amount it shows at once; tapping the amount types another
+  // Tapping the food logs the amount it shows at once; tapping the amount opens it to set another
   function buildOption(shown) {
     const row = document.createElement('div');
     row.className = 'food-option';
@@ -756,6 +762,7 @@ export function mountFood(app) {
     ui.options.replaceChildren(...parts);
     if (query !== shownQuery) ui.options.scrollTop = 0;
     shownQuery = query;
+    placeSet();
     renderBar();
   }
 
@@ -775,6 +782,7 @@ export function mountFood(app) {
       ui.sheet.classList.toggle('is-searching', isSearching());
       ui.sheet.classList.toggle('has-query', ui.search.value !== '');
       ui.sheet.classList.toggle('is-setting', pending !== null);
+      if (!pending) ui.sheet.classList.remove('is-typing');
     });
     const { name, isQuiet = false } = barAction();
     ui.doneBtn.textContent = name;
@@ -870,7 +878,6 @@ export function mountFood(app) {
     const isInSheet = isOpen();
     const host = isInSheet ? ui.sheet : ui.card.closest('.main-stage');
     if (ui.slide.parentElement !== host) host.append(ui.slide);
-    ui.slide.classList.toggle('is-low', !isInSheet);
     const from = host.getBoundingClientRect();
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
@@ -909,7 +916,6 @@ export function mountFood(app) {
     app.hideToast();
     ui.sheet.classList.add('is-sliding');
     ui.slide.classList.remove('is-out');
-    ui.slideName.textContent = food.n;
     show(from, 0);
     placeReadout(anchor);
     const slide = {
@@ -946,34 +952,81 @@ export function mountFood(app) {
     if (isOut) ui.slideLine.textContent = 'Let go to cancel.';
   }
 
-  /* The food being added: its amount, to type or to turn on a dial, and its nutrition details, above the
-     search line. The yellow button keeps it, and
-     Cancel goes back to the foods as they were. */
+  /* The food being added, opened where it stands in the list, as a logged food opens in the day's: its
+     amount to type or to turn, while the other foods step back. The yellow button adds it, and Cancel
+     goes back to the foods as they were. */
   let pending = null; // the option it came from
   let optionsAt = 0; // how far the foods were scrolled
-  const setAmount = mountAmount('set', keepPending);
+  const setAmount = mountAmount('set', keepPending, (food, amount) => {
+    const kcal = foodKcal(food, amount);
+    ui.setKcal.textContent = formatCalories(kcal);
+    $('set-line').textContent = `${foodProtein(food, amount)} g protein`;
+    showEaten(kcal, true);
+  });
 
-  // isTyping: with the keyboard up for another amount, from a tap on the one in the list
-  function openSet(shown, isTyping = false) {
+  // The day's number behind the card follows the amount
+  function showEaten(more, isLive) {
+    if (sheetDay === app.activeDay()) renderNumber(sheetDay, more + (app.persisted.entries[sheetDay]?.calories ?? 0), isLive);
+  }
+
+  // Into the list in place of its row, or at its top; called again when the list is drawn anew under it
+  function placeSet() {
+    ui.options.classList.toggle('has-open', pending !== null);
+    ui.set.hidden = pending === null;
+    const rows = [...ui.options.querySelectorAll('.food-option')];
+    const row = pending && rows.find((el, n) => shownOptions[n].id === pending.id && shownOptions[n].part === pending.part);
+    for (const el of rows) el.hidden = el === row;
+    if (!pending) ui.set.remove();
+    else if (row) row.after(ui.set);
+    else ui.options.prepend(ui.set);
+  }
+
+  // The rows glide to where they end up, and the open food comes from its own
+  function glideOptions(update) {
+    const parts = () => [...ui.options.children].filter((el) => !el.hidden && shownOptions.length > 0).map((el) => [el === ui.set ? pending.id : shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(el)]?.id, el]).filter(([id]) => id);
+    glideParts(ui.options, parts, update);
+  }
+
+  // The list moves only when the open food isn't to be seen whole, and no further than that takes
+  function revealSet() {
+    const top = ui.set.offsetTop - ui.options.offsetTop - ui.options.scrollTop;
+    const under = top + ui.set.offsetHeight + 14 - ui.options.clientHeight;
+    if (top < 0) ui.options.scrollTop += top;
+    else if (under > 0) ui.options.scrollTop += Math.min(under, top);
+  }
+
+  function openSet(shown) {
     if (!pending) optionsAt = ui.options.scrollTop;
-    pending = shown;
     stopPicking();
     app.hideToast();
-    ui.setName.textContent = getFood(log, shown.id).n;
-    setAmount.open(shown.id, shown.a);
-    glideSheet(() => ui.sheet.classList.toggle('is-typing', isTyping));
-    if (!isTyping) ui.search.blur();
-    renderBar();
-    if (isTyping) setAmount.type(); // straight from the search line, so a keyboard that is up stays up
-    if (!app.reduceMotion()) ui.set.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
+    const food = getFood(log, shown.id);
+    ui.setName.textContent = food.n;
+    if (isHighProtein(food.k * 100, food.p * 100)) ui.setName.append(' ', buildBadge(true));
+    glideOptions(() => {
+      pending = shown;
+      placeSet();
+      setAmount.open(shown.id, shown.a);
+      ui.search.blur();
+      ui.options.style.setProperty('--set-height', `${ui.set.offsetHeight + 20}px`);
+      renderBar();
+      revealSet();
+    });
+    if (app.reduceMotion()) return;
+    const timing = { duration: 280, easing: EASE };
+    for (const el of [ui.setName, ui.setKcal]) el.animate?.([{ transform: 'scale(0.5)' }, { transform: 'none' }], timing);
+    for (const el of [...ui.set.children].slice(1)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   }
 
   function closeSet() {
     if (!pending) return;
-    pending = null;
     if (ui.set.contains(document.activeElement)) document.activeElement.blur();
-    renderBar();
-    ui.options.scrollTop = optionsAt;
+    glideOptions(() => {
+      pending = null;
+      placeSet();
+      renderBar();
+      ui.options.scrollTop = optionsAt;
+    });
+    showEaten(0, false);
   }
 
   function keepPending() {
@@ -983,13 +1036,31 @@ export function mountFood(app) {
       app.shake(setAmount.input);
       return;
     }
-    pending = null;
     if (ui.set.contains(document.activeElement)) document.activeElement.blur();
-    if (!addOptions([{ ...shown, a }])) {
-      pending = shown;
-      return;
-    }
-    ui.options.scrollTop = optionsAt;
+    const query = ui.search.value;
+    glideOptions(() => {
+      pending = null;
+      if (!addOptions([{ ...shown, a }])) pending = shown;
+      else if (ui.search.value === query) ui.options.scrollTop = optionsAt;
+    });
+  }
+
+  // While an amount is typed there is only room for the food itself. The whole tile brings the keys up, by
+  // script, so that iOS doesn't move the page to show the field
+  ui.setAmount.addEventListener('click', (e) => {
+    if (e.target === setAmount.input) return;
+    e.preventDefault();
+    setAmount.type();
+  });
+  setAmount.input.addEventListener('focus', () => glideSheet(() => ui.sheet.classList.add('is-typing')));
+  // The buttons stay under a finger that is on its way to them: nothing moves back before the keyboard has gone
+  setAmount.input.addEventListener('blur', () => {
+    if (!ui.sheet.classList.contains('has-lift')) stopTyping();
+  });
+
+  function stopTyping() {
+    glideSheet(() => ui.sheet.classList.remove('is-typing'));
+    if (pending) revealSet();
   }
 
   ui.setCancel.addEventListener('click', closeSet);
@@ -1024,7 +1095,7 @@ export function mountFood(app) {
     if (!shown) return;
     if (shown.kcal) addPlain();
     else if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
-    else if (isOnAmount(e, row)) openSet(shown, true);
+    else if (isOnAmount(e, row)) openSet(shown);
     else addOptions([shown]);
   });
 
@@ -1052,7 +1123,7 @@ export function mountFood(app) {
     if (t.state !== 'slide') return;
     t.slide.close();
     app.swallowClicks(60);
-    if (!cancelled && t.onAmount && !t.slide.hasMoved) onSlowTap(() => openSet(t.shown, true));
+    if (!cancelled && t.onAmount && !t.slide.hasMoved) onSlowTap(() => openSet(t.shown));
     else if (!cancelled && !t.slide.isOut) addOptions([{ ...t.shown, a: t.slide.amount }]);
     else renderOptions();
   }
@@ -1134,7 +1205,8 @@ export function mountFood(app) {
   }
 
   ui.sheet.addEventListener('mousedown', (e) => {
-    if (hasKeyboard() && e.target.closest('.food-lower, .seg-btn') && !e.target.closest('input')) e.preventDefault();
+    const isTyping = hasKeyboard() || document.activeElement === setAmount.input;
+    if (isTyping && e.target.closest('.food-lower, .seg-btn') && !e.target.closest('input')) e.preventDefault();
   });
   ui.sheet.addEventListener('pointerdown', (e) => {
     if (hasKeyboard() && !e.target.closest('.food-lower, .seg-btn')) ui.search.blur();
@@ -1188,6 +1260,7 @@ export function mountFood(app) {
       const dy = before[n] - el.getBoundingClientRect().top;
       if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     });
+    if (!isOpen && ui.sheet.classList.contains('is-typing')) stopTyping();
     placeToast();
   }
 
@@ -1306,10 +1379,7 @@ export function mountFood(app) {
 
     const dial = createDial(host, { attachDrag: app.attachDrag, changed: write, text: (amount) => formatAmount(food, amount) });
     input.addEventListener('focus', () => setFresh(true));
-    input.addEventListener('blur', () => {
-      setFresh(false);
-      ui.sheet.classList.remove('is-typing');
-    });
+    input.addEventListener('blur', () => setFresh(false));
     input.addEventListener('beforeinput', (e) => {
       const isFresh = input.matches('.is-fresh');
       setFresh(false);

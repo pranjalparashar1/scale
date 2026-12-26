@@ -2613,7 +2613,7 @@ body {
 @media (orientation: portrait) and (max-height: 700px) {
   /* Next to a keyboard, room for the foods or the amount matters more than the day */
   .is-searching .add-food-head,
-  .is-setting.has-lift .add-food-head {
+  .is-setting.is-typing .add-food-head {
     display: none;
   }
 
@@ -2686,8 +2686,20 @@ body {
 
   /* Next to a keyboard there is only room for the search line and what it finds */
   .is-searching .add-food-head,
-  .is-setting .add-food-head {
+  .is-setting.is-typing .add-food-head {
     display: none;
+  }
+
+  .sheet.food-sheet.is-setting {
+    height: calc(var(--screen) - var(--card-top));
+  }
+
+  .food-sheet.is-setting:not(.is-typing) .food-options {
+    flex: 1 1 0;
+  }
+
+  .food-sheet.is-setting .food-lower {
+    flex: 1 1 0;
   }
 
   .sheet .food-lower {
@@ -2698,11 +2710,10 @@ body {
     padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 8px));
   }
 
-  .sheet.is-setting.has-lift .food-lower {
+  .sheet.is-setting.is-typing.has-lift .food-lower {
     padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
 
-  .food-set .food-set-top,
   .amount-sheet .food-set-top {
     height: 30px;
     min-height: 0;
@@ -4640,7 +4651,7 @@ p.align-more {
   max-height: calc(var(--screen) - var(--card-top));
 }
 
-.food-sheet.is-setting:is(.is-typing, .has-lift) {
+.food-sheet.is-setting.is-typing {
   height: max(var(--add-food-height), calc(var(--search-lift, 0px) + 330px));
 }
 
@@ -4730,21 +4741,11 @@ p.align-more {
   transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* The amount being slid shows over the foods (food.js). While searching it needs some room of its own, more
-   on a small phone, which hides the top row then */
-.food-sheet.is-searching .food-lower {
-  --slide-room: 40px;
-}
-
+/* The amount being slid shows over the foods (food.js). Searching with the top row hidden, it needs a little
+   room of its own */
 @media (max-height: 700px) {
   .food-sheet.is-searching .food-lower {
-    --slide-room: 72px;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .food-sheet.is-searching .food-lower {
-    --slide-room: 0px;
+    --slide-room: 14px;
   }
 }
 
@@ -4752,8 +4753,8 @@ p.align-more {
   margin-top: 0;
 }
 
-/* Says what the list is. The undo bar stands here for a moment after each food. A search, a food being set
-   and an empty list are something else. */
+/* Says what the list is. The undo bar stands here for a moment after each food. A search, a food
+   opened from its results and an empty list are something else. */
 .food-usual-title {
   display: flex;
   flex: none;
@@ -4767,7 +4768,7 @@ p.align-more {
 }
 
 .is-searching .food-usual-title,
-.is-setting .food-usual-title,
+.is-setting:is(.has-query, .is-typing) .food-usual-title,
 .food-usual-title:has(+ .is-empty) {
   display: none;
 }
@@ -4776,7 +4777,8 @@ p.align-more {
 .food-options {
   flex: 1 1 0;
   min-height: 0;
-  padding: 2px 0 18px;
+  margin: 0 -12px;
+  padding: 2px 12px 18px;
   overflow-y: auto;
   overscroll-behavior: none;
   scrollbar-width: none;
@@ -4875,45 +4877,89 @@ p.align-more {
   opacity: 0.6;
 }
 
-/* The food being added takes the foods' place, on a tile, and only the height it needs */
+/* The food being added, opened in place of its row as a logged food opens in the day's (.open-line and the
+   rest). The other foods step back, and only Cancel and Add are left under them. */
 .food-set {
-  --surface: #161616;
+  padding: 4px 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.food-set[hidden],
+.food-option[hidden] {
   display: none;
-  flex: none;
-  overflow: clip;
-  margin-top: auto;
-  padding: 0 10px 6px;
-  border-radius: var(--radius-button);
-  background: var(--surface);
+}
+
+.food-options.has-open > .food-option {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* Foods that differ only in their last words are chosen here */
+.food-set .open-name {
+  -webkit-line-clamp: 3;
+}
+
+/* As wide as the card */
+.food-set .dial {
+  margin: 0 -16px;
+}
+
+/* A tap on the tile types the amount, by script (food.js); once typing, a tap places the cursor */
+.food-sheet:not(.is-typing) .food-set input {
+  pointer-events: none;
 }
 
 .is-setting .food-lower {
   flex: 1 0 auto;
+  transform: none;
 }
 
-/* While an amount is typed there is only room for the amount and the button that keeps it. The 60 px are for the bar iOS draws on top of the keyboard (see below). */
-.is-setting.has-lift .food-lower {
+/* Room for all of the food: on a small phone the card grows for it */
+.is-setting .food-options {
+  flex: 1 0 var(--set-height);
+}
+
+.is-setting :is(.food-search-box, .food-scan-btn),
+.food-sheet:not(.is-setting) .set-cancel {
+  display: none;
+}
+
+.set-cancel {
+  height: 48px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 650;
+}
+
+.set-cancel.is-pressed {
+  opacity: 0.6;
+}
+
+.is-setting :is(.set-cancel, .food-done-btn) {
+  flex: 1 1 0;
+}
+
+/* While an amount is typed there is only room for the food itself and the two buttons. The 60 px are for
+   the bar iOS draws on top of the keyboard (see below). */
+.is-setting.is-typing :is(.food-option, .food-set .dial) {
+  display: none;
+}
+
+.is-setting.is-typing .food-options {
+  flex: none;
+  padding-bottom: 0;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.is-setting.is-typing.has-lift .food-lower {
   position: absolute;
   inset: auto 0 0;
   z-index: 2;
   margin: 0;
   padding-bottom: 60px;
-}
-
-.is-setting:is(.has-lift, .is-typing) :is(.dial, .food-details, .food-search-box, .food-scan-btn) {
-  display: none;
-}
-
-.is-setting:is(.has-lift, .is-typing) .food-done-btn {
-  width: 100%;
-}
-
-.is-setting .food-options {
-  display: none;
-}
-
-.is-setting .food-set {
-  display: block;
+  transform: translate3d(0, calc(-1 * var(--search-lift, 0px)), 0);
 }
 
 .food-set-top {
@@ -5022,10 +5068,6 @@ p.align-more {
 .food-set-delete.is-pressed,
 .food-set-cancel.is-pressed {
   opacity: 0.6;
-}
-
-.food-set .dial {
-  margin: 0 -10px;
 }
 
 /* While searching, the search line stands under the meal and the foods found drop down from it, as far
@@ -5218,14 +5260,18 @@ p.align-more {
   font-weight: 650;
 }
 
-/* The amount under a sliding finger: above or below the food it belongs to, in the same card (food.js) */
+/* The amount under a sliding finger: above or below the food it belongs to, in the same card (food.js). Low
+   enough to stand between the clock and the thumb on the first food: the amount and what it comes to on one
+   line, without the name, which the held row still shows */
 .food-slide {
   position: absolute;
   z-index: 75;
   display: grid;
-  justify-items: center;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  justify-content: space-between;
   overflow: clip;
-  padding: 12px 0 0;
+  padding: 4px 14px 0;
   border-radius: var(--radius-button);
   background: var(--toast);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
@@ -5241,13 +5287,8 @@ p.align-more {
   transform: none;
 }
 
-.food-slide-name {
-  font-size: 15px;
-  font-weight: 650;
-}
-
 .food-slide-value {
-  font-size: 44px;
+  font-size: 34px;
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -5259,15 +5300,16 @@ p.align-more {
 
 .food-slide-line {
   min-height: 18px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-dim);
 }
 
 .food-slide-ruler {
   position: relative;
+  grid-column: 1 / -1;
   width: 100%;
-  height: 34px;
-  margin-top: 8px;
+  height: 28px;
+  margin-top: 4px;
   overflow: hidden;
 }
 
@@ -5283,35 +5325,7 @@ p.align-more {
   background: var(--accent);
 }
 
-/* Over the logbook, low enough to stand between the clock and the thumb on the first food: the amount and
-   what it comes to on one line, without the name, which the held row still shows */
-.food-slide.is-low {
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 4px 14px 0;
-}
-
-.is-low > .food-slide-name {
-  display: none;
-}
-
-.is-low > .food-slide-value {
-  font-size: 34px;
-}
-
-.is-low > .food-slide-line {
-  font-size: 15px;
-}
-
-.is-low > .food-slide-ruler {
-  grid-column: 1 / -1;
-  height: 28px;
-  margin-top: 4px;
-}
-
 /* The finger has left what it was setting: letting go there logs nothing */
-.is-out .food-slide-name,
 .is-out .food-slide-value,
 .is-out .food-slide-ruler {
   opacity: 0.3;

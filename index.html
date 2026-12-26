@@ -562,28 +562,18 @@
       <div id="food-lower" class="food-lower">
         <h3 id="food-usual-title" class="food-usual-title" data-part="Common Foods Heading">Commonly used foods</h3>
         <div id="food-options" class="food-options" data-part="Foods To Add"></div>
-        <!-- The food being added: its amount and nutrition details -->
-        <div id="food-set" class="food-set" role="group" aria-labelledby="set-name" data-part="Food Being Added">
-          <div class="food-set-top">
-            <button id="set-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
+        <!-- The food being added, opened where it stands: food.js puts it into the list in place of the food's row -->
+        <div id="food-set" class="food-set" role="group" aria-labelledby="set-name" hidden data-part="Food Being Added">
+          <div class="open-line">
+            <h3 id="set-name" class="open-name"></h3>
+            <span id="set-kcal" class="open-kcal"></span>
           </div>
-          <div class="amount-head">
-            <h3 id="set-name" class="amount-title"></h3>
-            <label class="amount-field">
-              <input
-                id="set-input"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                placeholder="0"
-                aria-label="Amount"
-                data-part="Amount Numeric Input"
-              />
+          <div class="open-line open-amounts">
+            <label id="set-amount" class="open-amount">
+              <input id="set-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
               <span id="set-unit"></span>
             </label>
-          </div>
-          <div class="amount-sum">
-            <p id="set-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
+            <span id="set-line" class="open-protein"></span>
           </div>
           <div id="set-dial" class="dial" data-part="Amount Dial">
             <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
@@ -592,9 +582,9 @@
             <span class="dial-needle" aria-hidden="true"></span>
             <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
           </div>
-          <div id="set-details" class="food-details" data-part="Food Details"></div>
         </div>
         <div id="food-bar" class="food-bar">
+          <button id="set-cancel-btn" class="set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
           <div class="food-search-box">
             <svg class="food-search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" /></svg>
             <input
@@ -660,7 +650,6 @@
 
     <!-- Shown while a finger slides an amount: the number, and a ruler that moves with the finger. food.js moves it into the card that holds the food -->
     <div id="food-slide" class="food-slide" aria-live="polite" data-part="Amount Slide">
-      <span id="food-slide-name" class="food-slide-name"></span>
       <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
       <span id="food-slide-line" class="food-slide-line"></span>
       <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
@@ -835,7 +824,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.134.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.135.0</button>
       </div>
     </section>
     </div>
