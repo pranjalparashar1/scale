@@ -2,6 +2,8 @@ import {
   DEFAULT_SETTINGS,
   addDays,
   buildCalendarMonth,
+  buildStepsHills,
+  smoothPath,
   CALENDAR_VIEWS,
   nextCalendarView,
   buildWeightSeries,
@@ -73,7 +75,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.187.0';
+const APP_VERSION = '1.188.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -193,6 +195,7 @@ const els = {
   burnValue: $('burn-value'),
   burnStatus: $('burn-status'),
   heightField: $('height-field'),
+  stepsOverlay: $('steps-overlay'),
   heightInputs: { cm: $('height-cm'), ft: $('height-ft'), inch: $('height-in') },
   heightUnit: $('height-unit'),
   settingsVersion: $('settings-version'),
@@ -625,6 +628,32 @@ function renderMarker() {
   renderHeroReadout(currentSeries, idx === -1 ? null : idx);
 }
 
+// The days' steps as pink hills on the floor of the weight, two thirds of its height, with a line at 10,000 to
+// read them by. Their scale starts at zero and is their own; the weight's numbers have nothing to do with it
+function drawStepsHills(days, { W, xFor, top, floor }) {
+  const runs = buildStepsHills(days);
+  if (!runs.length) return '';
+  const most = Math.max(12000, ...runs.flat().map((p) => p.steps)) * 1.04;
+  const yFor = (steps) => floor - (steps / most) * (floor - top) * 0.66;
+  const ten = yFor(10000).toFixed(1);
+  const shapes = runs.map((run) => {
+    // A day with none beside it stands as a narrow hill of its own
+    const [{ i, steps }] = run;
+    const points = run.length > 1
+      ? run.map((p) => [xFor(p.i), yFor(p.steps)])
+      : [[xFor(i - 0.5), floor], [xFor(i), yFor(steps)], [xFor(i + 0.5), floor]];
+    const line = smoothPath(points);
+    return `<path d="${line}L${points.at(-1)[0].toFixed(1)} ${floor.toFixed(1)}L${points[0][0].toFixed(1)} ${floor.toFixed(1)}Z" fill="url(#steps-hill-grad)" />` +
+      `<path d="${line}" fill="none" stroke="var(--steps)" stroke-width="1.4" />`;
+  });
+  return '<g data-part="Steps Hills">' +
+    `<linearGradient id="steps-hill-grad" gradientUnits="userSpaceOnUse" x1="0" y1="${yFor(most).toFixed(1)}" x2="0" y2="${floor.toFixed(1)}">` +
+    '<stop offset="0%" stop-color="var(--steps)" stop-opacity="0.62" /><stop offset="100%" stop-color="var(--steps)" stop-opacity="0.2" /></linearGradient>' +
+    shapes.join('') +
+    `<line x1="${CHART_PAD_L}" y1="${ten}" x2="${(W - CHART_PAD_R).toFixed(1)}" y2="${ten}" stroke="rgba(255,255,255,0.3)" stroke-width="1" stroke-dasharray="2 4" />` +
+    `<text x="${CHART_PAD_L + 3}" y="${(ten - 5).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500">10k</text></g>`;
+}
+
 function renderWeightChart(series, dropDateKey = null) {
   currentSeries = series;
   // Any redraw ends a drop in progress: its point would no longer be where it falls
@@ -672,7 +701,6 @@ function renderWeightChart(series, dropDateKey = null) {
   // the room it has, so they stay apart
   const { size: barDays, bars } = groupBars(series.days);
   const barW = n > 20 ? Math.min(5, Math.round(((plotW * barDays) / (n - 1)) * 6.5) / 10) : 9;
-  svg.setAttribute('aria-label', barDays === 1 ? 'Weight, sleep and calories by day' : 'Weight by day, average sleep and calories');
   const barRx = Math.min(3, barW * 0.42);
   const xFor = (i) => (n <= 1 ? padL + plotW / 2 : padL + (i / (n - 1)) * plotW);
   const barX = (bar) => (xFor(bar.from) + xFor(bar.to)) / 2;
@@ -743,6 +771,12 @@ function renderWeightChart(series, dropDateKey = null) {
     }
   });
 
+  const hills = persisted.settings.stepsOverlay && hasAnyWeight ? drawStepsHills(series.days, { W, xFor, top: padT, floor: plotBottom }) : '';
+  parts.push(hills);
+  svg.setAttribute('aria-label', barDays === 1
+    ? `Weight,${hills && ' steps,'} sleep and calories by day`
+    : `Weight by day, average${hills && ' steps,'} sleep and calories`);
+
   const lineParts = [];
   // Subtle ambient glow under the straight-segment weight line
   if (pts.length > 1) {
@@ -790,8 +824,11 @@ function renderWeightChart(series, dropDateKey = null) {
     const at = pts.findIndex((p) => p.i === dropIdx);
     const left = at > 0 ? pts[at - 1].x : 0;
     const right = at < pts.length - 1 ? pts[at + 1].x : W;
+    const box = `x="${left.toFixed(1)}" y="0" width="${(right - left).toFixed(1)}" height="${(plotBottom + 1).toFixed(1)}"`;
+    // The steps stay: they are drawn on the cover too
     parts.push(
-      `<rect id="drop-cover" x="${left.toFixed(1)}" y="0" width="${(right - left).toFixed(1)}" height="${(plotBottom + 1).toFixed(1)}" fill="var(--bg)" />`,
+      `<clipPath id="drop-clip"><rect ${box} /></clipPath>`,
+      `<g id="drop-cover"><rect ${box} fill="var(--bg)" />${hills && `<g clip-path="url(#drop-clip)">${hills}</g>`}</g>`,
     );
     dropAt = { x: pts[at].x, y: pts[at].y };
   }
@@ -1178,6 +1215,7 @@ function renderAll(dropDateKey = null) {
   els.sleepTargetDec.disabled = persisted.settings.sleepTargetHours <= SLEEP_TARGET_MIN;
   els.sleepTargetInc.disabled = persisted.settings.sleepTargetHours >= SLEEP_TARGET_MAX;
   if (!els.heightField.contains(document.activeElement)) renderHeight();
+  els.stepsOverlay.checked = persisted.settings.stepsOverlay;
 
   const entries = getActiveEntries();
   const graphWindow = getGraphWindow({
@@ -4145,6 +4183,16 @@ els.heightUnit.addEventListener('click', (e) => {
   persisted.settings.heightUnit = unit;
   saveState(persisted);
   renderHeight();
+});
+
+els.stepsOverlay.addEventListener('change', () => {
+  if (guardDomainMutation('Show or hide steps over weight')) {
+    els.stepsOverlay.checked = persisted.settings.stepsOverlay;
+    return;
+  }
+  persisted.settings.stepsOverlay = els.stepsOverlay.checked;
+  saveState(persisted);
+  if (currentSeries) renderWeightChart(currentSeries);
 });
 
 function syncChartSize() {

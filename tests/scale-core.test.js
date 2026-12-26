@@ -25,6 +25,8 @@ import {
   readPull,
   nextCalendarView,
   rippleCrossMs,
+  buildStepsHills,
+  smoothPath,
   stepsShade,
   stepValue,
   getCalorieStatus,
@@ -171,12 +173,13 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, heightCm: null, heightUnit: 'cm' });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, stepsOverlay: false, heightCm: null, heightUnit: 'cm' });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
     calendarView: 'calories',
     graphDays: 14,
+    stepsOverlay: false,
     heightCm: null,
     heightUnit: 'cm',
   });
@@ -475,6 +478,38 @@ test('1.186.0: the calendar shows steps in five shades, with nothing to reach', 
   assert.equal(byKey['2026-12-02'].stepsColour, null);
   assert.equal(formatReached(cells, 'steps'), '');
   assert.deepEqual(['calories', 'sleep', 'steps'].map(nextCalendarView), ['sleep', 'steps', 'calories']);
+});
+
+test('1.188.0: the steps behind the weight line are hills only where steps were logged', () => {
+  const days = (steps) => steps.map((v) => ({ steps: v }));
+  assert.deepEqual(
+    buildStepsHills(days([null, 5000, null, null, 8000, null, null, null, 9000])),
+    [[{ i: 1, steps: 5000 }, { i: 4, steps: 8000 }], [{ i: 8, steps: 9000 }]],
+    'up to a month: each day as it was, and four days apart are two hills',
+  );
+  const season = Array(60).fill(null);
+  for (let i = 30; i < 60; i += 1) season[i] = i % 2 ? 12000 : 6000;
+  const [run, ...others] = buildStepsHills(days(season));
+  assert.equal(others.length, 0);
+  assert.deepEqual([run[0].i, run.at(-1).i], [30, 59], 'no average reaches past the first or last day with steps');
+  assert.equal(Math.round(run[15].steps), Math.round((12000 * 3 + 6000 * 4) / 7), 'seven days');
+  assert.deepEqual(buildStepsHills(days(Array(400).fill(null))), []);
+  assert.equal(sanitizeSettings({ stepsOverlay: true }).stepsOverlay, true);
+  assert.equal(sanitizeSettings({ stepsOverlay: 'yes' }).stepsOverlay, false);
+});
+
+test('1.188.0: the smooth line stays between its points', () => {
+  const points = [[0, 100], [10, 98], [20, 10], [30, 12], [40, 90]];
+  const at = (a, b, c, d, t) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+  const curves = smoothPath(points).split('C').slice(1).map((c) => c.split(' ').map(Number));
+  assert.equal(curves.length, 4);
+  curves.forEach(([, y1, , y2, , y], i) => {
+    const [low, high] = [Math.min(points[i][1], y), Math.max(points[i][1], y)];
+    for (let t = 0; t <= 1; t += 0.05) {
+      const v = at(points[i][1], y1, y2, y, t);
+      assert.ok(v >= low - 0.1 && v <= high + 0.1, `${v} outside ${low} to ${high}`);
+    }
+  });
 });
 
 test('1.16.0: an empty day starts from the last value before it', () => {
