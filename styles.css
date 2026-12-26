@@ -29,12 +29,12 @@
   --over-dark: #801e18;
   --over-mid: #b82a23;
   --sleep: #38bdf8;
-  --steps: #ff5fa8;
-  /* A day's steps on the calendar, from few to many: the same pink over near black */
-  --steps-1: #3c1c2a;
-  --steps-2: #682b47;
-  --steps-3: #993c66;
-  --steps-4: #c94d85;
+  --steps: #a2b0ad;
+  /* A day's steps on the calendar, from few to many (Wada 335, 249 and 11) */
+  --steps-1: #222b2f;
+  --steps-2: #34454c;
+  --steps-3: #445a61;
+  --steps-4: #547076;
   --steps-5: var(--steps);
   --sun: #ffc233;
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
@@ -1080,7 +1080,7 @@ html[data-kbd] :focus-visible {
 }
 
 /* Calories (a bitten disc in --ok green), Sleep (a crescent in --sleep blue) or Steps (a disc with two
-   footprints in --steps pink): a tap goes on to the next, a press opens all three (.view-slide) */
+   footprints in --steps slate): a tap goes on to the next, a press opens all three (.view-slide) */
 .cal-view {
   position: relative; /* for the haptic switch over the button and the three views under it */
   z-index: 3;
