@@ -3,6 +3,8 @@
 import { buildCalendarMonth, formatCalories, formatShortDate } from './scale-core.js';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const SLIDE = { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+const SLIDE_GAP = 24; // px between the month that leaves and the one that comes
 
 /* root: a .drop with its button and an empty .drop-list. app: what mountFood was given.
    shown(): the day the name stands for. onPick(day): another day was tapped. last(): the latest day there is to choose */
@@ -30,7 +32,7 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
       const first = new Date(year, month + dir, 1);
       year = first.getFullYear();
       month = first.getMonth();
-      draw();
+      slide(dir, draw);
     });
     return button;
   };
@@ -38,8 +40,37 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
   const after = arrow(1, 'Next month', '9 18 15 12 9 6');
   const head = make('div', 'day-picker-head');
   head.append(title, before, after);
+  const weekdays = make('div', 'day-picker-weekdays');
+  weekdays.setAttribute('aria-hidden', 'true');
+  weekdays.append(...WEEKDAYS.map((day) => make('span', '', day)));
   const grid = make('div', 'day-picker-grid');
-  list.append(head, grid);
+  const body = make('div', 'day-picker-body');
+  body.append(weekdays, grid);
+  list.append(head, body);
+
+  /* The dates leave to one side as the next ones follow from the other, once change() has put them in.
+     Another tap on the way carries on from where they are */
+  function slide(dir, change) {
+    const from = new DOMMatrix(getComputedStyle(grid).transform).m41;
+    const old = grid.cloneNode(true);
+    endSlide();
+    change();
+    if (app.reduceMotion() || !grid.animate) return;
+    old.classList.add('is-leaving');
+    old.setAttribute('aria-hidden', 'true');
+    old.inert = true;
+    grid.after(old);
+    const way = dir * (body.clientWidth + SLIDE_GAP);
+    const move = (el, start, end) => el.animate([{ transform: `translateX(${start}px)` }, { transform: `translateX(${end}px)` }], SLIDE);
+    move(old, from, -way).onfinish = () => old.remove();
+    move(grid, from + way, 0);
+    title.animate([{ opacity: 0.35, transform: `translateX(${dir * 9}px)` }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+  }
+
+  function endSlide() {
+    grid.getAnimations?.().forEach((a) => a.cancel());
+    body.querySelector('.is-leaving')?.remove();
+  }
 
   function buildDay(cell) {
     const button = make('button', 'day-picker-day', String(cell.dayNumber));
@@ -64,12 +95,8 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
     const days = cells.filter((cell) => cell.inMonth);
     title.textContent = name.replace(` ${today.slice(0, 4)}`, '');
     after.disabled = days.at(-1).dateKey >= last();
-    grid.replaceChildren(...WEEKDAYS.map((day) => {
-      const el = make('span', 'day-picker-weekday', day);
-      el.setAttribute('aria-hidden', 'true');
-      return el;
-    }), ...days.map(buildDay));
-    grid.children[WEEKDAYS.length].style.gridColumnStart = cells.indexOf(days[0]) + 1;
+    grid.replaceChildren(...days.map(buildDay));
+    grid.firstElementChild.style.gridColumnStart = cells.indexOf(days[0]) + 1;
   }
 
   const menu = app.attachDropdown(root, {
@@ -77,6 +104,7 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
       if (!isOpen) return;
       year = Number(shown().slice(0, 4));
       month = Number(shown().slice(5, 7)) - 1;
+      endSlide();
       draw();
     },
   });
