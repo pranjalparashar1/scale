@@ -1,10 +1,6 @@
 {
   "name": "scale",
-<<<<<<< HEAD
   "version": "1.165.0",
-=======
-  "version": "1.164.0",
->>>>>>> origin/main
   "private": true,
   "type": "module",
   "scripts": {

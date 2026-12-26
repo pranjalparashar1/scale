@@ -63,11 +63,7 @@ import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-<<<<<<< HEAD
 const APP_VERSION = '1.165.0';
-=======
-const APP_VERSION = '1.164.0';
->>>>>>> origin/main
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
