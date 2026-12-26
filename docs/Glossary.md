@@ -269,6 +269,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
 | Increase Sleep Target Button | Raises the sleep target by 15 minutes, up to 12h | `#sleep-target-inc` in `index.html` |
+| Height Setting | Settings row for the owner's height | `.setting-row` in `index.html` |
+| Height Input | The height as a number typed on the iPhone's keyboard: one for centimeters, or one for feet and one for inches | `#height-field` in `index.html`, `keepHeight` in `app.js` |
+| Height Unit Switch | Two-part switch beside the height; shows the same height in the other unit | `#height-unit` in `index.html` |
+| Height Unit Button | cm or ft on that switch | `#height-unit .seg-btn` in `index.html` |
 | Backup Setting | Save a backup row, with the day of the last backup | `.setting-row` in `index.html` |
 | Save Backup Button | Makes one file with every number and photo and opens the share sheet | `#backup-btn` in `index.html` |
 | Restore Setting | Restore from backup row | `.setting-row` in `index.html` |

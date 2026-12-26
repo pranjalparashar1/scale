@@ -8,6 +8,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   calendarView: 'calories',
   graphDays: 14,
   burnGap: 500,
+  heightCm: null, // not known until it is entered
+  heightUnit: 'cm',
 });
 
 export const SLEEP_TARGET_MIN = 4;
@@ -26,6 +28,32 @@ export const BURN_GAP_MAX = 1000;
 export function clampBurnGap(kcal) {
   if (typeof kcal !== 'number' || !Number.isFinite(kcal)) return DEFAULT_SETTINGS.burnGap;
   return Math.max(0, Math.min(BURN_GAP_MAX, Math.round(kcal / 50) * 50));
+}
+
+export const HEIGHT_MIN_CM = 90;
+export const HEIGHT_MAX_CM = 250;
+const CM_PER_INCH = 2.54;
+
+// Stored in centimetres whatever it was typed in, to a millimetre, so whole inches come back as they were
+export function cleanHeight(cm) {
+  if (typeof cm !== 'number' || !(cm >= HEIGHT_MIN_CM && cm <= HEIGHT_MAX_CM)) return null;
+  return roundTo(cm, 1);
+}
+
+// 180 cm is 5 ft 11 in: to the nearest inch, and never 12 of them
+export function toFeet(cm) {
+  const inches = Math.round(cm / CM_PER_INCH);
+  return { ft: Math.floor(inches / 12), inch: inches % 12 };
+}
+
+// Reads the typed height: 'empty', 'invalid', or 'ok' with the centimetres to store. A height in feet
+// needs no inches: 6 ft is 6 ft 0 in.
+export function parseHeight(unit, { cm = '', ft = '', inch = '' }) {
+  const typed = (unit === 'ft' ? [ft, inch] : [cm]).map((text) => String(text).trim());
+  if (typed.every((text) => text === '')) return { status: 'empty' };
+  const [first, inches = 0] = typed.map((text) => (/^\d+$/.test(text) ? Number(text) : text === '' ? 0 : NaN));
+  const heightCm = cleanHeight(unit === 'ft' ? (inches < 12 ? (first * 12 + inches) * CM_PER_INCH : NaN) : first);
+  return heightCm === null ? { status: 'invalid' } : { status: 'ok', heightCm };
 }
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -314,7 +342,15 @@ export function sanitizeSettings(raw) {
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
   const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
   const graphDays = GRAPH_RANGES.includes(src.graphDays) ? src.graphDays : DEFAULT_SETTINGS.graphDays;
-  return { calorieTarget, sleepTargetHours, calendarView, graphDays, burnGap: clampBurnGap(src.burnGap) };
+  return {
+    calorieTarget,
+    sleepTargetHours,
+    calendarView,
+    graphDays,
+    burnGap: clampBurnGap(src.burnGap),
+    heightCm: cleanHeight(src.heightCm),
+    heightUnit: src.heightUnit === 'ft' ? 'ft' : 'cm',
+  };
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -785,6 +821,15 @@ export function fitWithin(width, height, maxEdge) {
   const k = Math.min(1, maxEdge / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)) };
 }
+
+// The settings after a restore. A phone with nothing logged takes the backup's; otherwise its own stay, and
+// only a height it doesn't have is filled in
+export function mergeSettings(phone, backup, isPhoneEmpty) {
+  if (isPhoneEmpty) return { ...backup, ...(backup.heightCm === null && heightOf(phone)) };
+  return { ...phone, ...(phone.heightCm === null && heightOf(backup)) };
+}
+
+const heightOf = ({ heightCm, heightUnit }) => heightCm !== null && { heightCm, heightUnit };
 
 // Restoring a backup only fills in what this phone is missing: a value already here always stays
 export function mergeMissingEntries(phoneEntries, backupEntries) {
