@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.130.0';
+const APP_VERSION = '1.133.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -528,6 +528,7 @@ function syncPage() {
   els.logNumber.disabled = page === 'calendar';
   if (page !== 'list') {
     food.stopPicking();
+    food.finishOpened();
     food.stopComparing();
   }
   const isLog = page !== 'calendar';
@@ -1366,7 +1367,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.isComparing() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.hasOpen() || food?.isComparing() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -2514,6 +2515,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && food?.overSheet()) food.dismissOver();
   else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
   else if (e.key === 'Escape' && activeSheet) dismissSheets();
+  else if (e.key === 'Escape' && food?.hasOpen()) food.cancelOpened();
   else if (e.key === 'Escape' && food?.isComparing()) food.stopComparing();
 });
 
@@ -3889,6 +3891,7 @@ food = mountFood({
   attachDropdown,
   attachSheetDrag,
   reduceMotion,
+  isToast: (el) => els.toast.contains(el),
   shake: shakeElement,
   typeOver,
   clearPress: clearActivePress,
@@ -4087,6 +4090,7 @@ window.addEventListener('storage', (e) => {
     const log = parseFoodLog(e.newValue);
     if (!log) return;
     food.closeOver();
+    food.cancelOpened();
     food.setLog(log);
     renderAll();
     return;
