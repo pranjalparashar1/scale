@@ -72,7 +72,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.182.0';
+const APP_VERSION = '1.183.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1139,7 +1139,7 @@ function renderActiveDay() {
   food?.renderCard();
 }
 
-// Quiet single-line readout of the picked day's calories and sleep under the hero weight
+// Quiet single-line readout of the picked day's calories, sleep and steps under the hero weight
 function renderHeroMetrics() {
   const activeKey = getActiveDateKey();
   if (!activeKey) {
@@ -1159,6 +1159,11 @@ function renderHeroMetrics() {
     sleepSpan.className = 'hero-metric-sleep';
     sleepSpan.textContent = formatSleep(entry.sleepHours);
     parts.push(sleepSpan);
+  }
+  if (typeof entry?.steps === 'number') {
+    const stepsSpan = document.createElement('span');
+    stepsSpan.textContent = `${entry.steps.toLocaleString('en-US')} steps`;
+    parts.push(stepsSpan);
   }
   els.heroMetrics.replaceChildren(...parts);
 }
