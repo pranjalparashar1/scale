@@ -91,6 +91,8 @@ export function mountFood(app) {
     leftWords: document.querySelectorAll('.log-number-word'),
     protein: $('day-protein'),
     proteinValue: $('day-protein-value'),
+    steps: $('day-steps'),
+    stepsValue: $('day-steps-value'),
     none: $('food-none'),
     more: $('food-more'),
     cancel: $('food-cancel-btn'),
@@ -399,7 +401,7 @@ export function mountFood(app) {
     const items = itemsOn(day);
     const { protein } = sumItems(items);
     const today = app.todayKey();
-    const eaten = app.persisted.entries[day]?.calories;
+    const { calories: eaten, steps } = app.persisted.entries[day] ?? {};
     ui.title.textContent = formatRelativeDay(day, today);
     ui.dayBtn.textContent = shortDay(day);
     ui.dayBtn.setAttribute('aria-label', `${ui.title.textContent}, choose a day`);
@@ -409,6 +411,8 @@ export function mountFood(app) {
     ui.proteinValue.textContent = `${Math.round(protein)} g`;
     // A day with only typed calories has no protein to tell
     ui.protein.hidden = items.length === 0 && Boolean(eaten);
+    ui.steps.hidden = steps === undefined;
+    ui.stepsValue.textContent = steps === undefined ? '' : steps.toLocaleString('en-US');
     renderSum(eaten ?? 0, protein);
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
