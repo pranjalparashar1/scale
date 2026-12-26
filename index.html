@@ -23,6 +23,29 @@
         } catch (_) {}
       })();
     </script>
+    <script>
+      // The phone's text size (Settings, Display & Brightness, Text Size). Only WebKit says: its -apple-system-body
+      // is 17 px at the usual size. A Mac's is 13 px whatever is set, so this is for touch screens alone.
+      (function () {
+        if (!CSS.supports('font', '-apple-system-body') || !navigator.maxTouchPoints) return;
+        const root = document.documentElement;
+        function readTextSize() {
+          const probe = document.createElement('span');
+          probe.style.font = '-apple-system-body';
+          root.append(probe);
+          const type = Math.min(2, Math.max(1, parseFloat(getComputedStyle(probe).fontSize) / 17)) || 1;
+          probe.remove();
+          root.style.setProperty('--type', type);
+          root.toggleAttribute('data-type', type >= 1.2);
+        }
+        readTextSize();
+        // Changed while Scale was in the background
+        window.addEventListener('pageshow', readTextSize);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) readTextSize();
+        });
+      })();
+    </script>
     <link rel="stylesheet" href="styles.css?v=__BUILD__" />
   </head>
   <body>
@@ -743,7 +766,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.128.3</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.129.0</button>
       </div>
     </section>
     </div>

@@ -957,12 +957,14 @@ export function mountFood(app) {
 
   ui.setCancel.addEventListener('click', closeSet);
   // The amount in a row and a little around it, so a thumb finds it
-  function isAtAmount(x, row) {
+  function isAtAmount(x, y, row) {
     const chip = row.querySelector('.food-amount')?.getBoundingClientRect();
-    return Boolean(chip) && x >= chip.left - 8 && x <= chip.right + 6;
+    if (!chip || x < chip.left - 8 || x > chip.right + 6) return false;
+    // With larger text the amount stands under the name, so there it is only the lower half of the row
+    return !document.documentElement.hasAttribute('data-type') || y >= chip.top - 6;
   }
   // A click from the keyboard or VoiceOver is on the food as a whole
-  const isOnAmount = (e, row) => e.detail !== 0 && isAtAmount(e.clientX, row);
+  const isOnAmount = (e, row) => e.detail !== 0 && isAtAmount(e.clientX, e.clientY, row);
 
   // An amount held and let go without sliding is a tap after all. The click that follows would land on what
   // it has just opened and put the keyboard away, so there is none.
@@ -1024,7 +1026,7 @@ export function mountFood(app) {
     const row = main?.closest('.food-option');
     const shown = row && optionAt(row);
     if (!shown?.id) return;
-    optionTouch = { id: e.pointerId, row, shown, onAmount: isAtAmount(e.clientX, row), x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
+    optionTouch = { id: e.pointerId, row, shown, onAmount: isAtAmount(e.clientX, e.clientY, row), x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
     optionTouch.timer = setTimeout(beginOptionSlide, OPTION_HOLD_MS);
   });
   ui.options.addEventListener('touchmove', (e) => {

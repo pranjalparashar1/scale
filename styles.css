@@ -1,6 +1,10 @@
 /* Pure AMOLED 5-Color System: Black (#000000), White (#ffffff), Yellow (#fff200),
    Vivid Green (#22c55e), Vivid Red (#ff3b30) with Display P3 OLED punch. */
 :root {
+  /* The phone's own text size over the usual one, 1 to 2, measured in index.html. What is read grows by all of it;
+     titles, buttons and menus by 1.35 at most, as they must still fit one line */
+  --type: 1;
+  --type-bar: min(var(--type), 1.35);
   --bg: #000000;
   --surface: #0b0b0b;
   --surface-2: rgba(255, 255, 255, 0.06);
@@ -152,7 +156,7 @@ html[data-updating="1"] .update-curtain {
   border-radius: var(--radius-button);
   background: var(--toast);
   color: var(--text);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-bar));
   font-weight: 600;
   text-align: left;
   text-wrap: pretty;
@@ -175,7 +179,7 @@ html[data-updating="1"] .update-curtain {
   margin-right: -16px;
   padding: 0 16px;
   color: var(--accent);
-  font-size: 16px;
+  font-size: calc(16px * var(--type-bar));
   font-weight: 650;
   text-align: right;
 }
@@ -1088,7 +1092,7 @@ html[data-kbd] :focus-visible {
   --from-right: 32px;
   top: calc(100% + 8px);
   right: 0;
-  width: 156px;
+  width: calc(156px * var(--type-bar));
   max-height: calc(100dvh - 120px);
   overflow-y: auto;
   transform-origin: calc(100% - var(--from-right)) 0;
@@ -1097,7 +1101,7 @@ html[data-kbd] :focus-visible {
 .graph-range .drop-option {
   height: 44px;
   padding: 0 0 0 34px;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
 }
 
 /* At least 44 px to tap: the first and last rows reach 8 px past the menu, up to the button and down */
@@ -1704,7 +1708,7 @@ body {
 
 .sheet-title {
   margin: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--type-bar));
   font-weight: 650;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -1715,7 +1719,7 @@ body {
   height: 44px;
   margin: -11px 0;
   padding: 0 2px 0 14px;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
   font-weight: 600;
 }
 
@@ -1902,8 +1906,8 @@ body {
   margin: 0;
   min-height: 18px;
   text-align: center;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13px * var(--type));
+  line-height: calc(18px * var(--type));
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
 }
@@ -2180,7 +2184,7 @@ body {
   margin: 0;
   min-height: 18px;
   text-align: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--type));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-dim);
@@ -2268,7 +2272,7 @@ body {
 
 .primary-btn {
   min-height: 44px;
-  font-size: 14px;
+  font-size: calc(14px * var(--type-bar));
   font-weight: 650;
   padding: 11px 16px;
   border-radius: var(--radius-button);
@@ -2312,12 +2316,12 @@ body {
 }
 
 .setting-label {
-  font-size: 14px;
+  font-size: calc(14px * var(--type));
   font-weight: 600;
 }
 
 .setting-sub {
-  font-size: 12px;
+  font-size: calc(12px * var(--type));
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -2344,7 +2348,7 @@ body {
 }
 
 .setting-figure {
-  font-size: 15px;
+  font-size: calc(15px * var(--type));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -2369,7 +2373,7 @@ body {
   padding: 10px 16px;
   border-radius: var(--radius-button);
   background: var(--surface-2);
-  font-size: 14px;
+  font-size: calc(14px * var(--type-bar));
   font-weight: 600;
   color: var(--text);
   transition: transform 150ms ease;
@@ -2394,7 +2398,7 @@ body {
   width: 76px;
   height: 44px;
   text-align: center;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   padding: 6px 4px;
@@ -2420,7 +2424,7 @@ body {
 .version-footer-btn {
   min-height: 44px;
   padding: 8px 14px;
-  font-size: 12px;
+  font-size: calc(12px * var(--type-bar));
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
@@ -3403,7 +3407,7 @@ p.align-more {
   height: 48px;
   padding: 0 14px;
   color: var(--accent);
-  font-size: 17px;
+  font-size: calc(17px * var(--type-bar));
   font-weight: 600;
   opacity: 0;
   visibility: hidden;
@@ -3559,7 +3563,7 @@ p.align-more {
 /* What the foods come to, under the last one */
 .food-sum {
   margin-top: 14px;
-  font-size: 14px;
+  font-size: calc(14px * var(--type));
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -3580,7 +3584,7 @@ p.align-more {
 .food-none {
   margin: 0;
   padding: 14px 4px;
-  font-size: 16px;
+  font-size: calc(16px * var(--type));
   line-height: 1.4;
   color: var(--text-dim);
 }
@@ -3772,8 +3776,8 @@ p.align-more {
 .compare-sum {
   margin-top: 6px;
   color: var(--text-dim);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13px * var(--type-bar));
+  line-height: calc(18px * var(--type-bar));
   white-space: nowrap;
 }
 
@@ -3800,10 +3804,10 @@ p.align-more {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  height: 28px;
-  font-size: 15px;
+  height: calc(28px * var(--type-bar));
+  font-size: calc(15px * var(--type-bar));
   letter-spacing: -0.01em;
-  line-height: 28px;
+  line-height: calc(28px * var(--type-bar));
   text-align: left;
 }
 
@@ -3817,18 +3821,18 @@ p.align-more {
 
 .compare-row.compare-meal,
 .compare-row.compare-meal > :last-child {
-  height: 20px;
+  height: calc(20px * var(--type-bar));
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-bar));
   letter-spacing: 0;
-  line-height: 18px;
+  line-height: calc(18px * var(--type-bar));
 }
 
 /* Which meal the foods under it are, said as quietly as it can be read */
 .food-meal {
   padding: 14px 0 2px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13px * var(--type));
+  line-height: calc(18px * var(--type));
   color: var(--text-muted);
 }
 
@@ -3839,12 +3843,12 @@ p.align-more {
 .food-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px 60px;
+  grid-template-columns: minmax(0, 1fr) 24px calc(60px * var(--type));
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 28px;
-  font-size: 17px;
+  min-height: calc(28px * var(--type));
+  font-size: calc(17px * var(--type));
   letter-spacing: -0.01em;
   text-align: left;
   font-variant-numeric: tabular-nums;
@@ -3874,7 +3878,7 @@ p.align-more {
   padding: 3px 6px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--type));
   color: var(--text-dim);
   text-align: center;
   text-overflow: ellipsis;
@@ -3979,7 +3983,7 @@ p.align-more {
 }
 
 .food-top .food-more .drop-list {
-  width: 204px;
+  width: calc(204px * var(--type-bar));
 }
 
 /* How the foods are shown, with a tick at the one chosen, apart from what the menu does over and under them */
@@ -3998,7 +4002,7 @@ p.align-more {
 .food-more .drop-option {
   height: 44px;
   padding: 0 14px 0 34px;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -4010,7 +4014,7 @@ p.align-more {
 .food-cancel-btn {
   height: 44px;
   padding: 0 11px;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
   font-weight: 600;
 }
 
@@ -4229,17 +4233,17 @@ p.align-more {
 
 .food-kcal {
   grid-column: -2;
-  font-size: 14px;
+  font-size: calc(14px * var(--type));
   color: var(--text-dim);
   text-align: right;
 }
 
 .food-row > .food-kcal {
-  font-size: 17px;
+  font-size: calc(17px * var(--type));
 }
 
 .food-row.is-typed {
-  grid-template-columns: minmax(0, 1fr) 60px;
+  grid-template-columns: minmax(0, 1fr) calc(60px * var(--type));
   margin-top: 12px;
   color: var(--text-dim);
 }
@@ -4292,7 +4296,7 @@ p.align-more {
 .add-food-head h2 {
   overflow: hidden;
   margin: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--type-bar));
   font-weight: 650;
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
@@ -4306,8 +4310,8 @@ p.align-more {
 /* The icons have no words, so the chosen one is named here */
 .food-meal-name-now {
   margin: 1px 0 0;
-  font-size: 13px;
-  line-height: 16px;
+  font-size: calc(13px * var(--type-bar));
+  line-height: calc(16px * var(--type-bar));
   color: var(--text-dim);
 }
 
@@ -4338,7 +4342,7 @@ p.align-more {
 .food-empty {
   margin: 0;
   padding: 12px 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--type));
   color: var(--text-muted);
 }
 
@@ -4395,7 +4399,7 @@ p.align-more {
   height: 54px;
   margin: auto 0 0;
   padding: 4px 4px 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
   font-weight: 650;
   color: var(--text-dim);
 }
@@ -4444,12 +4448,12 @@ p.align-more {
 .food-option.is-missing {
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: minmax(0, 1fr) 24px 72px 42px;
+  grid-template-columns: minmax(0, 1fr) 24px calc(72px * var(--type)) calc(42px * var(--type));
   align-items: center;
   gap: 10px;
   min-width: 0;
   padding: 4px 0 4px 4px;
-  font-size: 15px;
+  font-size: calc(15px * var(--type));
   text-align: left;
   touch-action: pan-y;
 }
@@ -4487,7 +4491,7 @@ p.align-more {
 
 .food-option-note {
   overflow: hidden;
-  font-size: 13px;
+  font-size: calc(13px * var(--type));
   color: var(--text-dim);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4560,7 +4564,7 @@ p.align-more {
 
 .food-set-top h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--type-bar));
   font-weight: 650;
 }
 
@@ -4578,7 +4582,7 @@ p.align-more {
   flex: none;
   height: 44px;
   padding: 0 14px 0 4px;
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
   font-weight: 600;
 }
 
@@ -4640,7 +4644,7 @@ p.align-more {
   justify-content: space-between;
   gap: 12px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--type));
 }
 
 .food-detail-label {
@@ -4754,7 +4758,7 @@ p.align-more {
   border-radius: var(--radius-button);
   background: var(--surface-2);
   /* Under 16 px, iOS zooms the page into the field */
-  font-size: 16px;
+  font-size: calc(16px * var(--type-bar));
 }
 
 .food-search:focus {
@@ -4848,7 +4852,7 @@ p.align-more {
   height: 48px;
   border-radius: var(--radius-button);
   background: var(--surface-2);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
   font-weight: 650;
 }
 
@@ -4988,7 +4992,7 @@ p.align-more {
   min-width: 0;
   margin: 0;
   padding-left: 4px;
-  font-size: 18px;
+  font-size: calc(18px * var(--type-bar));
   font-weight: 650;
   line-height: 1.2;
 }
@@ -5034,7 +5038,7 @@ p.align-more {
   min-height: 44px;
   margin-bottom: 8px;
   color: var(--text-dim);
-  font-size: 15px;
+  font-size: calc(15px * var(--type-bar));
 }
 
 /* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */
@@ -5053,7 +5057,7 @@ p.align-more {
 .amount-line {
   margin: 0 0 14px;
   text-align: center;
-  font-size: 14px;
+  font-size: calc(14px * var(--type));
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -5109,7 +5113,7 @@ p.align-more {
   border: none;
   border-radius: var(--radius-button);
   background: var(--surface-2);
-  font-size: 17px;
+  font-size: calc(17px * var(--type-bar));
   font-weight: 650;
 }
 
@@ -5140,7 +5144,7 @@ p.align-more {
   padding: 9px 12px 8px;
   border-radius: var(--radius-button);
   background: var(--surface-2);
-  font-size: 13px;
+  font-size: calc(13px * var(--type-bar));
   color: var(--text-dim);
 }
 
@@ -5176,7 +5180,7 @@ p.align-more {
 .cal-foods-line {
   margin: 4px 0 0;
   text-align: center;
-  font-size: 13px;
+  font-size: calc(13px * var(--type));
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
@@ -5252,4 +5256,92 @@ p.align-more {
   .toast {
     bottom: calc(100% - 100vh + max(20px, env(safe-area-inset-bottom)) + 74px);
   }
+}
+
+/* Larger text (html[data-type] from 1.2 times the usual size): names take two lines, and what stood beside a name goes under it */
+[data-type] .food-row .food-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-type] .food-row {
+  padding: 3px 0;
+}
+
+[data-type] .food-option:not(.is-new, .is-missing) .food-option-main {
+  grid-template-columns: minmax(0, 1fr) 24px auto auto;
+  row-gap: 4px;
+  padding: 8px 0 8px 4px;
+}
+
+[data-type] .food-option:not(.is-new, .is-missing) .food-name {
+  grid-column: 1 / -1;
+}
+
+[data-type] .food-option-main > :is(.protein-badge, .food-amount, .food-kcal) {
+  grid-row: 2;
+}
+
+[data-type] .food-option-main > .food-amount {
+  grid-column: 1;
+  justify-self: start;
+  width: auto;
+  padding: 3px 12px;
+}
+
+[data-type] .food-option-main > .protein-badge {
+  grid-column: 3;
+}
+
+[data-type] .food-option-main > .food-kcal {
+  grid-column: 4;
+}
+
+[data-type] :is(.setting-row, .setting-burn):not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+[data-type] .setting-row > :not(.setting-label-col, .setting-label, .setting-sub) {
+  margin-left: auto;
+}
+
+[data-type] .setting-burn > .setting-sub {
+  flex: 1 1 100%;
+}
+
+[data-type] .setting-burn .setting-action-btn {
+  padding: 10px 16px;
+}
+
+[data-type] .amount-sum .amount-line {
+  text-align: left;
+}
+
+[data-type] .food-detail-row {
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+[data-type] .food-detail-value {
+  margin-left: auto;
+}
+
+/* Taller sheets scroll inside once they reach the top of the screen */
+[data-type] .sheet-scroller > .sheet {
+  max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+[data-type] .amount-sheet {
+  max-height: calc(var(--screen) - var(--card-top));
+  overflow-y: auto;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+  scrollbar-width: none;
 }
