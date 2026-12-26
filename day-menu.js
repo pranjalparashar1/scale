@@ -436,10 +436,7 @@ export function mountDayMenu(menu, page, app) {
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
     const opener = row.querySelector('.day-row-open');
-    if (kind === 'calories') {
-      opener.disabled = isFixed(kind);
-      row.querySelector('.day-row-from').hidden = !isFixed(kind);
-    }
+    if (kind === 'calories') opener.disabled = isFixed(kind);
     opener.setAttribute('aria-label', opener.disabled ? `${name}, ${text}, from the food log` : `${name}, ${logged ? text : 'not logged'}. Edit`);
     const add = row.querySelector('.day-row-log');
     if (add) {
