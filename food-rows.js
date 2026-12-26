@@ -1,8 +1,8 @@
 // Touching a logged food in the logbook:
 //   a tap opens it (a click, handled in food.js);
-//   holding its kcal, then sliding sideways, changes the amount;
+//   holding it anywhere right of its name, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
-//   holding the row lifts it, to be dropped on another meal.
+//   holding its name lifts it, to be dropped on another meal.
 // While several foods are being picked, a tap picks one, a finger down the circles picks each food it
 // passes, and holding a food lifts all the picked ones.
 // Moving up or down before that scrolls the list natively. The rows scroll, so no haptic switch can lie over them.
@@ -11,6 +11,8 @@ const START_PX = 8; // movement that decides what a touch is
 const AMOUNT_HOLD_MS = 250; // the same as on the grid
 const LIFT_MS = 450;
 const CIRCLE_W = 44; // from the row's left end, where a finger picks as it goes, as in styles.css
+const NAME_ROOM = 8; // px after the last letter that still hold the name
+const NAME_MIN = 44; // of a short name such as Egg, for a finger
 const DELETE_W = 72; // the Delete button
 const OPEN_PX = DELETE_W + 10; // how far left the row stands while it shows
 const FLICK = 0.3; // px a ms: this fast opens or closes a row from anywhere
@@ -38,6 +40,15 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (!touch.row.isConnected) touch.row = [...list.querySelectorAll('.food-row')].find((row) => row.dataset.id === touch.row.dataset.id);
     if (!touch.row) touch = null;
     return touch !== null;
+  }
+
+  // The name takes only as much as its letters do, and all the rest of the row is the amount's
+  function isOnName(row, x) {
+    const name = row.querySelector('.food-name');
+    const letters = document.createRange();
+    letters.selectNodeContents(name);
+    const end = Math.min(letters.getBoundingClientRect().right, name.getBoundingClientRect().right);
+    return x < Math.max(end + NAME_ROOM, row.getBoundingClientRect().left + NAME_MIN);
   }
 
   const claim = (state) => {
@@ -246,8 +257,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     }
     const isPicking = on.picked() !== null;
     const onCircle = isPicking && e.clientX < row.getBoundingClientRect().left + CIRCLE_W;
-    // The kcal and all that is right of it, so a thumb finds it
-    const onAmount = !isPicking && e.clientX >= row.querySelector('.food-kcal').getBoundingClientRect().left;
+    const onAmount = !isPicking && !isOnName(row, e.clientX);
     touch = { id: e.pointerId, row, x: e.clientX, y: e.clientY, now: landed, state: 'wait', isPicking, onAmount, onCircle, landed };
     touch.timer = setTimeout(onAmount ? beginAmount : lift, onAmount ? AMOUNT_HOLD_MS : LIFT_MS);
   });
