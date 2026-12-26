@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.126.0';
+const APP_VERSION = '1.127.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -265,6 +265,13 @@ els.toast?.addEventListener('click', (e) => {
   hideToast();
   if (fn) fn();
 });
+
+// Says that a change was thrown away with its sheet, with one tap to keep it after all
+const UNSAVED_OFFER_MS = 6000;
+function offerSave(message, save) {
+  undoUntil = performance.now() + UNSAVED_OFFER_MS; // an update waits for it, as it does for Undo
+  showToast(message, { duration: UNSAVED_OFFER_MS, action: 'Save', onClick: save });
+}
 
 /* Global Error Net */
 function reportRuntimeError(err) {
@@ -1591,7 +1598,7 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
   }
 }
 
-attachSheetDrag(els.logSheet);
+attachSheetDrag(els.logSheet, els.backdrop, () => dismissSheets());
 attachSheetDrag(sheetEls.food);
 
 function updateBudgetMeter() {
@@ -1752,6 +1759,31 @@ for (const [mode, input] of Object.entries(logInputs)) {
 }
 
 
+// What was changed on the entry sheet but not saved, leaving out what can't be saved or is stored already
+function readUnsavedPatch() {
+  settleDial();
+  const stored = persisted.entries[logSheetDateKey];
+  let patch = {};
+  for (const mode of draftModes) {
+    const result = mode === 'sleep' ? readSleepRing() : parseLogInput(mode, logInputs[mode].value);
+    if (result.status !== 'ok') continue;
+    if (mode === 'calories' && result.patch.calories < (foodCalories(logSheetDateKey) ?? 0)) continue;
+    if (Object.entries(result.patch).some(([field, value]) => stored?.[field] !== value)) patch = { ...patch, ...result.patch };
+  }
+  return patch;
+}
+
+// Pulled down, tapped away or closed from the keyboard: a sheet that goes without Save offers to keep what was changed
+function dismissSheets() {
+  const patch = activeSheet === 'log' ? readUnsavedPatch() : {};
+  const dateKey = logSheetDateKey;
+  closeSheets();
+  if (Object.keys(patch).length === 0) return;
+  offerSave(`${listFieldNames(Object.keys(patch))} not saved.`, () => {
+    if (!guardDomainMutation('Save entry')) saveLogPatch(dateKey, patch);
+  });
+}
+
 function commitLogSheet() {
   settleDial();
   // Done on the Photos tab still saves anything typed on the other tabs
@@ -1792,7 +1824,10 @@ function commitLogSheet() {
     else shakeElement(shakeTargets[logSheetMode]);
     return;
   }
-  const dateKey = logSheetDateKey;
+  saveLogPatch(logSheetDateKey, patch);
+}
+
+function saveLogPatch(dateKey, patch) {
   if ('weightKg' in patch) patch.weighedAt = timeWeighIn(persisted.entries, dateKey, new Date());
   // What the day held before, field by field (null for nothing), so the save can be undone
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
@@ -2473,9 +2508,9 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && lapse.isOpen()) {
     if (!lapse.hasMenuOpen()) lapse.close();
   }
-  else if (e.key === 'Escape' && food?.overSheet()) food.closeOver();
+  else if (e.key === 'Escape' && food?.overSheet()) food.dismissOver();
   else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
-  else if (e.key === 'Escape' && activeSheet) closeSheets();
+  else if (e.key === 'Escape' && activeSheet) dismissSheets();
   else if (e.key === 'Escape' && food?.isComparing()) food.stopComparing();
 });
 
@@ -3108,7 +3143,7 @@ attachDropdown($('cal-add'), {
 });
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
-els.backdrop.addEventListener('click', closeSheets);
+els.backdrop.addEventListener('click', dismissSheets);
 
 els.tabWeight.addEventListener('click', () => setLogSheetMode('weight'));
 els.tabCalories.addEventListener('click', () => setLogSheetMode('calories'));
@@ -3835,6 +3870,7 @@ food = mountFood({
   guard: guardDomainMutation,
   renderAll,
   offerUndo,
+  offerSave,
   showToast,
   hideToast,
   shareFile,
