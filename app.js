@@ -2,6 +2,7 @@ import {
   DEFAULT_SETTINGS,
   addDays,
   buildCalendarMonth,
+  nextCalendarView,
   buildWeightSeries,
   computeBudgetMeter,
   calorieColour,
@@ -71,7 +72,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.185.0';
+const APP_VERSION = '1.186.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -932,7 +933,7 @@ function renderYear() {
     today: todayKey,
     calorieTarget: getDayTarget,
     sleepTargetHours,
-    isSleep: calendarView === 'sleep',
+    view: calendarView,
   });
   const count = formatReached(yearCells, calendarView, sleepTargetHours);
   els.monthTitle.textContent = String(yearShown);
@@ -1037,19 +1038,22 @@ function createCalendarTile() {
 
 // Calories view: the colour of the day's bar on the graph (see calorieColour). Sleep view: blue when the
 // night reached the sleep target, red under half of it, and in between the colour of its bar on the
-// graph. A day not logged stays grey in both.
+// graph. Steps view: one of five shades by how many (see stepsShade). A day not logged stays grey in all three.
 function updateCalendarTile(btn, cell, view) {
   const isSleep = view === 'sleep';
-  const colour = isSleep ? cell.sleepColour : cell.calorieColour;
+  const isSteps = view === 'steps';
+  const colour = isSteps ? cell.stepsColour : isSleep ? cell.sleepColour : cell.calorieColour;
   btn.dataset.date = cell.dateKey;
   btn.disabled = cell.isFuture || !cell.inMonth;
   btn.classList.toggle('is-outside', !cell.inMonth);
   btn.classList.toggle('is-future', cell.isFuture);
   btn.classList.toggle('is-today', cell.isToday);
-  btn.classList.toggle('status-on', !isSleep && cell.status === 'on');
+  btn.classList.toggle('status-on', view === 'calories' && cell.status === 'on');
   btn.classList.toggle('status-sleep', isSleep && cell.sleepStatus === 'met');
-  // Off the target, either way: a white number on the darker colours
-  btn.classList.toggle('status-off', isSleep ? Boolean(colour) : cell.status === 'under' || cell.status === 'over');
+  btn.classList.toggle('status-steps', isSteps && cell.stepsShade >= 4);
+  // A white number on the darker colours: off the target, either way, or few steps
+  const isDark = isSteps ? cell.stepsShade < 4 : isSleep || cell.status !== 'on';
+  btn.classList.toggle('status-off', Boolean(colour) && isDark);
   btn.classList.toggle('status-over', isSleep && cell.sleepStatus === 'missed' && !colour);
   // Today is a yellow plus on a grey circle until its weight and sleep are both in (see homePage in index.html)
   const today = cell.isToday ? getActiveEntries()[cell.dateKey] : null;
@@ -1058,7 +1062,9 @@ function updateCalendarTile(btn, cell, view) {
   btn.style.backgroundColor = isDue ? '' : colour ?? '';
   btn.firstElementChild.textContent = String(cell.dayNumber);
   let detail;
-  if (isSleep) {
+  if (isSteps) {
+    detail = cell.steps !== null ? `${cell.steps.toLocaleString('en-US')} steps` : 'steps not logged';
+  } else if (isSleep) {
     detail = cell.sleepHours !== null
       ? `${formatSleep(cell.sleepHours)} sleep, ${cell.sleepStatus === 'met' ? 'target reached' : 'under target'}`
       : 'sleep not logged';
@@ -1078,14 +1084,15 @@ function renderMonthCount(text, view) {
   els.monthCount.lastElementChild.textContent = text.match(/^\d+ of \d+/)?.[0] ?? '';
 }
 
+const VIEW_NAMES = { calories: 'Calories', sleep: 'Sleep', steps: 'Steps' };
+
 function renderCalendar() {
   const entries = getActiveEntries();
   const { sleepTargetHours, calendarView } = persisted.settings;
   const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, getDayTarget, sleepTargetHours);
-  const isSleep = calendarView === 'sleep';
-  els.calViewBtn.dataset.view = isSleep ? 'sleep' : 'calories';
-  els.calViewBtn.setAttribute('aria-label', isSleep ? 'Calendar shows Sleep. Tap for Calories' : 'Calendar shows Calories. Tap for Sleep');
-  els.calendarGrid.setAttribute('aria-label', isSleep ? 'Sleep by night this month' : 'Calories by day this month');
+  els.calViewBtn.dataset.view = calendarView;
+  els.calViewBtn.setAttribute('aria-label', `Calendar shows ${VIEW_NAMES[calendarView]}. Tap for ${VIEW_NAMES[nextCalendarView(calendarView)]}`);
+  els.calendarGrid.setAttribute('aria-label', `${VIEW_NAMES[calendarView]} by ${calendarView === 'sleep' ? 'night' : 'day'} this month`);
 
   // Drop the year for the current year; earlier years keep it
   const [monthName, yearText] = cal.title.split(' ');
@@ -1155,6 +1162,7 @@ function renderHeroMetrics() {
   }
   if (typeof entry?.steps === 'number') {
     const stepsSpan = document.createElement('span');
+    stepsSpan.className = 'hero-metric-steps';
     stepsSpan.textContent = `${entry.steps.toLocaleString('en-US')} steps`;
     parts.push(stepsSpan);
   }
@@ -3069,7 +3077,7 @@ const graphRange = attachDropdown(els.graphRange, {
 });
 
 function switchCalendarView() {
-  const next = persisted.settings.calendarView === 'sleep' ? 'calories' : 'sleep';
+  const next = nextCalendarView(persisted.settings.calendarView);
   const animate = !reduceMotion() && Boolean(els.calViewBtn.animate);
   els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
   const inYear = yearShown !== null;
@@ -3080,8 +3088,8 @@ function switchCalendarView() {
   renderCalendar();
   scheduleSpotlightEnd();
   if (!animate) return;
-  // Food and sleep are drawn as one disc, so the new one turns into place
-  els.calViewBtn.querySelector(next === 'sleep' ? '.cal-view-icon-sleep' : '.cal-view-icon-cal').animate(
+  // All three are drawn as one disc, so the new one turns into place
+  els.calViewBtn.querySelector(`[data-shows="${next}"]`).animate(
     [{ transform: 'rotate(-80deg) scale(0.7)', opacity: 0 }, { transform: 'none', opacity: 1 }],
     { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
   );

@@ -29,6 +29,13 @@
   --over-dark: #801e18;
   --over-mid: #b82a23;
   --sleep: #38bdf8;
+  --steps: #ff5fa8;
+  /* A day's steps on the calendar, from few to many: the same pink over near black */
+  --steps-1: #3c1c2a;
+  --steps-2: #682b47;
+  --steps-3: #993c66;
+  --steps-4: #c94d85;
+  --steps-5: var(--steps);
   --sun: #ffc233;
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   /* Of every large number. Any tighter and the 7s of 776 run together */
@@ -1072,7 +1079,8 @@ html[data-kbd] :focus-visible {
   visibility: inherit;
 }
 
-/* Calories (a bitten disc in --ok green) or Sleep (a crescent in --sleep blue) 1-tap icon toggle */
+/* Calories (a bitten disc in --ok green), Sleep (a crescent in --sleep blue) or Steps (a disc with two
+   footprints in --steps pink): a tap goes on to the next */
 .cal-view {
   position: relative; /* for the haptic switch over the button */
   margin: 0 calc(var(--sunday-middle) - 16px) 0 auto; /* over Sunday */
@@ -1094,6 +1102,10 @@ html[data-kbd] :focus-visible {
   color: var(--sleep);
 }
 
+.cal-view-btn[data-view='steps'] {
+  color: var(--steps);
+}
+
 .cal-view .hx {
   inset: -10px auto auto -10px; /* past the button, for a finger */
   width: 44px;
@@ -1105,9 +1117,14 @@ html[data-kbd] :focus-visible {
   transform: scale(0.92);
 }
 
-.cal-view-btn[data-view='calories'] .cal-view-icon-sleep,
-.cal-view-btn[data-view='sleep'] .cal-view-icon-cal {
+.cal-view-btn svg {
   display: none;
+}
+
+.cal-view-btn[data-view='calories'] [data-shows='calories'],
+.cal-view-btn[data-view='sleep'] [data-shows='sleep'],
+.cal-view-btn[data-view='steps'] [data-shows='steps'] {
+  display: block;
 }
 
 /* The number of days on the graph, on the line of the weight: compact label with no box or chevron */
@@ -1457,7 +1474,7 @@ html[data-kbd] :focus-visible {
   box-shadow: inset 0 0 0 1.5px #ffffff;
 }
 
-/* The old tile during the Calories or Sleep ripple: its colour and its day number in the number's
+/* The old tile during the ripple of a new view: its colour and its day number in the number's
    old colour, over the new tile, so the number changes with the colour when the wave arrives. It
    covers the tile's transparent border too, so no ring of the new colour shows round it while it fades. */
 .cal-ripple {
@@ -1493,7 +1510,7 @@ html[data-kbd] :focus-visible {
   font-weight: 700;
 }
 
-.cal-cell.status-sleep .cal-day-num {
+.cal-cell:is(.status-sleep, .status-steps) .cal-day-num {
   color: #000000;
   font-weight: 700;
 }
@@ -1527,6 +1544,10 @@ html[data-kbd] :focus-visible {
 
 .hero-metric-sleep {
   color: var(--sleep);
+}
+
+.hero-metric-steps {
+  color: var(--steps);
 }
 
 .add-food-btn {
