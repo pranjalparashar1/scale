@@ -4551,9 +4551,7 @@ p.align-more {
 }
 
 .food-set-top h3 {
-  flex: 1;
   margin: 0;
-  padding-left: 4px;
   font-size: 18px;
   font-weight: 650;
 }
@@ -4564,15 +4562,14 @@ p.align-more {
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-left: -9px;
+  margin: 0 -9px 0 auto;
   color: var(--text-dim);
 }
 
 .food-set-cancel {
   flex: none;
   height: 44px;
-  margin-left: auto;
-  padding: 0 4px 0 14px;
+  padding: 0 14px 0 4px;
   font-size: 15px;
   font-weight: 600;
 }
@@ -4817,8 +4814,15 @@ p.align-more {
   padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 12px));
 }
 
+/* Cancel at the left, the title in the middle of the screen */
 .food-subview .food-set-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   margin-bottom: 10px;
+}
+
+.food-subview .food-set-cancel {
+  justify-self: start;
 }
 
 .food-subview .sheet-footer {

@@ -531,8 +531,8 @@
       <!-- Inline Barcode Scan subview (replaces Add food content instead of nesting a modal) -->
       <div id="food-scan" class="food-subview food-scan" hidden data-part="Barcode Sheet">
         <div class="food-set-top">
-          <h3 id="scan-title" class="sheet-title">Scan a barcode</h3>
           <button id="scan-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Scan Button">Cancel</button>
+          <h3 id="scan-title" class="sheet-title">Scan a barcode</h3>
         </div>
         <video id="scan-video" class="scan-video" playsinline muted autoplay aria-label="Camera" data-part="Barcode Camera"></video>
         <p id="scan-line" class="amount-line scan-line" aria-live="polite" data-part="Barcode Line"></p>
@@ -544,8 +544,8 @@
       <!-- Inline New Food subview (replaces Add food content instead of nesting a modal) -->
       <div id="food-label" class="food-subview food-label" hidden data-part="New Food Sheet">
         <div class="food-set-top">
-          <h3 id="label-title" class="sheet-title">New food</h3>
           <button id="label-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel New Food Button">Cancel</button>
+          <h3 id="label-title" class="sheet-title">New food</h3>
         </div>
         <input id="label-name" class="label-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Name" aria-label="Name" data-part="New Food Name" />
         <div id="label-units" class="seg-control seg-mode label-units" role="tablist" aria-label="The values are for" data-active="0" data-part="Label Unit Switcher">
@@ -596,12 +596,12 @@
     >
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="food-set-top">
+        <button id="amount-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
         <button id="amount-delete-btn" class="food-set-delete" type="button" aria-label="Delete this food" data-part="Delete Food Button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" />
           </svg>
         </button>
-        <button id="amount-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
       </div>
       <div class="amount-head">
         <h2 id="amount-title" class="amount-title"></h2>
@@ -743,7 +743,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.128.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.128.1</button>
       </div>
     </section>
     </div>
