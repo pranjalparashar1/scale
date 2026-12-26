@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outlinePath, parseOutlines, placeNear, sanitizeOutlines, STEPS } from '../outline.js';
+import { outlinePath, parseOutlines, placeNear, sanitizeOutlines, STEPS, tipFor } from '../outline.js';
 
 const BODY = {
   head: [150, 40], chin: [150, 85], shoulderL: [108, 100], shoulderR: [192, 100], waistL: [122, 165], waistR: [178, 165],
@@ -82,4 +82,13 @@ test('1.171.0: an outline keeps the angle the phone had, and a damaged one is le
   for (const tilt of [undefined, null, 14, [14], ['a', 1], [95, 0], [0, 200]]) assert.equal('tilt' in sanitizeOutlines({ face: { ...FACE, tilt } }).face, false);
   assert.deepEqual(sanitizeOutlines({ face: { tilt: [14, 0] } }), {});
   assert.equal(outlinePath('face', { ...FACE, tilt: [14, 0] }), outlinePath('face', FACE));
+});
+
+test('1.185.0: every place that is asked for says what it means, and its left and right are mirrored', () => {
+  for (const [name] of Object.values(STEPS).flat()) {
+    const { figure, at, view: [x, y, size], words } = tipFor(name);
+    assert.ok(['body', 'face'].includes(figure) && words.endsWith('.'), name);
+    assert.ok(at[0] > x && at[0] < x + size && at[1] > y && at[1] < y + size, `${name} is in its picture`);
+    if (name.endsWith('L')) assert.equal(at[0] + tipFor(name.replace(/L$/, 'R')).at[0], 300);
+  }
 });

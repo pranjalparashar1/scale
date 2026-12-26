@@ -228,6 +228,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Outline Pad | The photo while the outline is tapped on it | `#outline-pad` in `index.html`, `outline.js` |
 | Loupe | The round close-up beside the finger while a dot is placed or moved | `#outline-loupe` in `index.html` |
 | Outline Question | Says which place to tap next | `#outline-ask` in `index.html` |
+| Tap Point Info Button | The "i" beside the question: opens what the place means | `#outline-tip` in `index.html` |
+| Tap Point Popover | Its popover, over the photo, with a picture and a sentence or two | `#outline-tip-list` in `index.html`, `TIPS` in `outline.js` |
+| Tap Point Picture | The small drawing in it, with a yellow dot where to tap | `#outline-tip-picture` in `index.html` |
 | Outline Back Button | Takes back the last place; at the first one, leaves | `#outline-back` in `index.html` |
 | Not In Photo Button | Leaves out a place that the mirror cuts off | `#outline-skip` in `index.html` |
 | Save Outline Button | Keeps the outline | `#outline-save` in `index.html` |
