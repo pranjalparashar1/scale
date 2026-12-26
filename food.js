@@ -297,6 +297,27 @@ export function mountFood(app) {
     return row;
   }
 
+  /* How far in from its left edge a character's first ink is, in em, for the font of an element. A 1 leaves
+     more room there than a 7, which shows at the size of the number. Read from a drawing of it, since
+     Safari's engine answers 0 when measureText is asked. */
+  const inkEdges = new Map();
+  function inkEdge(char, el) {
+    const { fontWeight, fontFamily } = getComputedStyle(el);
+    const key = `${char} ${fontWeight}`;
+    if (!inkEdges.has(key)) {
+      const canvas = document.createElement('canvas');
+      [canvas.width, canvas.height] = [100, 300];
+      const pen = canvas.getContext('2d', { willReadFrequently: true });
+      pen.font = `${fontWeight} 300px ${fontFamily}`;
+      pen.fillText(char, 0, 270);
+      const { data } = pen.getImageData(0, 0, 100, 300);
+      let edge = 100;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 127) edge = Math.min(edge, ((i - 3) / 4) % 100);
+      inkEdges.set(key, edge === 100 ? 0 : edge / 300);
+    }
+    return inkEdges.get(key);
+  }
+
   /* The one number: what is left of the day's target, or how far over it is. A new number comes up into place */
   let numberDay = null;
 
@@ -308,6 +329,10 @@ export function mountFood(app) {
     const word = left < 0 ? 'over' : 'left';
     const isNew = numberDay === day && ui.left.textContent !== text;
     numberDay = day;
+    if (ui.left.textContent[0] !== text[0]) {
+      ui.left.style.setProperty('--ink-edge', inkEdge(text[0], ui.left).toFixed(4));
+      ui.left.style.setProperty('--word-edge', (inkEdge('c', ui.leftWords[1]) * 24).toFixed(2));
+    }
     ui.left.textContent = text;
     for (const el of ui.leftWords) el.textContent = el.classList.contains('in-list') ? word : `calories ${word}`;
     ui.total.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
