@@ -789,10 +789,10 @@ export function mountFood(app) {
   }
 
   function renderBar() {
-    const isMoving = isSearching() !== ui.sheet.classList.contains('is-searching') && isOpen();
+    const isMoving = isWide() !== ui.sheet.classList.contains('is-searching') && isOpen();
     const from = isMoving ? ui.bar.getBoundingClientRect().top : 0;
     glideSheet(() => {
-      ui.sheet.classList.toggle('is-searching', isSearching());
+      ui.sheet.classList.toggle('is-searching', isWide());
       ui.sheet.classList.toggle('has-query', ui.search.value !== '');
       ui.sheet.classList.toggle('is-setting', pending !== null);
       if (!pending) ui.sheet.classList.remove('is-typing');
@@ -832,7 +832,7 @@ export function mountFood(app) {
     // Over the heading of the foods, where nothing is to be tapped, down to the first food
     const overHeading = () => window.innerHeight - ui.sheet.offsetTop - ui.lower.offsetTop - ui.options.offsetTop - parseFloat(getComputedStyle($('toast')).bottom);
     const inSheet = () => {
-      if (isSearching()) return searchLift - 26;
+      if (isWide()) return searchLift - 26;
       return ui.usualTitle.offsetHeight > 0 ? overHeading() : ui.lower.offsetHeight - 86 + searchLift;
     };
     const raise = isOpen() ? inSheet() : 0;
@@ -972,6 +972,7 @@ export function mountFood(app) {
      name, and under it the same panel that a held food shows, to turn or to type in, while the other foods step back. The yellow button adds it, and Cancel
      goes back to the foods as they were. */
   let pending = null; // the option it came from
+  let isFromSearch = false; // opened from what a search found: the card, the list and the keyboard then stay as they are
   let optionsAt = 0; // how far the foods were scrolled
   const setAmount = mountAmount('set', keepPending, (food, amount) => {
     const kcal = foodKcal(food, amount);
@@ -1017,7 +1018,11 @@ export function mountFood(app) {
   }
 
   function openSet(shown) {
-    if (!pending) optionsAt = ui.options.scrollTop;
+    if (!pending) {
+      optionsAt = ui.options.scrollTop;
+      isFromSearch = isSearching();
+    }
+    const hadKeyboard = hasKeyboard();
     stopPicking();
     app.hideToast();
     const food = getFood(log, shown.id);
@@ -1027,21 +1032,31 @@ export function mountFood(app) {
       pending = shown;
       placeSet();
       setAmount.open(shown.id, shown.a);
-      ui.search.blur();
       ui.options.style.setProperty('--set-height', `${ui.set.offsetHeight + 20}px`);
       renderBar();
       revealSet();
     });
+    // The keys change from letters to digits and never leave, so nothing on the screen moves
+    if (hadKeyboard) setAmount.type();
     showPanel(ui.set);
+  }
+
+  // Puts the letters back where the digits were, if they came from a search. The search line has to show first.
+  const isTypingFound = () => isFromSearch && isOpen() && document.activeElement === setAmount.input;
+  function backToSearch() {
+    ui.sheet.classList.remove('is-setting');
+    ui.search.focus({ preventScroll: true });
   }
 
   function closeSet() {
     if (!pending) return;
-    if (ui.set.contains(document.activeElement)) document.activeElement.blur();
+    const isBack = isTypingFound();
+    if (!isBack && ui.set.contains(document.activeElement)) document.activeElement.blur();
     glideOptions(() => {
       pending = null;
       placeSet();
-      renderBar();
+      if (isBack) backToSearch();
+      else renderBar();
       ui.options.scrollTop = optionsAt;
     });
     showEaten(0, false);
@@ -1054,12 +1069,18 @@ export function mountFood(app) {
       app.shake(setAmount.input);
       return;
     }
-    if (ui.set.contains(document.activeElement)) document.activeElement.blur();
+    const isBack = isTypingFound();
+    if (!isBack && ui.set.contains(document.activeElement)) document.activeElement.blur();
     const query = ui.search.value;
     glideOptions(() => {
       pending = null;
-      if (!addOptions([{ ...shown, a }])) pending = shown;
-      else if (ui.search.value === query) ui.options.scrollTop = optionsAt;
+      if (isBack) backToSearch();
+      if (!addOptions([{ ...shown, a }])) {
+        pending = shown;
+        placeSet();
+        renderBar();
+        if (isBack) setAmount.type();
+      } else if (ui.search.value === query) ui.options.scrollTop = optionsAt;
     });
   }
 
@@ -1070,7 +1091,9 @@ export function mountFood(app) {
     e.preventDefault();
     setAmount.type();
   });
-  setAmount.input.addEventListener('focus', () => glideSheet(() => ui.sheet.classList.add('is-typing')));
+  setAmount.input.addEventListener('focus', () => {
+    if (!isFromSearch) glideSheet(() => ui.sheet.classList.add('is-typing'));
+  });
   // The buttons stay under a finger that is on its way to them: nothing moves back before the keyboard has gone
   setAmount.input.addEventListener('blur', () => {
     if (!ui.sheet.classList.contains('has-lift')) stopTyping();
@@ -1204,6 +1227,8 @@ export function mountFood(app) {
   let searchLift = 0;
   const hasKeyboard = () => document.activeElement === ui.search;
   const isSearching = () => !pending && (hasKeyboard() || ui.search.value.trim() !== '');
+  // Laid out for a search: also while a food it found is open
+  const isWide = () => isSearching() || (pending !== null && isFromSearch);
 
   function endSearch() {
     ui.search.value = '';
@@ -1213,7 +1238,7 @@ export function mountFood(app) {
 
   ui.sheet.addEventListener('mousedown', (e) => {
     const isTyping = hasKeyboard() || document.activeElement === setAmount.input;
-    if (isTyping && e.target.closest('.food-lower, .seg-btn') && !e.target.closest('input')) e.preventDefault();
+    if (isTyping && e.target.closest('.food-lower, .seg-btn') && !e.target.closest('input:not(.hx)')) e.preventDefault();
   });
   ui.sheet.addEventListener('pointerdown', (e) => {
     if (hasKeyboard() && !e.target.closest('.food-lower, .seg-btn')) ui.search.blur();
@@ -1256,7 +1281,7 @@ export function mountFood(app) {
     const wasOpen = ui.sheet.classList.contains('has-lift');
     if (px === searchLift && isOpen === wasOpen) return;
     // While an amount is typed the card is smaller: it glides there with the keyboard, not at once
-    const parts = pending && isOpen !== wasOpen && !app.reduceMotion() ? [ui.set, ui.bar] : [];
+    const parts = pending && !isFromSearch && isOpen !== wasOpen && !app.reduceMotion() ? [ui.set, ui.bar] : [];
     const before = parts.map((el) => el.getBoundingClientRect().top);
     searchLift = px;
     glideSheet(() => {
