@@ -331,7 +331,7 @@ export function sanitizeSettings(raw) {
       ? Math.round(parsedTarget)
       : DEFAULT_SETTINGS.calorieTarget;
   const sleepTargetHours = clampSleepTarget(src.sleepTargetHours === undefined ? undefined : Number(src.sleepTargetHours));
-  const calendarView = src.calendarView === 'sleep' ? 'sleep' : 'calories';
+  const calendarView = CALENDAR_VIEWS.includes(src.calendarView) ? src.calendarView : DEFAULT_SETTINGS.calendarView;
   const graphDays = GRAPH_RANGES.includes(src.graphDays) ? src.graphDays : DEFAULT_SETTINGS.graphDays;
   return {
     calorieTarget,
@@ -344,6 +344,19 @@ export function sanitizeSettings(raw) {
 }
 
 export const STEPS_MAX = 200000; // in a day
+
+// What the calendar can show, in the order its button goes through
+export const CALENDAR_VIEWS = ['calories', 'sleep', 'steps'];
+
+export const nextCalendarView = (view) => CALENDAR_VIEWS[(CALENDAR_VIEWS.indexOf(view) + 1) % CALENDAR_VIEWS.length];
+
+const STEPS_SHADES = [4000, 7000, 10000, 13000]; // where each lighter shade starts
+
+// How full of steps a day is, from 1 to 5, whatever anyone aims for; null when none were logged
+export function stepsShade(steps) {
+  if (typeof steps !== 'number' || !Number.isFinite(steps)) return null;
+  return 1 + STEPS_SHADES.filter((from) => steps >= from).length;
+}
 
 export function upsertEntry(entries, dateKey, patch) {
   if (!DATE_KEY_RE.test(dateKey)) return { ...entries };
@@ -585,6 +598,8 @@ export function buildCalendarMonth(
     const status = getCalorieStatus(calories, target);
     const sleepHours = typeof entry?.sleepHours === 'number' ? entry.sleepHours : null;
     const sleepStatus = getSleepStatus(sleepHours, sleepTargetHours);
+    const steps = typeof entry?.steps === 'number' ? entry.steps : null;
+    const shade = stepsShade(steps);
 
     cells.push({
       dateKey,
@@ -598,6 +613,9 @@ export function buildCalendarMonth(
       sleepHours,
       sleepStatus,
       sleepColour: sleepTileColour(sleepHours, sleepTargetHours),
+      steps,
+      stepsShade: shade,
+      stepsColour: shade && `var(--steps-${shade})`,
     });
   }
 
@@ -613,8 +631,9 @@ export function buildCalendarMonth(
 export const formatSleepShort = (hours) => formatSleep(hours).replace(/ (\d+)m$/, '$1');
 
 // How many of the logged days reached the target, in words for under the month's name; '' with none logged.
-// Today is left out while its calories are under the target, because the day isn't over.
+// Today is left out while its calories are under the target, because the day isn't over. Steps have no target.
 export function formatReached(cells, view, sleepTargetHours = DEFAULT_SETTINGS.sleepTargetHours) {
+  if (view === 'steps') return '';
   const isSleep = view === 'sleep';
   const logged = cells.filter((cell) => cell.inMonth && (isSleep
     ? cell.sleepHours !== null

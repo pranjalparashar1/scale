@@ -13,6 +13,7 @@ Taken from the code. Where this file and the code disagree, the code wins. Updat
 | **State colours** | On target `#22c55e`, over target `#ff3b30`, each with a Display P3 version |
 | **Calorie days** | Five flat colours, the owner's choice (v1.89.0), the same for losing, keeping and gaining weight. More than 100 kcal under the target: the green under 50% black, `#11632f` (`--ok-dark`). Within 100 kcal either way: the full green. Up to 300 over: the red under 50% black, `#801e18` (`--over-dark`). Up to 500 over: the red under 28% black, `#b82a23` (`--over-mid`). Further over: the full red. So a day fills up as it is logged. The same on the graph's bars, the month and the year (`calorieColour` in `scale-core.js`); a day not logged stays grey. Day numbers are black on the full green and white on the rest. Text such as `+60` is only ever the full green or, more than 100 over, the full red, because the dark ones are too dim to read on black |
 | **Sleep** | Blue `#38bdf8`, used only for sleep: the graph's bars for nights that reached the target and, in the calendar's Sleep view, nights that reached the target. A short night's bar on the graph is `#212121` at half the target or less, then `#12354e` at 70% and `#5a82b3` from 90%, blended in OKLCH (Wada 67, v1.43.0). On the calendar, month and year, a short night has its bar's colour, and is red under half the target (v1.79.0); its day number is white, 4:1 on the lightest of these blues, and black only on a night that met the target |
+| **Steps** | Pink `#ff5fa8` (`--steps`), the owner's choice (v1.186.0), used only for steps. In the calendar's Steps view, month and year, a day has one of five flat shades of it over near black, `--steps-1` to `--steps-5`: `#3c1c2a` under 4,000 steps, `#682b47` from 4,000, `#993c66` from 7,000, `#c94d85` from 10,000 and the full pink from 13,000. The five are stand-ins: the owner wants other colours for them and will pick from Wada combinations. Day numbers are black from 10,000 and white below. Steps have no target, so there is no count beside the month's name |
 | **Photo tick** | The on-target green, on a 26 px circle |
 | **Interface Font** | `system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif` |
 | **Icon Idea** | Balance beam over a solid triangular fulcrum |
@@ -26,6 +27,7 @@ Components use the custom properties on `:root` in `styles.css`:
 - `--border`, `--border-strong`
 - `--accent`, `--accent-text`
 - `--sun` (`#ffc233`, v1.169.1): the sun beside a waking time, and nothing else. Warmer than `--accent`, which means a control or the value being changed; the moon stays `--sleep`.
+- `--steps`, and `--steps-1` to `--steps-5` for a day's steps on the calendar
 - `--ok`, `--over`, `--sleep`, and `--ok-dark`, `--over-dark`, `--over-mid` for calorie days off the target
 
 ### Layouts

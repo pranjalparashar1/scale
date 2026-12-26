@@ -23,7 +23,9 @@ import {
   holdTier,
   isPulledShut,
   readPull,
+  nextCalendarView,
   rippleCrossMs,
+  stepsShade,
   stepValue,
   getCalorieStatus,
   getSleepStatus,
@@ -460,7 +462,19 @@ test('the calendar sleep view marks nights that reach the sleep target', () => {
   assert.equal(byKey['2026-12-03'].sleepStatus, 'none');
   assert.equal(byKey['2026-12-03'].status, 'on');
   assert.equal(sanitizeSettings({ calendarView: 'sleep' }).calendarView, 'sleep');
-  assert.equal(sanitizeSettings({ calendarView: 'steps' }).calendarView, 'calories');
+  assert.equal(sanitizeSettings({ calendarView: 'steps' }).calendarView, 'steps');
+  assert.equal(sanitizeSettings({ calendarView: 'weight' }).calendarView, 'calories');
+});
+
+test('1.186.0: the calendar shows steps in five shades, with nothing to reach', () => {
+  assert.deepEqual([0, 3999, 4000, 6999, 7000, 9999, 10000, 12999, 13000, 40000].map(stepsShade), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  assert.equal(stepsShade(undefined), null, 'a day without steps stays grey');
+  const { cells } = buildCalendarMonth({ '2026-12-01': { steps: 8200 }, '2026-12-02': { calories: 1900 } }, 2026, 11, '2026-12-22');
+  const byKey = Object.fromEntries(cells.map((c) => [c.dateKey, c]));
+  assert.equal(byKey['2026-12-01'].stepsColour, 'var(--steps-3)');
+  assert.equal(byKey['2026-12-02'].stepsColour, null);
+  assert.equal(formatReached(cells, 'steps'), '');
+  assert.deepEqual(['calories', 'sleep', 'steps'].map(nextCalendarView), ['sleep', 'steps', 'calories']);
 });
 
 test('1.16.0: an empty day starts from the last value before it', () => {
