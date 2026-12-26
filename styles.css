@@ -3642,7 +3642,9 @@ p.align-more {
   top: calc(100% + 12px); /* clear of the comma in the number beside it */
   right: -30px;
   width: min(370px, 100vw - 24px);
-  padding: 6px 12px 14px;
+  --day-pad: 12px;
+  --day-end: 14px;
+  padding: 6px var(--day-pad) 0;
   background: var(--surface);
   box-shadow: 0 0 16px 6px var(--bg);
   transform-origin: calc(100% - 70px) 0;
@@ -3679,22 +3681,45 @@ p.align-more {
   opacity: 0.6;
 }
 
-.day-picker-grid {
-  display: grid;
+/* Reaches to the edges of the card, which is where a month that slides away is cut off */
+.day-picker-body {
   /* 44 px a day, as wide as high on a phone of 402 px */
   --day-h: 44px;
   --day-gap: 6px;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  /* Always six weeks high, so the calendar is the same size in every month */
-  grid-template-rows: 20px repeat(6, var(--day-h));
-  gap: var(--day-gap);
+  position: relative;
+  margin: 0 calc(-1 * var(--day-pad));
+  padding: 0 var(--day-pad) var(--day-end);
+  border-radius: 0 0 var(--corner) var(--corner);
+  overflow: clip;
   text-align: center;
 }
 
-.day-picker-weekday {
+.day-picker-weekdays,
+.day-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--day-gap);
+}
+
+.day-picker-weekdays {
+  margin-bottom: var(--day-gap);
   color: var(--text-muted);
   font-size: 12px;
   line-height: 20px;
+}
+
+/* Always six weeks high, so the calendar is the same size in every month */
+.day-picker-grid {
+  grid-template-rows: repeat(6, var(--day-h));
+}
+
+/* The month before, on its way out */
+.day-picker-grid.is-leaving {
+  position: absolute;
+  top: calc(20px + var(--day-gap));
+  right: var(--day-pad);
+  left: var(--day-pad);
+  pointer-events: none;
 }
 
 .day-picker-day {
@@ -3751,8 +3776,8 @@ p.align-more {
   }
 
   .day-picker {
+    --day-end: 10px;
     top: calc(100% + 4px);
-    padding-bottom: 10px;
   }
 
   /* Half of the plus would show under it */
@@ -3760,7 +3785,7 @@ p.align-more {
     filter: opacity(0);
   }
 
-  .day-picker-grid {
+  .day-picker-body {
     --day-h: 29px;
     --day-gap: 4px;
   }
