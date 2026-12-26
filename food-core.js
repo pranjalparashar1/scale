@@ -267,7 +267,8 @@ export function usualFoods(log, meal) {
 
 export const SLIDE_PX = 10; // finger travel for one step
 export const SLIDE_HOLD_PX = 22; // extra travel to leave an amount logged before
-const AWAY_PX = 64;
+const AWAY_PX = 120; // about 2 cm on an iPhone: far enough that a thumb never does it by accident
+const BACK_PX = 40; // nearer than that by this much before it counts as back, so the edge doesn't flicker
 
 // One step up or down from an amount, stopping at the amounts in between that were logged before
 export function nextAmount(amount, dir, step, stops) {
@@ -303,9 +304,9 @@ export function slideAmount(start, dx, step, stops = []) {
 }
 
 // Whether a finger sliding sideways has gone up or down, which is how it gives up. The further it
-// has slid the more room it has, because a thumb swings in an arc.
-export function isAway(dx, dy) {
-  return Math.abs(dy) > AWAY_PX + Math.abs(dx) * 0.4;
+// has slid the more room it has, because a thumb swings in an arc. wasAway: it had already gone.
+export function isAway(dx, dy, wasAway = false) {
+  return Math.abs(dy) > AWAY_PX - (wasAway ? BACK_PX : 0) + Math.abs(dx) * 0.4;
 }
 
 // Keeps a food of your own with the log. Logged items keep the calories they had.

@@ -141,10 +141,12 @@ test('1.44.0, 1.61.0: sliding left is more, and it holds at the start and at amo
 });
 
 test('1.61.0: a finger that swings while it slides stays on, one that leaves up or down cancels', () => {
-  assert.equal(isAway(0, 64), false);
-  assert.equal(isAway(0, -65), true);
-  assert.equal(isAway(-150, 100), false, 'the arc of a thumb');
-  assert.equal(isAway(150, -130), true);
+  assert.equal(isAway(0, 120), false);
+  assert.equal(isAway(0, -121), true);
+  assert.equal(isAway(-150, 170), false, 'the arc of a thumb');
+  assert.equal(isAway(150, -190), true);
+  assert.equal(isAway(0, 90, true), true, 'still away a little nearer than where it left');
+  assert.equal(isAway(0, 80, true), false);
 });
 
 test('1.44.0: the Add food screen opens on the meal of the hour, or the one just eaten', () => {
