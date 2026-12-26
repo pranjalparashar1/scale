@@ -65,7 +65,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.167.1';
+const APP_VERSION = '1.168.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3008,7 +3008,7 @@ const graphRange = attachDropdown(els.graphRange, {
   },
 });
 
-els.calViewBtn.addEventListener('click', () => {
+function switchCalendarView() {
   const next = persisted.settings.calendarView === 'sleep' ? 'calories' : 'sleep';
   const animate = !reduceMotion() && Boolean(els.calViewBtn.animate);
   els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
@@ -3027,7 +3027,10 @@ els.calViewBtn.addEventListener('click', () => {
   );
   if (oldYear) rippleYear(oldYear);
   else rippleCalendar(oldFaces);
-});
+}
+
+// From a keyboard or VoiceOver. A finger or mouse lands on the switch over the button (see startViewTouch)
+els.calViewBtn.addEventListener('click', switchCalendarView);
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.backdrop.addEventListener('click', dismissSheets);
@@ -3124,7 +3127,7 @@ function hapticSwitch(hx) {
 
 /* A drag that starts on a haptic switch: touch events for a finger (the switch needs them), pointer
    events for a mouse or pen. Each callback gets the point, and start and move the event's time;
-   move can call haptics.tick(). */
+   move and end can call haptics.tick(). */
 function attachDrag(host, hx, { start, move, end }) {
   const haptics = hapticSwitch(hx);
   let touchId = null;
@@ -3150,10 +3153,10 @@ function attachDrag(host, hx, { start, move, end }) {
     host.addEventListener(type, (e) => {
       if (![...e.changedTouches].some((c) => c.identifier === touchId)) return;
       touchId = null;
+      end(type === 'touchcancel', haptics);
       // Left where it is, the switch takes the lifting finger as a tap and ticks, like any iOS switch
       if (haptics.isOwed() && type === 'touchend') setTimeout(() => hx.removeAttribute('style'));
       else haptics.lift();
-      end(type === 'touchcancel');
     }, { passive: true });
   }
   host.addEventListener('pointerdown', (e) => {
@@ -3170,7 +3173,7 @@ function attachDrag(host, hx, { start, move, end }) {
     host.addEventListener(type, (e) => {
       if (e.pointerId !== pointerId) return;
       pointerId = null;
-      end(type === 'pointercancel');
+      end(type === 'pointercancel', haptics);
     });
   }
 }
@@ -3188,7 +3191,7 @@ const findAt = (x, y, selector) => document.elementsFromPoint(x, y).find((el) =>
 
 function startDayTouch(x, y, haptics) {
   const cell = findAt(x, y, '.cal-cell:not(:disabled)');
-  const touch = { x, y, cell, option: null, isHeld: false, isDragged: false, page: null, timer: 0 };
+  const touch = { x, y, cell, option: null, isHeld: false, isDragged: false, page: null, timer: 0, onTap: tapDay };
   dayTouch = touch;
   if (!cell) return;
   cell.classList.add('is-pressed');
@@ -3228,7 +3231,7 @@ function moveDayTouch(x, y, haptics, t) {
   els.pages.scrollTop = Math.min(els.pages.clientHeight, touch.page.top + touch.page.y - y); // one page at most
 }
 
-function endDayTouch(isCancelled) {
+function endDayTouch(isCancelled, haptics) {
   const touch = dayTouch;
   dayTouch = null;
   dayTouchedAt = performance.now();
@@ -3240,7 +3243,7 @@ function endDayTouch(isCancelled) {
   } else if (touch.page) {
     settlePage(touch.page.trail);
   } else if (!touch.isDragged && !isCancelled) {
-    tapDay(touch.cell);
+    touch.onTap(touch.cell, haptics);
   }
 }
 
@@ -3276,6 +3279,22 @@ function tapDay(cell) {
 
 attachDrag(els.calMonth, $('cal-hx'), { start: startDayTouch, move: moveDayTouch, end: endDayTouch });
 els.calMonth.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// The Calories or Sleep button lies under a switch too, for one tick a tap. That tick is the switch's own,
+// as the finger lifts (tick(true)), so a finger that drags away gets none. A swipe that starts here still
+// turns the page, as one on the month does
+function startViewTouch(x, y) {
+  els.calViewBtn.classList.add('is-pressed');
+  dayTouch = {
+    x, y, cell: els.calViewBtn, option: null, isHeld: false, isDragged: false, page: null, timer: 0,
+    onTap(_, haptics) {
+      switchCalendarView();
+      haptics.tick(true);
+    },
+  };
+}
+
+attachDrag(els.calViewBtn.parentElement, $('cal-view-hx'), { start: startViewTouch, move: moveDayTouch, end: endDayTouch });
 
 // A keyboard or VoiceOver can't hold a day, and reads its numbers from its label, so there it opens the menu
 // at once. A finger's tap was read above, but Chromium still sends its click to the day

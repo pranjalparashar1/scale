@@ -170,7 +170,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Weigh-in Time Line | Over the number: when the last weigh-in was, or, once that day has a weight, when it was taken | `#weigh-in-line` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
 | Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; it holds at the weight the sheet opened on (the day's own or the last one), which a white dot marks | `.dial` in `index.html` |
-| Haptic Switch | Invisible real iOS switch over the weight dial, the bedtime ring and the calendar's month; the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
+| Haptic Switch | Invisible real iOS switch over the weight dial, the bedtime ring, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
 | Calories Input Pane | Calorie numeric input and budget meter | `#pane-calories` in `index.html` |
 | Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
 | Calories Minus Button | Takes away 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="-1"]` in `index.html` |
