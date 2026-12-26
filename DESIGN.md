@@ -49,7 +49,7 @@ Components use the custom properties on `:root` in `styles.css`:
 - **Steppers in Settings** (v1.151.0, the owner's pick from 66 looks): minus, number and plus are one `--surface-2` tile, 180 by 44 px with 12 px corners; minus and plus take 44 px each and have no tile of their own.
 - **Eat less by** (v1.88.0): under the burn once there is one, on the same 180 px column, so burn, gap and new target read down as a sum: the settings' − number + in 50s, and under it a button as wide as those three, `Set target to 1,850`, muted as `Target is 1,850` once it is. Left of the button, in the status text, about how much weight that loses in a week. Tapping it shows the message tile with Undo.
 - **Weigh-in time** (v1.83.0): one line over the weight, 13 px regular in `--text-dim`, 18 px high, in the number's own top padding. A full sentence with the time; empty, with its space kept, when no time is known.
-- **Portrait**: graph takes the space left above a fixed-size calendar.
+- **Portrait**: graph takes the space left above a fixed-size calendar. The calendar's top row stands 12 px over the weekdays, so its round button has as much air under it as over it (v1.169.2).
 - **Portrait under 700 px tall**: calendar tiles get lower so the graph keeps its place.
 - **Landscape under 500 px tall**: graph and calendar side by side; the Add food screen is as high as the screen. Beside a keyboard only what is being typed into and what it finds are shown.
 

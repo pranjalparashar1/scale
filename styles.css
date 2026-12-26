@@ -845,7 +845,7 @@ html[data-kbd] :focus-visible {
   justify-content: space-between;
   gap: 8px;
   height: 36px;
-  margin-bottom: 4px;
+  margin-bottom: 12px; /* as much air under the round button as over it */
   flex-shrink: 0;
 }
 
@@ -2708,7 +2708,7 @@ body {
 
   .cal-header-slot {
     height: 32px;
-    margin-bottom: 2px;
+    margin-bottom: 8px;
   }
 
   .calendar-grid {
@@ -2746,7 +2746,7 @@ body {
 
   .cal-header-slot {
     height: 32px;
-    margin-bottom: 2px;
+    margin-bottom: 8px;
   }
 
   .calendar-grid {
