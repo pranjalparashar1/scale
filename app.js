@@ -78,7 +78,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.191.0';
+const APP_VERSION = '1.191.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3461,10 +3461,10 @@ function moveViewTouch(x, y, haptics, t) {
   if (!viewTouch.isOpen) openViewSlide();
   let view = null;
   if (dy <= VIEW_AWAY_PX) {
-    // Where the three rest, measured from the button, as they are still spreading
-    const button = els.calViewBtn.getBoundingClientRect();
-    const middle = button.left + button.width / 2;
-    const step = viewSlide.lastElementChild.offsetLeft - viewSlide.children[1].offsetLeft;
+    // Where the three rest, not where they are, as they are still spreading
+    const last = viewSlide.lastElementChild;
+    const middle = viewSlide.offsetParent.getBoundingClientRect().left + viewSlide.offsetLeft + last.offsetLeft + last.offsetWidth / 2;
+    const step = last.offsetLeft - viewSlide.children[1].offsetLeft;
     const back = Math.round((middle - x) / step);
     view = CALENDAR_VIEWS.at(-1 - Math.min(CALENDAR_VIEWS.length - 1, Math.max(0, back)));
   }
