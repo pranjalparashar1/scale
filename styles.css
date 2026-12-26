@@ -4566,7 +4566,7 @@ p.align-more {
 }
 
 /* A food being added may need more on a small phone */
-.food-sheet.is-setting {
+.food-sheet.is-setting:where(:not(.is-searching)) {
   height: auto;
   min-height: var(--add-food-height);
   max-height: calc(var(--screen) - var(--card-top));
@@ -4838,17 +4838,17 @@ p.align-more {
 }
 
 /* A tap on the number types the amount, by script (food.js); once typing, a tap places the cursor */
-.food-sheet:not(.is-typing) .food-set input {
+.food-set input:not(:focus, .hx) {
   pointer-events: none;
 }
 
-.is-setting .food-lower {
+.is-setting:where(:not(.is-searching)) .food-lower {
   flex: 1 0 auto;
   transform: none;
 }
 
 /* Room for all of the food: on a small phone the card grows for it */
-.is-setting .food-options {
+.is-setting:where(:not(.is-searching)) .food-options {
   flex: 1 0 var(--set-height);
 }
 
