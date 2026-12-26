@@ -1469,7 +1469,6 @@ html[data-kbd] :focus-visible {
   width: 60px;
   height: 60px;
   padding: 0;
-  border-radius: 18px;
 }
 
 /* The menu of a day, which is also its form (day-menu.js places it over the day and has it grow from there) */
@@ -3799,6 +3798,7 @@ p.align-more {
 
 .add-food-btn {
   margin-left: auto;
+  border-radius: 50%;
 }
 
 /* The day's protein, level with the plus and far from the calories, so the two never read as one number. Only on the
