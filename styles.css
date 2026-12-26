@@ -9,6 +9,7 @@
   --surface: #0b0b0b;
   --surface-2: rgba(255, 255, 255, 0.06);
   --toast: #1c1c1c;
+  --panel: #131313;
   --surface-3: rgba(255, 255, 255, 0.12);
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
@@ -2171,8 +2172,8 @@ body {
   white-space: nowrap;
 }
 
-/* The ruler for a food's amount (food-dial.js): --tick is one step, with a taller line and a number at
-   every --every of them. It is drawn 160 steps at a time, with the numbers placed on it. */
+/* The ruler for a food's amount (food-dial.js): --tick is one step, with a taller line at every --every of them.
+   It is drawn 160 steps at a time, with the lines of the ruler a held food shows (.food-slide-ticks). */
 .dial-ruler {
   position: absolute;
   top: 0;
@@ -2180,16 +2181,10 @@ body {
   left: 50%;
   will-change: transform;
   background-repeat: repeat-x;
-  background-position: 0 4px;
   background-image:
     linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.85) 3px, rgba(255, 255, 255, 0.85) 5px, transparent 5px),
     linear-gradient(90deg, transparent 3.25px, rgba(255, 255, 255, 0.28) 3.25px, rgba(255, 255, 255, 0.28) 4.75px, transparent 4.75px);
-  background-size: calc(var(--tick) * var(--every)) 24px, var(--tick) 11px;
-}
-
-.dial-ruler .dial-stop {
-  position: absolute;
-  height: 100%;
+  background-size: calc(var(--tick) * var(--every)) 20px, var(--tick) 11px;
 }
 
 /* The weight it opened on, where the dial holds */
@@ -2690,6 +2685,10 @@ body {
     display: none;
   }
 
+  .is-setting.is-typing .dial {
+    display: none;
+  }
+
   .sheet.food-sheet.is-setting {
     height: calc(var(--screen) - var(--card-top));
   }
@@ -2717,10 +2716,6 @@ body {
   .amount-sheet .food-set-top {
     height: 30px;
     min-height: 0;
-  }
-
-  .sheet .amount-sum {
-    margin-block: 2px 6px;
   }
 
   .amount-sheet .food-details {
@@ -4097,7 +4092,7 @@ p.align-more {
   --surface: var(--bg);
   position: relative;
   z-index: 2;
-  padding: 10px 0 12px;
+  padding: 0 0 10px;
   font-variant-numeric: tabular-nums;
   outline: none;
 }
@@ -4106,107 +4101,33 @@ p.align-more {
   display: none;
 }
 
-.open-line,
 .open-foot {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: 14px;
 }
 
-.open-name,
-.open-kcal {
-  margin: 0;
-  font-size: calc(34px * var(--type-bar));
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-
-/* Names from the large tables are long, so they may take two lines */
+/* Where the row's own name stood. Names from the large tables are long, so they may take three lines */
 .open-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   min-width: 0;
+  margin: 0;
+  font-size: calc(17px * var(--type));
+  font-weight: inherit;
+  line-height: 1.2;
   overflow-wrap: anywhere;
-  transform-origin: 0 50%;
 }
 
 .open-name .protein-badge {
   display: inline-block;
-  vertical-align: 0.1em;
+  vertical-align: middle;
 }
 
-.open-kcal {
-  flex: none;
-  transform-origin: 100% 50%;
-}
-
-.open-amounts {
-  align-items: center;
-  margin-bottom: 12px;
-  color: var(--text-dim);
-  font-size: calc(17px * var(--type-bar));
-}
-
-.open-protein {
-  flex: none;
-}
-
-/* On the tile that amounts have in Add food, which says it can be tapped. The number starts where the name does */
-.open-amount {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  min-width: 0;
-  margin-left: -8px;
-  padding: 3px 8px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-3);
-  color: var(--text);
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-/* 44 px to the finger */
-.open-amount::before {
-  content: '';
-  position: absolute;
-  inset: -8px -12px -8px -8px;
-}
-
-.open-amount:focus-within {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-
-.open-amount input {
-  position: relative;
-  padding: 0;
-  border: none;
-  background: none;
-  color: inherit;
-  font-size: inherit;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: inherit;
-}
-
-.open-amount input.is-fresh {
-  background: rgba(255, 255, 255, 0.24);
-  caret-color: transparent;
-}
-
-.open-amount span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* As wide as the page */
-.food-open .dial {
-  margin: 0 calc(-8px - var(--edge-right)) 0 calc(-8px - var(--edge-left));
+.open-name .protein-badge svg {
+  margin-block: -4px;
 }
 
 .open-foot {
@@ -4652,7 +4573,7 @@ p.align-more {
 }
 
 .food-sheet.is-setting.is-typing {
-  height: max(var(--add-food-height), calc(var(--search-lift, 0px) + 330px));
+  height: max(var(--add-food-height), calc(var(--search-lift, 0px) + 345px));
 }
 
 /* Only the foods and the search line move for the keyboard, never the whole screen */
@@ -4891,10 +4812,9 @@ p.align-more {
   opacity: 0.6;
 }
 
-/* The food being added, opened in place of its row as a logged food opens in the day's (.open-line and the
-   rest). The other foods step back, and only Cancel and Add are left under them. */
+/* The food being added, opened in place of its row as a logged food opens in the day's. The other foods step back, and only Cancel and Add are left under them. */
 .food-set {
-  padding: 4px 4px 10px;
+  padding-bottom: 10px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -4903,22 +4823,21 @@ p.align-more {
   display: none;
 }
 
+.food-open .open-name {
+  padding: 4px 0 7px;
+}
+
+.food-set .open-name {
+  margin: 0 4px;
+  padding: 12px 0;
+}
+
 .food-options.has-open > .food-option {
   opacity: 0.28;
   pointer-events: none;
 }
 
-/* Foods that differ only in their last words are chosen here */
-.food-set .open-name {
-  -webkit-line-clamp: 3;
-}
-
-/* As wide as the card */
-.food-set .dial {
-  margin: 0 -16px;
-}
-
-/* A tap on the tile types the amount, by script (food.js); once typing, a tap places the cursor */
+/* A tap on the number types the amount, by script (food.js); once typing, a tap places the cursor */
 .food-sheet:not(.is-typing) .food-set input {
   pointer-events: none;
 }
@@ -4956,7 +4875,7 @@ p.align-more {
 
 /* While an amount is typed there is only room for the food itself and the two buttons. The 60 px are for
    the bar iOS draws on top of the keyboard (see below). */
-.is-setting.is-typing :is(.food-option, .food-set .dial) {
+.is-setting.is-typing .food-option {
   display: none;
 }
 
@@ -5006,53 +4925,6 @@ p.align-more {
   padding: 0 14px 0 4px;
   font-size: calc(15px * var(--type-bar));
   font-weight: 600;
-}
-
-/* The name with the amount across from it, as in the list the food came from */
-.amount-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-/* A tap anywhere on it types the amount */
-.amount-field {
-  display: flex;
-  flex: none;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  min-width: 92px;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-button);
-  background: var(--surface-3);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 44px;
-  color: var(--text-dim);
-}
-
-.amount-field input {
-  height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--text);
-  font-size: 24px;
-  font-weight: 650;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.amount-field input.is-fresh {
-  background: linear-gradient(rgba(255, 255, 255, 0.24) 0 0) center / 100% 30px no-repeat;
-  caret-color: transparent;
-}
-
-.amount-field:focus-within {
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .food-details {
@@ -5274,12 +5146,10 @@ p.align-more {
   font-weight: 650;
 }
 
-/* The amount under a sliding finger: above or below the food it belongs to, in the same card (food.js). Low
-   enough to stand between the clock and the thumb on the first food: the amount and what it comes to on one
-   line, without the name, which the held row still shows */
-.food-slide {
-  position: absolute;
-  z-index: 75;
+/* A food's amount: the number, what it comes to, and a ruler. One look wherever an amount is set (the owner,
+   v1.138.0): under a held finger (.food-slide), and in a food that was tapped, where the number can be typed
+   and the ruler turned. Its grey is halfway between the menus' and the card's. */
+.amount-panel {
   display: grid;
   grid-template-columns: auto auto;
   align-items: baseline;
@@ -5287,9 +5157,84 @@ p.align-more {
   overflow: clip;
   padding: 4px 14px 0;
   border-radius: var(--radius-button);
-  background: var(--toast);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  background: var(--panel);
   font-variant-numeric: tabular-nums;
+}
+
+.panel-amount {
+  position: relative;
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.panel-amount .input-unit {
+  letter-spacing: 0;
+}
+
+label.panel-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+/* The whole left half takes a tap on the number */
+label.panel-amount::before {
+  content: '';
+  position: absolute;
+  inset: -4px -40px -2px -14px;
+}
+
+.panel-amount input {
+  position: relative;
+  height: 1.15em;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: inherit;
+}
+
+.panel-amount input.is-fresh {
+  background: rgba(255, 255, 255, 0.24);
+  caret-color: transparent;
+}
+
+.panel-line {
+  min-height: 18px;
+  font-size: 15px;
+  color: var(--text-dim);
+  text-align: right;
+}
+
+/* As high as a fingertip, with the lines where a held food has them */
+.amount-panel .dial {
+  grid-column: 1 / -1;
+  height: 44px;
+  margin: 4px -14px 0;
+}
+
+.amount-panel .dial::before,
+.amount-panel .dial::after {
+  content: none;
+}
+
+.amount-panel .dial-needle {
+  height: 26px;
+}
+
+/* The one under a sliding finger: above or below the food it belongs to, in the same card (food.js). Low
+   enough to stand between the clock and the thumb on the first food, without the name, which the held row
+   still shows */
+.food-slide {
+  position: absolute;
+  z-index: 75;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   opacity: 0;
   transform: translate3d(0, 8px, 0);
@@ -5299,23 +5244,6 @@ p.align-more {
 .food-slide.is-shown {
   opacity: 1;
   transform: none;
-}
-
-.food-slide-value {
-  font-size: 34px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.food-slide-value .input-unit {
-  letter-spacing: 0;
-}
-
-.food-slide-line {
-  min-height: 18px;
-  font-size: 15px;
-  color: var(--text-dim);
 }
 
 .food-slide-ruler {
@@ -5340,12 +5268,12 @@ p.align-more {
 }
 
 /* The finger has left what it was setting: letting go there logs nothing */
-.is-out .food-slide-value,
+.is-out .panel-amount,
 .is-out .food-slide-ruler {
   opacity: 0.3;
 }
 
-.is-out .food-slide-line {
+.is-out .panel-line {
   color: var(--text);
   font-weight: 600;
 }
@@ -5380,7 +5308,7 @@ p.align-more {
   -webkit-line-clamp: 2;
   overflow: hidden;
   min-width: 0;
-  margin: 0;
+  margin: 0 0 10px;
   padding-left: 4px;
   font-size: calc(18px * var(--type-bar));
   font-weight: 650;
@@ -5388,7 +5316,7 @@ p.align-more {
 }
 
 .amount-sheet .food-details {
-  margin-bottom: 12px;
+  margin-block: 8px 12px;
 }
 
 /* The day's receipt: as high as its paper, and a long one scrolls over Export */
@@ -5433,13 +5361,13 @@ p.align-more {
 
 /* Where the whole sheet doesn't fit over the keyboard, what is typed and Save do */
 @media (max-height: 760px) {
-  .amount-sheet:has(.amount-field :focus) :is(.dial, .food-details) {
+  .amount-sheet:has(.panel-amount :focus) :is(.dial, .food-details) {
     display: none;
   }
 }
 
 @media (max-height: 600px) {
-  .amount-sheet:has(.amount-field :focus) .seg-control {
+  .amount-sheet:has(.panel-amount :focus) .seg-control {
     display: none;
   }
 }
@@ -5480,19 +5408,6 @@ p.align-more {
 
 .protein-badge-bowl {
   stroke-width: 1.5;
-}
-
-/* What an amount comes to, with the protein badge beside it */
-.amount-sum {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 20px;
-  margin: 8px 4px 14px;
-}
-
-.amount-sum .amount-line {
-  margin: 0;
 }
 
 /* A new food from its label */
@@ -5711,10 +5626,6 @@ p.align-more {
 
 [data-type] .setting-burn .setting-action-btn {
   padding: 10px 16px;
-}
-
-[data-type] .amount-sum .amount-line {
-  text-align: left;
 }
 
 [data-type] .food-detail-row {

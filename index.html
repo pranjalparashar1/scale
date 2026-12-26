@@ -278,23 +278,20 @@
             <div id="food-list" class="food-list" data-part="Food List"></div>
             <!-- A logged food, opened where it stands: food.js puts it into the list in place of the food's row -->
             <div id="food-open" class="food-open" role="group" aria-labelledby="open-name" tabindex="-1" hidden data-part="Open Food">
-              <div class="open-line">
-                <h3 id="open-name" class="open-name"></h3>
-                <span id="open-kcal" class="open-kcal"></span>
-              </div>
-              <div class="open-line open-amounts">
-                <label class="open-amount">
+              <h3 id="open-name" class="open-name"></h3>
+              <div class="amount-panel">
+                <label class="panel-amount">
                   <input id="open-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
-                  <span id="open-unit"></span>
+                  <span id="open-unit" class="input-unit"></span>
                 </label>
-                <span id="open-line" class="open-protein"></span>
-              </div>
-              <div id="open-dial" class="dial" data-part="Amount Dial">
-                <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
-                  <div class="dial-ruler"></div>
+                <span id="open-line" class="panel-line" data-part="Amount Calories Line"></span>
+                <div id="open-dial" class="dial" data-part="Amount Dial">
+                  <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
+                    <div class="dial-ruler"></div>
+                  </div>
+                  <span class="dial-needle" aria-hidden="true"></span>
+                  <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
                 </div>
-                <span class="dial-needle" aria-hidden="true"></span>
-                <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
               </div>
               <div class="open-foot">
                 <div id="open-meal" class="drop open-meal">
@@ -564,23 +561,20 @@
         <div id="food-options" class="food-options" data-part="Foods To Add"></div>
         <!-- The food being added, opened where it stands: food.js puts it into the list in place of the food's row -->
         <div id="food-set" class="food-set" role="group" aria-labelledby="set-name" hidden data-part="Food Being Added">
-          <div class="open-line">
-            <h3 id="set-name" class="open-name"></h3>
-            <span id="set-kcal" class="open-kcal"></span>
-          </div>
-          <div class="open-line open-amounts">
-            <label id="set-amount" class="open-amount">
+          <h3 id="set-name" class="open-name"></h3>
+          <div class="amount-panel">
+            <label id="set-amount" class="panel-amount">
               <input id="set-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
-              <span id="set-unit"></span>
+              <span id="set-unit" class="input-unit"></span>
             </label>
-            <span id="set-line" class="open-protein"></span>
-          </div>
-          <div id="set-dial" class="dial" data-part="Amount Dial">
-            <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
-              <div class="dial-ruler"></div>
+            <span id="set-line" class="panel-line" data-part="Amount Calories Line"></span>
+            <div id="set-dial" class="dial" data-part="Amount Dial">
+              <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
+                <div class="dial-ruler"></div>
+              </div>
+              <span class="dial-needle" aria-hidden="true"></span>
+              <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
             </div>
-            <span class="dial-needle" aria-hidden="true"></span>
-            <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
           </div>
         </div>
         <div id="food-bar" class="food-bar">
@@ -649,9 +643,9 @@
     </section>
 
     <!-- Shown while a finger slides an amount: the number, and a ruler that moves with the finger. food.js moves it into the card that holds the food -->
-    <div id="food-slide" class="food-slide" aria-live="polite" data-part="Amount Slide">
-      <span class="food-slide-value"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
-      <span id="food-slide-line" class="food-slide-line"></span>
+    <div id="food-slide" class="amount-panel food-slide" aria-live="polite" data-part="Amount Slide">
+      <span class="panel-amount"><span id="food-slide-number"></span> <span id="food-slide-unit" class="input-unit"></span></span>
+      <span id="food-slide-line" class="panel-line"></span>
       <span class="food-slide-ruler" aria-hidden="true"><span id="food-slide-ticks" class="food-slide-ticks"></span></span>
     </div>
 
@@ -684,30 +678,20 @@
           </svg>
         </button>
       </div>
-      <div class="amount-head">
-        <h2 id="amount-title" class="amount-title"></h2>
-        <label class="amount-field">
-          <input
-            id="amount-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0"
-            aria-label="Amount"
-            data-part="Amount Numeric Input"
-          />
-          <span id="amount-unit"></span>
+      <h2 id="amount-title" class="amount-title"></h2>
+      <div class="amount-panel">
+        <label class="panel-amount">
+          <input id="amount-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
+          <span id="amount-unit" class="input-unit"></span>
         </label>
-      </div>
-      <div class="amount-sum">
-        <p id="amount-line" class="amount-line" aria-live="polite" data-part="Amount Calories Line"></p>
-      </div>
-      <div id="amount-dial" class="dial" data-part="Amount Dial">
-        <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
-          <div class="dial-ruler"></div>
+        <span id="amount-line" class="panel-line" aria-live="polite" data-part="Amount Calories Line"></span>
+        <div id="amount-dial" class="dial" data-part="Amount Dial">
+          <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
+            <div class="dial-ruler"></div>
+          </div>
+          <span class="dial-needle" aria-hidden="true"></span>
+          <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
         </div>
-        <span class="dial-needle" aria-hidden="true"></span>
-        <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
       </div>
       <div id="amount-details" class="food-details" data-part="Food Details"></div>
       <div id="amount-meals" class="seg-control seg-mode" role="tablist" aria-label="Meal" data-active="0" data-part="Meal Switcher">
@@ -824,7 +808,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.137.2</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.138.0</button>
       </div>
     </section>
     </div>

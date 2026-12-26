@@ -107,7 +107,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping one opens its amount | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap anywhere on it opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
-| Food Being Added | A food to add that was tapped: it opens in place of its row, in large, with its amount to type or turn; Cancel and Add stand under the list | `#food-set` in `index.html`, `openSet` in `food.js` |
+| Food Being Added | A food to add that was tapped: it opens in place of its row, with its amount in the Amount Slide's panel, to type or turn; Cancel and Add stand under the list | `#food-set` in `index.html`, `openSet` in `food.js` |
 | Food Details | On the Food Amount Sheet, a food's values under its dial: per 100 g, 100 ml or piece, protein per 100 kcal, portion weight, and barcode when present | `#amount-details` in `index.html` |
 | Cancel Adding Button | Beside Add while a food is open, and at the top of the Food Amount Sheet; puts the food away with nothing logged or changed | `#set-cancel-btn` and `#amount-cancel-btn` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |
@@ -129,7 +129,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | New Food Amount | How much you had | `#label-amount` in `index.html` |
 | New Food Line | What that amount comes to, or what can't be right | `#label-line` in `index.html` |
 | Add New Food Button | Keeps the food and logs it | `#label-save-btn` in `index.html` |
-| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount | `#food-slide` in `index.html`, moved by `food.js` into the Add Food Screen, or over the Food List Page |
+| Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount; the same panel (`.amount-panel`) is in every opened food | `#food-slide` in `index.html`, moved by `food.js` into the Add Food Screen, or over the Food List Page |
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
 | Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
@@ -137,15 +137,15 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
 | Receipt Protein Switch | The iPhone's own switch, between the paper and Export: puts a column with each food's protein on the receipt or takes it off; remembered | `#receipt-protein` in `index.html` |
 | Export Receipt Button | Under it: hands the receipt to the phone's share sheet as a picture | `#receipt-export-btn` in `index.html` |
-| Open Food | A logged food tapped on the Food List Page: it opens in place of its row, in large, with its amount to type or turn; a tap anywhere else keeps the change | `#food-open` in `index.html`, `openFood` in `food.js` |
+| Open Food | A logged food tapped on the Food List Page: it opens in place of its row, with its amount in the Amount Slide's panel, to type or turn; a tap anywhere else keeps the change | `#food-open` in `index.html`, `openFood` in `food.js` |
 | Open Food Meal Menu | The food's meal, which opens the four to choose from | `.drop-btn` in `#open-meal` in `index.html` |
 | Open Food Meal Popover | The menu that opens from it | `#open-meal-list` in `index.html` |
 | Open Food Meal Option | One meal in it, with a tick at the food's own | `.drop-option` in `index.html` |
 | Open Food Done Button | Closes the open food and keeps the change, as a tap elsewhere does | `#open-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food, opened from Two Days, where a row has no room to open: a card with its amount, details and meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#open-delete-btn` and `#amount-delete-btn` in `index.html` |
-| Amount Numeric Input | The amount in grams, millilitres or pieces, on a tile, or on the Food Amount Sheet in the field across from the food's name | `#set-input`, `#amount-input` and `#open-input` in `index.html` |
-| Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
+| Amount Numeric Input | The amount in grams, millilitres or pieces, the large number in the panel; a tap on it types | `#set-input`, `#amount-input` and `#open-input` in `index.html` |
+| Amount Calories Line | The kcal of the amount shown, across from it | `#set-line`, `#open-line` and `#amount-line` in `index.html` |
 | Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds for a moment at the amount it opened with and at amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
 | Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |
 
