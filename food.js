@@ -709,7 +709,7 @@ export function mountFood(app) {
     return el;
   };
 
-  // Tapping the food, or its plus, logs the amount it shows at once; tapping the amount types another
+  // Tapping the food logs the amount it shows at once; tapping the amount types another
   function buildOption(shown) {
     const row = document.createElement('div');
     row.className = 'food-option';
@@ -734,10 +734,7 @@ export function mountFood(app) {
     const isRich = isHighProtein(food.k * shown.a, food.p * shown.a);
     const main = button('food-option-main', 'Food To Add', span('food-name', food.n), buildBadge(isRich), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
     main.setAttribute('aria-label', `Add ${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
-    const plus = button('food-plus-btn', 'Add At Once Button');
-    plus.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>';
-    plus.setAttribute('aria-label', `Add ${food.n}, ${amount}`);
-    row.append(main, plus);
+    row.append(main);
     return row;
   }
 
@@ -811,8 +808,8 @@ export function mountFood(app) {
   // The undo bar stands just above the foods to tap, or while searching just above the keyboard.
   // Everywhere else it is above the dock, or above Add food, which is at the same height
   function placeToast() {
-    // Over the heading of the foods, where nothing is to be tapped
-    const overHeading = () => window.innerHeight - ui.sheet.offsetTop - ui.lower.offsetTop - ui.usualTitle.offsetTop - 144;
+    // Over the heading of the foods, where nothing is to be tapped, down to the first food
+    const overHeading = () => window.innerHeight - ui.sheet.offsetTop - ui.lower.offsetTop - ui.options.offsetTop - parseFloat(getComputedStyle($('toast')).bottom);
     const inSheet = () => {
       if (isSearching()) return searchLift - 26;
       return ui.usualTitle.offsetHeight > 0 ? overHeading() : ui.lower.offsetHeight - 86 + searchLift;
