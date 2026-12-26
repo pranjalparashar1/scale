@@ -45,7 +45,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Count | A small bullseye with an arrow (green for calories, blue for sleep) and a count beside the month's name, or after the year's arrows (such as `14 of 23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `#month-count` in `index.html` |
 | Next Month Button | Navigates to next year in Year view | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calendar View Button | Icon on the right of the calendar header that says what the calendar shows: a green disc with a bite out of it for Calories, a blue crescent for Sleep, a pink disc with two footprints for Steps. A tap goes on to the next | `#cal-view-btn` in `index.html` |
+| Calendar View Button | Icon on the right of the calendar header that says what the calendar shows: a green disc with a bite out of it for Calories, a blue crescent for Sleep, a pink disc with two footprints for Steps. A tap goes on to the next; a press opens the View Slide | `#cal-view-btn` in `index.html` |
+| View Slide | The three views side by side, spreading to the left from under the pressed Calendar View Button: slide to one and lift the finger to choose it | `.view-slide` in `app.js` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `year-grid.js` |

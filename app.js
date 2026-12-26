@@ -2,6 +2,7 @@ import {
   DEFAULT_SETTINGS,
   addDays,
   buildCalendarMonth,
+  CALENDAR_VIEWS,
   nextCalendarView,
   buildWeightSeries,
   computeBudgetMeter,
@@ -72,7 +73,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.186.0';
+const APP_VERSION = '1.187.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3076,8 +3077,7 @@ const graphRange = attachDropdown(els.graphRange, {
   },
 });
 
-function switchCalendarView() {
-  const next = nextCalendarView(persisted.settings.calendarView);
+function switchCalendarView(next) {
   const animate = !reduceMotion() && Boolean(els.calViewBtn.animate);
   els.calendarGrid.querySelectorAll('.cal-ripple').forEach((paint) => paint.remove());
   const inYear = yearShown !== null;
@@ -3097,8 +3097,11 @@ function switchCalendarView() {
   else rippleCalendar(oldFaces);
 }
 
-// From a keyboard or VoiceOver. A finger or mouse lands on the switch over the button (see startViewTouch)
-els.calViewBtn.addEventListener('click', switchCalendarView);
+// From a keyboard or VoiceOver. A finger or mouse lands on the switch over the button (see startViewTouch),
+// but Chromium still sends a still finger's click here, as the switch is gone by then
+els.calViewBtn.addEventListener('click', () => {
+  if (performance.now() - viewTouchedAt > 400) switchCalendarView(nextCalendarView(persisted.settings.calendarView));
+});
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.backdrop.addEventListener('click', dismissSheets);
@@ -3259,7 +3262,7 @@ const findAt = (x, y, selector) => document.elementsFromPoint(x, y).find((el) =>
 
 function startDayTouch(x, y, haptics) {
   const cell = findAt(x, y, '.cal-cell:not(:disabled)');
-  const touch = { x, y, cell, option: null, isHeld: false, isDragged: false, page: null, timer: 0, onTap: tapDay };
+  const touch = { x, y, cell, option: null, isHeld: false, isDragged: false, page: null, timer: 0 };
   dayTouch = touch;
   if (!cell) return;
   cell.classList.add('is-pressed');
@@ -3311,7 +3314,7 @@ function endDayTouch(isCancelled, haptics) {
   } else if (touch.page) {
     settlePage(touch.page.trail);
   } else if (!touch.isDragged && !isCancelled) {
-    touch.onTap(touch.cell, haptics);
+    tapDay(touch.cell);
   }
 }
 
@@ -3348,21 +3351,100 @@ function tapDay(cell) {
 attachDrag(els.calMonth, $('cal-hx'), { start: startDayTouch, move: moveDayTouch, end: endDayTouch });
 els.calMonth.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// The Calories or Sleep button lies under a switch too, for one tick a tap. That tick is the switch's own,
-// as the finger lifts (tick(true)), so a finger that drags away gets none. A swipe that starts here still
-// turns the page, as one on the month does
-function startViewTouch(x, y) {
-  els.calViewBtn.classList.add('is-pressed');
-  dayTouch = {
-    x, y, cell: els.calViewBtn, option: null, isHeld: false, isDragged: false, page: null, timer: 0,
-    onTap(_, haptics) {
-      switchCalendarView();
-      haptics.tick(true);
-    },
-  };
+/* The calendar's button lies under a switch too. A tap goes on to the next view. Pressed a moment, or
+   slid sideways, it spreads to the left into all three: the one under the finger fills with its colour,
+   and is what the calendar shows when the finger lifts. Lifted away from them, nothing changes. A swipe
+   up from here still turns the page, as one on the month does. */
+const VIEW_HOLD_MS = 130;
+const VIEW_SLIDE_PX = 6;
+const VIEW_AWAY_PX = 60; // above or below the three, where a lifting finger picks none
+const viewSlide = document.createElement('div');
+viewSlide.className = 'view-slide';
+viewSlide.dataset.part = 'View Slide';
+viewSlide.setAttribute('aria-hidden', 'true');
+viewSlide.append(...CALENDAR_VIEWS.map((view) => {
+  const disc = document.createElement('span');
+  disc.dataset.view = view;
+  disc.append(els.calViewBtn.querySelector(`[data-shows="${view}"]`).cloneNode(true));
+  return disc;
+}));
+els.calViewBtn.after(viewSlide);
+let viewTouch = null; // null too once the touch turned out to be a swipe of the page
+let viewTouchedAt = -Infinity;
+
+function pointAtView(view) {
+  viewTouch.view = view;
+  for (const disc of viewSlide.children) disc.classList.toggle('is-at', disc.dataset.view === view);
 }
 
-attachDrag(els.calViewBtn.parentElement, $('cal-view-hx'), { start: startViewTouch, move: moveDayTouch, end: endDayTouch });
+function openViewSlide() {
+  clearTimeout(viewTouch.timer);
+  viewTouch.isOpen = true;
+  pointAtView(persisted.settings.calendarView);
+  viewSlide.classList.add('is-open');
+}
+
+function startViewTouch(x, y, haptics) {
+  els.calViewBtn.classList.add('is-pressed');
+  viewTouch = { x, y, view: null, isOpen: false, isMoved: false };
+  viewTouch.timer = setTimeout(() => {
+    openViewSlide();
+    haptics.tick();
+  }, VIEW_HOLD_MS);
+}
+
+function moveViewTouch(x, y, haptics, t) {
+  if (!viewTouch) {
+    moveDayTouch(x, y, haptics, t);
+    return;
+  }
+  const [dx, dy] = [Math.abs(x - viewTouch.x), Math.abs(y - viewTouch.y)];
+  if (!viewTouch.isOpen && dy > dx && dy > TAP_PX) {
+    clearTimeout(viewTouch.timer);
+    dayTouch = { x: viewTouch.x, y: viewTouch.y, cell: els.calViewBtn, option: null, isHeld: false, isDragged: false, page: null, timer: 0 };
+    viewTouch = null;
+    moveDayTouch(x, y, haptics, t);
+    return;
+  }
+  if (dx > VIEW_SLIDE_PX) viewTouch.isMoved = true;
+  if (!viewTouch.isMoved && dy <= VIEW_AWAY_PX) return;
+  if (!viewTouch.isOpen) openViewSlide();
+  let view = null;
+  if (dy <= VIEW_AWAY_PX) {
+    // Where the three rest, measured from the button, as they are still spreading
+    const button = els.calViewBtn.getBoundingClientRect();
+    const middle = button.left + button.width / 2;
+    const step = viewSlide.lastElementChild.offsetLeft - viewSlide.children[1].offsetLeft;
+    const back = Math.round((middle - x) / step);
+    view = CALENDAR_VIEWS.at(-1 - Math.min(CALENDAR_VIEWS.length - 1, Math.max(0, back)));
+  }
+  if (view === viewTouch.view) return;
+  pointAtView(view);
+  if (view) haptics.tick();
+}
+
+function endViewTouch(isCancelled, haptics) {
+  viewTouchedAt = performance.now();
+  if (!viewTouch) {
+    endDayTouch(isCancelled, haptics);
+    return;
+  }
+  const { timer, isOpen, view } = viewTouch;
+  clearTimeout(timer);
+  viewTouch = null;
+  viewSlide.classList.remove('is-open');
+  els.calViewBtn.classList.remove('is-pressed');
+  if (isCancelled) return;
+  const shown = persisted.settings.calendarView;
+  if (!isOpen) {
+    switchCalendarView(nextCalendarView(shown));
+    haptics.tick(true);
+  } else if (view && view !== shown) {
+    switchCalendarView(view);
+  }
+}
+
+attachDrag(els.calViewBtn.parentElement, $('cal-view-hx'), { start: startViewTouch, move: moveViewTouch, end: endViewTouch });
 
 // A keyboard or VoiceOver can't hold a day, and reads its numbers from its label, so there it opens the menu
 // at once. A finger's tap was read above, but Chromium still sends its click to the day

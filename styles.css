@@ -859,7 +859,7 @@ html[data-kbd] :focus-visible {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  overflow: clip;
+  overflow: visible clip; /* .view-slide reaches past the right edge */
   background: transparent;
   /* Reaches up to the graph, so that the month and the button beside it have 44 px to tap */
   margin-top: -8px;
@@ -1080,9 +1080,10 @@ html[data-kbd] :focus-visible {
 }
 
 /* Calories (a bitten disc in --ok green), Sleep (a crescent in --sleep blue) or Steps (a disc with two
-   footprints in --steps pink): a tap goes on to the next */
+   footprints in --steps pink): a tap goes on to the next, a press opens all three (.view-slide) */
 .cal-view {
-  position: relative; /* for the haptic switch over the button */
+  position: relative; /* for the haptic switch over the button and the three views under it */
+  z-index: 3;
   margin: 0 calc(var(--sunday-middle) - 16px) 0 auto; /* over Sunday */
 }
 
@@ -1104,6 +1105,70 @@ html[data-kbd] :focus-visible {
 
 .cal-view-btn[data-view='steps'] {
   color: var(--steps);
+}
+
+/* The three views, spreading to the left from under a pressed button. The last lies over the button, so
+   the finger is on it, and none of them takes the touch */
+.view-slide {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 6px;
+  border-radius: 24px;
+  background: var(--toast);
+  opacity: 0;
+  transform: scaleX(0.3);
+  transform-origin: calc(100% - 26px) 50%;
+  transition: opacity 120ms ease, transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  pointer-events: none;
+}
+
+.view-slide.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.view-slide > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--view);
+}
+
+.view-slide > [data-view='calories'] { --view: var(--ok); }
+.view-slide > [data-view='sleep'] { --view: var(--sleep); }
+.view-slide > [data-view='steps'] { --view: var(--steps); }
+
+/* The colour behind the one under the finger */
+.view-slide > span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--view);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 120ms ease, transform 160ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.view-slide svg {
+  position: relative;
+}
+
+.view-slide > .is-at {
+  color: #000000;
+}
+
+.view-slide > .is-at::before {
+  opacity: 1;
+  transform: scale(1.12);
 }
 
 .cal-view .hx {
