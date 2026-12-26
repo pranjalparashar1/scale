@@ -4634,6 +4634,14 @@ p.align-more {
   }
 }
 
+.meal-icons .seg-thumb {
+  background: var(--text);
+}
+
+.meal-icons .seg-btn.is-active {
+  color: var(--bg);
+}
+
 .meal-icons .seg-btn {
   display: grid;
   place-items: center;
