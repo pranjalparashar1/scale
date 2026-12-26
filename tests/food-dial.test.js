@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HOLD_PX, amountAt, placeOf, rawOf, rulerOf } from '../food-dial.js';
+import { HOLD_PX, amountAt, createDial, placeOf, rawOf, rulerOf } from '../food-dial.js';
 import { COMMON_FOODS } from '../food-common.js';
 
 test('1.62.0: the ruler has a number at round amounts, far enough apart to read', () => {
@@ -45,4 +45,51 @@ test('1.62.0: the ruler stands still under a finger at each stop, and never goes
   }
   // A finger that lands anywhere carries on from the same place
   for (const place of [0, 50, 100, 110, 124, 200]) assert.equal(placeOf(rawOf(place, holds), holds), place);
+});
+
+test('1.140.1: closed while it glides after a flick, the ruler sets nothing any more', (t) => {
+  const frames = new Map();
+  let id = 0;
+  let now = 0;
+  const saved = { raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  globalThis.requestAnimationFrame = (step) => { frames.set(id += 1, step); return id; };
+  globalThis.cancelAnimationFrame = (n) => frames.delete(n);
+  t.mock.method(performance, 'now', () => now);
+  t.after(() => Object.assign(globalThis, { requestAnimationFrame: saved.raf, cancelAnimationFrame: saved.caf }));
+  const el = { style: { setProperty() {} }, setAttribute() {}, addEventListener() {} };
+  const amounts = [];
+  let finger;
+  const dial = createDial({ querySelector: () => el }, {
+    attachDrag: (host, hx, on) => { finger = on; },
+    changed: (amount) => amounts.push(amount),
+    text: String,
+  });
+  const flick = () => {
+    dial.open({ u: 'g', s: 5 }, 90, []);
+    finger.start(200, 0);
+    for (let x = 180; x >= 100; x -= 20) {
+      now += 16;
+      finger.move(x, 0, { tick() {} });
+    }
+    finger.end(false);
+  };
+  const run = () => {
+    for (let n = 0; n < 100; n += 1) {
+      now += 16;
+      const steps = [...frames.values()];
+      frames.clear();
+      steps.forEach((step) => step(now));
+    }
+  };
+
+  flick();
+  const atLift = amounts.length;
+  run();
+  assert.ok(amounts.length > atLift, 'left alone it glides on');
+
+  flick();
+  const atClose = amounts.length;
+  dial.close();
+  run();
+  assert.equal(amounts.length, atClose);
 });

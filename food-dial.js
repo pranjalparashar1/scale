@@ -192,6 +192,11 @@ export function createDial(host, { attachDrag, changed, text }) {
       stopGlide();
       moveTo(rest);
     },
+    // The food was closed: a glide or a finger still on the ruler sets nothing any more
+    close() {
+      stopGlide();
+      drag = null;
+    },
     // From the moment a finger lands until it turns out to pull the sheet
     isHeld: () => drag !== null,
   };
