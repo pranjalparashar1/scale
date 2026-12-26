@@ -5394,7 +5394,17 @@ label.panel-amount::before {
 .amount-panel .dial {
   grid-column: 1 / -1;
   height: 44px;
-  margin: 4px -14px 0;
+  margin: -1px -14px 0;
+}
+
+/* As much room over the number as under the needle. The ruler still takes a finger from right under the number */
+.amount-panel:not(.food-slide) {
+  padding-top: 9px;
+}
+
+.amount-panel .dial-ruler,
+.amount-panel .dial-needle {
+  top: 5px;
 }
 
 .amount-panel .dial::before,
