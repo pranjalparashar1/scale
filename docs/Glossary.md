@@ -105,9 +105,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Switcher | Breakfast, Lunch, Dinner and Snacks, on the Food Amount Sheet | `#amount-meals` in `index.html` |
 | Meal Tab | One meal in the Meal Switcher or the Meal Icon Switcher | `.seg-btn` in `index.html` |
 | Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
-| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping a name or its plus logs the amount shown, tapping the amount types another | `#food-options` in `index.html` |
-| Food To Add | One of them, with the amount used last and its kcal: a tap opens it as Food Being Added, a tap on the amount does so with the keyboard up to type another, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
-| Add At Once Button | The plus at its right end; logs the amount the row shows, in one tap | `.food-plus-btn` built in `food.js` |
+| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping a name logs the amount shown, tapping the amount types another | `#food-options` in `index.html` |
+| Food To Add | One of them, with the amount used last and its kcal: a tap logs that amount at once, a tap on the amount opens it as Food Being Added with the keyboard up to type another, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Food Being Added | Right above the search line, in place of the list: one food's card, with Cancel, its name, its amount to type or turn, and its nutrition details; a logged food has a bin as well | `#food-set` in `index.html` |
 | Food Details | A food's values under its dial: per 100 g, 100 ml or piece, protein per 100 kcal, portion weight, and barcode when present | `#set-details` and `#amount-details` in `index.html` |
 | Cancel Adding Button | At the top of a food's card; puts it away with nothing logged or changed | `#set-cancel-btn` and `#amount-cancel-btn` in `index.html` |
