@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.170.2';
+const APP_VERSION = '1.170.3';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -626,10 +626,10 @@ function renderWeightChart(series, dropDateKey = null) {
   const padT = compact ? 24 : 28;
   const calHalfH = compact ? 10 : 14;
   const calBaseY = H - calHalfH - 4;
-  const sleepBaseY = calBaseY - calHalfH - (compact ? 3 : 10);
+  const sleepBaseY = calBaseY - calHalfH - (compact ? 3 : 4);
   const sleepLaneH = compact ? 24 : 54;
   const plotBottom = hasAnySleep
-    ? sleepBaseY - sleepLaneH * 0.75 - (compact ? 6 : 14)
+    ? sleepBaseY - sleepLaneH * 0.75 - (compact ? 6 : 20) // so the lowest weight and the sleep target read as two labels
     : calBaseY - calHalfH - 8;
   const plotW = W - padL - padR;
   const plotH = Math.max(20, plotBottom - padT);
