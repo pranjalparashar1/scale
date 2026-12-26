@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.176.1';
+const APP_VERSION = '1.177.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2837,11 +2837,6 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
     if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
     return computeBudgetMeter(value, persisted.settings.calorieTarget).statusText;
   },
-  // Why a typed number can't be stored, or an empty text
-  problemWith(kind, value) {
-    if (kind === 'weight' && parseLogInput('weight', value).status !== 'ok') return 'A weight is between 20 and 400 kg.';
-    return '';
-  },
   photoState,
   tapPhoto,
   openLapse: () => lapse.openLapse(),
@@ -2859,7 +2854,14 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !viewerKind && !lapse.isOpen()) dayMenu.close();
 }, { capture: true });
-els.pages.addEventListener('scroll', () => dayMenu.close(), { passive: true });
+// While something is typed iOS may move the page a little to show it, which is no reason to close
+els.pages.addEventListener('scroll', () => {
+  if (!dayMenu.isTyping()) dayMenu.close();
+}, { passive: true });
+for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, () => dayMenu.makeRoom());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) dayMenu.keepTyped();
+});
 
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
