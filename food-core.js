@@ -194,16 +194,10 @@ export function pairMeals(left, right) {
     .filter((meal) => meal.sides.some(Boolean));
 }
 
-// "Breakfast", "Breakfast and lunch", "Breakfast, lunch and dinner"
-function mealsText(items) {
-  const names = groupByMeal(items).map((group, n) => (n === 0 ? group.name : group.name.toLowerCase()));
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
-}
-
 const SITTING_GAP = 45; // minutes between two foods of one sitting
 
-// The day by the clock: foods logged close together are one sitting, named by when it began and the
-// meals in it. Foods logged on a later day have no time, so they come last, by meal.
+// The day by the clock: foods logged close together are one sitting, named by when it began, never by a
+// meal. Foods logged on a later day have no time (start is null), so they come last.
 export function groupByTime(items) {
   const timed = (items ?? []).filter((item) => item.t !== null).sort((a, b) => a.t - b.t);
   const groups = [];
@@ -212,11 +206,9 @@ export function groupByTime(items) {
     if (last && item.t - last.items.at(-1).t <= SITTING_GAP) last.items.push(item);
     else groups.push({ start: item.t, items: [item] });
   }
-  const untimed = groupByMeal((items ?? []).filter((item) => item.t === null));
-  return [
-    ...groups.map((group) => ({ ...group, name: mealsText(group.items), kcal: sumItems(group.items).kcal })),
-    ...untimed.map(({ name, items: list, kcal }) => ({ start: null, name, items: list, kcal })),
-  ];
+  const untimed = groupByMeal((items ?? []).filter((item) => item.t === null)).flatMap((group) => group.items);
+  if (untimed.length > 0) groups.push({ start: null, items: untimed });
+  return groups.map((group) => ({ ...group, kcal: sumItems(group.items).kcal }));
 }
 
 export function biggestFirst(items) {

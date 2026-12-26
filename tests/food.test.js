@@ -249,12 +249,11 @@ test('by the clock, foods close together are one sitting; by size, the biggest c
   const item = (i, t, k) => ({ i, f: 'egg', a: 1, m: 0, t, k, p: 1 });
   const items = [item('d', null, 90), item('b', 520, 100), item('a', 500, 50), item('c', 900, 300)];
   items[3].m = 1;
-  assert.deepEqual(groupByTime(items).map((g) => [g.start, g.name, g.kcal, g.items.map((x) => x.i).join('')]), [
-    [500, 'Breakfast', 150, 'ab'], [900, 'Lunch', 300, 'c'], [null, 'Breakfast', 90, 'd'],
+  assert.deepEqual(groupByTime(items).map((g) => [g.start, g.kcal, g.items.map((x) => x.i).join('')]), [
+    [500, 150, 'ab'], [900, 300, 'c'], [null, 90, 'd'],
   ]);
-  items[2].m = 2;
-  assert.equal(groupByTime(items)[0].name, 'Breakfast and dinner');
-  assert.equal(groupByTime([item('a', 500, 1), { ...item('b', 510, 1), m: 1 }, { ...item('c', 520, 1), m: 3 }])[0].name, 'Breakfast, lunch and snacks');
+  // Foods without a time are one group, in the order of the meals
+  assert.deepEqual(groupByTime([{ ...item('a', null, 1), m: 2 }, item('b', null, 1)]).map((g) => [g.start, g.items.map((x) => x.i).join('')]), [[null, 'ba']]);
   assert.deepEqual(groupByTime([]), []);
   assert.equal(biggestFirst(items).map((x) => x.i).join(''), 'cbda');
   assert.equal(items[0].i, 'd'); // the log itself is not sorted
