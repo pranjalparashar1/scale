@@ -4035,9 +4035,9 @@ p.align-more {
 /* The small calendar: one month as on the calendar page, on the near black of the sheets, so that it stands
    off the page with no line around it. The black around it softens the food names it covers */
 .day-picker {
-  top: calc(100% + 12px); /* clear of the comma in the number beside it */
+  top: calc(100% + 8px); /* clear of the comma in the number beside it */
   right: -22px;
-  width: min(370px, 100vw - 32px);
+  width: min(344px, 100vw - 32px);
   --day-pad: 12px;
   --day-end: 14px;
   padding: 6px var(--day-pad) 0;
@@ -4089,9 +4089,9 @@ p.align-more {
 
 /* Reaches to the edges of the card, which is where a month that slides away is cut off */
 .day-picker-body {
-  /* 44 px a day, as wide as high on a phone of 402 px */
-  --day-h: 44px;
-  --day-gap: 6px;
+  /* 41 px a day, as wide as high on a phone of 402 px, and 46 with the space around it, for the finger */
+  --day-h: 41px;
+  --day-gap: 5px;
   position: relative;
   margin: 0 calc(-1 * var(--day-pad));
   padding: 0 var(--day-pad) var(--day-end);
@@ -4149,7 +4149,7 @@ p.align-more {
   border-radius: var(--radius-tile);
   background: var(--surface-2);
   color: var(--text-dim);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
