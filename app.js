@@ -79,7 +79,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.193.2';
+const APP_VERSION = '1.194.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -635,8 +635,9 @@ function renderMarker() {
   renderHeroReadout(currentSeries, idx === -1 ? null : idx);
 }
 
-// The days' steps as slate hills on the floor of the weight, two thirds of its height, with a line at the target to
-// read them by. Their scale starts at zero and is their own; the weight's numbers have nothing to do with it
+// The days' steps as hills on the floor of the weight, two thirds of its height, with a line at the target to read
+// them by. They are in the bright gray of a day that reached it. Their scale starts at zero and is their own; the
+// weight's numbers have nothing to do with it
 function drawStepsHills(days, { W, xFor, top, floor }) {
   const runs = buildStepsHills(days);
   if (!runs.length) return '';
@@ -653,11 +654,11 @@ function drawStepsHills(days, { W, xFor, top, floor }) {
       : [[xFor(i - 0.5), floor], [xFor(i), yFor(steps)], [xFor(i + 0.5), floor]];
     const line = `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`;
     return `<path d="${line}L${points.at(-1)[0].toFixed(1)} ${floor.toFixed(1)}L${points[0][0].toFixed(1)} ${floor.toFixed(1)}Z" fill="url(#steps-hill-grad)" />` +
-      `<path d="${line}" fill="none" stroke="var(--steps)" stroke-width="${thick}" />`;
+      `<path d="${line}" fill="none" stroke="var(--steps-5)" stroke-width="${thick}" />`;
   });
   return '<g data-part="Steps Hills">' +
     `<linearGradient id="steps-hill-grad" gradientUnits="userSpaceOnUse" x1="0" y1="${yFor(most).toFixed(1)}" x2="0" y2="${floor.toFixed(1)}">` +
-    '<stop offset="0%" stop-color="var(--steps)" stop-opacity="0.62" /><stop offset="100%" stop-color="var(--steps)" stop-opacity="0.2" /></linearGradient>' +
+    '<stop offset="0%" stop-color="var(--steps-5)" stop-opacity="0.62" /><stop offset="100%" stop-color="var(--steps-5)" stop-opacity="0.2" /></linearGradient>' +
     shapes.join('') +
     `<line x1="${CHART_PAD_L}" y1="${goal}" x2="${(W - CHART_PAD_R).toFixed(1)}" y2="${goal}" stroke="rgba(255,255,255,0.3)" stroke-width="1" stroke-dasharray="2 4" />` +
     `<text x="${CHART_PAD_L + 3}" y="${(goal - 5).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500">${formatStepsShort(stepsTarget)}</text></g>`;

@@ -27,7 +27,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Graph Range Option | One selectable stretch of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |
 | Weight Trend Graph | Scrubbable graph, sleep bars and calorie bars for the days in Graph Range Menu, or for the whole of an earlier month on the calendar | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
-| Steps Hills | The days' steps as slate hills behind the weight line, with a dotted line at the steps target; there only with the Steps Overlay Switch on | `drawStepsHills` in `app.js` |
+| Steps Hills | The days' steps as gray hills behind the weight line, with a dotted line at the steps target; there only with the Steps Overlay Switch on | `drawStepsHills` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
 | Lone Weigh-In Point | A weigh-in with no neighbour to join, drawn as a point | `<circle>` in `app.js` |
