@@ -363,9 +363,9 @@ test('1.77.0: All goes back to the first day logged, and never shows less than t
 });
 
 test('1.77.0: long graphs get a bar for every 7, 28 or 91 days, the average of the days logged', () => {
-  const days = (n, day = () => ({ calories: 2000, sleepHours: 8 })) => Array.from({ length: n }, (_, i) => day(i));
+  const days = (n, day = () => ({ calories: 2000, calorieTarget: 2100, sleepHours: 8 })) => Array.from({ length: n }, (_, i) => day(i));
   assert.equal(groupBars(days(90)).size, 1);
-  assert.deepEqual(groupBars(days(2)).bars[1], { from: 1, to: 1, calories: 2000, sleepHours: 8 });
+  assert.deepEqual(groupBars(days(2)).bars[1], { from: 1, to: 1, calories: 2000, calorieTarget: 2100, sleepHours: 8 });
   // 365 days are 52 weeks and a day, and the day joins the week beside it
   const year = groupBars(days(365));
   assert.deepEqual([year.size, year.bars.length, year.bars[0].from, year.bars[0].to, year.bars[51].from, year.bars[51].to], [7, 52, 0, 7, 358, 364]);
@@ -663,4 +663,18 @@ test('1.180.0: steps are read, kept beside the rest of the day, and restored whe
   assert.deepEqual(upsertEntry({}, day, { steps: -1 }), {});
   assert.deepEqual(mergeMissingEntries({ [day]: { weightKg: 70 } }, both).entries[day], both[day]);
   assert.equal(mergeMissingEntries({ [day]: { steps: 1 } }, both).entries[day].steps, 1);
+});
+
+test('1.181.1: each day is judged against its own target, and a bar for a week by the average of its logged days', () => {
+  const entries = { '2026-03-02': { calories: 2160 }, '2026-03-03': { calories: 2160 } };
+  const targetOn = (key) => (key === '2026-03-02' ? 2150 : 2000);
+  const { cells } = buildCalendarMonth(entries, 2026, 2, '2026-03-10', targetOn);
+  const status = (key) => cells.find((cell) => cell.dateKey === key).status;
+  assert.deepEqual([status('2026-03-02'), status('2026-03-03')], ['on', 'over']);
+
+  const { days } = buildWeightSeries(entries, '2026-03-03', 2, targetOn);
+  assert.deepEqual(days.map((d) => d.calorieTarget), [2150, 2000]);
+
+  const week = Array.from({ length: 140 }, (_, i) => ({ calories: i >= 138 ? 2000 : null, calorieTarget: i === 139 ? 2300 : i === 138 ? 2100 : 9999, sleepHours: null }));
+  assert.equal(groupBars(week).bars.at(-1).calorieTarget, 2200);
 });

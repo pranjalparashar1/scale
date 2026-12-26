@@ -72,7 +72,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.181.0';
+const APP_VERSION = '1.181.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -802,10 +802,9 @@ function renderWeightChart(series, dropDateKey = null) {
   }
 
   // Diverging Calorie Balance Mini-Chart (aligned 1:1 with weight days above)
-  const { calorieTarget } = persisted.settings;
   const maxAbsDelta = bars.reduce((acc, b) => {
     if (b.calories === null) return acc;
-    return Math.max(acc, Math.abs(b.calories - calorieTarget));
+    return Math.max(acc, Math.abs(b.calories - b.calorieTarget));
   }, 400);
   parts.push('<g data-part="Calorie Pulse Strip">');
   parts.push(
@@ -816,8 +815,8 @@ function renderWeightChart(series, dropDateKey = null) {
   );
   bars.forEach((b) => {
     const x = barX(b);
-    const bar = computeCalorieBalanceBar(b.calories, calorieTarget, maxAbsDelta, calHalfH);
-    const fill = calorieColour(b.calories, calorieTarget);
+    const bar = computeCalorieBalanceBar(b.calories, b.calorieTarget, maxAbsDelta, calHalfH);
+    const fill = calorieColour(b.calories, b.calorieTarget);
     if (bar.kind === 'above') {
       parts.push(
         `<rect x="${(x - barW / 2).toFixed(1)}" y="${(calBaseY - bar.height).toFixed(1)}" width="${barW.toFixed(1)}" height="${bar.height.toFixed(1)}" rx="${barRx.toFixed(1)}" fill="${fill}" />`,
@@ -932,13 +931,13 @@ const yearZoom = createYearZoom({
 });
 
 function renderYear() {
-  const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
+  const { sleepTargetHours, calendarView } = persisted.settings;
   const yearCells = fillYear(els.yearGrid, {
     entries: getActiveEntries(),
     year: yearShown,
     viewed: yearShown === viewYear ? viewMonth : null,
     today: todayKey,
-    calorieTarget,
+    calorieTarget: getDayTarget,
     sleepTargetHours,
     isSleep: calendarView === 'sleep',
   });
@@ -1088,8 +1087,8 @@ function renderMonthCount(text, view) {
 
 function renderCalendar() {
   const entries = getActiveEntries();
-  const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
-  const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, calorieTarget, sleepTargetHours);
+  const { sleepTargetHours, calendarView } = persisted.settings;
+  const cal = buildCalendarMonth(entries, viewYear, viewMonth, todayKey, getDayTarget, sleepTargetHours);
   const isSleep = calendarView === 'sleep';
   els.calViewBtn.dataset.view = isSleep ? 'sleep' : 'calories';
   els.calViewBtn.setAttribute('aria-label', isSleep ? 'Calendar shows Sleep. Tap for Calories' : 'Calendar shows Calories. Tap for Sleep');
@@ -1148,11 +1147,10 @@ function renderHeroMetrics() {
     return;
   }
   const entry = getActiveEntries()[activeKey];
-  const { calorieTarget } = persisted.settings;
   const parts = [];
   if (typeof entry?.calories === 'number') {
     const calSpan = document.createElement('span');
-    calSpan.className = entry.calories > calorieTarget + 100 ? 'hero-metric-over' : 'hero-metric-ok';
+    calSpan.className = entry.calories > getDayTarget(activeKey) + 100 ? 'hero-metric-over' : 'hero-metric-ok';
     calSpan.textContent = `${formatCalories(entry.calories)} kcal`;
     parts.push(calSpan);
   }
@@ -1187,7 +1185,7 @@ function renderAll(dropDateKey = null) {
   els.graphRange.hidden = Object.keys(entries).length === 0;
   if (graphWindow.monthName) graphRange.show(null, graphWindow.monthName);
   else graphRange.show(String(persisted.settings.graphDays));
-  const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, calorieTarget);
+  const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, getDayTarget);
   series.isCurrent = graphWindow.isCurrent;
   renderWeightChart(series, dropDateKey);
   renderCalendar();
