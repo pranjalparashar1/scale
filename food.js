@@ -1370,8 +1370,7 @@ export function mountFood(app) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
-    // The number there looks selected when typing begins: the first key takes its place
-    const setFresh = (isFresh) => input.classList.toggle('is-fresh', isFresh);
+    let isFresh = false; // typing has just begun: the first key takes the place of the number there
 
     function render() {
       input.style.width = `${Math.max(1, input.value.length) + 0.1}ch`; // the unit stays right beside the number
@@ -1403,12 +1402,18 @@ export function mountFood(app) {
     }
 
     const dial = createDial(host, { attachDrag: app.attachDrag, changed: write, text: (amount) => formatAmount(food, amount) });
-    input.addEventListener('focus', () => setFresh(true));
-    input.addEventListener('blur', () => setFresh(false));
+    // Until then the cursor stands after the number, wherever the tap was
+    const cursorToEnd = () => input.setSelectionRange(input.value.length, input.value.length);
+    input.addEventListener('focus', () => {
+      isFresh = true;
+      cursorToEnd();
+    });
+    input.addEventListener('click', () => {
+      if (isFresh) cursorToEnd();
+    });
     input.addEventListener('beforeinput', (e) => {
-      const isFresh = input.matches('.is-fresh');
-      setFresh(false);
       if (isFresh) app.typeOver(input, e);
+      isFresh = false;
     });
     input.addEventListener('input', () => {
       const amount = read();

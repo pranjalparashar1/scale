@@ -5182,17 +5182,12 @@ label.panel-amount::before {
   height: 1.15em;
   padding: 0;
   border: none;
-  border-radius: 6px;
   background: none;
   color: inherit;
+  caret-color: var(--accent); /* the needle's yellow, and all that shows it is being typed */
   font: inherit;
   letter-spacing: inherit;
   font-variant-numeric: inherit;
-}
-
-.panel-amount input.is-fresh {
-  background: rgba(255, 255, 255, 0.24);
-  caret-color: transparent;
 }
 
 .panel-line {
