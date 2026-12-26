@@ -171,12 +171,13 @@
               <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger" data-part="Calorie Calendar Grid"></div>
               <input id="cal-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
             </div>
+            <button id="day-open-btn" class="spoken-btn" type="button" tabindex="-1" hidden data-part="Spoken Day Button"></button>
             <!-- The whole year, opened by tapping this month's name: twelve small months in the same colours -->
             <div id="year-grid" class="year-grid" hidden data-part="Year Grid"></div>
           </div>
         </section>
         </div>
-        <!-- Opened by tapping or holding a day on the calendar; it grows out of that day (day-menu.js) -->
+        <!-- Opened by holding a day on the calendar; it grows out of that day (day-menu.js) -->
         <div id="day-menu" class="day-menu" role="group" inert data-part="Day Menu">
           <div class="day-menu-head">
             <b class="day-menu-title" aria-live="polite" data-part="Day Menu Title"></b>
@@ -798,7 +799,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.156.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.157.0</button>
       </div>
     </section>
     </div>

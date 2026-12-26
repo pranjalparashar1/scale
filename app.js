@@ -63,7 +63,7 @@ import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.156.0';
+const APP_VERSION = '1.157.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -103,6 +103,7 @@ const els = {
   foodActions: $('food-actions'),
   calPage: $('cal-page'),
   dayMenu: $('day-menu'),
+  dayOpenBtn: $('day-open-btn'),
   pageBtn: $('page-btn'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
@@ -1181,6 +1182,7 @@ function renderCalendar() {
     els.calendarGrid.replaceChildren(...cal.cells.map(createCalendarTile));
   }
   cal.cells.forEach((cell, i) => updateCalendarTile(els.calendarGrid.children[i], cell, calendarView));
+  renderDayOpenBtn();
   renderSelection();
 }
 
@@ -2846,12 +2848,13 @@ window.addEventListener('click', (e) => {
   e.preventDefault();
 }, { capture: true });
 
-/* Tapping or holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
-   set and take (day-menu.js). Nothing else on the page moves, so the day stays under the finger. The day
+/* Holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
+   set and take (day-menu.js). A tap only picks the day, to read it. Nothing else on the page moves, so the day stays under the finger. The day
    is picked, and stands a little raised for as long as the menu is open. */
 const DAY_HOLD_MS = 360;
 function pickDay(dateKey) {
   selectedDateKey = dateKey;
+  if (dateKey) els.dayOpenBtn.dataset.date = dateKey;
   clearMarkerTimers();
   scrubbedIndex = null;
   scheduleSpotlightEnd();
@@ -3324,7 +3327,6 @@ function endDayTouch(isCancelled) {
   } else if (touch.page) {
     settlePage(touch.page.trail);
   } else if (!touch.isDragged && !isCancelled) {
-    swallowClicksUntil = performance.now() + 280; // the menu may lie under this finger by now
     tapDay(touch.cell);
   }
 }
@@ -3345,21 +3347,47 @@ function restoreSnap() {
 }
 els.pages.addEventListener('scrollend', restoreSnap);
 
-// Tapping a day opens its menu; tapping beside the days lets go of the one that is still lit
+// Tapping a day only lights it, so its numbers can be read; holding it opens its menu. Tapping the lit day
+// again, or beside the days, lets it go. Today's yellow plus is there to log, so a tap on it opens the menu
 function tapDay(cell) {
-  if (cell) openDayMenu(cell);
-  else if (getActiveDateKey()) pickDay(null);
+  const activeKey = getActiveDateKey();
+  if (cell?.classList.contains('is-due')) {
+    swallowClicksUntil = performance.now() + 280; // the menu may lie under this finger by now
+    openDayMenu(cell);
+  } else if (cell && cell.dataset.date !== activeKey) {
+    pickDay(cell.dataset.date);
+  } else if (activeKey) {
+    pickDay(null);
+  }
 }
 
 attachDrag(els.calMonth, $('cal-hx'), { start: startDayTouch, move: moveDayTouch, end: endDayTouch });
 els.calMonth.addEventListener('contextmenu', (e) => e.preventDefault());
 
-// From a keyboard or VoiceOver. A finger's tap was read above, but Chromium still sends its click to the day
+// A keyboard or VoiceOver can't hold a day, and reads its numbers from its label, so there it opens the menu
+// at once. A finger's tap was read above, but Chromium still sends its click to the day
 els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell:not(:disabled)');
   if (!cell || performance.now() - dayTouchedAt <= 400) return;
-  tapDay(cell);
+  openDayMenuSpoken(cell);
+});
+
+function openDayMenuSpoken(cell) {
+  openDayMenu(cell);
   els.dayMenu.querySelector('.day-row-open').focus({ preventScroll: true });
+}
+
+// Should VoiceOver's double tap reach the month as a finger's tap, it only picks the day. This button,
+// never seen, then opens the menu of the day picked last, also once that day has let go
+function renderDayOpenBtn() {
+  const { date } = els.dayOpenBtn.dataset;
+  const cell = date && els.calendarGrid.querySelector(`.cal-cell:not(:disabled)[data-date="${date}"]`);
+  els.dayOpenBtn.hidden = !cell;
+  if (cell) els.dayOpenBtn.textContent = `Log or change ${formatShortDate(date)}`;
+}
+
+els.dayOpenBtn.addEventListener('click', () => {
+  openDayMenuSpoken(els.calendarGrid.querySelector(`[data-date="${els.dayOpenBtn.dataset.date}"]`));
 });
 
 /* The weight dial: a ruler under the number, dragged sideways. Each tick is 0.01 kg. The finger
