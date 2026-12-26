@@ -205,7 +205,7 @@ export function mountFood(app) {
   }
 
   // Rows and meal names that end up elsewhere after a change glide there from where they were.
-  // dropped is the foods let go in mid-air: { ids, left, top }.
+  // dropped is the foods let go in mid-air: { ids, top }.
   function glide(update, dropped) {
     // An open food's own row is hidden, and what stands in its place isn't one of these: they only make room
     const parts = () => [...ui.list.querySelectorAll('[data-id]:not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? 'sum', el]);
@@ -223,11 +223,8 @@ export function mountFood(app) {
     const before = new Map(parts().map(([key, el]) => [key, el.offsetTop - scrolled]));
     update();
     for (const [key, el] of parts()) {
-      const isDropped = Boolean(dropped?.ids.has(key));
-      const box = isDropped ? el.getBoundingClientRect() : null;
-      const dx = isDropped ? dropped.left - box.left : 0;
-      const dy = isDropped ? dropped.top - box.top : before.has(key) ? before.get(key) + stage.scrollTop - el.offsetTop : 0;
-      if (Math.hypot(dx, dy) > 1) el.animate?.([{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
+      const dy = dropped?.ids.has(key) ? dropped.top - el.getBoundingClientRect().top : before.has(key) ? before.get(key) + stage.scrollTop - el.offsetTop : 0;
+      if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     }
   }
 
@@ -2078,9 +2075,9 @@ export function mountFood(app) {
       };
     },
     carry: carryFoods,
-    moved(rows, meal, { left, top }) {
+    moved(rows, meal, top) {
       const items = rows.map(itemOf).filter(Boolean); // another open copy of Scale may have deleted one meanwhile
-      const dropped = { ids: new Set(rows.map((row) => row.dataset.id)), left, top };
+      const dropped = { ids: new Set(rows.map((row) => row.dataset.id)), top };
       if (meal === null || items.every((item) => item.m === meal)) {
         glide(redraw, dropped);
         return;
