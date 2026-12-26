@@ -490,7 +490,7 @@ html[data-kbd] :focus-visible {
   color: var(--over);
 }
 
-.log-number-btn.is-pressed:not([aria-disabled='true']) {
+.log-number-btn.is-pressed {
   opacity: 0.6;
 }
 
@@ -1783,7 +1783,9 @@ html[data-kbd] :focus-visible {
 .day-panel[hidden],
 .day-panel-line[hidden],
 .day-tool[hidden],
-.number-pad[hidden],
+.day-typed[hidden],
+.is-typing > .day-row-open b,
+.is-typing > .day-row-log,
 .day-panel-clear[hidden] {
   display: none;
 }
@@ -1845,77 +1847,75 @@ html[data-kbd] :focus-visible {
   opacity: 0.6;
 }
 
-.day-panel-clear {
-  margin-left: auto;
+/* What the iPhone's keyboard types, in the place of the row's value */
+.day-typed {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 5px;
+  padding-right: 16px;
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 650;
 }
 
-/* The number pad: digits on the left, what goes with them in the fourth column */
-.number-pad {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 4px 8px 0;
+.day-typed input {
+  width: 6ch;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: inherit;
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  caret-color: var(--accent);
 }
 
-.number-pad button {
+.day-typed input::placeholder {
+  color: var(--text-muted);
+}
+
+.day-panel-foot .day-panel-type.is-done {
+  color: var(--accent);
+}
+
+/* A word with the iPhone's own time field over it, unseen, so that a tap opens the wheel at once */
+.day-time {
+  position: relative;
   display: grid;
   place-content: center;
-  height: 48px;
-  border-radius: var(--radius-button);
-  background: var(--surface-3);
-  color: var(--text);
-  font-size: 24px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
+  padding: 0 14px 0 16px;
+  white-space: nowrap;
+  color: var(--text-dim);
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.number-pad button.is-pressed {
-  background: rgba(255, 255, 255, 0.28);
+.day-time + .day-time {
+  padding-inline: 14px;
 }
 
-.number-pad button:disabled {
-  opacity: 0.3;
+.day-time:focus-within {
+  color: var(--accent);
 }
 
-.number-pad button[hidden] {
-  display: grid;
-  visibility: hidden;
+.day-time input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.number-pad [data-key='delete'],
-.number-pad [data-key='half'] {
-  background: none;
-  font-size: 17px;
-  font-weight: 650;
-}
-
-.number-pad [data-key='delete'].is-pressed,
-.number-pad [data-key='half'].is-pressed {
-  opacity: 0.6;
-}
-
-.number-pad [data-key='next'] {
-  grid-area: 3 / 4 / span 2;
-  height: auto;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 17px;
-  font-weight: 650;
-}
-
-.number-pad [data-key='next'].is-pressed {
-  background: var(--accent);
-  opacity: 0.8;
-}
-
-.number-pad [data-key='0'] {
-  grid-column: 1 / span 3;
-}
-
-@media (max-height: 740px) {
-  .number-pad button {
-    height: 42px;
-  }
+.day-panel-clear {
+  margin-left: auto;
 }
 
 /* Too low for the whole menu with a row open: that row alone */
@@ -2005,6 +2005,15 @@ html[data-kbd] :focus-visible {
   .day-menu-head,
   .day-row.is-photos {
     padding-inline: 12px;
+  }
+
+  .day-menu-head {
+    padding-right: 0;
+  }
+
+  .day-time,
+  .day-time + .day-time {
+    padding-inline: 10px;
   }
 
   .day-row[data-kind='sleep'] .day-row-open {
