@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.171.0';
+const APP_VERSION = '1.171.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -253,8 +253,13 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
 }
 
 // Says what a change did, with one tap to take it back, or that it couldn't be saved. Foods are added
-// one after another, so theirs goes sooner. A new change replaces any undo still showing.
+// one after another, so theirs goes sooner. A new change replaces any undo still showing, also one that
+// needs none itself (no message): the older undo would take the new change back with it.
 function offerUndo(message, undo, ms = 2000, isSaved = true) {
+  if (!message && isSaved) {
+    hideToast();
+    return;
+  }
   const duration = isSaved ? ms : 4000;
   undoUntil = performance.now() + duration;
   showToast(isSaved ? message : UNSAVED_TEXT, {
