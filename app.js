@@ -73,12 +73,12 @@ import { describeBurn, estimateBurn } from './burn.js';
 import { listWalking } from './walking.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
-import { mountDayMenu } from './day-menu.js';
+import { KEYBOARD_BAR, mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.192.0';
+const APP_VERSION = '1.192.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1399,13 +1399,44 @@ function syncKeyboardLift() {
   // The Add food screen is nearly as tall as the phone, so it makes room within itself
   const isTyping = hasKeyboard && activeSheet === 'food' && !over;
   food?.setLift(isTyping ? Math.round(covered) : 0, isTyping ? Math.round(vv.offsetTop) : 0, isTyping);
+  if (activeSheet === 'settings' && !over) {
+    setKeyboardLift(hasKeyboard ? settingsLift() : 0);
+    return;
+  }
   const sheetEl = over ?? sheetEls[activeSheet ?? 'log'];
   const room = activeSheet === 'food' && !over ? 0 : coverHeight() - sheetEl.offsetHeight;
-  const next = hasKeyboard ? Math.max(0, Math.round(Math.min(covered, room))) : 0;
-  if (next === keyboardLift) return;
-  keyboardLift = next;
-  document.documentElement.style.setProperty('--keyboard-lift', `${next}px`);
+  setKeyboardLift(hasKeyboard ? Math.max(0, Math.round(Math.min(covered, room))) : 0);
 }
+
+function setKeyboardLift(px) {
+  if (px === keyboardLift) return;
+  keyboardLift = px;
+  document.documentElement.style.setProperty('--keyboard-lift', `${px}px`);
+}
+
+// Settings is nearly as tall as the screen, so it stays where it is and rises only as far as the row being typed
+// in needs. How far iOS has moved the page itself is taken off again (below 0), or the two add up and the card
+// leaves the screen. Worked out from the layout, so a card still gliding gives the same answer.
+function settingsLift() {
+  const sheetEl = els.settingsSheet;
+  const row = sheetEl.contains(document.activeElement) ? document.activeElement.closest('.setting-row') : null;
+  if (!row) return keyboardLift; // the keyboard is on its way out
+  const { height, offsetTop } = window.visualViewport;
+  const rowBottom = coverHeight() - sheetEl.offsetHeight - sheetEl.scrollTop + row.offsetTop + row.offsetHeight;
+  const rise = Math.max(0, rowBottom - (height - KEYBOARD_BAR));
+  return Math.round(rise - offsetTop);
+}
+
+// Safari moves the page to put a tapped field in the middle of the screen, also one that is in sight already.
+// Focused here, in the same tap, it leaves the page alone
+els.settingsSheet.addEventListener('mousedown', (e) => {
+  const field = e.target.closest('input.compact-num-input') ?? e.target.closest('.height-field label')?.querySelector('input');
+  if (!field || field === document.activeElement) return;
+  e.preventDefault();
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(field.value.length, field.value.length);
+});
+els.settingsSheet.addEventListener('focusin', syncKeyboardLift); // from one row to another, with the keyboard up
 
 /* Settings follows the finger by native scrolling, and from the first touch the dim follows how
    much of it shows (a scroll-driven animation in styles.css, so no script runs per frame) */
@@ -4192,7 +4223,7 @@ for (const input of Object.values(els.heightInputs)) {
   });
   input.addEventListener('input', () => {
     // A height has one digit of feet, so the inches are next
-    if (input === els.heightInputs.ft && /^\d$/.test(input.value)) els.heightInputs.inch.focus();
+    if (input === els.heightInputs.ft && /^\d$/.test(input.value)) els.heightInputs.inch.focus({ preventScroll: true });
   });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') input.blur();
