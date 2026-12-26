@@ -864,3 +864,14 @@ export function shouldMirrorSelfie(info, now) {
   const age = now - taken;
   return age > -120000 && age < 120000;
 }
+
+/* How long the Calories or Sleep ripple takes from the nearest day to the farthest, by how many days change colour.
+   The more that change, the more of the wave is seen and the slower the same speed feels, so it quickens: each
+   doubling past 7 days takes 16% off. With 7 on 24 December 2026 it took 190 ms, the feel the owner liked. A time,
+   not a speed, so moving the button or resizing the calendar doesn't change it. */
+const RIPPLE_CROSS_MS = 190;
+const RIPPLE_FEW_DAYS = 7;
+
+export function rippleCrossMs(changed) {
+  return RIPPLE_CROSS_MS * (RIPPLE_FEW_DAYS / Math.max(RIPPLE_FEW_DAYS, changed)) ** 0.25;
+}

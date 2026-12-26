@@ -23,6 +23,7 @@ import {
   holdTier,
   isPulledShut,
   readPull,
+  rippleCrossMs,
   stepValue,
   getCalorieStatus,
   getSleepStatus,
@@ -603,4 +604,13 @@ test('1.83.0: the Weight tab says when the last weigh-in was, until the day has 
   assert.equal(say({ '2026-12-24': at(430), '2026-12-25': at() }), '');
   assert.equal(say({ '2026-12-23': at(425), '2026-12-24': at(430) }, '2026-12-24'), 'You weighed in at 07:10.');
   assert.equal(say({ '2026-12-23': at(425) }, '2026-12-24'), '');
+});
+
+test('1.166.1: the ripple crosses the month quicker the more days change', () => {
+  const ms = (changed) => Math.round(rippleCrossMs(changed));
+  // Up to 7 days, the crossing of 24 December
+  assert.deepEqual([0, 1, 7].map(ms), [190, 190, 190]);
+  assert.deepEqual([8, 14, 15, 22, 31].map(ms), [184, 160, 157, 143, 131]);
+  // Never slower with one more day, and never a flash: a full month still takes over 100 ms
+  for (let n = 1; n <= 31; n += 1) assert.ok(rippleCrossMs(n) <= rippleCrossMs(n - 1) && rippleCrossMs(n) > 100);
 });
