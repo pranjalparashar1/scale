@@ -188,7 +188,7 @@ export function mountFood(app) {
     app.persisted.entries = upsertEntry(app.persisted.entries, day, { calories });
   }
 
-  // extra is what was typed as plain calories, without a food
+  // message is null for a change that needs no Undo. extra is what was typed as plain calories, without a food
   function change(day, next, message, dropped, extra = 0) {
     const before = { log, calories: app.persisted.entries[day]?.calories ?? null };
     const foods = caloriesAfter(before.calories, log.days[day], next.days[day]);
@@ -1827,8 +1827,9 @@ export function mountFood(app) {
     if (next === log || app.guard('Change food')) return false;
     stopPicking();
     const what = items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`;
-    const where = items.every((item) => item.m === meal) ? '' : ` to ${MEALS[meal].toLowerCase()}`;
-    change(day, next, `${what} moved${where}.`, dropped);
+    // Only another meal is worth a message: a new place within one meal is seen, and as easily dragged back
+    const isElsewhere = items.some((item) => item.m !== meal);
+    change(day, next, isElsewhere ? `${what} moved to ${MEALS[meal].toLowerCase()}.` : null, dropped);
     return true;
   }
 
