@@ -147,9 +147,9 @@ html[data-updating="1"] .update-curtain {
   position: fixed;
   /* Just above the plus of the foods, raised clear of Add food and of the foods on its screen (--toast-raise, set in food.js) */
   bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
-  left: 12px;
-  right: 12px;
-  max-width: 476px;
+  left: 16px;
+  right: 16px;
+  max-width: 468px;
   margin: 0 auto;
   z-index: 80;
   /* A tile like the dock's buttons: no border, the same corners; its button in yellow on the right */
@@ -215,8 +215,6 @@ html[data-updating="1"] .update-curtain {
   display: flex;
   flex-direction: column;
   overflow: clip;
-  --edge-left: max(12px, env(safe-area-inset-left));
-  --edge-right: max(12px, env(safe-area-inset-right));
   padding-top: var(--card-top);
 }
 
@@ -372,6 +370,19 @@ html[data-kbd] :focus-visible {
   padding: 0 var(--edge-right) 0 var(--edge-left);
   scroll-snap-align: start;
   scroll-snap-stop: always;
+}
+
+/* Text and buttons start 16 px from the screen's side on every page and sheet (v1.170.0). A page's own edge is
+   a little nearer, because its rows and icons bring the rest themselves: 2 px here, 8 on the foods, where a
+   lifted row shows past its text */
+.cal-page {
+  --edge-left: max(14px, env(safe-area-inset-left));
+  --edge-right: max(14px, env(safe-area-inset-right));
+}
+
+.log-pages {
+  --edge-left: max(8px, env(safe-area-inset-left));
+  --edge-right: max(8px, env(safe-area-inset-right));
 }
 
 /* The number page and the foods under it. What both need stands still over them, and leaves with the number
@@ -1524,7 +1535,7 @@ html[data-kbd] :focus-visible {
 .day-menu {
   position: absolute;
   z-index: 4;
-  width: min(342px, 100% - 24px);
+  width: min(342px, 100% - 32px);
   border-radius: 16px;
   background: var(--toast);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
@@ -1849,7 +1860,7 @@ body {
   margin: 0 auto;
   background: var(--surface);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  padding: 10px 18px max(22px, env(safe-area-inset-bottom));
+  padding: 10px 16px max(22px, env(safe-area-inset-bottom));
   contain: layout style paint;
   /* A pull that starts anywhere on it moves it (attachSheetDrag in app.js) */
   touch-action: none;
@@ -2204,7 +2215,7 @@ body {
 .dial {
   position: relative;
   height: 56px;
-  margin: 0 -18px;
+  margin: 0 -16px;
   /* The steered switch goes far off to the side; it must never make anything scrollable */
   overflow: clip;
 }
@@ -2952,7 +2963,7 @@ body {
   display: flex;
   flex-direction: column;
   height: calc(var(--screen) - var(--card-top));
-  padding: 10px 12px max(20px, env(safe-area-inset-bottom));
+  padding: 10px 16px max(20px, env(safe-area-inset-bottom));
   box-shadow: 0 0 18px 2px #000;
 }
 
@@ -3745,8 +3756,8 @@ p.align-more {
    off the page with no line around it. The black around it softens the food names it covers */
 .day-picker {
   top: calc(100% + 12px); /* clear of the comma in the number beside it */
-  right: -30px;
-  width: min(370px, 100vw - 24px);
+  right: -22px;
+  width: min(370px, 100vw - 32px);
   --day-pad: 12px;
   --day-end: 14px;
   padding: 6px var(--day-pad) 0;
@@ -3969,12 +3980,12 @@ p.align-more {
 }
 
 .food-actions .pick-bar {
-  inset: auto var(--edge-right) max(20px, env(safe-area-inset-bottom)) var(--edge-left);
+  inset: auto calc(var(--edge-right) + 8px) max(20px, env(safe-area-inset-bottom)) calc(var(--edge-left) + 8px);
   height: 48px;
 }
 
 .add-food-btn {
-  margin-left: auto;
+  margin: 0 8px 0 auto;
   border-radius: 50%;
   background: var(--plus);
   color: var(--accent);
@@ -4121,12 +4132,12 @@ p.align-more {
 
 .compare-name .day-picker {
   right: auto;
-  left: -8px;
+  left: 0;
   transform-origin: 60px 0;
 }
 
 .compare-side:last-child .day-picker {
-  right: -8px;
+  right: 0;
   left: auto;
   transform-origin: calc(100% - 130px) 0;
 }
@@ -4794,7 +4805,7 @@ p.align-more {
 .seg-mode.meal-icons {
   flex: none;
   width: 198px;
-  margin: 0;
+  margin: 0 4px 0 0;
 }
 
 @media (max-width: 360px) {
@@ -4998,6 +5009,10 @@ p.align-more {
   font-variant-numeric: tabular-nums;
 }
 
+.food-set .amount-panel {
+  margin: 0 4px;
+}
+
 .food-set[hidden],
 .food-option[hidden] {
   display: none;
@@ -5092,13 +5107,13 @@ p.align-more {
 .food-set-cancel {
   flex: none;
   height: 44px;
-  padding: 0 14px 0 4px;
+  padding: 0 14px 0 0;
   font-size: calc(15px * var(--type-bar));
   font-weight: 600;
 }
 
 .food-details {
-  padding: 2px 4px 8px;
+  padding: 2px 0 8px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -5163,7 +5178,7 @@ p.align-more {
 
 .is-searching .food-bar {
   order: -1;
-  margin: var(--slide-room, 0px) 0 0;
+  margin: var(--slide-room, 0px) 4px 0;
   padding: 0 0 8px;
 }
 
@@ -5171,7 +5186,7 @@ p.align-more {
   position: relative;
   display: flex;
   gap: 8px;
-  margin-top: auto;
+  margin: auto 4px 0;
   padding-top: 10px;
 }
 
@@ -5264,7 +5279,7 @@ p.align-more {
   overflow-y: auto;
   overscroll-behavior: none;
   flex-direction: column;
-  padding: 0 6px max(20px, env(safe-area-inset-bottom));
+  padding: 0 4px max(20px, env(safe-area-inset-bottom));
 }
 
 .food-subview[hidden] {
@@ -5476,7 +5491,6 @@ label.panel-amount::before {
   overflow: hidden;
   min-width: 0;
   margin: 0 0 10px;
-  padding-left: 4px;
   font-size: calc(18px * var(--type-bar));
   font-weight: 650;
   line-height: 1.2;
