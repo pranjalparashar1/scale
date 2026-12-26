@@ -55,6 +55,7 @@ import {
   splitWeightRuns,
   timeWeighIn,
   upsertEntry,
+  rippleCrossMs,
 } from './scale-core.js';
 import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
@@ -64,7 +65,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.166.0';
+const APP_VERSION = '1.166.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -977,7 +978,7 @@ function holdOldYear() {
 }
 
 // The Calories or Sleep ripple, month by month: each old month fades as the wave from the
-// button reaches it, at the speed the month's ripple uses
+// button reaches it, in the time rippleCrossMs gives for the months that change
 function rippleYear(old) {
   const btn = els.calViewBtn.getBoundingClientRect();
   const bx = btn.left + btn.width / 2;
@@ -988,10 +989,13 @@ function rippleYear(old) {
   });
   const nearest = Math.min(...months.map((x) => x.d));
   const farthest = Math.max(...months.map((x) => x.d));
+  const daysOf = (grid, i) => grid.children[i].lastElementChild.innerHTML;
+  const changed = months.filter((_, i) => daysOf(old, i) !== daysOf(els.yearGrid, i)).length;
+  const crossMs = rippleCrossMs(changed);
   for (const { m, d } of months) {
     const fade = m.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: RIPPLE_FADE_MS,
-      delay: (d - nearest) / RIPPLE_PX_PER_MS,
+      delay: ((d - nearest) / (farthest - nearest)) * crossMs,
       easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
       fill: 'forwards',
     });
@@ -2825,9 +2829,8 @@ function readTileFace(tile) {
 // The new colours ripple out from the dropdown: a wave leaves the button and crosses the month,
 // nudging each tile outward as it passes, and each changed tile's old colour fades as the wave
 // reaches it. The wave front is a circle centred on the button. The nearest day changes in the
-// first frame, with no wait, and each other day after its extra distance from the button.
-// Transform and opacity only.
-const RIPPLE_PX_PER_MS = 1.6;
+// first frame, with no wait, the farthest after rippleCrossMs, and the days between by their
+// distance from the button. Transform and opacity only.
 const RIPPLE_NUDGE_PX = 3;
 const RIPPLE_FADE_MS = 140;
 
@@ -2842,14 +2845,19 @@ function rippleCalendar(oldFaces) {
     const dy = rect.top + rect.height / 2 - originY;
     return { dx, dy, distance: Math.hypot(dx, dy) || 1 };
   });
-  const nearest = Math.min(...offsets.filter((_, i) => !tiles[i].classList.contains('is-outside')).map((o) => o.distance));
+  const distances = offsets.filter((_, i) => !tiles[i].classList.contains('is-outside')).map((o) => o.distance);
+  const nearest = Math.min(...distances);
+  const farthest = Math.max(...distances);
   // Every tile's new look is read before any cover is added: reading one after adding another
   // made the browser restyle the calendar once per changed day
   const newFaces = tiles.map(readTileFace);
+  const isChanged = tiles.map((tile, i) => !tile.classList.contains('is-outside')
+    && (newFaces[i].colour !== oldFaces[i].colour || newFaces[i].numColour !== oldFaces[i].numColour));
+  const crossMs = rippleCrossMs(isChanged.filter(Boolean).length);
   tiles.forEach((tile, i) => {
     if (tile.classList.contains('is-outside')) return;
     const { dx, dy, distance } = offsets[i];
-    const delay = (distance - nearest) / RIPPLE_PX_PER_MS;
+    const delay = ((distance - nearest) / (farthest - nearest)) * crossMs;
     const nx = ((dx / distance) * RIPPLE_NUDGE_PX).toFixed(2);
     const ny = ((dy / distance) * RIPPLE_NUDGE_PX).toFixed(2);
     tile.animate(
@@ -2860,9 +2868,8 @@ function rippleCalendar(oldFaces) {
       ],
       { duration: 340, delay, easing: 'ease-in-out' },
     );
-    const face = newFaces[i];
+    if (!isChanged[i]) return;
     const old = oldFaces[i];
-    if (face.colour === old.colour && face.numColour === old.numColour) return;
     const paint = document.createElement('span');
     paint.className = 'cal-ripple';
     paint.style.background = old.colour;
