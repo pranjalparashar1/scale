@@ -4356,7 +4356,7 @@ p.align-more {
   color: var(--accent);
 }
 
-/* The day's protein, level with the plus and far from the calories, so the two never read as one number. Only on the
+/* The day's protein, and beside it the steps, level with the plus and far from the calories, so the two never read as one number. Only on the
    number page: the line under the last food says it on the next */
 .day-protein {
   display: flex;
@@ -4369,10 +4369,19 @@ p.align-more {
   font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .day-protein[hidden] {
   display: none;
+}
+
+.day-steps {
+  margin-left: 26px;
+}
+
+.day-protein[hidden] + .day-steps {
+  margin-left: 8px;
 }
 
 .day-protein b {
@@ -4381,6 +4390,17 @@ p.align-more {
   font-size: 34px;
   font-weight: 700;
   letter-spacing: var(--number-spacing);
+}
+
+/* Room for six digits of steps beside the plus on the narrowest iPhone */
+@media (max-width: 350px) {
+  .day-protein b {
+    font-size: 28px;
+  }
+
+  .day-protein:not([hidden]) + .day-steps {
+    margin-left: 18px;
+  }
 }
 
 .food-list {
