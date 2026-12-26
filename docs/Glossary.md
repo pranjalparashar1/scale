@@ -259,17 +259,17 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | :--- | :--- | :--- |
 | Settings Sheet | Bottom sheet for the daily calorie and sleep targets, the calorie burn and backups | `#settings-sheet` in `index.html` |
 | Calorie Target Setting | Daily calorie budget row | `.setting-row` in `index.html` |
-| Decrease Target Button | Lowers daily calorie target by 50 kcal | `#target-dec` in `index.html` |
+| Decrease Target Button | Lowers daily calorie target by 50 kcal; held, it goes on faster and faster | `#target-dec` in `index.html` |
 | Calorie Target Input | Direct numeric input for daily calorie target | `#target-input` in `index.html` |
-| Increase Target Button | Raises daily calorie target by 50 kcal | `#target-inc` in `index.html` |
+| Increase Target Button | Raises daily calorie target by 50 kcal; held, it goes on faster and faster | `#target-inc` in `index.html` |
 | Calorie Burn Setting | Row under the calorie target with the calories burned a day (TDEE), worked out from the food and weight logged; all grey (`.is-locked`) until there is enough data | `#burn-row` in `index.html` |
 | Calorie Burn Value | The estimate, such as About 2,600; a range while it is early; empty until there is enough data | `#burn-value` in `index.html` |
 | Calorie Burn Status | The line under it: how many more days it needs, or its likely range, and how many days were skipped | `#burn-status` in `index.html` |
 | Settings Done Button | At the top right, across from the title; closes Settings, as swiping down does | `#settings-done-btn` in `index.html` |
 | Steps Target Setting | Daily steps target row, right under the calorie target | `.setting-row` in `index.html` |
-| Decrease Steps Target Button | Lowers the steps target by 500, down to 1,000 | `#steps-target-dec` in `index.html` |
+| Decrease Steps Target Button | Lowers the steps target by 500, down to 1,000; held, it goes on faster and faster | `#steps-target-dec` in `index.html` |
 | Steps Target Input | The steps target, typed or stepped; kept to whole hundreds | `#steps-target-input` in `index.html` |
-| Increase Steps Target Button | Raises the steps target by 500, up to 50,000 | `#steps-target-inc` in `index.html` |
+| Increase Steps Target Button | Raises the steps target by 500, up to 50,000; held, it goes on faster and faster | `#steps-target-inc` in `index.html` |
 | Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
