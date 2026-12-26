@@ -50,7 +50,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target; today is a yellow plus until its weight and sleep are in | `.cal-cell` in `app.js` |
-| Day Menu | Solid dark grey menu that grows out of a calendar day that is tapped, or held for a third of a second, above it or, without room, under it; it shows that day's weight, sleep, calories and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
+| Day Menu | Solid dark grey menu that grows out of a calendar day held for a third of a second, or out of today's yellow plus on a tap, above it or, without room, under it; it shows that day's weight, sleep, calories and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
+| Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
 | Day Menu Row | Weight, Sleep or Calories in the Day Menu, grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens the Log Entry Sheet to type it | `.day-row` in `index.html` |
