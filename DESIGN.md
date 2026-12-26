@@ -21,7 +21,7 @@ Taken from the code. Where this file and the code disagree, the code wins. Updat
 
 Components use the custom properties on `:root` in `styles.css`:
 - `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--toast` (solid `#1c1c1c`, so it stays readable over calendar tiles; since v1.42.0 the message tile has no border, 12 px corners and its action in yellow on the right, a button as high as the tile and at least 76 px wide since v1.55.0; a sheet closed with changes in it says `Calories not saved.` with Save there for 6 s, v1.127.0; the rest of the tile only puts it away)
-- `--text`, `--text-dim`, `--text-muted`
+- `--text`, `--text-dim`, `--text-muted` (white at 47%, so small text keeps 4.5:1 on every surface; 38% before v1.127.1). The graph's scale labels use the same 47%.
 - `--border`, `--border-strong`
 - `--accent`, `--accent-text`
 - `--ok`, `--over`, `--sleep`, and `--ok-dark`, `--over-dark`, `--over-mid` for calorie days off the target

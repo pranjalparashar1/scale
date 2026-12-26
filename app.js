@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.127.0';
+const APP_VERSION = '1.127.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -673,7 +673,7 @@ function renderWeightChart(series, dropDateKey = null) {
         `<line x1="${padL}" y1="${ty}" x2="${(W - padR).toFixed(1)}" y2="${ty}" stroke="rgba(255,255,255,0.055)" stroke-width="1" />`,
       );
       parts.push(
-        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg)}</text>`,
+        `<text x="2" y="${(t.y + 3).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500" style="font-variant-numeric:tabular-nums">${formatWeightValue(t.kg)}</text>`,
       );
     }
     parts.push('</g>');
@@ -690,7 +690,7 @@ function renderWeightChart(series, dropDateKey = null) {
       `<line x1="${padL}" y1="${eightY}" x2="${(W - padR).toFixed(1)}" y2="${eightY}" stroke="rgba(255,255,255,0.16)" stroke-width="1" stroke-dasharray="2 4" />`,
     );
     parts.push(
-      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">${formatSleepShort(sleepTargetHours)}</text>`,
+      `<text x="2" y="${(Number(eightY) + (compact ? 9 : 3)).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500">${formatSleepShort(sleepTargetHours)}</text>`,
       // A small moon in the sleep blue under the target says this lane is sleep
       `<path transform="translate(2 ${(Number(eightY) + (compact ? 13 : 7)).toFixed(1)}) scale(0.62)" d="M13 10.5A6 6 0 0 1 5.5 3a6 6 0 1 0 7.5 7.5z" fill="var(--sleep)" opacity="0.85" data-part="Sleep Lane Moon" />`,
     );
@@ -774,7 +774,7 @@ function renderWeightChart(series, dropDateKey = null) {
   }, 400);
   parts.push('<g data-part="Calorie Pulse Strip">');
   parts.push(
-    `<text x="2" y="${(calBaseY + 3).toFixed(1)}" fill="rgba(255,255,255,0.28)" font-size="11" font-weight="500">kcal</text>`,
+    `<text x="2" y="${(calBaseY + 3).toFixed(1)}" fill="rgba(255,255,255,0.47)" font-size="11" font-weight="500">kcal</text>`,
   );
   parts.push(
     `<line x1="${padL}" y1="${calBaseY.toFixed(1)}" x2="${(W - padR).toFixed(1)}" y2="${calBaseY.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`,
