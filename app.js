@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.174.1';
+const APP_VERSION = '1.175.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2816,7 +2816,21 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
     if (!cleared.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
     return cleared.isSaved ? cleared : null;
   },
-  offerUndo: (message, undo) => offerUndo(message, undo, 3000),
+  // Puts a day back to an entry it had before, or to none. Returns what undoes that, or null if nothing changed
+  restore(dateKey, entry = {}) {
+    const now = persisted.entries[dateKey] ?? {};
+    const fields = [...new Set([...Object.keys(entry), ...Object.keys(now)])].filter((field) => entry[field] !== now[field]);
+    if (!fields.length || guardDomainMutation('Restore entry')) return null;
+    const put = (from) => {
+      persisted.entries = upsertEntry(persisted.entries, dateKey, Object.fromEntries(fields.map((field) => [field, from[field] ?? null])));
+      const isSaved = saveState(persisted);
+      renderAll();
+      return isSaved;
+    };
+    if (!put(entry)) showToast(UNSAVED_TEXT, { duration: 4000 });
+    return { undo: () => put(now) };
+  },
+  offerUndo: (message, undo, ms = 3000) => offerUndo(message, undo, ms),
   say: (message) => showToast(message, { duration: 4000 }),
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
   lineFor(kind, dateKey, value) {

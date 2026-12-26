@@ -1563,23 +1563,45 @@ html[data-kbd] :focus-visible {
 .day-menu-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   height: 56px;
-  padding: 0 16px;
+  padding-left: 16px;
   font-size: 18px;
 }
 
 .day-menu-title {
+  margin-right: auto;
   font-weight: 650;
 }
 
 .day-menu-undo {
   height: 100%;
-  margin-right: -16px;
-  padding: 0 16px;
+  padding: 0 10px 0 16px;
   color: var(--accent);
   font-size: 16px;
   font-weight: 650;
+}
+
+/* Over the pluses of the rows, and of their size */
+.day-menu-cross {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 56px;
+  height: 100%;
+  color: var(--text-dim);
+}
+
+.day-menu-cross i {
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+
+.day-menu-cross.is-pressed i {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .day-menu-undo[hidden],
