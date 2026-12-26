@@ -52,6 +52,7 @@ import {
   HEIGHT_MAX_CM,
   HEIGHT_MIN_CM,
   parseLogInput,
+  groupWhileTyping,
   PHOTO_KINDS,
   photoKey,
   readJpegCameraInfo,
@@ -1631,7 +1632,7 @@ function syncLogSheetFields() {
   els.weighInLine.textContent = describeWeighIn(persisted.entries, logSheetDateKey, todayKey);
 
   if (!draftModes.has('calories')) {
-    els.calInput.value = typeof entry?.calories === 'number' ? String(entry.calories) : '';
+    els.calInput.value = typeof entry?.calories === 'number' ? formatCalories(entry.calories) : '';
   }
   updateBudgetMeter();
 
@@ -1731,7 +1732,8 @@ function shakeElement(el) {
 
 // Keeps the unit right beside the number, whatever its length
 function fitInput(input) {
-  const digits = input.value.length || input.placeholder.length;
+  // A comma is about a third as wide as a digit
+  const digits = (input.value.length || input.placeholder.length) - 0.7 * (input.value.split(',').length - 1);
   input.style.width = `${Math.max(2, digits) + 0.6}ch`;
 }
 
@@ -1755,6 +1757,8 @@ function typeOver(input, e) {
 const logInputs = { weight: els.weightInput, calories: els.calInput };
 // What shakes when a tab has nothing to save, or something it can't
 const shakeTargets = { ...logInputs, sleep: els.bedRing };
+
+for (const input of [els.calInput, els.targetInput, els.stepsTargetInput]) groupWhileTyping(input);
 
 for (const [mode, input] of Object.entries(logInputs)) {
   input.addEventListener('beforeinput', (e) => {
@@ -3898,7 +3902,7 @@ const STEPPERS = {
       return raw === '' ? null : Number(raw);
     },
     write: (kcal) => {
-      els.calInput.value = String(kcal);
+      els.calInput.value = formatCalories(kcal);
       updateBudgetMeter();
     },
     input: els.calInput,
@@ -4123,6 +4127,20 @@ const lapse = mountLapse({
 $('lapse-btn').addEventListener('click', lapse.openLapse);
 
 /* Settings Actions */
+// Keeps a typed target on the keyboard's tick or when the field is left; one that is too small is put back.
+// Not only on `change`: a field whose text a script has touched, as the commas do, may send none
+function keepTypedTarget(input, name, min, set) {
+  const keep = () => {
+    const kept = formatCalories(persisted.settings[name]);
+    if (input.value === kept) return;
+    const typed = Number(input.value.replace(/\D/g, ''));
+    if (typed >= min) set(typed);
+    else input.value = kept;
+  };
+  input.addEventListener('change', keep);
+  input.addEventListener('blur', keep);
+}
+
 function setCalorieTarget(nextTarget) {
   if (guardDomainMutation('Change calorie target')) {
     renderAll(); // shows the target it keeps
@@ -4136,14 +4154,7 @@ function setCalorieTarget(nextTarget) {
 
 els.targetDec.addEventListener('click', () => setCalorieTarget(persisted.settings.calorieTarget - 50));
 els.targetInc.addEventListener('click', () => setCalorieTarget(persisted.settings.calorieTarget + 50));
-els.targetInput.addEventListener('change', () => {
-  const val = Number(els.targetInput.value.replace(/[^\d]/g, ''));
-  if (Number.isFinite(val) && val >= 800) {
-    setCalorieTarget(val);
-  } else {
-    els.targetInput.value = formatCalories(persisted.settings.calorieTarget);
-  }
-});
+keepTypedTarget(els.targetInput, 'calorieTarget', 800, setCalorieTarget);
 
 function setStepsTarget(next) {
   if (!guardDomainMutation('Change steps target')) {
@@ -4155,10 +4166,7 @@ function setStepsTarget(next) {
 
 els.stepsTargetDec.addEventListener('click', () => setStepsTarget(persisted.settings.stepsTarget - 500));
 els.stepsTargetInc.addEventListener('click', () => setStepsTarget(persisted.settings.stepsTarget + 500));
-els.stepsTargetInput.addEventListener('change', () => {
-  const typed = Number(els.stepsTargetInput.value.replace(/[^\d]/g, ''));
-  setStepsTarget(typed >= STEPS_TARGET_MIN ? typed : persisted.settings.stepsTarget);
-});
+keepTypedTarget(els.stepsTargetInput, 'stepsTarget', STEPS_TARGET_MIN, setStepsTarget);
 
 function setSleepTarget(nextHours) {
   if (guardDomainMutation('Change sleep target')) return;
