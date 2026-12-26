@@ -1937,7 +1937,7 @@ body {
 .stepper-inline .mini-nav-btn {
   width: 44px;
   height: 44px;
-  border-radius: var(--radius-tile);
+  background: none;
   font-size: 20px;
 }
 
@@ -2008,7 +2008,7 @@ body {
   gap: 6px;
 }
 
-/* The same − and + as Settings: a 44 px rounded square, no border */
+/* A 44 px rounded square, no border. Settings has its − and + on one tile with the number */
 .step-btn {
   width: 44px;
   height: 44px;
@@ -2564,22 +2564,23 @@ body {
   transition: none;
 }
 
+/* Minus, number and plus set one thing, so they are one tile */
 .stepper-inline {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
 }
 
 .compact-num-input {
-  width: 76px;
+  width: 92px;
   height: 44px;
   text-align: center;
   font-size: calc(15px * var(--type-bar));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   padding: 6px 4px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
+  background: none;
   border: none;
 }
 
