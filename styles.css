@@ -137,10 +137,10 @@ html[data-updating="1"] .update-curtain {
   transition: opacity 220ms ease;
 }
 
-/* Calm Non-Red Toast (positioned above dock, never blocking top bar) */
+/* Calm Non-Red Toast (above the plus of the foods, never blocking top bar) */
 .toast {
   position: fixed;
-  /* Just above the dock, raised clear of Add food and of the foods on its screen (--toast-raise, set in food.js) */
+  /* Just above the plus of the foods, raised clear of Add food and of the foods on its screen (--toast-raise, set in food.js) */
   bottom: calc(max(20px, env(safe-area-inset-bottom)) + 74px);
   left: 12px;
   right: 12px;
@@ -566,7 +566,7 @@ html[data-kbd] :focus-visible {
   flex-direction: column;
   gap: 4px;
   min-height: 0;
-  padding-bottom: 0;
+  padding-bottom: max(34px, env(safe-area-inset-bottom));
 }
 
 /* Panels */
@@ -1348,6 +1348,33 @@ html[data-kbd] :focus-visible {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
+/* Today, until its weight and sleep are in: a yellow plus in place of its number */
+.cal-cell.is-due {
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.cal-cell.is-due .cal-day-num {
+  visibility: hidden;
+}
+
+.cal-cell.is-due::before,
+.cal-cell.is-due::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 2.6px;
+  margin: -1.3px -8px;
+  border-radius: 1.3px;
+  background: var(--accent-text);
+}
+
+.cal-cell.is-due::after {
+  transform: rotate(90deg);
+}
+
 /* Spotlight: while a day is picked, every other day dims and the picked one keeps a thin white ring */
 .calendar-grid.is-spotlit .cal-cell:not(.is-selected) {
   opacity: 0.3;
@@ -1433,48 +1460,6 @@ html[data-kbd] :focus-visible {
   color: var(--sleep);
 }
 
-/* Single floating yellow + along the bottom-right.
-   Collapses when today's morning weight & sleep are already logged so the graph gets the space. */
-.log-dock {
-  display: flex;
-  flex: none;
-  justify-content: flex-end;
-  align-items: center;
-  padding-top: 2px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-}
-
-.log-dock.is-empty {
-  position: relative;
-  padding-top: 0;
-  padding-bottom: max(34px, env(safe-area-inset-bottom));
-}
-
-/* With the dock collapsed, a picked day's plus stands over the empty corner under the calendar, so
-   nothing moves as it comes and goes. It is smaller where the calendar's rows are low. */
-.log-dock.is-empty .cal-add {
-  position: absolute;
-  right: 0;
-  bottom: max(16px, calc(env(safe-area-inset-bottom) - 14px));
-  animation: plus-in 180ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-@keyframes plus-in {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-}
-
-@media (max-height: 700px) {
-  .log-dock.is-empty .cal-add .drop-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-  }
-}
-
-.cal-add .drop-btn,
 .add-food-btn {
   display: grid;
   place-content: center;
@@ -1484,42 +1469,235 @@ html[data-kbd] :focus-visible {
   border-radius: 18px;
 }
 
-/* The plus becomes a cross while its menu is open */
-.cal-add.is-open .drop-btn svg {
-  transform: rotate(45deg);
-}
-
-/* The menu of a held day; app.js places it over the day and has it grow from there */
+/* The menu of a day, which is also its form (day-menu.js places it over the day and has it grow from there) */
 .day-menu {
+  position: absolute;
   z-index: 4;
-  width: 168px;
+  width: min(326px, 100% - 24px);
+  border-radius: 16px;
+  background: var(--toast);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.cal-add .drop-list {
-  right: 0;
-  bottom: calc(100% + 10px);
-  width: 168px;
-  transform-origin: calc(100% - 30px) 100%;
+.day-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 0 16px;
+  font-size: 18px;
 }
 
-.cal-add .drop-option[hidden] {
+.day-menu-title {
+  font-weight: 650;
+}
+
+.day-menu-undo {
+  height: 100%;
+  margin-right: -16px;
+  padding: 0 16px;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.day-menu-undo[hidden],
+.day-row-log[hidden] {
   display: none;
 }
 
-.cal-add .drop-option,
-.day-menu .drop-option {
-  height: 54px;
-  padding: 0 18px;
-  font-size: 18px;
+.day-menu-undo.is-pressed {
+  opacity: 0.6;
+}
+
+/* The number and ruler of the row being slid: over the top of the menu, standing on it and reaching up, so
+   the rows never move under the finger */
+.day-menu-reading {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -60px;
+  height: 116px;
+  padding-top: 10px;
+  border-radius: 16px 16px 0 0;
+  background: var(--toast);
+  text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease, visibility 0s linear 120ms;
+}
+
+.day-menu.is-live .day-menu-reading {
+  visibility: inherit;
+  opacity: 1;
+  transition: opacity 120ms ease, visibility 0s;
+}
+
+.day-menu-reading b {
+  display: block;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-menu-reading canvas {
+  display: block;
+  width: 100%;
+  height: 46px;
+  margin-top: 12px;
+  color: var(--accent); /* the needle */
+}
+
+/* On a short screen the first weeks leave less room over the menu */
+@media (max-height: 700px) {
+  .day-menu-reading {
+    top: -34px;
+    height: 90px;
+    padding-top: 4px;
+  }
+
+  .day-menu-reading b {
+    font-size: 28px;
+    line-height: 34px;
+  }
+
+  .day-menu-reading canvas {
+    margin-top: 6px;
+  }
+}
+
+.day-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  /* The steered switch goes far off to the side; it must never make anything scrollable */
+  overflow: clip;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.1);
+  touch-action: none;
+  transition: opacity 160ms ease;
+}
+
+.day-row.is-pressed {
+  background: var(--surface-3);
+}
+
+.day-menu.is-live .day-row:not(.is-live) {
+  opacity: 0.3;
+}
+
+.day-row-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 16px;
+  color: var(--text);
+  text-align: left;
+}
+
+.day-row-name {
+  margin-right: auto;
+  color: var(--text-dim);
+  font-size: 17px;
+}
+
+.day-row b {
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The last value logged, until this day has its own */
+.day-row.is-new b {
+  color: var(--text-muted);
+}
+
+.day-row b.is-live {
+  color: var(--accent);
+}
+
+.day-row-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.day-row-time svg {
+  color: var(--sleep);
+}
+
+.day-row-log {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 12px 0 -4px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #000000;
+}
+
+.day-row.is-photos {
+  gap: 16px;
+  height: 66px;
+  padding: 0 16px;
+}
+
+.day-photo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 100%;
+  color: var(--text);
+  font-size: 15px;
   font-weight: 600;
 }
 
-.home-panels {
-  transition: opacity 200ms ease;
+.day-photo i {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.cal-page:has(.cal-add.is-open) .home-panels {
-  opacity: 0.45;
+.day-photo.is-pressed i {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.day-photo[data-state='saving'] {
+  opacity: 0.5;
+}
+
+.day-photo[data-state='done'] i {
+  background: var(--ok);
+  color: #000000;
+}
+
+.day-photo:not([data-state='done']) .day-photo-tick,
+.day-photo[data-state='done'] .day-photo-icon {
+  display: none;
+}
+
+@media (max-width: 349px) {
+  .day-row-open {
+    gap: 10px;
+    padding-inline: 12px;
+  }
 }
 
 /* Bottom Sheets — Pre-Laid-Out GPU Layer for Zero-Lag 120Hz Open & Interactive Drag */
@@ -2469,7 +2647,7 @@ body {
     gap: 16px;
   }
 
-  /* Five choices fit above the dock */
+  /* All its choices fit on the screen */
   .graph-range .drop-option {
     height: 40px;
   }

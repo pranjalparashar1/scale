@@ -26,6 +26,7 @@ jobs:
           node --check food.js
           node --check food-rows.js
           node --check day-picker.js
+          node --check day-menu.js
           node --check food-dial.js
           node --check food-table.js
           node --check food-typed.js

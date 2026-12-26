@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { HOLD, RULERS, isLogged, lineAt, patchFor, readDay } from '../day-menu.js';
+import { detentRaw, detentValue, dialGain } from '../scale-core.js';
+
+const targets = { sleepTarget: 8, calorieTarget: 2100 };
+const entries = {
+  '2026-01-01': { weightKg: 70.25, calories: 2045, sleepHours: 7, sleepBed: 1385, sleepWake: 365 },
+  '2026-01-02': { weightKg: 70.1 },
+};
+
+test('a row shows the day’s own reading, or the last one logged', () => {
+  const { values, isKnown } = readDay(entries, '2026-01-02', targets);
+  assert.deepEqual(values, { weight: 70.1, calories: 2045, bed: 1385, wake: 365 });
+  assert.deepEqual(isKnown, { weight: true, calories: true, sleep: true });
+  assert.equal(isLogged(entries['2026-01-02'], 'weight'), true);
+  assert.equal(isLogged(entries['2026-01-02'], 'sleep'), false);
+  assert.equal(isLogged(undefined, 'calories'), false);
+});
+
+test('before anything is logged the rulers start at the targets, and nothing is offered to log', () => {
+  const { values, isKnown } = readDay({}, '2026-01-02', targets);
+  assert.deepEqual(values, { weight: 74, calories: 2100, bed: 23 * 60, wake: 7 * 60 });
+  assert.deepEqual(isKnown, { weight: false, calories: false, sleep: false });
+});
+
+test('every reading comes back from its place on the ruler as it was', () => {
+  for (const [name, value] of [['weight', 70.25], ['weight', 104.07], ['calories', 2045], ['bed', 1385], ['wake', 3]]) {
+    const ruler = RULERS[name];
+    assert.equal(ruler.value(ruler.place(value)), value, `${name} ${value}`);
+  }
+  assert.equal(RULERS.bed.value(-1), 23 * 60 + 55, 'past midnight, backwards');
+  assert.equal(RULERS.bed.value(288), 0, 'and forwards');
+});
+
+test('the value it opened with stays though it is between two lines, and the ends hold', () => {
+  assert.equal(lineAt(204.5, 204.5, 0, 2500), 204.5);
+  assert.equal(lineAt(206.2, 204.5, 0, 2500), 206);
+  assert.equal(lineAt(120, 204.5, 154.7, 2500), 154.7, 'not under the foods logged');
+  assert.equal(lineAt(154.7, 204.5, 154.7, 2500), 154.7);
+});
+
+test('a finger leaves the opening value only after the hold, on either side', () => {
+  const raw = detentRaw(100, 100, HOLD);
+  assert.equal(detentValue(raw + HOLD, 100, HOLD), 100);
+  assert.equal(detentValue(raw + HOLD + 1, 100, HOLD), 101);
+  assert.equal(detentValue(raw - HOLD - 1, 100, HOLD), 99);
+  assert.equal(detentValue(detentRaw(108, 100, HOLD), 100, HOLD), 108, 'taken up again where it was');
+});
+
+test('a fast finger covers up to ten times as much', () => {
+  assert.equal(dialGain(0.6), 1);
+  assert.equal(dialGain(2.6), 10);
+  assert.equal(dialGain(9), 10);
+});
+
+test('what is stored for each row', () => {
+  const values = { weight: 70.1, calories: 2045, bed: 1385, wake: 420 };
+  assert.deepEqual(patchFor('weight', values), { weightKg: 70.1 });
+  assert.deepEqual(patchFor('calories', values), { calories: 2045 });
+  assert.deepEqual(patchFor('sleep', values), { sleepHours: 7.92, sleepBed: 1385, sleepWake: 420 });
+  assert.equal(patchFor('sleep', { ...values, wake: 1385 }), null);
+});
