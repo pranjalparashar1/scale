@@ -117,7 +117,6 @@ export function mountFood(app) {
     options: $('food-options'),
     set: $('food-set'),
     setName: $('set-name'),
-    setKcal: $('set-kcal'),
     setAmount: $('set-amount'),
     setCancel: $('set-cancel-btn'),
     bands: $('meal-bands'),
@@ -127,7 +126,6 @@ export function mountFood(app) {
     doneBtn: $('food-done-btn'),
     openFood: $('food-open'),
     openName: $('open-name'),
-    openKcal: $('open-kcal'),
     openMeal: $('open-meal'),
     openDelete: $('open-delete-btn'),
     openDone: $('open-done-btn'),
@@ -911,6 +909,9 @@ export function mountFood(app) {
   // top, so a finger that rests while the page moves seems to move too.
   const pageTop = () => window.visualViewport?.offsetTop ?? 0;
 
+  // What an amount comes to: "2 eggs, 143 kcal" for a food counted in pieces of its own, else the kcal alone
+  const amountLine = (food, amount, kcal = foodKcal(food, amount)) => [countedAmount(food, amount), `${formatCalories(kcal)} kcal`].filter(Boolean).join(', ');
+
   /* The number and ruler shown while a finger that is at x0, y0 sets an amount: the ruler goes with
      the finger, so left is more, as on the weight dial. anchor is what the readout stands above. */
   function openSlide(id, from, anchor, x0, y0) {
@@ -920,8 +921,7 @@ export function mountFood(app) {
       const [number, ...unit] = formatAmount(food, amount).split(' ');
       ui.slideNumber.textContent = number;
       ui.slideUnit.textContent = unit.join(' ');
-      const counted = countedAmount(food, amount);
-      ui.slideLine.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal`;
+      ui.slideLine.textContent = amountLine(food, amount);
       ui.slideTicks.style.transform = `translate3d(${(travel % 50).toFixed(1)}px, 0, 0)`;
       last = travel;
     };
@@ -969,15 +969,14 @@ export function mountFood(app) {
   }
 
   /* The food being added, opened where it stands in the list, as a logged food opens in the day's: its
-     amount to type or to turn, while the other foods step back. The yellow button adds it, and Cancel
+     name, and under it the same panel that a held food shows, to turn or to type in, while the other foods step back. The yellow button adds it, and Cancel
      goes back to the foods as they were. */
   let pending = null; // the option it came from
   let optionsAt = 0; // how far the foods were scrolled
   const setAmount = mountAmount('set', keepPending, (food, amount) => {
     const kcal = foodKcal(food, amount);
-    ui.setKcal.textContent = formatCalories(kcal);
-    $('set-line').textContent = `${foodProtein(food, amount)} g protein`;
     showEaten(kcal, true);
+    return kcal;
   });
 
   // The day's number behind the card follows the amount
@@ -1011,6 +1010,12 @@ export function mountFood(app) {
     else if (under > 0) ui.options.scrollTop += Math.min(under, top);
   }
 
+  // The name stands where it stood in the row, so only what is under it comes in
+  function showPanel(openedFood) {
+    if (app.reduceMotion()) return;
+    for (const el of [...openedFood.children].slice(1)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  }
+
   function openSet(shown) {
     if (!pending) optionsAt = ui.options.scrollTop;
     stopPicking();
@@ -1027,10 +1032,7 @@ export function mountFood(app) {
       renderBar();
       revealSet();
     });
-    if (app.reduceMotion()) return;
-    const timing = { duration: 280, easing: EASE };
-    for (const el of [ui.setName, ui.setKcal]) el.animate?.([{ transform: 'scale(0.5)' }, { transform: 'none' }], timing);
-    for (const el of [...ui.set.children].slice(1)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+    showPanel(ui.set);
   }
 
   function closeSet() {
@@ -1335,29 +1337,21 @@ export function mountFood(app) {
     return text !== '' && Number.isFinite(value) && value >= min && value <= max ? value : null;
   }
 
-  /* An amount to set: a number to type, what it comes to, the dial under it and the food's nutrition
-     details. save is what the keyboard's Done does. A food opened in the list has no details, and shows
-     its values its own way: shown(food, amount). */
-  function mountAmount(name, save, shown) {
+  /* An amount to set: a number to type, what it comes to and the dial under it, in the panel that a held food
+     shows too; on the sheet of its own also the food's nutrition details. save is what the keyboard's Done does.
+     shown(food, amount) is told of each amount, and may answer with its kcal. */
+  function mountAmount(name, save, shown = () => undefined) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
-    const badge = buildBadge();
-    if (!shown) line.after(badge);
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
     // The number there looks selected when typing begins: the first key takes its place
     const setFresh = (isFresh) => input.classList.toggle('is-fresh', isFresh);
 
     function render() {
-      input.style.width = `${Math.max(1, input.value.length) + 0.3}ch`; // the unit stays right beside the number
+      input.style.width = `${Math.max(1, input.value.length) + 0.1}ch`; // the unit stays right beside the number
       const amount = read() ?? 0;
-      const counted = countedAmount(food, amount);
       unit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
-      if (shown) {
-        if (counted) unit.textContent += `, ${counted}`;
-        shown(food, amount);
-        return;
-      }
-      line.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein`;
+      line.textContent = amountLine(food, amount, shown(food, amount));
     }
 
     function write(amount) {
@@ -1406,7 +1400,6 @@ export function mountFood(app) {
         food = getFood(log, id);
         dial.open(food, amount, pastAmounts(log, id));
         write(amount);
-        badge.hidden = !isHighProtein(food.k * 100, food.p * 100);
         if (details) renderDetails();
       },
       // Null if what was typed is no amount
@@ -1426,11 +1419,10 @@ export function mountFood(app) {
     const { day, item } = opened;
     // An amount left as it was keeps the values it was logged with
     const [k, p] = amount === item.a ? [item.k, item.p] : [foodKcal(food, amount), foodProtein(food, amount)];
-    ui.openKcal.textContent = formatCalories(k);
-    $('open-line').textContent = `${p} g protein`;
     const eaten = (app.persisted.entries[day]?.calories ?? 0) - item.k + k;
     renderNumber(day, eaten, true);
     renderSum(eaten, sumItems(itemsOn(day)).protein - item.p + p);
+    return k;
   });
   const mealMenu = app.attachDropdown(ui.openMeal, {
     name: 'Meal',
@@ -1496,11 +1488,7 @@ export function mountFood(app) {
     const under = ui.openFood.getBoundingClientRect().bottom + 20 - ui.stage.getBoundingClientRect().bottom;
     if (under > 0) moveList(under, app.reduceMotion() ? 'auto' : 'smooth');
     if (hadFocus) ui.openFood.focus({ preventScroll: true });
-    if (app.reduceMotion()) return;
-    const timing = { duration: 280, easing: EASE };
-    ui.openName.animate?.([{ transform: 'scale(0.5)' }, { transform: 'none' }], timing);
-    ui.openKcal.animate?.([{ transform: 'scale(0.5)' }, { transform: 'none' }], timing);
-    for (const el of [...ui.openFood.children].slice(1)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+    showPanel(ui.openFood);
   }
 
   // Done, or a tap elsewhere. isDone: an amount that is none shakes, in place of being passed over
@@ -1562,6 +1550,7 @@ export function mountFood(app) {
     if (!item) return;
     editing = { day, item, meal: item.m };
     ui.amountTitle.textContent = getFood(log, item.f).n;
+    if (isHighProtein(item.k, item.p)) ui.amountTitle.append(' ', buildBadge(true));
     setMealTabs(ui.amountMeals, item.m);
     amountSheet.open(item.f, item.a);
     openOver(ui.amountSheet);

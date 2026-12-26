@@ -11,8 +11,8 @@ const LINE_AT = 4; // a tick's line stands this far into its place, as in styles
 
 /* The rules, with no DOM. Places on the ruler are in px from zero. */
 
-// A tick is one step of the food. Steps in g and ml are close together, with a number at every round
-// amount; eggs and slices are few, so each has room and a number of its own.
+// A tick is one step of the food. Steps in g and ml are close together, with a taller line at every round
+// amount; eggs and slices are few, so each has room and a tall line of its own.
 export function rulerOf(food) {
   if (food.u !== 'g' && food.u !== 'ml') return { step: food.s, tick: 48, every: Math.max(1, Math.round(1 / food.s)) };
   const every = [10, 4, 5].find((n) => [10, 20, 50, 100, 200].includes(food.s * n)) ?? 5;
@@ -63,17 +63,8 @@ export function createDial(host, { attachDrag, changed, text }) {
 
   const clamp = (px) => Math.max(pxOf(ruler, lowest(ruler.step, stops)), Math.min(pxOf(ruler, MAX_AMOUNT), px));
 
-  // The ticks are the track's background; only the numbers are elements
+  // The ticks are the track's background, with no numbers or marks: the number over them says the amount
   function drawTicks() {
-    const marks = [];
-    for (let n = first; n < first + TICKS; n += ruler.every) {
-      const el = document.createElement('span');
-      el.className = 'dial-stop';
-      el.style.left = `${(n - first) * ruler.tick}px`;
-      el.dataset.label = String(Math.round(n * ruler.step * 100) / 100);
-      marks.push(el);
-    }
-    track.replaceChildren(...marks);
     track.style.width = `${TICKS * ruler.tick}px`;
     track.style.setProperty('--tick', `${ruler.tick}px`);
     track.style.setProperty('--every', String(ruler.every));
