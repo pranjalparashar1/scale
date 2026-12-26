@@ -11,6 +11,8 @@
   --toast: #1c1c1c;
   --panel: #131313;
   --surface-3: rgba(255, 255, 255, 0.12);
+  /* The circle under the yellow plus: solid, as foods pass under it */
+  --plus: #242424;
   --border: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
   --text: #ffffff;
@@ -3799,6 +3801,8 @@ p.align-more {
 .add-food-btn {
   margin-left: auto;
   border-radius: 50%;
+  background: var(--plus);
+  color: var(--accent);
 }
 
 /* The day's protein, level with the plus and far from the calories, so the two never read as one number. Only on the
