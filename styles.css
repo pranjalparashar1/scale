@@ -4106,10 +4106,6 @@ p.align-more {
   color: var(--text-dim);
 }
 
-.compare-arrow:first-child {
-  margin-left: -10px;
-}
-
 .compare-arrow:disabled {
   opacity: 0.25;
 }
