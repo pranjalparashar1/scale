@@ -874,12 +874,21 @@ html[data-kbd] :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* How many days reached the target, a small target and a quiet count beside the month's or year's name */
+/* How many days reached the target: a small target and a quiet count, apart from the name and the
+   year's arrows. Its 12 px letters rest on the line of the name's 16 px ones */
 .month-count {
-  display: inline;
+  margin: 0 auto 0 4px;
+  padding-top: 4px;
   font-size: 12px;
   font-weight: 500;
+  line-height: 30px;
   color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-count[hidden] {
+  display: none;
 }
 
 .month-count svg {

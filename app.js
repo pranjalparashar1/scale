@@ -65,7 +65,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.167.0';
+const APP_VERSION = '1.167.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -114,6 +114,7 @@ const els = {
   prevMonthBtn: $('prev-month-btn'),
   nextMonthBtn: $('next-month-btn'),
   monthTitle: $('month-title'),
+  monthCount: $('month-count'),
   calendarGrid: $('calendar-grid'),
   calendarPanel: document.querySelector('.calendar-panel'),
   calMonth: $('cal-month'),
@@ -915,7 +916,8 @@ function renderYear() {
     isSleep: calendarView === 'sleep',
   });
   const count = formatReached(yearCells, calendarView, sleepTargetHours);
-  els.monthTitle.replaceChildren(String(yearShown), ...monthCount(count, calendarView));
+  els.monthTitle.textContent = String(yearShown);
+  renderMonthCount(count, calendarView);
   els.monthTitle.setAttribute('aria-label', `${[yearShown, count].filter(Boolean).join(', ')}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
   els.nextMonthBtn.disabled = yearShown >= today.getFullYear();
 }
@@ -1049,20 +1051,12 @@ function updateCalendarTile(btn, cell, view) {
   btn.setAttribute('aria-label', isDue ? 'Today, log weight and sleep' : `${formatShortDate(cell.dateKey)}, ${detail}`);
 }
 
-// An arrow in a bullseye, green for calories and blue for sleep. It keeps the count apart from the month's
-// name, because "December 3/14" read like a date
-const TARGET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 3.8A9.2 9.2 0 1 0 20.2 11.4M11.4 8.6A4.4 4.4 0 1 0 15.4 12.6M11 13L18.2 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17 7V3.8L20.2 0.6V3.8H23.4L20.2 7z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" /></svg>';
-
-// The days that reached the target, such as "3 of 14", beside the month's or year's name
-function monthCount(text, view) {
-  if (!text) return [];
-  const count = document.createElement('span');
-  count.className = 'month-count';
-  count.dataset.part = 'Month Count';
-  count.dataset.view = view;
-  count.innerHTML = TARGET_ICON;
-  count.append(text.match(/^\d+ of \d+/)[0]);
-  return [count];
+// The days that reached the target, such as "3 of 14". It stands after the name and the year's arrows, so
+// its width never moves them; the name's label says it too
+function renderMonthCount(text, view) {
+  els.monthCount.hidden = !text;
+  els.monthCount.dataset.view = view;
+  els.monthCount.lastElementChild.textContent = text.match(/^\d+ of \d+/)?.[0] ?? '';
 }
 
 function renderCalendar() {
@@ -1084,7 +1078,8 @@ function renderCalendar() {
   shortTitle.className = 'month-short';
   shortTitle.textContent = isCurrentYear ? monthName.slice(0, 3) : `${monthName.slice(0, 3)} ${yearText}`;
   const count = formatReached(cal.cells, calendarView, sleepTargetHours);
-  els.monthTitle.replaceChildren(longTitle, shortTitle, ...monthCount(count, calendarView));
+  els.monthTitle.replaceChildren(longTitle, shortTitle);
+  renderMonthCount(count, calendarView);
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   els.nextMonthBtn.disabled = isCurrentMonth;
   // The name opens the whole year, on any month

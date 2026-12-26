@@ -42,7 +42,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Navigation | Month title (plus previous/next arrows in Year view) | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates to previous year in Year view | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar (year omitted for current year); a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
-| Month Count | A small bullseye with an arrow (green for calories, blue for sleep) and a count beside the month's or year's name (such as `14 of 23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `.month-count` built in `app.js` |
+| Month Count | A small bullseye with an arrow (green for calories, blue for sleep) and a count beside the month's name, or after the year's arrows (such as `14 of 23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `#month-count` in `index.html` |
 | Next Month Button | Navigates to next year in Year view | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Button | 1-tap icon toggle on the right of the calendar header: a green disc with a bite out of it for Calories, a blue crescent for Sleep | `#cal-view-btn` in `index.html` |
