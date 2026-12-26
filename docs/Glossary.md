@@ -146,7 +146,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#open-delete-btn` and `#amount-delete-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces, on a tile, or on the Food Amount Sheet in the field across from the food's name | `#set-input`, `#amount-input` and `#open-input` in `index.html` |
 | Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
-| Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds for a moment at the amount it opened with and at amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
+| Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds at the dots: the amount it opened with and amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
 | Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |
 
 ## Log Entry Sheet

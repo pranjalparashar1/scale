@@ -1,6 +1,6 @@
 // The ruler that sets a food's amount, dragged sideways like the weight dial: left is more, a flick
 // glides on, and it always comes to rest on an amount. It holds for a moment at the amount it opened
-// with and at amounts logged before, which the finger feels; nothing marks them (the owner, v1.137.2).
+// with and at amounts logged before, which the dots under it mark.
 import { MAX_AMOUNT, nextAmount } from './food-core.js';
 import { readPull } from './scale-core.js';
 
@@ -63,13 +63,17 @@ export function createDial(host, { attachDrag, changed, text }) {
 
   const clamp = (px) => Math.max(pxOf(ruler, lowest(ruler.step, stops)), Math.min(pxOf(ruler, MAX_AMOUNT), px));
 
-  // The ticks are the track's background; only the numbers are elements
+  // The ticks are the track's background; only the numbers and the dots are elements
   function drawTicks() {
-    const marks = [];
-    for (let n = first; n < first + TICKS; n += ruler.every) {
+    const mark = (px, className) => {
       const el = document.createElement('span');
-      el.className = 'dial-stop';
-      el.style.left = `${(n - first) * ruler.tick}px`;
+      el.className = className;
+      el.style.left = `${px - first * ruler.tick}px`;
+      return el;
+    };
+    const marks = holds.map((px) => mark(px, 'dial-stop is-anchor'));
+    for (let n = first; n < first + TICKS; n += ruler.every) {
+      const el = mark(n * ruler.tick, 'dial-stop');
       el.dataset.label = String(Math.round(n * ruler.step * 100) / 100);
       marks.push(el);
     }

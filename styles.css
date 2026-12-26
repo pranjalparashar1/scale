@@ -2172,7 +2172,7 @@ body {
 }
 
 /* The ruler for a food's amount (food-dial.js): --tick is one step, with a taller line and a number at
-   every --every of them. It is drawn 160 steps at a time, with the numbers placed on it. */
+   every --every of them. It is drawn 160 steps at a time, with the numbers and dots placed on it. */
 .dial-ruler {
   position: absolute;
   top: 0;
@@ -2192,7 +2192,7 @@ body {
   height: 100%;
 }
 
-/* The weight it opened on, where the dial holds */
+/* The weight or amount it opened on, where the dial holds */
 .dial-stop.is-anchor::before {
   content: '';
   position: absolute;
