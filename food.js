@@ -2289,6 +2289,5 @@ export function mountFood(app) {
       ui.calLine.classList.toggle('is-over', isRefused);
       ui.calLine.textContent = describeFoods(day, isRefused);
     },
-    describeFoods,
   };
 }

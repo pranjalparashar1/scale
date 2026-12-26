@@ -55,12 +55,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
 | Day Menu Cross | Grey round cross at the top right; closes the menu and leaves the day's weight, sleep and calories as they were when it opened | `.day-menu-cross` in `index.html` |
-| Day Menu Row | Weight, Sleep, Calories or Photos in the Day Menu; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu | `.day-row` in `index.html` |
+| Day Menu Row | Weight, Sleep, Calories or Photos in the Day Menu; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu; Calories only shows its value, with "From the food log" under its name, on a day with foods | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
 | Night Strip | The night as a blue strip with a moon and a sun to drag, or its middle to move both; held still, it stretches round the finger; behind it, in grey, the length of the sleep target | `.night-strip` in `index.html`, `night-strip.js` |
 | Day Menu Open Ruler | The ruler of the open Weight or Calories row, the same as for a slide | `.day-ruler` in `index.html`, drawn by `createRuler` in `day-menu.js` |
-| Day Menu Calories Line | Over the open Calories row's ruler: how far the day is from the target or, with foods logged, what they add up to | `.day-panel-line` in `index.html`, written by `lineFor` in `app.js` |
+| Day Menu Calories Line | Over the open Calories row's ruler: how far the day is from the target | `.day-panel-line` in `index.html`, written by `lineFor` in `app.js` |
 | Day Menu Type Button | Puts the Number Pad in place of the open row's ruler or strip, and back | `.day-panel-type` in `index.html` |
 | Number Pad | Digits to type the open row's value; the point and the colon come by themselves | `.number-pad` in `index.html`, `number-pad.js` |
 | Number Pad Key | One of its keys: a digit, delete, AM or PM, Next or Done; dimmed when it can't come next | made in `number-pad.js` |
