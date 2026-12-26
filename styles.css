@@ -2167,10 +2167,12 @@ body {
 }
 
 /* The number itself stands in the middle, over its dial and its line, and the unit hangs beside it */
-.step-value .input-unit {
-  width: 0;
-  margin-right: -6px;
-  white-space: nowrap;
+@media (min-width: 350px) {
+  .step-value .input-unit {
+    width: 0;
+    margin-right: -6px;
+    white-space: nowrap;
+  }
 }
 
 .input-unit {
@@ -2425,9 +2427,10 @@ body {
 }
 
 /* As wide as a time, so ring and times together stand in the middle, and stay there from day to day.
-   Wednesday morning may reach past it */
+   A long day's name may reach past it */
 .bed-times {
-  flex: 0 0 auto;
+  flex: 0 1 120px;
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   gap: 10px;
