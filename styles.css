@@ -267,14 +267,11 @@ html[data-kbd] :focus-visible {
   border-radius: var(--radius-tile);
 }
 
+/* The page is cut off 8 px down, level with the round buttons, so the bar's 44 px areas reach down instead */
 .brand-group::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 100%;
-  height: 44px;
-  transform: translate(-50%, -50%);
+  inset: -3px 0 -9px;
 }
 
 .brand-mark {
@@ -317,11 +314,7 @@ html[data-kbd] :focus-visible {
 .icon-btn::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
+  inset: 0 -3px -6px;
 }
 
 
@@ -830,7 +823,9 @@ html[data-kbd] :focus-visible {
   flex-direction: column;
   overflow: clip;
   background: transparent;
-  padding: 2px 2px 0;
+  /* Reaches up to the graph, so that the month and the button beside it have 44 px to tap */
+  margin-top: -8px;
+  padding: 10px 2px 0;
 }
 
 /* Fixed-Height Calendar Header (Month on left, 1-tap Calories/Sleep icon on right) */
@@ -884,8 +879,14 @@ html[data-kbd] :focus-visible {
   position: absolute;
   left: -4px;
   right: -4px;
-  top: -7px;
+  top: -11px;
   bottom: -7px;
+}
+
+/* A year alone is 41 px wide, between two arrows */
+.is-year .month-title::before {
+  left: -1px;
+  right: -2px;
 }
 
 .month-title:disabled {
@@ -909,11 +910,11 @@ html[data-kbd] :focus-visible {
 .month-btn::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
+  inset: -11px -5px -7px -4px;
+}
+
+#next-month-btn::before {
+  inset: -11px -10px -7px -4px;
 }
 
 
@@ -1039,7 +1040,7 @@ html[data-kbd] :focus-visible {
 .cal-view-btn::before {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -10px -2px -6px -10px;
 }
 
 .cal-view-btn:active {
@@ -1069,7 +1070,13 @@ html[data-kbd] :focus-visible {
 .graph-range .drop-btn::before {
   content: '';
   position: absolute;
-  inset: -11px -10px -13px -14px;
+  inset: -7px -10px -17px -14px; /* from right under Settings' area down to the graph */
+}
+
+@media (max-width: 340px) {
+  .graph-range .drop-btn::before {
+    inset: -3px -10px -21px -14px;
+  }
 }
 
 /* Opens downward from the right end of its button */
@@ -2465,6 +2472,7 @@ body {
 
   .calendar-panel {
     width: 320px;
+    margin-top: 0;
     padding: 4px 11px 6px;
   }
 
