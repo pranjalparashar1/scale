@@ -119,3 +119,6 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 ## 2026-12-25: A held food that stayed on the screen (`v1.117.1`)
 - **`setPointerCapture` does not catch a `pointercancel` that comes before the finger moves again.** In WebKit's source (2.52.6) capture is only pending until the next pointer event, and `cancelPointer` clears it and sends the cancel to whatever is under the finger. If the hold has just put something there, a listener on the first element never hears it. Listen for `pointerup` and `pointercancel` on `window`, matched by `pointerId`.
 - **A state that covers the screen must not depend on one event to end.** End it on `blur` and `visibilitychange` too, and when a new primary pointer comes down.
+
+## 2026-12-26: Lining up a large digit with the words under it (`v1.133.1`)
+- **`measureText().actualBoundingBoxLeft` can't tell where a character's ink starts in Safari's engine.** It answered 0 for every digit in WebKitGTK, where Chromium answered the room before it. Draw the character on a canvas and read the first column with ink instead.

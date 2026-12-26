@@ -449,7 +449,6 @@ html[data-kbd] :focus-visible {
   color: var(--text);
   font-size: min(34vw, 138px);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   letter-spacing: -0.06em;
   line-height: 1;
   white-space: nowrap;
@@ -460,8 +459,10 @@ html[data-kbd] :focus-visible {
   font-size: min(27vw, 110px);
 }
 
+/* Its first digit starts on the edge of the words under it: --ink-edge and --word-edge are the room each font
+   leaves before them, measured in food.js. For the same reason its digits have their own widths. */
 .log-number-value {
-  margin-left: -0.04em;
+  margin-left: calc(var(--word-edge, 0) * 1px - var(--ink-edge, 0) * 1em);
 }
 
 .is-over > .log-number-value {
