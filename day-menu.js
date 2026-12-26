@@ -185,6 +185,7 @@ export function mountDayMenu(menu, page, app) {
   let cell = null; // and its tile
   let values = null; // { weight, calories, bed, wake } as the rows show them
   let opened = null; // the same when the menu opened
+  let entryAtOpen; // and what was stored for the day then, for the cross
   let isKnown = null;
   let touch = null; // the finger on a row: { x, y, name of the ruler it slides, isOff }
   let live = null; // the ruler in view: 'weight', 'calories', 'bed' or 'wake'
@@ -428,6 +429,17 @@ export function mountDayMenu(menu, page, app) {
     render();
   });
 
+  // The cross leaves the day as it was when the menu opened, however much was changed since. The photos stay.
+  // What it takes back can be had again for a moment, as it may have been tapped only to close the menu
+  menu.querySelector('.day-menu-cross').addEventListener('click', () => {
+    ruler.settle();
+    finishPanel();
+    const takenBack = app.restore(day, entryAtOpen);
+    forgetUndo();
+    close();
+    if (takenBack) app.offerUndo('Changes taken back.', takenBack.undo, 5000);
+  });
+
   /* A row opens in its place, as a tapped food does: what sets it stands under it, and the rows after it
      make room. Tapped again, or as another opens, it closes. */
   function renderPanel() {
@@ -616,6 +628,7 @@ export function mountDayMenu(menu, page, app) {
     for (const btn of photoBtns) delete btn.dataset.state;
     render();
     opened = { ...values };
+    entryAtOpen = app.entries()[day];
     // Measured from the layout, not the tile's box, which the press has made smaller. Above the day, where
     // the hand doesn't cover it, unless there is no room; and never past the edge of the graph and calendar
     const [pageBox, box] = [page.getBoundingClientRect(), tile.getBoundingClientRect()];

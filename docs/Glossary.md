@@ -54,6 +54,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
+| Day Menu Cross | Grey round cross at the top right; closes the menu and leaves the day's weight, sleep and calories as they were when it opened | `.day-menu-cross` in `index.html` |
 | Day Menu Row | Weight, Sleep, Calories or Photos in the Day Menu; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
