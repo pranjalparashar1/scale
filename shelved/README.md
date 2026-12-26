@@ -56,3 +56,11 @@ Features the owner set aside, kept so they can come back. Nothing here is shippe
 **Why it is here.** The owner, 2026-12-25: "let's just get rid of the battery signs completely for now ... we'll find a way to bring those back". A yellow badge with a P on foods with a rating of 1 or more took its place.
 
 **To bring it back.** `git diff v1.117.3 v1.118.0 -- food.js food-core.js receipt.js styles.css tests/` shows all of it: `buildTally`, `setTally`, `proteinCells` and `.tally`.
+
+## "Eat less by" and the button that sets the target (v1.88.0 to v1.183.1)
+
+**What it was.** In Settings, under the daily calorie burn once there was one: how much less than the burn to eat, from 0 to 1,000 kcal in 50s (`burnGap` in the settings, 500 until changed), about how much weight that loses in a week, and a button such as "Set target to 1,850" that made it the calorie target, with an undo. It never set a target under 1,200.
+
+**Why it is here.** The owner, 2026-12-26: "don't let the user set a target of this is what you have to eat less by for now. We can bring it back, but for now I just want to see the steps implemented. And then when the TDE calculations are done, that's when we can start sort of working towards bringing the eat less by back." The daily calorie burn itself stayed. Later that day the owner described what they want in its place: they set the target by hand as now, and under it Scale says how many kg a week it gains or loses.
+
+**To bring it back.** `git diff v1.183.1 v1.184.0 -- index.html app.js burn.js scale-core.js styles.css tests DESIGN.md docs/Glossary.md` shows all of it: `#gap-row`, `renderBurn` and the handlers in `app.js`, `planTarget` in `burn.js`, and `clampBurnGap` and `burnGap` in `scale-core.js`. A saved `burnGap` is dropped the next time the settings are saved, so it starts at 500 again.
