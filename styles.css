@@ -1703,6 +1703,15 @@ body {
   text-wrap: balance;
 }
 
+/* 44 px to tap, without making the title's row any taller */
+.sheet-done {
+  height: 44px;
+  margin: -11px 0;
+  padding: 0 2px 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .date-switcher {
   display: inline-flex;
   align-items: center;

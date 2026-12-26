@@ -149,6 +149,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | Log Entry Sheet | Bottom sheet for logging weight and calories | `#log-sheet` in `index.html` |
+| Entry Close Button | A button VoiceOver reads first on the entry sheet; closes it, as swiping down does; never seen | `#log-close-btn` in `index.html` |
 | Entry Date Switcher | Previous/next day switcher inside Log Entry Sheet | `.date-switcher` in `index.html` |
 | Previous Day Button | Moves entry date back one day | `#sheet-prev-day` in `index.html` |
 | Next Day Button | Moves entry date forward one day | `#sheet-next-day` in `index.html` |
@@ -243,6 +244,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Increase Gap Button | Raises the gap by 50 kcal, up to 1,000 or a target of 1,200 | `#gap-inc` in `index.html` |
 | Calorie Gap Status | About how much weight that loses in a week | `#gap-status` in `index.html` |
 | Set Target Button | Makes the burn less the gap the calorie target, with an undo; reads Target is once it is | `#gap-set-btn` in `index.html` |
+| Settings Done Button | At the top right, across from the title; closes Settings, as swiping down does | `#settings-done-btn` in `index.html` |
 | Sleep Target Setting | Settings row for the nightly sleep target | `index.html` |
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |

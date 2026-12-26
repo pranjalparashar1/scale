@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.127.1';
+const APP_VERSION = '1.128.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1462,6 +1462,8 @@ els.settingsScroller.addEventListener('scroll', () => {
 
 // Tapping the dim above Settings closes it, as the dim does for the entry sheet
 els.settingsScroller.firstElementChild.addEventListener('click', closeSheets);
+$('settings-done-btn').addEventListener('click', closeSheets);
+$('log-close-btn').addEventListener('click', () => dismissSheets());
 
 window.visualViewport?.addEventListener('resize', syncKeyboardLift);
 window.visualViewport?.addEventListener('scroll', syncKeyboardLift);

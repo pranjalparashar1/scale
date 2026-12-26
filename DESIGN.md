@@ -67,6 +67,8 @@ Components use the custom properties on `:root` in `styles.css`:
 | Body / supporting text | `12px` / `500` |
 | Micro labels / calendar numerals | `11px` / `600` (`tabular-nums`) |
 
+Settings closes with Done at its top right (v1.128.0), 15 px / 600 plain text in a 44 px tap area that adds nothing to the title row's height, or by swiping down. The entry sheet has no visible close (the owner had its cross removed); VoiceOver finds a hidden Close button.
+
 A Settings row with an action carries a button on the right, and a short status under its label only when there is a state to report (Save a backup: when the last backup was made; Daily calorie burn: what it still needs, or its likely range), `12px` / `500` muted. No explanations under labels.
 
 ## 4. Copy Rules
