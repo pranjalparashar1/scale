@@ -1862,7 +1862,7 @@ export function mountFood(app) {
 
   /* Picking several logged foods. Select, in the three-dot menu, puts a circle beside each
      food, and a bar in place of what stands under them. It ends with Cancel, which stands in place of the
-     dots meanwhile, once the foods are deleted or moved, and when the logbook shows another day. */
+     dots meanwhile, with a tap beside the foods, once the foods are deleted or moved, and when the logbook shows another day. */
   let picking = null; // { day it began on, ids: Set of the picked items' }
 
   const pickedItems = () => itemsOn(picking.day).filter((item) => picking.ids.has(item.i));
@@ -1899,6 +1899,10 @@ export function mountFood(app) {
     },
   });
   ui.cancel.addEventListener('click', stopPicking);
+  // A tap on anything that isn't a food, its bar or a menu is a tap beside them, and lets go of them
+  ui.pages.addEventListener('click', (e) => {
+    if (picking && !e.target.closest('.food-row[data-id], .pick-bar, .drop')) stopPicking();
+  });
 
   function stopPicking() {
     if (!picking) return;
