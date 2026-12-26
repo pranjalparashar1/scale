@@ -1323,6 +1323,15 @@ export function mountFood(app) {
     saveItem(day, item, { a: amount, m: meal });
   }
 
+  // Pulled down or tapped away: a changed amount or meal can still be kept. Cancel throws it away.
+  function dismissAmount() {
+    const { day, item, meal } = editing;
+    const amount = amountSheet.take();
+    closeOver();
+    if (amount === null || (amount === item.a && meal === item.m)) return;
+    app.offerSave(`${getFood(log, item.f).n} not changed.`, () => saveItem(day, item, { a: amount, m: meal }));
+  }
+
   function saveItem(day, item, patch, dropped) {
     const { a, m } = { ...item, ...patch };
     if (a === item.a && m === item.m) return;
@@ -1733,8 +1742,8 @@ export function mountFood(app) {
     closeOver();
     deleteItems(day, [item]);
   });
-  ui.overBackdrop.addEventListener('click', closeOver);
-  app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, closeOver);
+  ui.overBackdrop.addEventListener('click', () => (over === ui.amountSheet ? dismissAmount() : closeOver()));
+  app.attachSheetDrag(ui.amountSheet, ui.overBackdrop, dismissAmount);
   app.attachSheetDrag(ui.receiptSheet, ui.overBackdrop, closeOver);
   ui.receiptProtein.addEventListener('change', () => {
     app.write(RECEIPT_PROTEIN_KEY, ui.receiptProtein.checked ? '1' : '0');
@@ -1790,6 +1799,7 @@ export function mountFood(app) {
     render,
     renderCard: () => (rowTouch.isActive() ? undefined : renderCard()),
     closeOver,
+    dismissOver: () => (over === ui.amountSheet ? dismissAmount() : closeOver()),
     closeSet,
     closeSub,
     closed,
