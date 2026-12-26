@@ -1052,6 +1052,7 @@ export function mountFood(app) {
     if (!pending) return;
     const isBack = isTypingFound();
     if (!isBack && ui.set.contains(document.activeElement)) document.activeElement.blur();
+    setAmount.close(); // it may still glide after a flick
     glideOptions(() => {
       pending = null;
       placeSet();
@@ -1432,6 +1433,7 @@ export function mountFood(app) {
         dial.settle();
         return read();
       },
+      close: dial.close,
     };
   }
 
@@ -1471,6 +1473,7 @@ export function mountFood(app) {
     }
     const row = [...ui.list.querySelectorAll('.food-row')].find((el) => el.dataset.id === opened.item.i);
     if (!row || row.dataset.day !== opened.day) {
+      openAmount.close();
       opened = null;
       listHome = null;
       placeOpened();
@@ -1534,6 +1537,7 @@ export function mountFood(app) {
     const hadFocus = ui.openFood.contains(document.activeElement);
     if (hadFocus) document.activeElement.blur();
     mealMenu.close();
+    openAmount.close(); // it may still glide after a flick
     opened = null;
     then(); // a change draws the list again, with the row back in it
     if (!ui.openFood.hidden) glide(redraw);
