@@ -31,12 +31,12 @@
   --sleep: #38bdf8;
   --steps: #a2b0ad;
   /* A day's steps on the calendar, from far under the target to reached:
-     Wada's Slate Color, darkened twice and as it is, Dark Medici Blue and Sulpher Yellow */
+     Wada's Slate Color, darkened twice and as it is, Dark Medici Blue and Neutral Gray, the brightest gray Wada has */
   --steps-1: #1b2428;
   --steps-2: #28353a;
   --steps-3: #34454c;
   --steps-4: #547076;
-  --steps-5: #f5ecc2;
+  --steps-5: #b6bfc1;
   --sun: #ffc233;
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   /* Of every large number. Any tighter and the 7s of 776 run together */
