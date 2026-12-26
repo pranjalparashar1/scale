@@ -17,6 +17,29 @@ const DELETE_W = 36; // the Delete button; a finger has 44 px, in styles.css
 const OPEN_PX = DELETE_W + 10; // how far left the row stands while it shows
 const FLICK = 0.3; // px a ms: this fast opens or closes a row from anywhere
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const RUBBER_PX = 120; // a row pulled past its end comes ever closer to this far beyond it, and never gets there
+const SPRING = { stiffness: 320, mass: 1 }; // how a row that is let go comes to rest: about 0.4 s
+const FRAME_MS = 1000 / 60;
+
+// How far a row goes for `past` px of finger beyond its end: half as far at first, then less and less, as an iPhone list does
+export const rubber = (past) => RUBBER_PX * (1 - 1 / ((past * 0.55) / RUBBER_PX + 1));
+
+/* The places of something on a spring, frame by frame, from where it is and how fast it goes (px a ms) to where
+   it rests. damping: 1 comes to rest without passing it, less swings a little past */
+export function springPath(from, to, speed, damping) {
+  const step = 1 / 240;
+  const drag = 2 * damping * Math.sqrt(SPRING.stiffness * SPRING.mass);
+  const path = [from];
+  let x = from - to;
+  let v = speed * 1000;
+  for (let n = 1; n <= 240 && (Math.abs(x) > 0.2 || Math.abs(v) > 8); n += 1) {
+    v += ((-SPRING.stiffness * x - drag * v) / SPRING.mass) * step;
+    x += v * step;
+    if (n % 4 === 0) path.push(to + x);
+  }
+  path.push(to);
+  return path;
+}
 
 /* list: the scrolling list. on:
      canMove(row)                 false for rows that are not a food
@@ -77,31 +100,35 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     return button;
   }
 
-  const placeAt = (x) => [`translate3d(${x}px, 0, 0)`, `translate3d(${OPEN_PX + x}px, 0, 0)`];
+  // Pulled further than it needs, the button stays in the middle of the room the row has made
+  const buttonAt = (x) => (x < -OPEN_PX ? (OPEN_PX + x) / 2 : OPEN_PX + x);
+  const placeAt = (x) => [`translate3d(${x}px, 0, 0)`, `translate3d(${buttonAt(x)}px, 0, 0)`];
 
   function place({ row, button }, x) {
     [row.style.transform, button.style.transform] = placeAt(x);
   }
 
-  // From where the finger left them, or from rest
-  function slideTo({ row, button }, from, x, duration, done = () => {}) {
+  // On a spring, from where the finger left them and as fast as it went. Opening swings a little past, closing doesn't
+  function springTo({ row, button }, from, x, speed, done = () => {}) {
     place({ row, button }, x);
     if (reduceMotion() || !row.animate) {
       done();
       return;
     }
-    const [a, b] = placeAt(from);
-    const [c, d] = placeAt(x);
-    const timing = { duration, easing: EASE };
-    button.animate([{ transform: b }, { transform: d }], timing);
-    row.animate([{ transform: a }, { transform: c }], timing).finished.then(done, done);
+    const steps = springPath(from, x, speed, x < 0 ? 0.72 : 1).map(placeAt);
+    const timing = { duration: (steps.length - 1) * FRAME_MS };
+    button.animate({ transform: steps.map(([, b]) => b) }, timing);
+    row.animate({ transform: steps.map(([a]) => a) }, timing).finished.then(done, done);
   }
 
-  function shut(from = -OPEN_PX) {
+  // Where a row is seen now, which may be on its way
+  const seenAt = (row) => new DOMMatrix(getComputedStyle(row).transform).m41;
+
+  function shut(from = open ? seenAt(open.row) : 0, speed = 0) {
     if (!open) return;
     const { row, button } = open;
     open = null;
-    slideTo({ row, button }, from, 0, 260, () => {
+    springTo({ row, button }, from, 0, speed, () => {
       button.remove();
       if (open?.row !== row && touch?.row !== row) row.style.transform = '';
     });
@@ -110,28 +137,39 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   function remove(row, button) {
     if (open?.button !== button) return;
     open = null;
-    slideTo({ row, button }, -OPEN_PX, -row.offsetWidth - OPEN_PX, 200, () => {
+    const done = () => {
       button.remove();
       on.deleted(row);
       row.style.transform = '';
-    });
+    };
+    const [from, to] = [seenAt(row), -row.offsetWidth - OPEN_PX].map((x) => `translate3d(${x}px, 0, 0)`);
+    row.style.transform = to;
+    button.style.opacity = '0';
+    if (reduceMotion() || !row.animate) {
+      done();
+      return;
+    }
+    button.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 });
+    row.animate([{ transform: from }, { transform: to }], { duration: 200, easing: EASE }).finished.then(done, done);
   }
 
   function beginSwipe() {
     if (!isRowThere()) return;
     claim('swipe');
-    touch.row.getAnimations?.().forEach((a) => a.cancel()); // still on its way from the last swipe
-    touch.from = open?.row === touch.row ? -OPEN_PX : 0;
-    touch.button = open?.row === touch.row ? open.button : buildDelete(touch.row);
+    touch.wasOpen = open?.row === touch.row;
+    touch.from = touch.wasOpen ? seenAt(touch.row) : 0;
+    touch.button = touch.wasOpen ? open.button : buildDelete(touch.row);
+    for (const el of [touch.row, touch.button]) el.getAnimations?.().forEach((a) => a instanceof CSSTransition || a.cancel()); // still on its way from the last swipe
     open = { row: touch.row, button: touch.button };
     touch.at = touch.from;
     touch.trail = [touch.landed];
   }
 
   function swipeTo(x, time) {
-    const to = Math.min(0, touch.from + x - touch.x);
-    // Past the button it follows the finger less and less: there is nothing more to reach
-    touch.at = to < -OPEN_PX ? -OPEN_PX + (to + OPEN_PX) * 0.2 : to;
+    const to = touch.from + x - touch.x;
+    // Past the button, or back past its own place, it follows the finger less and less: there is nothing more to reach
+    if (to < -OPEN_PX) touch.at = -OPEN_PX - rubber(-OPEN_PX - to);
+    else touch.at = to > 0 ? rubber(to) : to;
     place(touch, touch.at);
     touch.trail = [...touch.trail.filter((p) => time - p.time < 80), { x, time }];
   }
@@ -140,9 +178,11 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     const [first, last] = [t.trail[0], t.trail.at(-1)];
     const isMoving = first && last.time > first.time && time - last.time < 80;
     const speed = isMoving ? (last.x - first.x) / (last.time - first.time) : 0;
-    const isOpen = cancelled ? t.from < 0 : Math.abs(speed) > FLICK ? speed < 0 : t.at < -OPEN_PX / 2;
-    if (isOpen) slideTo(t, t.at, -OPEN_PX, 260);
-    else shut(t.at);
+    const isOpen = cancelled ? t.wasOpen : Math.abs(speed) > FLICK ? speed < 0 : t.at < -OPEN_PX / 2;
+    // Where it is held back, the row goes slower than the finger
+    const pace = t.at < -OPEN_PX || t.at > 0 ? speed * 0.3 : speed;
+    if (isOpen) springTo(t, t.at, -OPEN_PX, pace);
+    else shut(t.at, pace);
   }
 
   /* A finger down the circles: the foods from where it started to where it is are all picked, or all
