@@ -1436,11 +1436,11 @@ export function mountFood(app) {
   }
 
   /* One logged food, opened where it stands in the list: its row makes way for the food in large, with its
-     amount, its meal and a bin. A tap anywhere else keeps what was changed, and Undo brings it back. Only
+     amount, its meal and a bin. Done keeps what was changed, and a tap anywhere else leaves it as it was. Only
      the rows' transforms move: they glide to where they end up (see glide). */
   let opened = null; // { day, item, meal }
   let listHome = null; // { from, to }: how far the foods were scrolled before the open one needed room, and after
-  const openAmount = mountAmount('open', () => finishOpened(true), (food, amount) => {
+  const openAmount = mountAmount('open', () => finishOpened(), (food, amount) => {
     const { day, item } = opened;
     // An amount left as it was keeps the values it was logged with
     const [k, p] = amount === item.a ? [item.k, item.p] : [foodKcal(food, amount), foodProtein(food, amount)];
@@ -1516,16 +1516,16 @@ export function mountFood(app) {
     showPanel(ui.openFood);
   }
 
-  // Done, or a tap elsewhere. isDone: an amount that is none shakes, in place of being passed over
-  function finishOpened(isDone = false) {
+  // Done, the only way to keep a change (the owner, v1.140.0)
+  function finishOpened() {
     if (!opened) return;
     const amount = openAmount.take();
-    if (amount === null && isDone) {
+    if (amount === null) {
       app.shake(openAmount.input);
       return;
     }
     const { day, item, meal } = opened;
-    shutOpened(() => saveItem(day, item, { a: amount ?? item.a, m: meal }));
+    shutOpened(() => saveItem(day, item, { a: amount, m: meal }));
   }
 
   function shutOpened(then = () => {}) {
@@ -1541,7 +1541,7 @@ export function mountFood(app) {
     app.settle();
   }
 
-  ui.openDone.addEventListener('click', () => finishOpened(true));
+  ui.openDone.addEventListener('click', finishOpened);
   ui.openDelete.addEventListener('click', () => {
     const { day, item } = opened;
     shutOpened(() => deleteItems(day, [item]));
@@ -1563,7 +1563,7 @@ export function mountFood(app) {
     if (!opened || ui.openFood.contains(e.target) || app.isToast(e.target)) return;
     e.stopImmediatePropagation();
     e.preventDefault();
-    if (!isPressOnOpened || e.detail === 0) finishOpened();
+    if (!isPressOnOpened || e.detail === 0) shutOpened();
   }, { capture: true });
 
   /* One logged food, on a sheet with its meal: from two days side by side, whose columns are too narrow for it */
@@ -2082,7 +2082,6 @@ export function mountFood(app) {
     isComparing: () => compared !== null,
     stopComparing,
     hasOpen: () => opened !== null,
-    finishOpened: () => finishOpened(),
     cancelOpened: () => shutOpened(),
     // A finger is setting an amount or holding a food, or may still turn out to
     holdsFinger: () => amountSheet.isHeld() || openAmount.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouch.holdsFinger(),
@@ -2098,7 +2097,7 @@ export function mountFood(app) {
     itemsOn,
     // The day changed while the app stayed open
     syncToday(previous) {
-      finishOpened();
+      shutOpened();
       if (sheetDay !== previous) return;
       sheetDay = app.todayKey();
       chooseMeal();

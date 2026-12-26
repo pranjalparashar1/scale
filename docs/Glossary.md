@@ -137,11 +137,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
 | Receipt Protein Switch | The iPhone's own switch, between the paper and Export: puts a column with each food's protein on the receipt or takes it off; remembered | `#receipt-protein` in `index.html` |
 | Export Receipt Button | Under it: hands the receipt to the phone's share sheet as a picture | `#receipt-export-btn` in `index.html` |
-| Open Food | A logged food tapped on the Food List Page: it opens in place of its row, with its amount in the Amount Slide's panel, to type or turn; a tap anywhere else keeps the change | `#food-open` in `index.html`, `openFood` in `food.js` |
+| Open Food | A logged food tapped on the Food List Page: it opens in place of its row, with its amount in the Amount Slide's panel, to type or turn; only Done keeps the change | `#food-open` in `index.html`, `openFood` in `food.js` |
 | Open Food Meal Menu | The food's meal, which opens the four to choose from | `.drop-btn` in `#open-meal` in `index.html` |
 | Open Food Meal Popover | The menu that opens from it | `#open-meal-list` in `index.html` |
 | Open Food Meal Option | One meal in it, with a tick at the food's own | `.drop-option` in `index.html` |
-| Open Food Done Button | Closes the open food and keeps the change, as a tap elsewhere does | `#open-done-btn` in `index.html` |
+| Open Food Done Button | Closes the open food and keeps the change; a tap elsewhere closes it as it was | `#open-done-btn` in `index.html` |
 | Food Amount Sheet | One logged food, opened from Two Days, where a row has no room to open: a card with its amount, details and meal | `#amount-sheet` in `index.html` |
 | Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#open-delete-btn` and `#amount-delete-btn` in `index.html` |
 | Amount Numeric Input | The amount in grams, millilitres or pieces, the large number in the panel; a tap on it types | `#set-input`, `#amount-input` and `#open-input` in `index.html` |
