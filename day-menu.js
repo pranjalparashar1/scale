@@ -172,7 +172,7 @@ export function mountDayMenu(menu, page, app) {
   const title = menu.querySelector('.day-menu-title');
   const undoBtn = menu.querySelector('.day-menu-undo');
   const big = menu.querySelector('.day-menu-reading b');
-  const rows = [...menu.querySelectorAll('.day-row[data-kind]')];
+  const rows = [...menu.querySelectorAll('.day-row[data-kind]:not(.is-photos)')];
   const photoBtns = [...menu.querySelectorAll('.day-photo')];
   const ground = menu.querySelector('.day-menu-ground');
   const reading = menu.querySelector('.day-menu-reading');
@@ -329,7 +329,7 @@ export function mountDayMenu(menu, page, app) {
   /* A row opens in its place, as a tapped food does: what sets it stands under it, and the rows after it
      make room. Tapped again, or as another opens, it closes. */
   function renderPanel() {
-    if (!openKind) return;
+    if (!openKind || openKind === 'photos') return;
     panels[openKind].querySelector('.day-panel-clear').hidden = !app.canClear(day, openKind);
     if (openKind === 'sleep') strip.show(values.bed, values.wake);
   }
@@ -339,7 +339,7 @@ export function mountDayMenu(menu, page, app) {
     openKind = kind;
     menu.classList.toggle('has-open', kind !== null);
     for (const [name, panel] of Object.entries(panels)) {
-      const row = rows.find((r) => r.dataset.kind === name);
+      const row = menu.querySelector(`.day-row[data-kind="${name}"]`);
       panel.hidden = name !== kind;
       row.classList.toggle('is-open', name === kind);
       row.querySelector('.day-row-open').setAttribute('aria-expanded', String(name === kind));
@@ -374,7 +374,7 @@ export function mountDayMenu(menu, page, app) {
   }
 
   for (const [kind, panel] of Object.entries(panels)) {
-    panel.querySelector('.day-panel-clear').addEventListener('click', () => {
+    panel.querySelector('.day-panel-clear')?.addEventListener('click', () => {
       if (openKind !== kind) return;
       strip.letGo();
       const cleared = app.clear(day, kind);
@@ -461,6 +461,9 @@ export function mountDayMenu(menu, page, app) {
     row.querySelector('.day-row-open').addEventListener('click', () => edit(kind));
     row.querySelector('.day-row-log').addEventListener('click', () => log(kind));
   }
+
+  menu.querySelector('.is-photos .day-row-open').addEventListener('click', () => toggle('photos'));
+  panels.photos.querySelector('.lapse-btn').addEventListener('click', app.openLapse);
 
   for (const btn of photoBtns) {
     btn.addEventListener('click', () => {
