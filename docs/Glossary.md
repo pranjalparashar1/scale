@@ -55,15 +55,16 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
 | Day Menu Cross | Grey round cross at the top right; closes the menu and leaves the day's weight, sleep and calories as they were when it opened | `.day-menu-cross` in `index.html` |
-| Day Menu Row | Weight, Sleep, Calories or Photos in the Day Menu; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu; Calories only shows its value, with "From the food log" under its name, on a day with foods | `.day-row` in `index.html` |
+| Day Menu Row | Weight, Sleep, Calories, Steps or Photos in the Day Menu; a tap on Steps brings up the iPhone's keyboard; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu; Calories only shows its value, with "From the food log" under its name, on a day with foods | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
 | Night Strip | The night as a blue strip with a moon and a sun to drag, or its middle to move both; held still, it stretches round the finger; behind it, in grey, the length of the sleep target | `.night-strip` in `index.html`, `night-strip.js` |
 | Day Menu Open Ruler | The ruler of the open Weight or Calories row, the same as for a slide | `.day-ruler` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Calories Line | Over the open Calories row's ruler: how far the day is from the target | `.day-panel-line` in `index.html`, written by `lineFor` in `app.js` |
-| Day Menu Type Button | On an open Weight or Calories row: brings up the iPhone's keyboard, and reads Done while it is up | `.day-panel-type` in `index.html` |
+| Day Menu Type Button | On an open Weight or Calories row: brings up the iPhone's keyboard, and reads Done while it is up; under Steps it always reads Done | `.day-panel-type` in `index.html` |
 | Day Menu Weight Input | The weight in its row while it is typed on the iPhone's keyboard | `.day-typed` in `index.html`, `type` in `day-menu.js` |
 | Day Menu Calories Input | The same for calories | `.day-typed` in `index.html` |
+| Day Menu Steps Input | The day's steps in their row while they are typed | `.day-typed` in `index.html` |
 | Day Menu Time Input | The iPhone's own time field, unseen over "Set bedtime" and "Set wake-up" in the open Sleep row; a tap opens its wheel | `.day-time` in `index.html` |
 | Day Menu Clear Button | Takes the open row's value off that day; the title then offers Undo | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
@@ -269,6 +270,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
 | Increase Sleep Target Button | Raises the sleep target by 15 minutes, up to 12h | `#sleep-target-inc` in `index.html` |
+| Height Setting | Settings row for the owner's height | `.setting-row` in `index.html` |
+| Height Input | The height as a number typed on the iPhone's keyboard: one for centimeters, or one for feet and one for inches | `#height-field` in `index.html`, `keepHeight` in `app.js` |
+| Height Unit Switch | Two-part switch beside the height; shows the same height in the other unit | `#height-unit` in `index.html` |
+| Height Unit Button | cm or ft on that switch | `#height-unit .seg-btn` in `index.html` |
 | Backup Setting | Save a backup row, with the day of the last backup | `.setting-row` in `index.html` |
 | Save Backup Button | Makes one file with every number and photo and opens the share sheet | `#backup-btn` in `index.html` |
 | Restore Setting | Restore from backup row | `.setting-row` in `index.html` |

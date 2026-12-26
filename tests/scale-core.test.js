@@ -45,6 +45,9 @@ import {
   sanitizeEntries,
   sanitizeSettings,
   mergeMissingEntries,
+  mergeSettings,
+  parseHeight,
+  toFeet,
   splitWeightRuns,
   upsertEntry,
   PHOTO_KINDS,
@@ -166,13 +169,15 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, burnGap: 500 });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, burnGap: 500, heightCm: null, heightUnit: 'cm' });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
     calendarView: 'calories',
     graphDays: 14,
     burnGap: 500,
+    heightCm: null,
+    heightUnit: 'cm',
   });
 });
 
@@ -182,6 +187,34 @@ test('1.88.0: how far under the burn to eat is kept in whole 50s from 0 to 1,000
   assert.equal(sanitizeSettings({ burnGap: -200 }).burnGap, 0);
   assert.equal(sanitizeSettings({ burnGap: 5000 }).burnGap, 1000);
   for (const bad of [undefined, null, '300', NaN]) assert.equal(sanitizeSettings({ burnGap: bad }).burnGap, 500);
+});
+
+test('1.179.0: a height reads the same whichever unit it was typed in', () => {
+  assert.deepEqual(toFeet(180), { ft: 5, inch: 11 });
+  assert.deepEqual(toFeet(182.5), { ft: 6, inch: 0 }, 'never 5 ft 12 in');
+  assert.deepEqual(parseHeight('cm', { cm: '180' }), { status: 'ok', heightCm: 180 });
+  assert.deepEqual(parseHeight('ft', { ft: '6', inch: '' }), { status: 'ok', heightCm: 182.9 });
+  for (let inches = 36; inches <= 98; inches += 1) {
+    const typed = { ft: String(Math.floor(inches / 12)), inch: String(inches % 12) };
+    const { ft, inch } = toFeet(parseHeight('ft', typed).heightCm);
+    assert.deepEqual({ ft: String(ft), inch: String(inch) }, typed);
+  }
+  assert.equal(parseHeight('cm', { cm: ' ' }).status, 'empty');
+  for (const cm of ['89', '251', '1.8', 'tall']) assert.equal(parseHeight('cm', { cm }).status, 'invalid', cm);
+  for (const [ft, inch] of [['5', '12'], ['', '11'], ['9', '0'], ['2', '11']]) assert.equal(parseHeight('ft', { ft, inch }).status, 'invalid');
+});
+
+test('1.179.0: a height is kept in the settings, and a restore fills in only a missing one', () => {
+  assert.equal(sanitizeSettings({ heightCm: 180.34 }).heightCm, 180.3);
+  for (const bad of ['180', 20, 900, NaN, null]) assert.equal(sanitizeSettings({ heightCm: bad }).heightCm, null);
+  assert.equal(sanitizeSettings({ heightUnit: 'ft' }).heightUnit, 'ft');
+  assert.equal(sanitizeSettings({ heightUnit: 'm' }).heightUnit, 'cm');
+  const phone = sanitizeSettings({ calorieTarget: 1800 });
+  const backup = sanitizeSettings({ calorieTarget: 2200, heightCm: 170, heightUnit: 'ft' });
+  assert.deepEqual(mergeSettings(phone, backup, false), { ...phone, heightCm: 170, heightUnit: 'ft' });
+  assert.deepEqual(mergeSettings({ ...phone, heightCm: 165 }, backup, false), { ...phone, heightCm: 165 });
+  assert.deepEqual(mergeSettings(phone, backup, true), backup);
+  assert.equal(mergeSettings({ ...phone, heightCm: 165 }, phone, true).heightCm, 165);
 });
 
 test('the sleep target keeps whole quarter hours between 4 and 12', () => {
@@ -616,4 +649,18 @@ test('1.166.1: the ripple crosses the month quicker the more days change', () =>
   assert.deepEqual([8, 14, 15, 22, 31].map(ms), [184, 160, 157, 143, 131]);
   // Never slower with one more day, and never a flash: a full month still takes over 100 ms
   for (let n = 1; n <= 31; n += 1) assert.ok(rippleCrossMs(n) <= rippleCrossMs(n - 1) && rippleCrossMs(n) > 100);
+});
+
+test('1.180.0: steps are read, kept beside the rest of the day, and restored where missing', () => {
+  assert.deepEqual(parseLogInput('steps', '12,345'), { status: 'ok', patch: { steps: 12345 } });
+  assert.equal(parseLogInput('steps', '200001').status, 'invalid');
+  assert.equal(parseLogInput('steps', '80.5').status, 'invalid');
+  const day = '2026-12-25';
+  const both = upsertEntry({ [day]: { weightKg: 70 } }, day, { steps: 9000 });
+  assert.deepEqual(both[day], { weightKg: 70, steps: 9000 });
+  assert.deepEqual(upsertEntry({}, day, { steps: 9000 })[day], { steps: 9000 }, 'a day with steps alone is kept');
+  assert.deepEqual(upsertEntry({ [day]: { steps: 9000 } }, day, { steps: null }), {});
+  assert.deepEqual(upsertEntry({}, day, { steps: -1 }), {});
+  assert.deepEqual(mergeMissingEntries({ [day]: { weightKg: 70 } }, both).entries[day], both[day]);
+  assert.equal(mergeMissingEntries({ [day]: { steps: 1 } }, both).entries[day].steps, 1);
 });

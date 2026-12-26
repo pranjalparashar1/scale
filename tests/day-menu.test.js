@@ -11,8 +11,8 @@ const entries = {
 
 test('a row shows the day’s own reading, or the last one logged', () => {
   const { values, isKnown } = readDay(entries, '2026-01-02', targets);
-  assert.deepEqual(values, { weight: 70.1, calories: 2045, bed: 1385, wake: 365 });
-  assert.deepEqual(isKnown, { weight: true, calories: true, sleep: true });
+  assert.deepEqual(values, { steps: null, weight: 70.1, calories: 2045, bed: 1385, wake: 365 });
+  assert.deepEqual(isKnown, { weight: true, calories: true, sleep: true, steps: false });
   assert.equal(isLogged(entries['2026-01-02'], 'weight'), true);
   assert.equal(isLogged(entries['2026-01-02'], 'sleep'), false);
   assert.equal(isLogged(undefined, 'calories'), false);
@@ -20,8 +20,16 @@ test('a row shows the day’s own reading, or the last one logged', () => {
 
 test('before anything is logged the rulers start at the targets, and nothing is offered to log', () => {
   const { values, isKnown } = readDay({}, '2026-01-02', targets);
-  assert.deepEqual(values, { weight: 74, calories: 2100, bed: 23 * 60, wake: 7 * 60 });
-  assert.deepEqual(isKnown, { weight: false, calories: false, sleep: false });
+  assert.deepEqual(values, { weight: 74, calories: 2100, bed: 23 * 60, wake: 7 * 60, steps: null });
+  assert.deepEqual(isKnown, { weight: false, calories: false, sleep: false, steps: false });
+});
+
+test('1.180.0: steps are the day’s own, never the last day’s', () => {
+  const walked = { '2026-01-01': { steps: 8432 } };
+  assert.equal(readDay(walked, '2026-01-01', targets).values.steps, 8432);
+  assert.equal(readDay(walked, '2026-01-02', targets).values.steps, null);
+  assert.equal(isLogged(walked['2026-01-01'], 'steps'), true);
+  assert.deepEqual(patchFor('steps', { steps: 0 }), { steps: 0 });
 });
 
 test('every reading comes back from its place on the ruler as it was', () => {

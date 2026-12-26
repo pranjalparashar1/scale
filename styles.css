@@ -1873,6 +1873,11 @@ html[data-kbd] :focus-visible {
   caret-color: var(--accent);
 }
 
+/* The steps have no unit beside them */
+.day-typed input:only-child {
+  width: 8ch;
+}
+
 .day-typed input::placeholder {
   color: var(--text-muted);
 }
@@ -2935,6 +2940,78 @@ body {
   align-items: center;
   justify-content: center;
   color: var(--text);
+}
+
+/* The height and its unit, together as wide as a stepper, so the numbers in Settings share a column */
+.height-set {
+  display: grid;
+  grid-template-columns: 90px 82px;
+  gap: 8px;
+}
+
+.height-field {
+  display: flex;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+}
+
+/* Each label is as wide as its share of the tile, so a tap beside the number lands in it too */
+.height-field label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 44px;
+  font-size: calc(13px * var(--type-bar));
+  color: var(--text-dim);
+}
+
+.height-field[data-shows='cm'] [data-in='ft'],
+.height-field[data-shows='ft'] [data-in='cm'] {
+  display: none;
+}
+
+.height-field input {
+  width: calc(var(--digits) * 1ch + 2px);
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: right;
+  color: var(--text);
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+#height-cm {
+  --digits: 3;
+}
+
+#height-ft {
+  --digits: 1;
+}
+
+#height-in {
+  --digits: 2;
+}
+
+.height-field input::placeholder {
+  color: var(--text-muted);
+}
+
+.height-unit {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.height-unit .seg-thumb {
+  width: calc((100% - 6px) / 2);
+}
+
+.height-unit .seg-btn {
+  padding: 0;
+  font-size: calc(14px * var(--type-bar));
 }
 
 .setting-version-wrap {
