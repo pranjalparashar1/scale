@@ -9,6 +9,8 @@
   --surface: #0b0b0b;
   --surface-2: rgba(255, 255, 255, 0.06);
   --toast: #1c1c1c;
+  /* Every menu: halfway from the grey of the messages to black */
+  --menu: #0e0e0e;
   --panel: #131313;
   --surface-3: rgba(255, 255, 255, 0.12);
   /* The circle under the yellow plus: solid, as foods pass under it */
@@ -1016,7 +1018,7 @@ html[data-kbd] :focus-visible {
   --corner: var(--radius-button);
   position: absolute;
   border-radius: var(--corner);
-  background: var(--toast);
+  background: var(--menu);
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
@@ -1555,7 +1557,7 @@ html[data-kbd] :focus-visible {
   inset: 0;
   z-index: -1;
   border-radius: 16px;
-  background: var(--toast);
+  background: var(--menu);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
   transform-origin: 50% 0;
 }
@@ -1623,7 +1625,7 @@ html[data-kbd] :focus-visible {
   height: 116px;
   padding-top: 10px;
   border-radius: 16px 16px 0 0;
-  background: var(--toast);
+  background: var(--menu);
   text-align: center;
   visibility: hidden;
   opacity: 0;
