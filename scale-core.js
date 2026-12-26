@@ -756,6 +756,16 @@ export function detentRaw(value, anchor, zone) {
   return value + Math.sign(value - anchor) * zone;
 }
 
+// A fast finger covers more of a dial per px, like a pointer's acceleration: 1 x up to 0.6 px a ms, rising
+// to 10 x at 2.6 px a ms
+export function dialGain(speed) {
+  const fast = Math.max(0, Math.min(1, (speed - 0.6) / 2));
+  return 1 + 9 * fast * fast;
+}
+
+// How far a flick of a dial carries on: the finger's speed (a ms) times this
+export const DIAL_GLIDE_MS = 325;
+
 // Daily check-in photos are stored under one key per day and kind, such as 2026-12-22/body
 export const PHOTO_KINDS = Object.freeze(['body', 'face']);
 
