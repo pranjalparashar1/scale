@@ -392,8 +392,9 @@ export function mountDayMenu(menu, page, app) {
     const x = (box.left + box.right) / 2 - pageBox.left;
     const y = (box.top + box.bottom) / 2 - pageBox.top;
     const { offsetWidth: w, offsetHeight: h } = menu;
+    // Its sides stand where the days' do, 2 px inside the page's own edge
     const { paddingLeft, paddingRight } = getComputedStyle(page);
-    const left = Math.max(parseFloat(paddingLeft), Math.min(pageBox.width - parseFloat(paddingRight) - w, x - w / 2));
+    const left = Math.max(parseFloat(paddingLeft) + 2, Math.min(pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
     const reach = tile.offsetHeight / 2 + GAP;
     const isAbove = y - reach - h >= 0;
     const top = isAbove ? y - reach - h : Math.max(0, Math.min(pageBox.height - h - GAP, y + reach));
