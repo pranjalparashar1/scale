@@ -179,9 +179,17 @@ export function sanitizeOutlines(raw) {
       if (!Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite)) continue;
       places[name] = keepInside(p);
     }
-    if (outlinePath(kind, places)) clean[kind] = places;
+    if (!outlinePath(kind, places)) continue;
+    const tilt = cleanTilt(raw[kind].tilt);
+    clean[kind] = tilt ? { ...places, tilt } : places;
   }
   return clean;
+}
+
+// How the phone was held for the outline: [lean, roll] in degrees (level.js), since v1.171.0
+function cleanTilt(raw) {
+  const isSound = Array.isArray(raw) && raw.length === 2 && raw.every(Number.isFinite) && Math.abs(raw[0]) <= 90 && Math.abs(raw[1]) <= 180;
+  return isSound ? raw : null;
 }
 
 function keepInside([x, y]) {
@@ -238,7 +246,7 @@ export function mountOutline(app, photo, onLeave) {
   ui.loupe.height = LOUPE_PX * 2;
 
   let { own, off } = parseOutlines(app.read(OUTLINES_KEY));
-  let marking = null; // { kind, places, step } while an outline is being tapped
+  let marking = null; // { kind, places, step, tilt } while an outline is being tapped
   let finger = null; // { id, name, before, isNew, off } on the photo
 
   const draw = (kind, places) => shapes[kind].setAttribute('d', places ? outlinePath(kind, places) : standard[kind]);
@@ -369,8 +377,8 @@ export function mountOutline(app, photo, onLeave) {
   });
   ui.save.addEventListener('click', () => {
     if (!marking || finger) return;
-    const { kind, places } = marking;
-    if (!store(sanitizeOutlines({ ...own, [kind]: places }), off.filter((k) => k !== kind))) return;
+    const { kind, places, tilt } = marking;
+    if (!store(sanitizeOutlines({ ...own, [kind]: { ...places, tilt } }), off.filter((k) => k !== kind))) return;
     leave();
     onLeave(true);
   });
@@ -380,11 +388,14 @@ export function mountOutline(app, photo, onLeave) {
   return {
     has: (kind) => Boolean(own[kind]),
     isShown,
+    tilt: (kind) => own[kind]?.tilt ?? null,
+    setTilt: (kind, tilt) => store(sanitizeOutlines({ ...own, [kind]: { ...own[kind], tilt } })),
     // Between the owner's outline and the standard one; neither is lost
     swap: (kind) => store(own, isShown(kind) ? [...off, kind] : off.filter((k) => k !== kind)),
-    start(kind) {
+    // `tilt` is how the phone was held for the photo, if that is known
+    start(kind, tilt) {
       leave();
-      marking = { kind, places: {}, step: 0 };
+      marking = { kind, places: {}, step: 0, tilt };
       render();
     },
     leave,

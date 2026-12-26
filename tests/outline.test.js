@@ -76,3 +76,10 @@ test('1.94.0: a damaged record starts afresh, and only known places inside the p
   assert.deepEqual(off, ['body']);
   assert.deepEqual(sanitizeOutlines(undefined), {});
 });
+
+test('1.171.0: an outline keeps the angle the phone had, and a damaged one is left out', () => {
+  assert.deepEqual(sanitizeOutlines({ face: { ...FACE, tilt: [14.2, -1] } }).face.tilt, [14.2, -1]);
+  for (const tilt of [undefined, null, 14, [14], ['a', 1], [95, 0], [0, 200]]) assert.equal('tilt' in sanitizeOutlines({ face: { ...FACE, tilt } }).face, false);
+  assert.deepEqual(sanitizeOutlines({ face: { tilt: [14, 0] } }), {});
+  assert.equal(outlinePath('face', { ...FACE, tilt: [14, 0] }), outlinePath('face', FACE));
+});

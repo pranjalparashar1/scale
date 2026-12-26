@@ -1,10 +1,12 @@
 // Align: a live camera with a fixed outline to stand or fit into, one for the body and one for the face, so
-// each photo is taken from the same place. The owner can set the outline themselves (outline.js). The frame is only kept, on the phone, once "Use photo" is tapped.
+// each photo is taken from the same place, and a level that says when the phone is at the angle it had then (level.js). The owner can set the outline themselves (outline.js). The frame is only kept, on the phone, once "Use photo" is tapped.
 
+import { mountLevel } from './level.js';
 import { mountOutline } from './outline.js';
 
 const SHAPE = 3 / 4; // width to height, as the iPhone's own photos held upright
 const PREFS_KEY = 'scale.v1.align';
+const ASK_MOST_MS = 20000; // the camera starts by then, should the question about the tilt never be answered
 
 /* The rules, with no DOM */
 
@@ -34,7 +36,10 @@ export function readPrefs(text) {
   } catch {
     // Start afresh
   }
-  return { side: saved?.side === 'environment' ? 'environment' : 'user' };
+  return {
+    side: saved?.side === 'environment' ? 'environment' : 'user',
+    ...(saved?.noLevel === true && { noLevel: true }), // the owner said no to the tilt, so it isn't asked for each day
+  };
 }
 
 /* On screen. onDone runs once a photo is kept. */
@@ -58,6 +63,7 @@ export function mountAlign(app, onDone) {
     outlineLabel: $('align-outline-label'),
     outlineLast: $('align-outline-last'),
     outlineSwap: $('align-outline-swap'),
+    outlineLevel: $('align-outline-level'),
     posing: $('align-posing'),
     stopPosing: $('align-stop-posing'),
     mark: $('align-mark'),
@@ -73,6 +79,7 @@ export function mountAlign(app, onDone) {
   let isSaving = false;
   let frontId = null; // the normal front camera, once it had to be looked for
   let isPosing = false; // the next photo is for the owner's outline
+  let shotTilt = null; // how the phone was held for the shot on screen, or null
   let isShotOnStill = false; // the photo being tapped was just taken, so it can still be the day's
 
   // starting, live, taken, marking (the outline is tapped on a photo), paused (the picker is open, or iOS took
@@ -86,6 +93,24 @@ export function mountAlign(app, onDone) {
     showTitle();
   }
   const state = () => ui.stage.dataset.state;
+
+  // The angle of the owner's outline; upright for one without, and for the standard outline
+  const level = mountLevel(ui.stage, {
+    getAim() {
+      const [lean, roll] = (target && outline.isShown(target.kind) && outline.tilt(target.kind)) || [0, 0];
+      return { lean, roll };
+    },
+    isBack: () => !isMirrored,
+  });
+
+  // Has to be called straight from a tap
+  async function askForTilt() {
+    await level.ask();
+    if (level.isRefused() === Boolean(prefs.noLevel)) return;
+    prefs = { ...prefs, noLevel: level.isRefused() };
+    app.write(PREFS_KEY, JSON.stringify(prefs));
+    if (target) showOutlineChoices();
+  }
 
   function showTitle() {
     if (target) ui.title.textContent = isPosing || state() === 'marking' ? 'Your outline' : 'New photo';
@@ -193,13 +218,14 @@ export function mountAlign(app, onDone) {
       context.scale(-1, 1);
     }
     context.drawImage(video, x, y, w, h, 0, 0, canvas.width, canvas.height);
+    shotTilt = level.read();
     target.dateKey = app.todayKey(); // the camera may have been left open since yesterday
     ui.marked.hidden = true;
     ui.mark.hidden = false;
     setState('taken');
     if (isPosing) {
       setPosing(false);
-      mark(true);
+      mark(true, shotTilt);
     }
   }
 
@@ -220,9 +246,9 @@ export function mountAlign(app, onDone) {
     setState('taken');
   });
 
-  function mark(isShot) {
+  function mark(isShot, tilt) {
     isShotOnStill = isShot;
-    outline.start(target.kind);
+    outline.start(target.kind, tilt);
     setState('marking');
   }
 
@@ -246,13 +272,15 @@ export function mountAlign(app, onDone) {
     ui.outlineLast.hidden = !lastPhoto();
     ui.outlineSwap.hidden = !outline.has(kind);
     ui.outlineSwap.textContent = outline.isShown(kind) ? 'Show the standard outline' : 'Show my own outline';
+    ui.outlineLevel.hidden = !prefs.noLevel;
   }
 
   async function markLastPhoto() {
     const mine = target;
     let picture = null;
+    let record = null;
     try {
-      const record = await app.readPhoto(lastPhoto());
+      record = await app.readPhoto(lastPhoto());
       picture = await createImageBitmap(new Blob([record.bytes], { type: record.type || 'image/jpeg' }));
     } catch {
       if (target === mine) app.say('That photo couldn’t be opened. Take a new one.');
@@ -271,7 +299,13 @@ export function mountAlign(app, onDone) {
     context.imageSmoothingQuality = 'high';
     context.drawImage(picture, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
     picture.close();
-    mark(false);
+    mark(false, record.tilt);
+  }
+
+  async function turnOnLevel() {
+    await askForTilt();
+    // iOS gives the same answer until the app is closed
+    if (level.isRefused()) app.say('Close Scale and open it again, then turn on the level.');
   }
 
   app.attachDropdown(ui.outlineMenu, {
@@ -281,6 +315,8 @@ export function mountAlign(app, onDone) {
         setPosing(true);
       } else if (choice === 'last') {
         markLastPhoto();
+      } else if (choice === 'level') {
+        turnOnLevel();
       } else {
         outline.swap(target.kind);
         showOutlineChoices();
@@ -289,13 +325,13 @@ export function mountAlign(app, onDone) {
   });
   // With nothing to choose between, straight on to the photo
   ui.outlineMenu.addEventListener('click', (e) => {
-    if (lastPhoto() || outline.has(target.kind)) return;
+    if (lastPhoto() || outline.has(target.kind) || prefs.noLevel) return;
     e.stopPropagation();
     setPosing(true);
   }, { capture: true });
   ui.stopPosing.addEventListener('click', () => setPosing(false));
   ui.mark.addEventListener('click', () => {
-    if (state() === 'taken' && !isSaving) mark(true);
+    if (state() === 'taken' && !isSaving) mark(true, shotTilt);
   });
 
   async function keep() {
@@ -307,7 +343,11 @@ export function mountAlign(app, onDone) {
       const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', app.photoQuality); });
       if (!blob) throw new Error('Photo could not be encoded');
       const record = { bytes: await blob.arrayBuffer(), type: 'image/jpeg', width: canvas.width, height: canvas.height, savedAt: Date.now() };
-      if (await app.savePhoto(kind, dateKey, record)) onDone();
+      if (shotTilt) record.tilt = shotTilt;
+      if (!(await app.savePhoto(kind, dateKey, record))) return;
+      // An outline from before the level takes its angle from the first photo kept in it
+      if (shotTilt && outline.isShown(kind) && !outline.tilt(kind)) outline.setTilt(kind, shotTilt);
+      onDone();
     } finally {
       isSaving = false;
     }
@@ -320,12 +360,27 @@ export function mountAlign(app, onDone) {
     outline.leave();
     setPosing(false);
     showOutlineChoices();
-    if (isNew || state() !== 'live') startCamera();
+    level.turnOn();
+    if (!isNew) {
+      if (state() !== 'live') startCamera();
+      return;
+    }
+    if (prefs.noLevel) {
+      startCamera();
+      return;
+    }
+    // One question at a time: the camera's comes after this one
+    setState('starting');
+    const mine = target;
+    Promise.race([askForTilt(), new Promise((resolve) => { setTimeout(resolve, ASK_MOST_MS); })]).then(() => {
+      if (target === mine && state() === 'starting') startCamera();
+    });
   }
 
   function close() {
     if (!target) return;
     target = null;
+    level.turnOff();
     outline.leave();
     setPosing(false);
     stopCamera();

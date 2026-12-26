@@ -803,7 +803,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.170.6</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.171.0</button>
       </div>
     </section>
     </div>
@@ -869,10 +869,15 @@
             <g class="align-outline align-outline-face"><use href="#outline-face" /><use href="#outline-face" /></g>
             <g id="outline-dots" class="outline-dots"></g>
           </svg>
+          <div class="align-level" aria-hidden="true" data-part="Camera Level">
+            <div class="align-level-line is-fixed"></div>
+            <div id="align-level-lines" class="align-level-line"></div>
+          </div>
           <canvas id="align-still" class="align-still" aria-hidden="true"></canvas>
           <div id="outline-pad" class="outline-pad" data-part="Outline Pad">
             <canvas id="outline-loupe" class="outline-loupe" aria-hidden="true" data-part="Loupe"></canvas>
           </div>
+          <p id="align-hint" class="align-hint" data-part="Level Hint"></p>
           <p id="align-posing" class="align-posing" role="status" hidden>Stand as you usually do and take a photo. Then you tap your outline on it.</p>
           <div id="align-problem" class="align-problem" hidden>
             <p id="align-problem-text" role="status"></p>
@@ -898,6 +903,7 @@
                 <button class="drop-option" type="button" data-value="new" data-part="Outline Option">Take a new photo</button>
                 <button id="align-outline-last" class="drop-option" type="button" data-value="last" data-part="Outline Option">Use my last photo</button>
                 <button id="align-outline-swap" class="drop-option" type="button" data-value="swap" data-part="Outline Option">Show the standard outline</button>
+                <button id="align-outline-level" class="drop-option" type="button" data-value="level" data-part="Outline Option" hidden>Turn on the level</button>
               </div>
             </div>
             <button id="align-stop-posing" class="primary-btn is-quiet align-more" type="button" data-part="Cancel Outline Button" hidden>Cancel</button>
