@@ -490,7 +490,7 @@ html[data-kbd] :focus-visible {
   color: var(--over);
 }
 
-.log-number-btn.is-pressed {
+.log-number-btn.is-pressed:not([aria-disabled='true']) {
   opacity: 0.6;
 }
 
