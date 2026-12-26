@@ -151,7 +151,7 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
       viewed: yearShown === year ? month : null,
       today,
       last: last(),
-      calorieTarget: app.persisted.settings.calorieTarget,
+      calorieTarget: app.dayTarget,
     });
     title.textContent = String(yearShown);
     title.setAttribute('aria-label', `${yearShown}, back to ${buildCalendarMonth({}, year, month, today).title}`);
@@ -166,7 +166,7 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
       drawYear(today);
       return;
     }
-    const { cells, title: name } = buildCalendarMonth(app.persisted.entries, year, month, today, app.persisted.settings.calorieTarget);
+    const { cells, title: name } = buildCalendarMonth(app.persisted.entries, year, month, today, app.dayTarget);
     const days = cells.filter((cell) => cell.inMonth);
     title.textContent = name.replace(` ${today.slice(0, 4)}`, '');
     title.setAttribute('aria-label', `${name}, show the whole year`);

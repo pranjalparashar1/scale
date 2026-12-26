@@ -436,15 +436,15 @@ export function getGraphWindow({ todayKey, viewYear, viewMonth, selectedKey = nu
 }
 
 /* The bars under the graph: one for each day up to 100 days, then one for each 7 days, 28 or 91, so
-   there is always room to tell them apart. A bar for several days is the average of those logged. */
+   there is always room to tell them apart. A bar for several days is the average of those logged, and so is its target. */
 const BAR_DAYS = [1, 7, 28, 91];
 const BARS_MOST = 100;
 
 // Counts back from the last day, so the newest bar is always a full one. days: buildWeightSeries' days.
 export function groupBars(days) {
   const size = BAR_DAYS.find((s) => days.length / s <= BARS_MOST) ?? BAR_DAYS[BAR_DAYS.length - 1];
-  const average = (group, field) => {
-    const logged = group.filter((d) => d[field] !== null);
+  const average = (group, field, logs = field) => {
+    const logged = group.filter((d) => d[logs] !== null);
     return logged.length > 0 ? logged.reduce((sum, d) => sum + d[field], 0) / logged.length : null;
   };
   const bars = [];
@@ -453,7 +453,7 @@ export function groupBars(days) {
     // A few days left over at the start join the bar beside them
     if (start < size / 2) start = 0;
     const group = days.slice(start, end);
-    bars.unshift({ from: start, to: end - 1, calories: average(group, 'calories'), sleepHours: average(group, 'sleepHours') });
+    bars.unshift({ from: start, to: end - 1, calories: average(group, 'calories'), calorieTarget: average(group, 'calorieTarget', 'calories'), sleepHours: average(group, 'sleepHours') });
     end = start;
   }
   return { size, bars };
@@ -502,6 +502,9 @@ export function parseLogInput(mode, text) {
   return num >= 20 && num <= 400 ? { status: 'ok', patch: { weightKg: roundTo(num, 2) } } : invalid;
 }
 
+// A calorie target is one number for every day, or a function that gives each day's own
+const targetOf = (calorieTarget, dateKey) => (typeof calorieTarget === 'function' ? calorieTarget(dateKey) : calorieTarget);
+
 export function buildWeightSeries(entries, endDateKey, dayCount = DEFAULT_SETTINGS.graphDays, calorieTarget = DEFAULT_SETTINGS.calorieTarget) {
   const startKey = addDays(endDateKey, -(dayCount - 1));
   const days = [];
@@ -517,7 +520,8 @@ export function buildWeightSeries(entries, endDateKey, dayCount = DEFAULT_SETTIN
     const weightKg = typeof entry?.weightKg === 'number' ? entry.weightKg : null;
     const calories = typeof entry?.calories === 'number' ? entry.calories : null;
     const sleepHours = typeof entry?.sleepHours === 'number' ? entry.sleepHours : null;
-    const calorieStatus = getCalorieStatus(calories, calorieTarget);
+    const target = targetOf(calorieTarget, dateKey);
+    const calorieStatus = getCalorieStatus(calories, target);
 
     if (weightKg !== null) {
       loggedWeightCount += 1;
@@ -534,6 +538,7 @@ export function buildWeightSeries(entries, endDateKey, dayCount = DEFAULT_SETTIN
       weightKg,
       calories,
       sleepHours,
+      calorieTarget: target,
       calorieStatus,
     });
   }
@@ -586,7 +591,8 @@ export function buildCalendarMonth(
     const isFuture = dateKey > todayKey;
     const entry = entries?.[dateKey];
     const calories = typeof entry?.calories === 'number' ? entry.calories : null;
-    const status = getCalorieStatus(calories, calorieTarget);
+    const target = targetOf(calorieTarget, dateKey);
+    const status = getCalorieStatus(calories, target);
     const sleepHours = typeof entry?.sleepHours === 'number' ? entry.sleepHours : null;
     const sleepStatus = getSleepStatus(sleepHours, sleepTargetHours);
 
@@ -598,7 +604,7 @@ export function buildCalendarMonth(
       isFuture,
       calories,
       status,
-      calorieColour: calorieColour(calories, calorieTarget),
+      calorieColour: calorieColour(calories, target),
       sleepHours,
       sleepStatus,
       sleepColour: sleepTileColour(sleepHours, sleepTargetHours),
