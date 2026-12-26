@@ -3,14 +3,14 @@
 // day's two photos. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
 import { createNightStrip } from './night-strip.js';
-import { createNumberPad } from './number-pad.js';
-import { DIAL_GLIDE_MS, MINUTES_PER_DAY, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep } from './scale-core.js';
+import { DIAL_GLIDE_MS, MINUTES_PER_DAY, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep, parseLogInput } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
 const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the day and its menu
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
 const SAID_MS = 4000; // how long the top says what was saved, with Undo beside it
 
 /* The rules, with no DOM. A place on a ruler is counted in lines, and one line is a step of the reading. */
@@ -30,8 +30,10 @@ export function lineAt(at, anchor, min, max) {
   return Math.max(min, Math.min(max, Math.round(at)));
 }
 
-const NAMES = { weight: ['weight'], sleep: ['bed', 'wake'], calories: ['calories'] }; // the values each row holds
 const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', calories: 'calories' };
+// As a time field holds it: 23:05
+const fieldTime = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
+const REFUSED = { weight: 'Enter 20 to 400 kg.', calories: 'Enter 0 to 25,000 kcal.' }; // said to a typed number that can't be stored
 export const isLogged = (entry, kind) => typeof entry?.[FIELDS[kind]] === 'number';
 
 // What the rows show: the day's own reading, or else the last one, and which of them were ever logged
@@ -178,6 +180,7 @@ export function mountDayMenu(menu, page, app) {
   const ground = menu.querySelector('.day-menu-ground');
   const reading = menu.querySelector('.day-menu-reading');
   const panels = Object.fromEntries([...menu.querySelectorAll('.day-panel')].map((el) => [el.dataset.panel, el]));
+  const rowOf = (kind) => rows.find((row) => row.dataset.kind === kind);
   const partOf = (name) => menu.querySelector(`[data-at="${name}"]`);
 
   let day = null; // the day it is open for
@@ -190,10 +193,12 @@ export function mountDayMenu(menu, page, app) {
   let live = null; // the ruler in view: 'weight', 'calories', 'bed' or 'wake'
   let hasMoved = false; // whether the slide brought another value
   let openKind = null; // the row that is open
+  let isRaised = false; // the menu stands higher than its place, for the keyboard
   let spot = null; // where the day is on the page: { x, y, reach, isAbove, top }
   let isSetting = false; // the ruler of an open row is under a finger, or glides after one
   let isSet = false; // and has brought another value
-  let typedKind = null; // the row with a number typed but not saved yet
+  let typing = null; // what the iPhone's keyboard or time wheel is on: { kind, name, input, before, isChanged, isRefused }
+  let hasKeyboard = false; // whether that is the keyboard, which covers the lower part of the screen
   let undo = null; // takes the last save back, while the top offers it
   let said = ''; // what the top says was saved
   let saidTimer = 0;
@@ -220,6 +225,7 @@ export function mountDayMenu(menu, page, app) {
       renderLive();
       if (hasMoved) save(kind);
       else render();
+      if (isRaised) rearrange(() => {}); // the slide put the keyboard away; the row stayed under the finger
     },
   });
 
@@ -275,33 +281,113 @@ export function mountDayMenu(menu, page, app) {
     save(kind);
   }
 
-  const padBox = menu.querySelector('.number-pad');
-  const pad = createNumberPad(padBox, {
-    value: (name) => values[name],
-    last: () => opened.weight,
-    typed(name, value) {
-      typedKind = openKind;
-      values[name] = value;
-      renderRow(openKind);
-      renderLine();
-    },
-    moved: () => renderRow(openKind),
-    saved: () => saveTyped(),
-    done: () => toggle(openKind),
-  });
+  /* Typing, with the iPhone's own keyboard for a weight or calories and its own wheel for a time. The value
+     follows every key; it is saved once the keyboard or the wheel is put away. */
+  function begin(kind, name, input) {
+    ruler.settle();
+    openRulers[kind]?.settle();
+    typing = { kind, name, input, before: { ...values }, isChanged: false, isRefused: false };
+  }
+
+  // A value from the keys or the wheel, or null for none, which is what it was before
+  function take(value, isRefused = false) {
+    const { kind, name, before } = typing;
+    values[name] = value ?? before[name];
+    typing.isRefused = isRefused;
+    typing.isChanged = value !== null && value !== before[name];
+    renderRow(kind);
+    renderPanel();
+    renderTitle();
+  }
 
   // A number that can't be stored is put back, and the menu says why
-  function saveTyped() {
-    if (!typedKind) return;
-    const kind = typedKind;
-    typedKind = null;
-    const problem = app.problemWith(kind, values[kind]);
-    if (!problem) {
+  function keepTyped() {
+    if (!typing) return;
+    const { kind, isChanged, isRefused } = typing;
+    Object.assign(typing, { isChanged: false, isRefused: false });
+    if (isRefused) {
+      offer({ undo: null, message: REFUSED[kind] });
+      render();
+    } else if (isChanged) {
       save(kind);
-      return;
     }
-    offer({ undo: null, message: problem });
-    render();
+    typing.before = { ...values };
+  }
+
+  function endTyping() {
+    if (!typing) return;
+    keepTyped();
+    const { input } = typing;
+    typing = null;
+    hasKeyboard = false;
+    input.blur();
+  }
+
+  const fields = Object.fromEntries(['weight', 'calories'].map((kind) => {
+    const input = rowOf(kind).querySelector('.day-typed input');
+    input.addEventListener('input', () => {
+      if (!typing) return;
+      const read = parseLogInput(kind, input.value);
+      take(read.status === 'ok' ? Object.values(read.patch)[0] : null, read.status === 'invalid');
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') input.blur();
+    });
+    input.addEventListener('blur', () => {
+      if (typing?.input !== input) return;
+      rearrange(() => {
+        endTyping();
+        showField(kind, false);
+        render();
+      });
+    });
+    return [kind, input];
+  }));
+
+  function showField(kind, isOn) {
+    const [row, button] = [rowOf(kind), panels[kind].querySelector('.day-panel-type')];
+    row.classList.toggle('is-typing', isOn);
+    row.querySelector('.day-typed').hidden = !isOn;
+    button.classList.toggle('is-done', isOn);
+    button.textContent = isOn ? 'Done' : 'Type it';
+  }
+
+  function type(kind) {
+    const input = fields[kind];
+    begin(kind, kind, input);
+    hasKeyboard = true;
+    input.value = '';
+    input.placeholder = kind === 'weight' ? values.weight.toFixed(2) : formatCalories(values.calories);
+    rearrange(() => {
+      showField(kind, true);
+      render();
+    });
+    input.focus({ preventScroll: true }); // within the tap, or the iPhone brings up no keyboard
+  }
+
+  const timeFields = [...menu.querySelectorAll('[data-time]')];
+  for (const input of timeFields) {
+    const name = input.dataset.time;
+    input.addEventListener('focus', () => {
+      strip.letGo();
+      begin('sleep', name, input);
+      renderRow('sleep');
+    });
+    input.addEventListener('input', () => {
+      if (typing?.input !== input) return;
+      const [hour, minute] = input.value.split(':').map(Number);
+      take(input.value === '' ? null : hour * 60 + minute);
+      if (input.value === '') input.value = fieldTime(values[name]); // the wheel's own Reset
+    });
+    input.addEventListener('blur', () => {
+      if (typing?.input !== input) return;
+      endTyping();
+      render();
+    });
+    // With a mouse, a tap on the field opens nothing by itself
+    input.addEventListener('click', () => {
+      if (matchMedia('(pointer: fine)').matches) input.showPicker?.();
+    });
   }
 
   // Whatever was being set in the open row is kept, wherever a glide or the typing has got to
@@ -311,20 +397,8 @@ export function mountDayMenu(menu, page, app) {
       openRulers[kind].settle();
       endSetting(kind);
     }
-    saveTyped();
-  }
-
-  function setTyping(isOn, first) {
-    const panel = panels[openKind];
-    padBox.hidden = !isOn;
-    for (const tool of panel.querySelectorAll('.day-tool')) tool.hidden = isOn;
-    panel.querySelector('.day-panel-type').textContent = isOn ? 'Use the slider' : 'Type it';
-    if (isOn) {
-      panel.querySelector('.day-panel-foot').before(padBox);
-      pad.open(NAMES[openKind], first);
-    } else {
-      pad.close();
-    }
+    if (hasKeyboard) showField(typing.kind, false);
+    endTyping();
   }
 
   function renderReading() {
@@ -341,14 +415,14 @@ export function mountDayMenu(menu, page, app) {
   }
 
   function renderRow(kind) {
-    const row = rows.find((r) => r.dataset.kind === kind);
+    const row = rowOf(kind);
     const logged = isLogged(app.entries()[day], kind);
     row.classList.toggle('is-new', !logged);
     if (kind === 'sleep') {
       partOf('bed').innerHTML = clockMarkup(values.bed);
       partOf('wake').innerHTML = clockMarkup(values.wake);
     } else {
-      partOf(kind).textContent = logged || isKnown[kind] || live === kind || isSet || typedKind === kind ? say[kind]() : 'Not logged';
+      partOf(kind).textContent = logged || isKnown[kind] || live === kind || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
     }
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
@@ -361,14 +435,14 @@ export function mountDayMenu(menu, page, app) {
     const add = row.querySelector('.day-row-log');
     add.hidden = logged || !isKnown[kind];
     add.setAttribute('aria-label', `Log ${name.toLowerCase()} as ${text}`);
-    for (const each of NAMES[kind]) partOf(each).classList.toggle('is-typing', pad.name() === each);
-    const typed = NAMES[kind].includes(pad.name()) && pad.typed();
-    if (typed) partOf(pad.name()).innerHTML = typed.half ? `${typed.text}<small class="clock-half">\u00a0${typed.half}</small>` : typed.text;
+    if (kind === 'sleep') for (const each of ['bed', 'wake']) partOf(each).classList.toggle('is-typing', typing?.name === each);
+    // What the wheel opens on
+    if (kind === 'sleep') for (const input of timeFields) if (typing?.input !== input) input.value = fieldTime(values[input.dataset.time]);
   }
 
   function renderTitle() {
-    title.textContent = said || formatRelativeDay(day, app.todayKey());
-    undoBtn.hidden = !undo;
+    title.textContent = (!typing?.isChanged && said) || formatRelativeDay(day, app.todayKey());
+    undoBtn.hidden = !undo && !typing?.isChanged;
   }
 
   function renderPhotos() {
@@ -429,11 +503,15 @@ export function mountDayMenu(menu, page, app) {
 
   undoBtn.addEventListener('click', () => {
     ruler.settle();
-    typedKind = null;
+    if (typing?.isChanged) { // what is being typed comes first
+      typing.input.value = '';
+      take(null);
+      return;
+    }
     undo?.();
     forgetUndo();
-    if (pad.isOpen()) pad.open(NAMES[openKind], pad.name());
     render();
+    if (typing) typing.before = { ...values };
   });
 
   // The cross leaves the day as it was when the menu opened, however much was changed since. The photos stay.
@@ -465,14 +543,21 @@ export function mountDayMenu(menu, page, app) {
     line.hidden = line.textContent === '';
   }
 
+  // The tap that opened the row can end on what has just moved under the finger, and would open the wheel
+  function settleUnderFinger(foot) {
+    if (!foot) return;
+    foot.inert = true;
+    setTimeout(() => { foot.inert = false; }, 350);
+  }
+
   function setOpen(kind) {
     finishPanel();
-    if (pad.isOpen()) setTyping(false);
     openKind = kind;
     menu.classList.toggle('has-open', kind !== null);
     for (const [name, panel] of Object.entries(panels)) {
       const row = menu.querySelector(`.day-row[data-kind="${name}"]`);
       panel.hidden = name !== kind;
+      if (name === kind) settleUnderFinger(panel.querySelector('.day-panel-foot'));
       row.classList.toggle('is-open', name === kind);
       row.querySelector('.day-row-open').setAttribute('aria-expanded', String(name === kind));
     }
@@ -510,39 +595,33 @@ export function mountDayMenu(menu, page, app) {
       if (openKind !== kind) return;
       strip.letGo();
       openRulers[kind]?.settle();
-      typedKind = null;
-      const cleared = app.clear(day, kind);
-      if (cleared) offer(cleared);
-      if (pad.isOpen()) pad.open(NAMES[kind]);
-      render();
-    });
-    panel.querySelector('.day-panel-type')?.addEventListener('click', () => {
-      if (openKind !== kind) return;
+      if (typing) typing.isChanged = typing.isRefused = false; // cleared too, so not saved
       rearrange(() => {
         finishPanel();
-        setTyping(!pad.isOpen());
+        const cleared = app.clear(day, kind);
+        if (cleared) offer(cleared);
         render();
       });
     });
+    panel.querySelector('.day-panel-type')?.addEventListener('click', () => {
+      if (openKind !== kind) return;
+      if (typing) fields[kind].blur();
+      else type(kind);
+    });
   }
+  // A button pressed while typing must not put the keyboard away before it hears of the tap
+  menu.addEventListener('mousedown', (e) => {
+    if (e.target.closest('button')) e.preventDefault();
+  });
   // What closes as it is tapped must not count as a tap beside the menu
   menu.addEventListener('click', (e) => e.stopPropagation());
 
-  // x: where the finger was. While the night is typed, a tap on one of its times goes to that one
-  function edit(kind, x = null) {
-    const [bed, wake] = ['bed', 'wake'].map((name) => partOf(name).parentElement.getBoundingClientRect().left);
-    if (kind === 'sleep' && openKind === kind && pad.isOpen() && x !== null && x > bed) {
-      pad.open(NAMES.sleep, x > wake ? 'wake' : 'bed');
-      renderRow(kind);
-      return;
-    }
-    toggle(kind);
-  }
-
   function log(kind) {
     ruler.settle();
-    finishPanel();
-    save(kind);
+    rearrange(() => {
+      finishPanel();
+      save(kind);
+    });
   }
 
   function startSlide(row, x) {
@@ -596,13 +675,13 @@ export function mountDayMenu(menu, page, app) {
           ruler.end(isCancelled);
         } else if (!isCancelled && !ended.isOff) {
           const add = row.querySelector('.day-row-log');
-          if (!add.hidden && ended.x > add.getBoundingClientRect().left - 8) log(kind);
-          else edit(kind, ended.x);
+          if (add.offsetWidth && ended.x > add.getBoundingClientRect().left - 8) log(kind);
+          else toggle(kind);
         }
       },
     });
     // From a keyboard or VoiceOver
-    row.querySelector('.day-row-open').addEventListener('click', () => edit(kind));
+    row.querySelector('.day-row-open').addEventListener('click', () => toggle(kind));
     row.querySelector('.day-row-log').addEventListener('click', () => log(kind));
   }
 
@@ -625,7 +704,28 @@ export function mountDayMenu(menu, page, app) {
     const least = spot.top === null ? 0 : Math.max(0, Math.min(-reading.offsetTop, spot.top, lowest));
     const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(lowest, spot.y + spot.reach)));
     spot.top ??= top;
-    menu.style.top = `${top}px`;
+    const raised = hasKeyboard ? topOverKeyboard() : Infinity;
+    isRaised = raised < top;
+    menu.style.top = `${Math.min(top, raised)}px`;
+  }
+
+  // The lowest the menu may stand while typing: all of the open row over the keyboard, or at least the number.
+  // Before the keyboard is up it is guessed at, so that iOS has no reason to move the page itself
+  function topOverKeyboard() {
+    const { height, offsetTop } = window.visualViewport;
+    const full = page.clientHeight;
+    const isUp = full - height > 80;
+    if (!isUp && !matchMedia('(pointer: coarse)').matches) return Infinity;
+    const pageTop = page.getBoundingClientRect().top;
+    const lowest = offsetTop - pageTop + (isUp ? height - KEYBOARD_BAR : full * 0.52);
+    const [row, panel] = [rowOf(typing.kind), panels[typing.kind]];
+    const highest = offsetTop - pageTop + 60 - row.offsetTop; // the number just under the top of the screen
+    return Math.round(Math.max(highest, lowest - GAP - panel.offsetTop - panel.offsetHeight));
+  }
+
+  // The keyboard came up, changed its height or moved the page
+  function makeRoom() {
+    if (hasKeyboard) rearrange(() => {});
   }
 
   function open(tile) {
@@ -678,5 +778,5 @@ export function mountDayMenu(menu, page, app) {
     else if (message) app.say(message); // why a typed number wasn't kept
   }
 
-  return { open, close, renderPhotos, isOpen: () => day !== null };
+  return { open, close, renderPhotos, makeRoom, keepTyped, isOpen: () => day !== null, isTyping: () => typing !== null };
 }

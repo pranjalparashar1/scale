@@ -61,9 +61,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Night Strip | The night as a blue strip with a moon and a sun to drag, or its middle to move both; held still, it stretches round the finger; behind it, in grey, the length of the sleep target | `.night-strip` in `index.html`, `night-strip.js` |
 | Day Menu Open Ruler | The ruler of the open Weight or Calories row, the same as for a slide | `.day-ruler` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Calories Line | Over the open Calories row's ruler: how far the day is from the target | `.day-panel-line` in `index.html`, written by `lineFor` in `app.js` |
-| Day Menu Type Button | Puts the Number Pad in place of the open row's ruler or strip, and back | `.day-panel-type` in `index.html` |
-| Number Pad | Digits to type the open row's value; the point and the colon come by themselves | `.number-pad` in `index.html`, `number-pad.js` |
-| Number Pad Key | One of its keys: a digit, delete, AM or PM, Next or Done; dimmed when it can't come next | made in `number-pad.js` |
+| Day Menu Type Button | On an open Weight or Calories row: brings up the iPhone's keyboard, and reads Done while it is up | `.day-panel-type` in `index.html` |
+| Day Menu Weight Input | The weight in its row while it is typed on the iPhone's keyboard | `.day-typed` in `index.html`, `type` in `day-menu.js` |
+| Day Menu Calories Input | The same for calories | `.day-typed` in `index.html` |
+| Day Menu Time Input | The iPhone's own time field, unseen over "Set bedtime" and "Set wake-up" in the open Sleep row; a tap opens its wheel | `.day-time` in `index.html` |
 | Day Menu Clear Button | Takes the open row's value off that day; the title then offers Undo | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once there is a green tick | `.day-photo` in `index.html` |
