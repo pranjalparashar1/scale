@@ -1025,7 +1025,7 @@ html[data-kbd] :focus-visible {
   visibility: inherit;
 }
 
-/* Calories (knife & fork in --ok green) or Sleep (moon in --sleep blue) 1-tap icon toggle */
+/* Calories (a bitten disc in --ok green) or Sleep (a crescent in --sleep blue) 1-tap icon toggle */
 .cal-view-btn {
   position: relative;
   width: 32px;

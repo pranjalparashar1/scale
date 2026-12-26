@@ -45,7 +45,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Count | Compact inline ratio beside the month's or year's name (such as `14/23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `.month-count` built in `app.js` |
 | Next Month Button | Navigates to next year in Year view | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
-| Calendar View Button | 1-tap icon toggle on the right of the calendar header: green knife and fork for Calories, blue moon for Sleep | `#cal-view-btn` in `index.html` |
+| Calendar View Button | 1-tap icon toggle on the right of the calendar header: a green disc with a bite out of it for Calories, a blue crescent for Sleep | `#cal-view-btn` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
