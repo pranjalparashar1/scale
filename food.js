@@ -1945,8 +1945,8 @@ export function mountFood(app) {
     }
   }
 
-  /* The same row by finger: slide its kcal, pull it left for its Delete button, or hold it and drop it on
-     another meal (food-rows.js). The four meals cover the list for that moment, so none needs a scroll. */
+  /* The same row by finger: hold it right of its name and slide its amount, pull it left for its Delete
+     button, or hold its name and drop it on another meal (food-rows.js). The four meals cover the list for that moment, so none needs a scroll. */
   const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
   const mealBands = [...ui.bands.children];
 
