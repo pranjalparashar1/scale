@@ -3639,9 +3639,9 @@ p.align-more {
 /* The small calendar: one month as on the calendar page, on the near black of the sheets, so that it stands
    off the page with no line around it. The black around it softens the food names it covers */
 .day-picker {
-  top: calc(100% + 4px);
+  top: calc(100% + 12px); /* clear of the comma in the number beside it */
   right: -30px;
-  width: min(318px, 100vw - 24px);
+  width: min(370px, 100vw - 24px);
   padding: 6px 12px 14px;
   background: var(--surface);
   box-shadow: 0 0 16px 6px var(--bg);
@@ -3681,11 +3681,13 @@ p.align-more {
 
 .day-picker-grid {
   display: grid;
-  --day-h: 38px;
+  /* 44 px a day, as wide as high on a phone of 402 px */
+  --day-h: 44px;
+  --day-gap: 6px;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   /* Always six weeks high, so the calendar is the same size in every month */
   grid-template-rows: 20px repeat(6, var(--day-h));
-  gap: 4px;
+  gap: var(--day-gap);
   text-align: center;
 }
 
@@ -3700,7 +3702,7 @@ p.align-more {
   border-radius: var(--radius-tile);
   background: var(--surface-2);
   color: var(--text-dim);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -3709,7 +3711,7 @@ p.align-more {
 .day-picker-day::before {
   content: '';
   position: absolute;
-  inset: -2px;
+  inset: calc(var(--day-gap) / -2);
 }
 
 .day-picker-day.is-off,
@@ -3749,6 +3751,7 @@ p.align-more {
   }
 
   .day-picker {
+    top: calc(100% + 4px);
     padding-bottom: 10px;
   }
 
@@ -3759,6 +3762,7 @@ p.align-more {
 
   .day-picker-grid {
     --day-h: 29px;
+    --day-gap: 4px;
   }
 }
 
