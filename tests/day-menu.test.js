@@ -36,8 +36,8 @@ test('every reading comes back from its place on the ruler as it was', () => {
 test('the value it opened with stays though it is between two lines, and the ends hold', () => {
   assert.equal(lineAt(204.5, 204.5, 0, 2500), 204.5);
   assert.equal(lineAt(206.2, 204.5, 0, 2500), 206);
-  assert.equal(lineAt(120, 204.5, 154.7, 2500), 154.7, 'not under the foods logged');
-  assert.equal(lineAt(154.7, 204.5, 154.7, 2500), 154.7);
+  assert.equal(lineAt(-3, 204.5, 0, 2500), 0);
+  assert.equal(lineAt(2600, 204.5, 0, 2500), 2500);
 });
 
 test('a finger leaves the opening value only after the hold, on either side', () => {

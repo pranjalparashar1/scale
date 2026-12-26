@@ -27,7 +27,6 @@ export const RULERS = {
 // The line a place stands for. The value it opened with need not be on a line: 2,045 kcal stays 2,045
 export function lineAt(at, anchor, min, max) {
   if (at === anchor) return anchor;
-  if (at <= min) return min; // the foods logged, which need not add up to a line either
   return Math.max(min, Math.min(max, Math.round(at)));
 }
 
@@ -121,10 +120,10 @@ function createRuler(canvas, on) {
   return {
     settle,
     // name: which ruler; opened: the value the menu opened with, where it holds and has its dot
-    show(name, value, opened, least) {
+    show(name, value, opened) {
       settle();
       ruler = RULERS[name];
-      [min, max] = [least === undefined ? ruler.min : ruler.place(least), ruler.max];
+      ({ min, max } = ruler);
       anchor = ruler.place(opened);
       place = ruler.place(value);
       shown = place;
@@ -198,6 +197,9 @@ export function mountDayMenu(menu, page, app) {
   let undo = null; // takes the last save back, while the top offers it
   let said = ''; // what the top says was saved
   let saidTimer = 0;
+
+  // Calories that foods were logged for are set in the food log, and only shown here
+  const isFixed = (kind) => kind === 'calories' && app.hasFoods(day);
 
   const say = {
     weight: () => formatWeight(values.weight),
@@ -293,7 +295,7 @@ export function mountDayMenu(menu, page, app) {
     if (!typedKind) return;
     const kind = typedKind;
     typedKind = null;
-    const problem = app.problemWith(kind, values[kind], day);
+    const problem = app.problemWith(kind, values[kind]);
     if (!problem) {
       save(kind);
       return;
@@ -350,7 +352,12 @@ export function mountDayMenu(menu, page, app) {
     }
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
-    row.querySelector('.day-row-open').setAttribute('aria-label', `${name}, ${logged ? text : 'not logged'}. Edit`);
+    const opener = row.querySelector('.day-row-open');
+    if (kind === 'calories') {
+      opener.disabled = isFixed(kind);
+      row.querySelector('.day-row-from').hidden = !isFixed(kind);
+    }
+    opener.setAttribute('aria-label', opener.disabled ? `${name}, ${text}, from the food log` : `${name}, ${logged ? text : 'not logged'}. Edit`);
     const add = row.querySelector('.day-row-log');
     add.hidden = logged || !isKnown[kind];
     add.setAttribute('aria-label', `Log ${name.toLowerCase()} as ${text}`);
@@ -447,7 +454,7 @@ export function mountDayMenu(menu, page, app) {
     panels[openKind].querySelector('.day-panel-clear').hidden = !app.canClear(day, openKind);
     renderLine();
     if (openKind === 'sleep') strip.show(values.bed, values.wake);
-    else if (!isSetting) openRulers[openKind].show(openKind, values[openKind], opened[openKind], openKind === 'calories' ? app.foodCalories(day) ?? 0 : undefined);
+    else if (!isSetting) openRulers[openKind].show(openKind, values[openKind], opened[openKind]);
   }
 
   // What the open row says over its ruler or keys
@@ -550,7 +557,7 @@ export function mountDayMenu(menu, page, app) {
     row.classList.remove('is-pressed');
     renderLive();
     renderReading();
-    ruler.show(live, values[live], opened[live], kind === 'calories' ? app.foodCalories(day) ?? 0 : undefined);
+    ruler.show(live, values[live], opened[live]);
     ruler.begin(x);
   }
 
@@ -559,7 +566,7 @@ export function mountDayMenu(menu, page, app) {
     const { kind } = row.dataset;
     app.attachDrag(row, row.querySelector('.hx'), {
       start(x, y) {
-        if (touch) return false;
+        if (touch || isFixed(kind)) return false;
         strip.letGo();
         touch = { x, y, name: null, isOff: false };
         row.classList.add('is-pressed');

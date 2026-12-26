@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.175.0';
+const APP_VERSION = '1.175.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2801,7 +2801,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
   todayKey: () => todayKey,
   entries: getActiveEntries,
   targets: () => ({ sleepTarget: persisted.settings.sleepTargetHours, calorieTarget: persisted.settings.calorieTarget }),
-  foodCalories,
+  hasFoods: (dateKey) => foodCalories(dateKey) !== null,
   // Returns what to say and what takes it back, or null if nothing was stored
   save(dateKey, patch) {
     if (guardDomainMutation('Save entry')) return null;
@@ -2835,12 +2835,11 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
   lineFor(kind, dateKey, value) {
     if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
-    return foodCalories(dateKey) === null ? computeBudgetMeter(value, persisted.settings.calorieTarget).statusText : food.describeFoods(dateKey);
+    return computeBudgetMeter(value, persisted.settings.calorieTarget).statusText;
   },
   // Why a typed number can't be stored, or an empty text
-  problemWith(kind, value, dateKey) {
+  problemWith(kind, value) {
     if (kind === 'weight' && parseLogInput('weight', value).status !== 'ok') return 'A weight is between 20 and 400 kg.';
-    if (kind === 'calories' && value < (foodCalories(dateKey) ?? 0)) return food.describeFoods(dateKey, true);
     return '';
   },
   photoState,
@@ -3262,7 +3261,7 @@ function startDayTouch(x, y, haptics) {
 function moveDayTouch(x, y, haptics, t) {
   const touch = dayTouch;
   if (touch.isHeld) {
-    const option = findAt(x, y, '.day-menu.is-open :is(.day-row-open, .day-photo)') ?? null;
+    const option = findAt(x, y, '.day-menu.is-open :is(.day-row-open:not(:disabled), .day-photo)') ?? null;
     if (option === touch.option) return;
     touch.option?.classList.remove('is-pressed');
     option?.classList.add('is-pressed');
