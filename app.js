@@ -43,6 +43,11 @@ import {
   minutesAsleep,
   getStartingValue,
   mergeMissingEntries,
+  mergeSettings,
+  parseHeight,
+  toFeet,
+  HEIGHT_MAX_CM,
+  HEIGHT_MIN_CM,
   parseLogInput,
   PHOTO_KINDS,
   photoKey,
@@ -66,7 +71,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.178.2';
+const APP_VERSION = '1.179.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -191,6 +196,9 @@ const els = {
   gapInc: $('gap-inc'),
   gapStatus: $('gap-status'),
   gapSetBtn: $('gap-set-btn'),
+  heightField: $('height-field'),
+  heightInputs: { cm: $('height-cm'), ft: $('height-ft'), inch: $('height-in') },
+  heightUnit: $('height-unit'),
   settingsVersion: $('settings-version'),
 };
 
@@ -1152,6 +1160,7 @@ function renderAll(dropDateKey = null) {
   els.sleepTargetValue.textContent = formatSleep(persisted.settings.sleepTargetHours);
   els.sleepTargetDec.disabled = persisted.settings.sleepTargetHours <= SLEEP_TARGET_MIN;
   els.sleepTargetInc.disabled = persisted.settings.sleepTargetHours >= SLEEP_TARGET_MAX;
+  if (!els.heightField.contains(document.activeElement)) renderHeight();
 
   const entries = getActiveEntries();
   const graphWindow = getGraphWindow({
@@ -2373,8 +2382,7 @@ els.restoreInput.addEventListener('change', async () => {
   try {
     const { readBackup } = await import('./backup.js');
     const backup = await readBackup(await file.arrayBuffer());
-    // A phone with nothing logged takes the backup's settings too; otherwise its own stay
-    const settings = Object.keys(persisted.entries).length === 0 ? backup.state.settings : persisted.settings;
+    const settings = mergeSettings(persisted.settings, backup.state.settings, Object.keys(persisted.entries).length === 0);
     const { entries, daysAdded } = mergeMissingEntries(persisted.entries, backup.state.entries);
     // Foods on days this phone has none for; a day with no calories here takes its foods' total
     const restoredFood = mergeFoodLog(food.getLog(), backup.food);
@@ -3996,6 +4004,78 @@ function setSleepTarget(nextHours) {
 
 els.sleepTargetDec.addEventListener('click', () => setSleepTarget(persisted.settings.sleepTargetHours - 0.25));
 els.sleepTargetInc.addEventListener('click', () => setSleepTarget(persisted.settings.sleepTargetHours + 0.25));
+
+/* The height is kept in centimetres. Changing the unit only shows it another way, so 180 cm is still
+   180 cm after a look at it in feet */
+function readHeight() {
+  const { cm, ft, inch } = els.heightInputs;
+  return { cm: cm.value, ft: ft.value, inch: inch.value };
+}
+
+function writtenHeight() {
+  const { heightCm, heightUnit } = persisted.settings;
+  if (heightCm === null) return { cm: '', ft: '', inch: '' };
+  if (heightUnit === 'cm') return { cm: String(Math.round(heightCm)), ft: '', inch: '' };
+  const { ft, inch } = toFeet(heightCm);
+  return { cm: '', ft: String(ft), inch: String(inch) };
+}
+
+function renderHeight() {
+  const { heightUnit } = persisted.settings;
+  for (const [name, text] of Object.entries(writtenHeight())) els.heightInputs[name].value = text;
+  els.heightField.dataset.shows = heightUnit;
+  els.heightUnit.dataset.active = heightUnit === 'ft' ? '1' : '0';
+  for (const btn of els.heightUnit.querySelectorAll('.seg-btn')) {
+    btn.classList.toggle('is-active', btn.dataset.in === heightUnit);
+    btn.setAttribute('aria-checked', String(btn.dataset.in === heightUnit));
+  }
+}
+
+// Stores what was typed. Emptied, the height is forgotten; one that can't be right is put back
+function keepHeight() {
+  const typed = readHeight();
+  const written = writtenHeight();
+  if (Object.keys(typed).every((name) => typed[name] === written[name])) return;
+  const { heightUnit } = persisted.settings;
+  const read = parseHeight(heightUnit, typed);
+  if (read.status === 'invalid') {
+    showToast(heightUnit === 'ft' ? 'Enter 3 ft to 8 ft 2 in, with up to 11 inches.' : `Enter ${HEIGHT_MIN_CM} to ${HEIGHT_MAX_CM} cm.`, { duration: 4000 });
+  } else if (!guardDomainMutation('Change height')) {
+    persisted.settings.heightCm = read.heightCm ?? null;
+    saveState(persisted);
+  }
+  renderHeight();
+}
+
+for (const input of Object.values(els.heightInputs)) {
+  let isFresh = false; // the first digit typed takes the place of the number there, and the first delete takes it all
+  input.addEventListener('focus', () => { isFresh = true; });
+  input.addEventListener('beforeinput', (e) => {
+    if (isFresh) typeOver(input, e);
+    if (isFresh && e.inputType === 'deleteContentBackward') input.value = '';
+    isFresh = false;
+  });
+  input.addEventListener('input', () => {
+    // A height has one digit of feet, so the inches are next
+    if (input === els.heightInputs.ft && /^\d$/.test(input.value)) els.heightInputs.inch.focus();
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') input.blur();
+  });
+}
+els.heightField.addEventListener('focusout', (e) => {
+  if (!els.heightField.contains(e.relatedTarget)) keepHeight();
+});
+
+els.heightUnit.addEventListener('click', (e) => {
+  const unit = e.target.closest('.seg-btn')?.dataset.in;
+  if (!unit || unit === persisted.settings.heightUnit) return;
+  keepHeight(); // the iPhone may leave the field open when a button is tapped
+  if (guardDomainMutation('Change the unit of height')) return;
+  persisted.settings.heightUnit = unit;
+  saveState(persisted);
+  renderHeight();
+});
 
 function syncChartSize() {
   if (!currentSeries) return;

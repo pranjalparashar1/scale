@@ -19,7 +19,7 @@ To put it back, open Scale, tap Settings, then Restore from backup, and choose t
 Restoring adds anything the phone is missing and never removes what is already there.
 
 The photos folder holds the daily check-in photos as ordinary JPEG files.
-scale-backup.json holds the weights, calories, sleep, foods, settings and photo outlines.
+scale-backup.json holds the weights, calories, sleep, foods, settings, height and photo outlines.
 `;
 
 /* CRC-32, needed by the zip format */
