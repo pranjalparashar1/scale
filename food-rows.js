@@ -2,7 +2,7 @@
 //   a tap opens it (a click, handled in food.js);
 //   holding it anywhere right of its name, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
-//   holding its name lifts it off the list as a small card, to be dropped into another meal.
+//   holding its name lifts its whole row out of the list, to be dropped into another meal.
 // While several foods are being picked, a tap picks one, a finger down the circles picks each food it
 // passes, and holding a food lifts all the picked ones.
 // Moving up or down before that scrolls the list natively. The rows scroll, so no haptic switch can lie over them.
@@ -13,7 +13,6 @@ const LIFT_MS = 450;
 const CIRCLE_W = 44; // from the row's left end, where a finger picks as it goes, as in styles.css
 const NAME_ROOM = 8; // px after the last letter that still hold the name
 const NAME_MIN = 44; // of a short name such as Egg, for a finger
-const RAISE = 14; // how far the card in the hand stands over the finger, as in styles.css
 const DELETE_W = 72; // the Delete button
 const OPEN_PX = DELETE_W + 10; // how far left the row stands while it shows
 const FLICK = 0.3; // px a ms: this fast opens or closes a row from anywhere
@@ -24,7 +23,7 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
      amount(row).start(x, y) / .move(x, y) / .end(save)
      carry(rows)                  makes the list ready for these foods to be dropped: { to(y), end() }, where
                                   to() follows the finger and end() answers the meal it is on, or null
-     moved(rows, meal | null, the card's { left, top })
+     moved(rows, meal | null, the lifted row's top)
      deleted(row)
      picked()                     the ids of the picked foods, or null while none are being picked
      pick(ids)                    picks these foods and no others
@@ -188,10 +187,10 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     const box = touch.row.getBoundingClientRect();
     const ghost = touch.row.cloneNode(true);
     ghost.removeAttribute('data-part');
-    ghost.className = 'food-ghost';
+    ghost.className = 'food-row food-ghost';
     if (touch.rows.length > 1) ghost.dataset.count = String(touch.rows.length);
     ghost.setAttribute('aria-hidden', 'true');
-    Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, height: `${box.height}px` });
+    Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
     touch.ghost = ghost;
     document.body.append(ghost);
     void ghost.offsetWidth;
@@ -200,7 +199,8 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   }
 
   function moveGhost(x, y) {
-    touch.ghost.style.transform = `translate3d(${x - touch.x}px, ${y - touch.y}px, 0)`;
+    // Up and down only, as a row in an iPhone list: it goes from one place in the list to another
+    touch.ghost.style.transform = `translate3d(0, ${y - touch.y}px, 0)`;
     // The meals without food come up under a finger that has not moved yet: letting go there must change nothing
     touch.isCarried ||= Math.hypot(x - touch.x, y - touch.y) >= START_PX;
     if (touch.isCarried) touch.carry.to(y);
@@ -215,10 +215,10 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (t.state === 'wait' || t.state === 'shut') return;
     if (t.state === 'amount') t.amount.end(!cancelled);
     if (t.state === 'lift') {
-      const { left, top } = t.ghost.getBoundingClientRect();
+      const { top } = t.ghost.getBoundingClientRect();
       const meal = t.carry.end();
       t.ghost.remove();
-      on.moved(t.rows, cancelled ? null : meal, { left, top: top - RAISE });
+      on.moved(t.rows, cancelled ? null : meal, top);
     }
     if (t.state === 'swipe') endSwipe(t, cancelled, time);
     on.ended(t.state === 'swipe' || t.state === 'brush');

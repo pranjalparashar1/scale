@@ -4254,54 +4254,23 @@ p.align-more {
 }
 
 /* A held row, following the finger over everything */
-/* The food in the hand: a small card, a little over the finger so its name can be read */
+/* The food in the hand: its own row, at its own size, the same tile as the place it lands on (.food-place) */
 .food-ghost {
   position: fixed;
   z-index: 75;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100% - 56px);
-  font-size: calc(17px * var(--type));
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
   pointer-events: none;
-}
-
-.food-ghost > .food-amount {
-  flex: none;
-  color: var(--text-muted);
-}
-
-.food-ghost > .food-kcal {
-  flex: none;
-  font-size: inherit;
-}
-
-.food-ghost > :is(.food-pick, .protein-badge) {
-  display: none;
-}
-
-.food-ghost > span {
-  transition: translate 140ms ease;
 }
 
 .food-ghost::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -8px -14px;
-  border-radius: var(--radius-button);
-  background: var(--toast);
+  inset: 0 -8px;
+  border-radius: var(--radius-tile);
+  background: var(--plus);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
   opacity: 0;
-  transition: opacity 140ms ease, translate 140ms ease;
-}
-
-.food-ghost.is-lifted > span,
-.food-ghost.is-lifted::before,
-.food-ghost.is-lifted::after {
-  translate: 0 -14px;
+  transition: opacity 140ms ease;
 }
 
 .food-ghost.is-lifted::before {
@@ -4316,8 +4285,8 @@ p.align-more {
 .food-ghost[data-count]::after {
   content: attr(data-count);
   position: absolute;
-  top: -20px;
-  right: -22px;
+  top: -22px;
+  right: -12px;
   min-width: 26px;
   padding: 0 7px;
   border-radius: 13px;
