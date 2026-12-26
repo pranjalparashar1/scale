@@ -4857,20 +4857,10 @@ p.align-more {
   display: none;
 }
 
-.set-cancel {
-  height: 48px;
-  border-radius: var(--radius-button);
-  background: var(--surface-2);
-  font-size: calc(15px * var(--type-bar));
-  font-weight: 650;
-}
-
-.set-cancel.is-pressed {
-  opacity: 0.6;
-}
-
+/* One button in two colours, so both are as wide and as high */
 .is-setting :is(.set-cancel, .food-done-btn) {
   flex: 1 1 0;
+  height: 48px;
 }
 
 /* While an amount is typed there is only room for the food itself and the two buttons. The 60 px are for
