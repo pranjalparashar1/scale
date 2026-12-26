@@ -1945,8 +1945,8 @@ export function mountFood(app) {
     }
   }
 
-  /* The same row by finger: hold it right of its name and slide its amount, pull it left for its Delete
-     button, or hold its name and drop it into another meal (food-rows.js). */
+  /* The same row by finger: hold its amount or kcal and slide, pull it left for its Delete
+     button, or hold the rest of it and drop it into another meal (food-rows.js). */
   const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
 
   /* While foods are carried, the list is by meal whatever the view, with a name for every meal, also one
