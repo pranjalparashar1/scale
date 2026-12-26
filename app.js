@@ -75,7 +75,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.188.0';
+const APP_VERSION = '1.189.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -628,7 +628,7 @@ function renderMarker() {
   renderHeroReadout(currentSeries, idx === -1 ? null : idx);
 }
 
-// The days' steps as pink hills on the floor of the weight, two thirds of its height, with a line at 10,000 to
+// The days' steps as slate hills on the floor of the weight, two thirds of its height, with a line at 10,000 to
 // read them by. Their scale starts at zero and is their own; the weight's numbers have nothing to do with it
 function drawStepsHills(days, { W, xFor, top, floor }) {
   const runs = buildStepsHills(days);
@@ -1088,9 +1088,9 @@ function updateCalendarTile(btn, cell, view) {
   btn.classList.toggle('is-today', cell.isToday);
   btn.classList.toggle('status-on', view === 'calories' && cell.status === 'on');
   btn.classList.toggle('status-sleep', isSleep && cell.sleepStatus === 'met');
-  btn.classList.toggle('status-steps', isSteps && cell.stepsShade >= 4);
+  btn.classList.toggle('status-steps', isSteps && cell.stepsShade === 5);
   // A white number on the darker colours: off the target, either way, or few steps
-  const isDark = isSteps ? cell.stepsShade < 4 : isSleep || cell.status !== 'on';
+  const isDark = isSteps ? cell.stepsShade < 5 : isSleep || cell.status !== 'on';
   btn.classList.toggle('status-off', Boolean(colour) && isDark);
   btn.classList.toggle('status-over', isSleep && cell.sleepStatus === 'missed' && !colour);
   // Today is a yellow plus on a grey circle until its weight and sleep are both in (see homePage in index.html)
