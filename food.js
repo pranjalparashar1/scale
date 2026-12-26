@@ -294,7 +294,7 @@ export function mountFood(app) {
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-pick', ''), span('food-name', name), buildBadge(isRich), span('food-kcal', formatCalories(item.k)));
+    row.append(span('food-pick', ''), span('food-name', name), buildBadge(isRich), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
     row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal${isRich ? ', high protein' : ''}`);
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
@@ -1970,6 +1970,7 @@ export function mountFood(app) {
         move(x, y) {
           if (!slide.move(x, y)) return;
           const food = getFood(log, item.f);
+          row.querySelector('.food-amount').textContent = formatAmount(food, slide.amount);
           row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, slide.amount));
         },
         end(isKept) {

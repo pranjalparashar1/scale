@@ -4034,8 +4034,9 @@ p.align-more {
 .food-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 24px calc(60px * var(--type));
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(calc(56px * var(--type)), auto) calc(48px * var(--type));
+  align-items: baseline;
+  align-content: center;
   gap: 10px;
   width: 100%;
   min-height: calc(28px * var(--type));
@@ -4062,18 +4063,17 @@ p.align-more {
 }
 
 .food-amount {
-  grid-column: -3;
-  width: 100%;
-  min-width: 0;
   overflow: hidden;
-  padding: 3px 6px;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
-  font-size: calc(13px * var(--type));
-  color: var(--text-dim);
-  text-align: center;
+  text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Quieter than the calories beside it, so those are still what the eye finds first */
+.food-row > .food-amount {
+  max-width: calc(112px * var(--type));
+  font-size: calc(15px * var(--type));
+  color: var(--text-muted);
 }
 
 /* A logged food opened in place of its row (food.js). The other foods step back, and the plus with them */
@@ -4410,7 +4410,7 @@ p.align-more {
   transform: translate3d(32px, 0, 0);
 }
 
-.is-picking .food-row .protein-badge {
+.is-picking .food-row > :is(.protein-badge, .food-amount) {
   opacity: 0;
 }
 
@@ -4754,10 +4754,7 @@ p.align-more {
   min-width: calc(76px * var(--type));
   margin-left: auto;
   padding: 0 0 0 12px;
-  background: none;
   color: var(--text-dim);
-  font-size: inherit;
-  text-align: right;
 }
 
 .food-option .food-kcal {
@@ -4783,6 +4780,7 @@ p.align-more {
 
 .food-row > .protein-badge {
   grid-column: 2;
+  align-self: center;
   justify-self: center;
 }
 
@@ -5576,6 +5574,20 @@ label.panel-amount::before {
 
 [data-type] .food-row {
   padding: 3px 0;
+}
+
+[data-type] .food-row[data-id] {
+  grid-template-columns: minmax(0, 1fr) 24px auto;
+  align-items: center;
+  row-gap: 0;
+}
+
+[data-type] .food-row[data-id] > :is(.food-name, .protein-badge) {
+  grid-row: 1 / 3;
+}
+
+[data-type] .food-row > :is(.food-amount, .food-kcal) {
+  grid-column: 3;
 }
 
 [data-type] .food-option:not(.is-new, .is-missing) .food-option-main {
