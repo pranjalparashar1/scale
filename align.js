@@ -94,10 +94,11 @@ export function mountAlign(app, onDone) {
   }
   const state = () => ui.stage.dataset.state;
 
-  // The angle of the owner's outline; upright for one without, and for the standard outline
+  // The angle of the owner's outline; upright for one without, for the standard outline, and for the photo that a
+  // new outline is made from, so that the one it replaces doesn't pass on its angle
   const level = mountLevel(ui.stage, {
     getAim() {
-      const [lean, roll] = (target && outline.isShown(target.kind) && outline.tilt(target.kind)) || [0, 0];
+      const [lean, roll] = (target && !isPosing && outline.isShown(target.kind) && outline.tilt(target.kind)) || [0, 0];
       return { lean, roll };
     },
     isBack: () => !isMirrored,

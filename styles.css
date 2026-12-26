@@ -3600,7 +3600,6 @@ body {
 }
 
 .align-stage:not(.has-level[data-state="live"]) :is(.align-level, .align-hint),
-.align-stage.is-posing :is(.align-level, .align-hint),
 .align-hint:empty {
   visibility: hidden;
 }
@@ -3704,6 +3703,13 @@ body {
   font-size: 15px;
   font-weight: 600;
   text-wrap: balance;
+}
+
+/* What the photo for a new outline is for stands at the top, so which way to tip the phone goes to the bottom */
+.is-posing .align-hint {
+  inset: auto 0 0;
+  padding: 34px 14px 14px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.62) 40%, rgba(0, 0, 0, 0.78));
 }
 
 .align-problem {
