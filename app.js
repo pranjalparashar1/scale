@@ -63,7 +63,7 @@ import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.140.4';
+const APP_VERSION = '1.141.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3104,6 +3104,11 @@ els.calViewBtn.addEventListener('click', () => {
   renderCalendar();
   scheduleSpotlightEnd();
   if (!animate) return;
+  // Food and sleep are drawn as one disc, so the new one turns into place
+  els.calViewBtn.querySelector(next === 'sleep' ? '.cal-view-icon-sleep' : '.cal-view-icon-cal').animate(
+    [{ transform: 'rotate(-80deg) scale(0.7)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+    { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
+  );
   if (oldYear) rippleYear(oldYear);
   else rippleCalendar(oldFaces);
 });
