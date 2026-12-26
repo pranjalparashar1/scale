@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.174.0';
+const APP_VERSION = '1.174.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -508,7 +508,7 @@ function holdDay() {
   marker?.group.classList.remove('is-fading');
 }
 
-// The time a day has left starts again when a sheet or a day's menu closes, or on going to the calendar
+// The time a day has left starts again when a sheet closes, or on going to the calendar
 function scheduleDayEnd() {
   if (isLogShown) return;
   if (scrubbedIndex !== null) scheduleMarkerFade();
@@ -2789,6 +2789,7 @@ function pickDay(dateKey) {
 }
 
 function openDayMenu(cell) {
+  dayMenu.close(); // it lets go of the day it was about, so before the next is picked
   pickDay(cell.dataset.date);
   holdDay();
   hideToast(); // it could lie over the menu and take its taps
@@ -2835,7 +2836,12 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
   setMenuOpen,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
-  closed: scheduleDayEnd,
+  // Back to the calendar as it was before the day was held, with no day lit
+  closed() {
+    if (isLogShown || !selectedDateKey) return;
+    releaseDay();
+    renderAll();
+  },
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !viewerKind && !lapse.isOpen()) dayMenu.close();
