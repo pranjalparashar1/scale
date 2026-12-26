@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.125.0';
+const APP_VERSION = '1.126.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -517,7 +517,7 @@ function syncPage() {
   els.numberPage.inert = page !== 'number';
   els.listPage.inert = page !== 'list';
   els.foodActions.inert = page === 'calendar';
-  els.logNumber.disabled = page !== 'list';
+  els.logNumber.disabled = page === 'calendar';
   if (page !== 'list') {
     food.stopPicking();
     food.stopComparing();
@@ -3841,6 +3841,11 @@ food = mountFood({
   openSheet,
   closeSheets,
   openCalories: (day) => openLogSheet('calories', day),
+  // On its own page the number opens the foods it stands for, and over them it opens the day's calories
+  tapNumber() {
+    if (pageShown === 'number') showPage('list');
+    else openLogSheet('calories', getActiveDateKey() ?? todayKey);
+  },
   attachDrag,
   attachDropdown,
   attachSheetDrag,

@@ -1761,7 +1761,7 @@ export function mountFood(app) {
   }
   for (const button of [ui.toToday, ui.listToday]) button.addEventListener('click', () => goToDay(app.todayKey()));
   attachDayPicker(ui.day, { app, shown: app.activeDay, onPick: goToDay });
-  ui.total.addEventListener('click', () => app.openCalories(app.activeDay()));
+  ui.total.addEventListener('click', app.tapNumber);
 
   let isStale = false; // something changed while a finger held a row, so the rows wait for it to lift
 
