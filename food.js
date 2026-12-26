@@ -941,7 +941,7 @@ export function mountFood(app) {
       move(x, y) {
         app.syncKeyboard(); // iOS may have moved the page without saying so
         slide.hasMoved ||= Math.hypot(x - x0, y - pageTop() - from0) >= OPTION_START_PX;
-        const isOut = isAway(x - x0, y - pageTop() - from0);
+        const isOut = isAway(x - x0, y - pageTop() - from0, slide.isOut);
         if (isOut !== slide.isOut) {
           slide.isOut = isOut;
           showOut(isOut);
