@@ -168,6 +168,15 @@ export function mountFood(app) {
 
   const newId = () => `${Date.now().toString(36)}${(serial++ % 1296).toString(36)}`;
   const itemsOn = (day) => log.days[day] ?? [];
+  // How much of a day's calories its foods are; isRefused: said to a total lower than that
+  const describeFoods = (day, isRefused = false) => {
+    const items = itemsOn(day);
+    const kcal = formatCalories(sumItems(items).kcal);
+    const already = isRefused ? ' already' : '';
+    return items.length === 1
+      ? `The food logged is${already} ${kcal} kcal.`
+      : `The ${items.length} foods logged${already} add up to ${kcal} kcal.`;
+  };
   const nowMinutes = () => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -2278,11 +2287,8 @@ export function mountFood(app) {
       ui.calLine.hidden = items.length === 0;
       ui.calLine.classList.toggle('is-same', typedKcal === sum);
       ui.calLine.classList.toggle('is-over', isRefused);
-      const kcal = formatCalories(sum);
-      const already = isRefused ? ' already' : '';
-      ui.calLine.textContent = items.length === 1
-        ? `The food logged is${already} ${kcal} kcal.`
-        : `The ${items.length} foods logged${already} add up to ${kcal} kcal.`;
+      ui.calLine.textContent = describeFoods(day, isRefused);
     },
+    describeFoods,
   };
 }

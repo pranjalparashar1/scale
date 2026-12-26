@@ -1699,7 +1699,8 @@ html[data-kbd] :focus-visible {
   color: var(--text-muted);
 }
 
-.day-row b.is-live {
+.day-row b.is-live,
+.day-row b.is-typing {
   color: var(--accent);
 }
 
@@ -1745,11 +1746,23 @@ html[data-kbd] :focus-visible {
 }
 
 .day-panel[hidden],
+.day-panel-line[hidden],
+.day-tool[hidden],
+.number-pad[hidden],
 .day-panel-clear[hidden] {
   display: none;
 }
 
-.night-strip {
+.day-panel-line {
+  margin: 0 8px 8px;
+  color: var(--text-dim);
+  font-size: calc(13px * var(--type));
+  line-height: calc(18px * var(--type));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-tool {
   position: relative;
   /* The steered switch goes far off to the side; it must never make anything scrollable */
   overflow: clip;
@@ -1761,6 +1774,18 @@ html[data-kbd] :focus-visible {
   width: 100%;
   height: 94px;
   color: var(--accent); /* the end under a finger */
+}
+
+.day-ruler {
+  margin: 0 -8px;
+  padding: 6px 0 2px;
+}
+
+.day-ruler canvas {
+  display: block;
+  width: 100%;
+  height: 46px;
+  color: var(--accent); /* the needle */
 }
 
 :root[data-kbd] .night-strip:focus-within {
@@ -1787,6 +1812,75 @@ html[data-kbd] :focus-visible {
 
 .day-panel-clear {
   margin-left: auto;
+}
+
+/* The number pad: digits on the left, what goes with them in the fourth column */
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 4px 8px 0;
+}
+
+.number-pad button {
+  display: grid;
+  place-content: center;
+  height: 48px;
+  border-radius: var(--radius-button);
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.number-pad button.is-pressed {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.number-pad button:disabled {
+  opacity: 0.3;
+}
+
+.number-pad button[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+
+.number-pad [data-key='delete'],
+.number-pad [data-key='half'] {
+  background: none;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.number-pad [data-key='delete'].is-pressed,
+.number-pad [data-key='half'].is-pressed {
+  opacity: 0.6;
+}
+
+.number-pad [data-key='next'] {
+  grid-area: 3 / 4 / span 2;
+  height: auto;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.number-pad [data-key='next'].is-pressed {
+  background: var(--accent);
+  opacity: 0.8;
+}
+
+.number-pad [data-key='0'] {
+  grid-column: 1 / span 3;
+}
+
+@media (max-height: 740px) {
+  .number-pad button {
+    height: 42px;
+  }
 }
 
 /* Too low for the whole menu with a row open: that row alone */

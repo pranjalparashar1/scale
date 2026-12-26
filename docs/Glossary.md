@@ -54,10 +54,15 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
-| Day Menu Row | Weight, Sleep, Calories or Photos in the Day Menu; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it: Sleep and Photos in their own place in the menu, the others on the Log Entry Sheet | `.day-row` in `index.html` |
+| Day Menu Row | Weight, Sleep, Calories or Photos in the Day Menu; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
 | Night Strip | The night as a blue strip with a moon and a sun to drag, or its middle to move both; held still, it stretches round the finger; behind it, in grey, the length of the sleep target | `.night-strip` in `index.html`, `night-strip.js` |
+| Day Menu Open Ruler | The ruler of the open Weight or Calories row, the same as for a slide | `.day-ruler` in `index.html`, drawn by `createRuler` in `day-menu.js` |
+| Day Menu Calories Line | Over the open Calories row's ruler: how far the day is from the target or, with foods logged, what they add up to | `.day-panel-line` in `index.html`, written by `lineFor` in `app.js` |
+| Day Menu Type Button | Puts the Number Pad in place of the open row's ruler or strip, and back | `.day-panel-type` in `index.html` |
+| Number Pad | Digits to type the open row's value; the point and the colon come by themselves | `.number-pad` in `index.html`, `number-pad.js` |
+| Number Pad Key | One of its keys: a digit, delete, AM or PM, Next or Done; dimmed when it can't come next | made in `number-pad.js` |
 | Day Menu Clear Button | Takes the open row's value off that day; the title then offers Undo | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once there is a green tick | `.day-photo` in `index.html` |
@@ -170,7 +175,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Sleep Tab | Switches Log Entry Sheet to Sleep pane | `#tab-sleep` in `index.html` |
 | Photos Tab | Switches Log Entry Sheet to the daily check-in photos | `#tab-photos` in `index.html` |
 | Weight Input Pane | Weight numeric input with the weight dial under it | `#pane-weight` in `index.html` |
-| Weigh-in Time Line | Over the number: when the last weigh-in was, or, once that day has a weight, when it was taken | `#weigh-in-line` in `index.html` |
+| Weigh-in Time Line | Over the number: when the last weigh-in was, or, once that day has a weight, when it was taken; also over the open Weight row's ruler in the Day Menu | `#weigh-in-line` and `.day-panel-line` in `index.html` |
 | Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
 | Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; it holds at the weight the sheet opened on (the day's own or the last one), which a white dot marks | `.dial` in `index.html` |
 | Haptic Switch | Invisible real iOS switch over the weight dial, the bedtime ring, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
