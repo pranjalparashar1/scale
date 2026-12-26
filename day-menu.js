@@ -1,12 +1,15 @@
 // The menu of a day on the calendar, which is also its form: a row each for the weight, the sleep and the
-// calories, set by sliding it sideways, and a row with the day's two photos. app.js opens and closes it,
+// calories, set by sliding it sideways or, after a tap, in its own place under it, and a row with the
+// day's two photos. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
+import { createNightStrip } from './night-strip.js';
 import { DIAL_GLIDE_MS, MINUTES_PER_DAY, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
 const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the day and its menu
+const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const SAID_MS = 4000; // how long the top says what was saved, with Undo beside it
 
 /* The rules, with no DOM. A place on a ruler is counted in lines, and one line is a step of the reading. */
@@ -171,6 +174,9 @@ export function mountDayMenu(menu, page, app) {
   const big = menu.querySelector('.day-menu-reading b');
   const rows = [...menu.querySelectorAll('.day-row[data-kind]')];
   const photoBtns = [...menu.querySelectorAll('.day-photo')];
+  const ground = menu.querySelector('.day-menu-ground');
+  const reading = menu.querySelector('.day-menu-reading');
+  const panels = Object.fromEntries([...menu.querySelectorAll('.day-panel')].map((el) => [el.dataset.panel, el]));
   const partOf = (name) => menu.querySelector(`[data-at="${name}"]`);
 
   let day = null; // the day it is open for
@@ -181,6 +187,8 @@ export function mountDayMenu(menu, page, app) {
   let touch = null; // the finger on a row: { x, y, name of the ruler it slides, isOff }
   let live = null; // the ruler in view: 'weight', 'calories', 'bed' or 'wake'
   let hasMoved = false; // whether the slide brought another value
+  let openKind = null; // the row that is open
+  let spot = null; // where the day is on the page: { x, y, reach, isAbove, top }
   let undo = null; // takes the last save back, while the top offers it
   let said = ''; // what the top says was saved
   let saidTimer = 0;
@@ -204,6 +212,18 @@ export function mountDayMenu(menu, page, app) {
       renderLive();
       if (hasMoved) save(kind);
       else render();
+    },
+  });
+
+  const strip = createNightStrip(menu.querySelector('.night-strip'), { ...app, sleepTarget: () => app.targets().sleepTarget }, {
+    moved(bed, wake, part) {
+      Object.assign(values, { bed, wake });
+      for (const name of ['bed', 'wake']) partOf(name).classList.toggle('is-live', part === name || part === 'both');
+      renderRow('sleep');
+    },
+    rested(isMoved) {
+      for (const name of ['bed', 'wake']) partOf(name).classList.remove('is-live');
+      if (isMoved) save('sleep');
     },
   });
 
@@ -261,6 +281,7 @@ export function mountDayMenu(menu, page, app) {
   function render() {
     ({ values, isKnown } = readDay(app.entries(), day, app.targets()));
     for (const row of rows) renderRow(row.dataset.kind);
+    renderPanel();
     renderTitle();
     renderPhotos();
   }
@@ -284,13 +305,18 @@ export function mountDayMenu(menu, page, app) {
       render();
       return;
     }
+    offer(saved);
+    render();
+  }
+
+  // Says at the top what was saved or cleared, with Undo beside it
+  function offer(done) {
     clearTimeout(saidTimer);
-    ({ undo, message: said } = saved);
+    ({ undo, message: said } = done);
     saidTimer = setTimeout(() => {
       forgetUndo();
       renderTitle();
     }, SAID_MS);
-    render();
   }
 
   undoBtn.addEventListener('click', () => {
@@ -300,7 +326,70 @@ export function mountDayMenu(menu, page, app) {
     render();
   });
 
+  /* A row opens in its place, as a tapped food does: what sets it stands under it, and the rows after it
+     make room. Tapped again, or as another opens, it closes. */
+  function renderPanel() {
+    if (!openKind) return;
+    panels[openKind].querySelector('.day-panel-clear').hidden = !app.canClear(day, openKind);
+    if (openKind === 'sleep') strip.show(values.bed, values.wake);
+  }
+
+  function setOpen(kind) {
+    if (openKind) strip.letGo();
+    openKind = kind;
+    menu.classList.toggle('has-open', kind !== null);
+    for (const [name, panel] of Object.entries(panels)) {
+      const row = rows.find((r) => r.dataset.kind === name);
+      panel.hidden = name !== kind;
+      row.classList.toggle('is-open', name === kind);
+      row.querySelector('.day-row-open').setAttribute('aria-expanded', String(name === kind));
+    }
+  }
+
+  // Changes what is in the menu, and has what stays glide from its old place, with transforms only
+  function rearrange(change) {
+    const parts = () => [...menu.children].filter((el) => el !== ground && el !== reading && el.offsetHeight > 0);
+    const topOf = (el) => el.getBoundingClientRect().top;
+    const before = new Map(parts().map((el) => [el, topOf(el)]));
+    const was = ground.getBoundingClientRect();
+    for (const el of [ground, ...menu.children]) for (const a of el.getAnimations()) if (a.id === 'rearrange') a.cancel();
+    change();
+    place();
+    if (app.reduceMotion()) return;
+    const glide = { duration: 300, easing: EASE, id: 'rearrange' };
+    const now = ground.getBoundingClientRect();
+    ground.animate([{ transform: `translateY(${was.top - now.top}px) scaleY(${was.height / now.height})` }, { transform: 'none' }], glide);
+    for (const el of parts()) {
+      if (before.has(el)) el.animate([{ transform: `translateY(${before.get(el) - topOf(el)}px)` }, { transform: 'none' }], glide);
+      else el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 80, fill: 'backwards', id: 'rearrange' });
+    }
+  }
+
+  function toggle(kind) {
+    ruler.settle();
+    rearrange(() => {
+      setOpen(openKind === kind ? null : kind);
+      render();
+    });
+  }
+
+  for (const [kind, panel] of Object.entries(panels)) {
+    panel.querySelector('.day-panel-clear').addEventListener('click', () => {
+      if (openKind !== kind) return;
+      strip.letGo();
+      const cleared = app.clear(day, kind);
+      if (cleared) offer(cleared);
+      render();
+    });
+  }
+  // What closes as it is tapped must not count as a tap beside the menu
+  menu.addEventListener('click', (e) => e.stopPropagation());
+
   function edit(kind) {
+    if (panels[kind]) {
+      toggle(kind);
+      return;
+    }
     const dateKey = day;
     ruler.settle();
     forgetUndo(); // a message would lie over the sheet
@@ -334,6 +423,7 @@ export function mountDayMenu(menu, page, app) {
     app.attachDrag(row, row.querySelector('.hx'), {
       start(x, y) {
         if (touch) return false;
+        strip.letGo();
         touch = { x, y, name: null, isOff: false };
         row.classList.add('is-pressed');
         return true;
@@ -343,7 +433,7 @@ export function mountDayMenu(menu, page, app) {
         if (!touch.name) {
           const [dx, dy] = [Math.abs(x - touch.x), Math.abs(y - touch.y)];
           if (Math.max(dx, dy) < SLIDE_PX) return;
-          if (dy > dx) {
+          if (dy > dx || row.classList.contains('is-open')) { // an open row is set in its own place
             touch.isOff = true;
             row.classList.remove('is-pressed');
             return;
@@ -379,6 +469,18 @@ export function mountDayMenu(menu, page, app) {
     });
   }
 
+  // Stays on the side of the day it opened on. With a row open there may be no room for that, and the
+  // menu lies over the day; it keeps the place over it for the number of a row being slid, if it had that
+  function place() {
+    const h = menu.offsetHeight;
+    const lowest = page.clientHeight - h - GAP;
+    const free = spot.y - spot.reach - h;
+    const least = spot.top === null ? 0 : Math.max(0, Math.min(-reading.offsetTop, spot.top, lowest));
+    const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(lowest, spot.y + spot.reach)));
+    spot.top ??= top;
+    menu.style.top = `${top}px`;
+  }
+
   function open(tile) {
     close();
     cell = tile;
@@ -391,16 +493,15 @@ export function mountDayMenu(menu, page, app) {
     const [pageBox, box] = [page.getBoundingClientRect(), tile.getBoundingClientRect()];
     const x = (box.left + box.right) / 2 - pageBox.left;
     const y = (box.top + box.bottom) / 2 - pageBox.top;
-    const { offsetWidth: w, offsetHeight: h } = menu;
+    const w = menu.offsetWidth;
     // Its sides stand where the days' do, 2 px inside the page's own edge
     const { paddingLeft, paddingRight } = getComputedStyle(page);
     const left = Math.max(parseFloat(paddingLeft) + 2, Math.min(pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
     const reach = tile.offsetHeight / 2 + GAP;
-    const isAbove = y - reach - h >= 0;
-    const top = isAbove ? y - reach - h : Math.max(0, Math.min(pageBox.height - h - GAP, y + reach));
+    spot = { y, reach, isAbove: y - reach - menu.offsetHeight >= 0, top: null };
     menu.style.left = `${Math.round(left)}px`;
-    menu.style.top = `${Math.round(top)}px`;
-    menu.style.transformOrigin = `${Math.round(x - left)}px ${isAbove ? '100%' : '0'}`;
+    place();
+    menu.style.transformOrigin = `${Math.round(x - left)}px ${spot.isAbove ? '100%' : '0'}`;
     menu.setAttribute('aria-label', `Log for ${formatRelativeDay(day, app.todayKey())}`);
     menu.inert = false;
     menu.classList.add('is-open');
@@ -412,6 +513,7 @@ export function mountDayMenu(menu, page, app) {
     if (!day) return;
     ruler.settle(); // saves what a glide was going to rest on
     if (touch?.name && hasMoved) save(RULERS[touch.name].kind);
+    setOpen(null); // and what is under a finger on an open row
     const [takeBack, message] = [undo, said];
     forgetUndo();
     touch = null;

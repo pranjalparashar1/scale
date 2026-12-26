@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.171.2';
+const APP_VERSION = '1.172.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1557,13 +1557,18 @@ function refreshLogSheet() {
   if (activeSheet === 'log') syncLogSheetFields();
 }
 
+const LOG_FIELDS = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' };
+
+// Foods are deleted one by one; clearing the calories clears what was typed beside them
+function canClearField(dateKey, field) {
+  const saved = persisted.entries[dateKey]?.[field];
+  return typeof saved === 'number' && !(field === 'calories' && saved === foodCalories(dateKey));
+}
+
 // Reset is offered only when the tab in view has something saved for this day
 function syncClearButton() {
   disarmReset();
-  const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
-  const saved = persisted.entries[logSheetDateKey]?.[field];
-  // Foods are deleted one by one; on the Calories tab reset clears what was typed beside them
-  const canClear = typeof saved === 'number' && !(field === 'calories' && saved === foodCalories(logSheetDateKey));
+  const canClear = canClearField(logSheetDateKey, LOG_FIELDS[logSheetMode]);
   els.sheetClearBtn.classList.toggle('is-hidden', !canClear);
   els.sheetClearBtn.disabled = !canClear;
 }
@@ -1778,18 +1783,8 @@ function clearLogSheetField() {
     closeSheets();
     return;
   }
-  const field = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' }[logSheetMode];
-  // The time of a weigh-in goes with its weight, a night's bed and wake times with its hours, and
-  // they come back with them on undo
-  const times = { weight: ['weighedAt'], calories: [], sleep: ['sleepBed', 'sleepWake'] }[logSheetMode];
-  const fields = [field, ...times];
-  const dateKey = logSheetDateKey;
-  const previous = Object.fromEntries(fields.map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
-
-  // The calories of the day's foods stay
-  const left = field === 'calories' ? foodCalories(dateKey) : null;
-  persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: left });
-  const isSaved = saveState(persisted);
+  const field = LOG_FIELDS[logSheetMode];
+  const { isSaved, message, undo, hadValue } = clearEntry(logSheetDateKey, field);
   // A number typed on another tab is not saved yet, so the sheet stays open on it
   draftModes.delete(logSheetMode);
   const [unsaved] = draftModes;
@@ -1801,13 +1796,29 @@ function clearLogSheetField() {
     closeSheets();
   }
   renderAll();
+  if (hadValue) offerUndo(message, undo, 3000, isSaved);
+}
 
-  if (previous[field] === null) return;
-  offerUndo(`${listFieldNames([field])} cleared.`, () => {
-    persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
-    saveState(persisted);
-    renderAll();
-  }, 3000, isSaved);
+// Takes a value off a day and shows it. Returns what to say, and what brings it back
+function clearEntry(dateKey, field) {
+  // The time of a weigh-in goes with its weight, a night's bed and wake times with its hours, and
+  // they come back with them on undo
+  const times = { weightKg: ['weighedAt'], calories: [], sleepHours: ['sleepBed', 'sleepWake'] }[field];
+  const previous = Object.fromEntries([field, ...times].map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
+  // The calories of the day's foods stay
+  persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: field === 'calories' ? foodCalories(dateKey) : null });
+  const isSaved = saveState(persisted);
+  renderAll();
+  return {
+    isSaved,
+    hadValue: previous[field] !== null,
+    message: `${listFieldNames([field])} cleared.`,
+    undo() {
+      persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
+      saveState(persisted);
+      renderAll();
+    },
+  };
 }
 
 /* Daily check-in photos: a tick on the tile once taken; the photo opens only when tapped */
@@ -2796,6 +2807,13 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
     const saved = saveEntry(dateKey, patch);
     if (!saved.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
     return saved.isSaved ? saved : null;
+  },
+  canClear: (dateKey, kind) => canClearField(dateKey, LOG_FIELDS[kind]),
+  clear(dateKey, kind) {
+    if (guardDomainMutation(`Clear ${kind} entry`)) return null;
+    const cleared = clearEntry(dateKey, LOG_FIELDS[kind]);
+    if (!cleared.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
+    return cleared.isSaved ? cleared : null;
   },
   offerUndo: (message, undo) => offerUndo(message, undo, 3000),
   openSheet: openLogSheet,
