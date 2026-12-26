@@ -63,7 +63,7 @@ import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.131.0';
+const APP_VERSION = '1.132.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -102,8 +102,6 @@ const els = {
   logNumber: $('food-total-btn'),
   foodActions: $('food-actions'),
   calPage: $('cal-page'),
-  logDock: $('log-dock'),
-  calAdd: $('cal-add'),
   dayMenu: $('day-menu'),
   pageBtn: $('page-btn'),
   chartWrap: $('chart-wrap'),
@@ -500,7 +498,7 @@ function holdDay() {
   marker?.group.classList.remove('is-fading');
 }
 
-// The time a day has left starts again when a sheet or the calendar's plus menu closes, or on going to the calendar
+// The time a day has left starts again when a sheet or a day's menu closes, or on going to the calendar
 function scheduleDayEnd() {
   if (isLogShown) return;
   if (scrubbedIndex !== null) scheduleMarkerFade();
@@ -1121,7 +1119,11 @@ function updateCalendarTile(btn, cell, view) {
   // Off the target, either way: a white number on the darker colours
   btn.classList.toggle('status-off', isSleep ? Boolean(colour) : cell.status === 'under' || cell.status === 'over');
   btn.classList.toggle('status-over', isSleep && cell.sleepStatus === 'missed' && !colour);
-  btn.style.backgroundColor = colour ?? '';
+  // Today is a yellow plus until its weight and sleep are both in (see homePage in index.html)
+  const today = cell.isToday ? getActiveEntries()[cell.dateKey] : null;
+  const isDue = cell.isToday && !(typeof today?.weightKg === 'number' && typeof today?.sleepHours === 'number');
+  btn.classList.toggle('is-due', isDue);
+  btn.style.backgroundColor = isDue ? '' : colour ?? '';
   btn.firstElementChild.textContent = String(cell.dayNumber);
   let detail;
   if (isSleep) {
@@ -1133,7 +1135,7 @@ function updateCalendarTile(btn, cell, view) {
       ? `${formatCalories(cell.calories)} kcal, ${cell.status} target`
       : 'not logged';
   }
-  btn.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${detail}`);
+  btn.setAttribute('aria-label', isDue ? 'Today, log weight and sleep' : `${formatShortDate(cell.dateKey)}, ${detail}`);
 }
 
 // The days that reached the target, as a compact inline ratio beside the month's or year's name
@@ -1195,29 +1197,7 @@ function renderActiveDay() {
   if (marker) renderMarker();
   renderSelection();
   renderHeroMetrics();
-  renderDock();
   food?.renderCard();
-}
-
-// The day the calendar page's plus logs for: the one picked on the calendar, else today
-const getPlusDay = () => (scrubbedIndex === null && selectedDateKey) || todayKey;
-
-// Bottom dock: the plus, while today's weight or sleep is still unlogged. Once both are in, the dock
-// collapses so the graph gets the space, and the plus only comes back, over the empty corner under the
-// calendar, while a day is picked. For a picked day it offers all three, else what today still misses.
-function renderDock() {
-  if (dayMenu?.isOpen()) return; // the calendar must not move under a day's menu; drawn as it closes
-  const todayEntry = getActiveEntries()[todayKey];
-  const hasWeight = typeof todayEntry?.weightKg === 'number';
-  const hasSleep = typeof todayEntry?.sleepHours === 'number';
-  const needsMorningAdd = !hasWeight || !hasSleep;
-  const isPicked = scrubbedIndex === null && Boolean(selectedDateKey);
-  els.calAdd.hidden = !needsMorningAdd && !isPicked;
-  els.logDock.classList.toggle('is-empty', !needsMorningAdd);
-  els.calAdd.querySelector('[data-value="weight"]').hidden = hasWeight && !isPicked;
-  els.calAdd.querySelector('[data-value="calories"]').hidden = !isPicked;
-  els.calAdd.querySelector('[data-value="sleep"]').hidden = hasSleep && !isPicked;
-  els.calAdd.querySelector('.drop-btn').setAttribute('aria-label', isPicked ? `Add for ${formatShortDate(selectedDateKey)}` : 'Add');
 }
 
 // Quiet single-line readout of the picked day's calories and sleep under the hero weight
@@ -1271,7 +1251,6 @@ function renderAll(dropDateKey = null) {
   renderWeightChart(series, dropDateKey);
   renderCalendar();
   renderHeroMetrics();
-  renderDock();
   food?.render();
   if (activeSheet === 'settings') renderBurn();
   devModeInstance?.refresh();
@@ -2865,9 +2844,9 @@ window.addEventListener('click', (e) => {
   e.preventDefault();
 }, { capture: true });
 
-/* Holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
+/* Tapping or holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
    set and take (day-menu.js). Nothing else on the page moves, so the day stays under the finger. The day
-   is picked as a tap would pick it, and stands a little raised for as long as the menu is open. */
+   is picked, and stands a little raised for as long as the menu is open. */
 const DAY_HOLD_MS = 360;
 function pickDay(dateKey) {
   selectedDateKey = dateKey;
@@ -2905,10 +2884,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
   setMenuOpen,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
-  closed() {
-    scheduleDayEnd();
-    renderDock();
-  },
+  closed: scheduleDayEnd,
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !viewerKind && !lapse.isOpen()) dayMenu.close();
@@ -3130,32 +3106,6 @@ els.calViewBtn.addEventListener('click', () => {
   else rippleCalendar(oldFaces);
 });
 
-els.calAdd.querySelector('.drop-btn').addEventListener(
-  'click',
-  (e) => {
-    if (scrubbedIndex === null && selectedDateKey) return; // a picked day has a choice of all three
-    const todayEntry = getActiveEntries()[todayKey];
-    const missing = [
-      typeof todayEntry?.weightKg !== 'number' && 'weight',
-      typeof todayEntry?.sleepHours !== 'number' && 'sleep',
-    ].filter(Boolean);
-    if (missing.length === 1) {
-      e.stopImmediatePropagation();
-      openLogSheet(missing[0], todayKey);
-    }
-  },
-  true,
-);
-
-attachDropdown($('cal-add'), {
-  name: 'Add',
-  onPick(what) {
-    openLogSheet(what, getPlusDay());
-  },
-  // What the menu adds is for the day in view
-  onToggle: (open) => (open ? holdDay() : scheduleDayEnd()),
-});
-
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
 els.backdrop.addEventListener('click', dismissSheets);
 
@@ -3367,6 +3317,7 @@ function endDayTouch(isCancelled) {
   } else if (touch.page) {
     settlePage(touch.page.trail);
   } else if (!touch.isDragged && !isCancelled) {
+    swallowClicksUntil = performance.now() + 280; // the menu may lie under this finger by now
     tapDay(touch.cell);
   }
 }
@@ -3387,11 +3338,10 @@ function restoreSnap() {
 }
 els.pages.addEventListener('scrollend', restoreSnap);
 
-// Tapping another day moves the spotlight straight to it; tapping the lit day again, or no day, lets it go
+// Tapping a day opens its menu; tapping beside the days lets go of the one that is still lit
 function tapDay(cell) {
-  const activeKey = getActiveDateKey();
-  if (cell && cell.dataset.date !== activeKey) pickDay(cell.dataset.date);
-  else if (activeKey) pickDay(null);
+  if (cell) openDayMenu(cell);
+  else if (getActiveDateKey()) pickDay(null);
 }
 
 attachDrag(els.calMonth, $('cal-hx'), { start: startDayTouch, move: moveDayTouch, end: endDayTouch });
@@ -3400,7 +3350,9 @@ els.calMonth.addEventListener('contextmenu', (e) => e.preventDefault());
 // From a keyboard or VoiceOver. A finger's tap was read above, but Chromium still sends its click to the day
 els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell:not(:disabled)');
-  if (cell && performance.now() - dayTouchedAt > 400) tapDay(cell);
+  if (!cell || performance.now() - dayTouchedAt <= 400) return;
+  tapDay(cell);
+  els.dayMenu.querySelector('.day-row-open').focus({ preventScroll: true });
 });
 
 /* The weight dial: a ruler under the number, dragged sideways. Each tick is 0.01 kg. The finger
