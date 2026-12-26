@@ -13,6 +13,7 @@ test('it starts on the front camera, and a damaged record starts afresh', () => 
   assert.deepEqual(readPrefs('{oops'), { side: 'user' });
   assert.deepEqual(readPrefs('{"side":"sideways"}'), { side: 'user' });
   assert.deepEqual(readPrefs('{"ghost":30,"side":"environment"}'), { side: 'environment' }); // as v1.91.0 kept it
+  assert.deepEqual(readPrefs('{"side":"user","noLevel":true}'), { side: 'user', noLevel: true });
 });
 
 test('the normal front camera is found by the shape of its sensor, not by its name', () => {

@@ -206,9 +206,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Time-lapse Strip | The weight line over a cell for each day from the first photo to the last; a finger on it goes to that day | `#lapse-track` in `index.html` |
 | Camera View | What the camera sees in Align, under the Outline; once taken, the shot itself | `#align-stage` in `index.html`, `align.js` |
 | Outline | The white outline to stand or fit into, one for Body and one for Face: the standard one, or the owner's own | `.align-guides` in `index.html`, `outline.js` |
+| Camera Level | Two short lines at the edges stay still and two move with the phone; they meet, all yellow, when the phone is at the outline's angle | `.align-level` in `index.html`, `level.js` |
+| Level Hint | Over the picture while the phone is far from that angle: which way to tip or turn it | `#align-hint` in `index.html`, `level.js` |
 | Outline Menu | Under the Shutter Button: "Set your own outline", or "Change outline" once there is one | `#align-outline` in `index.html` |
 | Outline Popover | Its menu | `#align-outline-list` in `index.html` |
-| Outline Option | A row of it: take a new photo, use the last photo, or change between the standard outline and one's own | `.drop-option` in `index.html` |
+| Outline Option | A row of it: take a new photo, use the last photo, change between the standard outline and one's own, or turn on the level after a no to the iPhone's question | `.drop-option` in `index.html` |
 | Cancel Outline Button | Goes back to a normal photo before the one for the outline is taken | `#align-stop-posing` in `index.html` |
 | Outline On Shot Button | Under a shot just taken: tap the outline on it | `#align-mark` in `index.html` |
 | Outline Pad | The photo while the outline is tapped on it | `#outline-pad` in `index.html`, `outline.js` |

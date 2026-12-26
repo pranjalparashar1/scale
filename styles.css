@@ -3293,6 +3293,61 @@ body {
   stroke-width: 5;
 }
 
+/* The level: two short lines at the edges stay still, and two beside the outline move with the phone */
+.align-level,
+.align-level-line {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.align-stage:not(.has-level[data-state="live"]) :is(.align-level, .align-hint),
+.align-stage.is-posing :is(.align-level, .align-hint),
+.align-hint:empty {
+  visibility: hidden;
+}
+
+.align-level-line::before,
+.align-level-line::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1.5px);
+  left: 14%;
+  width: 10.5%;
+  height: 3px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5);
+}
+
+.align-level-line::after {
+  left: auto;
+  right: 14%;
+}
+
+.align-level-line.is-fixed::before {
+  left: 2.5%;
+  width: 8.5%;
+}
+
+.align-level-line.is-fixed::after {
+  right: 2.5%;
+  width: 8.5%;
+}
+
+.is-level .align-level-line:not(.is-fixed) {
+  transition: transform 120ms ease-out;
+}
+
+.is-level .align-level-line::before,
+.is-level .align-level-line::after {
+  background: var(--accent);
+}
+
+.align-stage.is-level[data-state="live"] .align-outline {
+  stroke: var(--accent);
+}
+
 /* Tapping the owner's own outline: the lines over the photo, a dot at each place, and a loupe beside the finger */
 .align-stage[data-state="marking"] .align-guides {
   z-index: 1;
@@ -3341,6 +3396,7 @@ body {
   opacity: 1;
 }
 
+.align-hint,
 .align-posing {
   position: absolute;
   inset: 0 0 auto;

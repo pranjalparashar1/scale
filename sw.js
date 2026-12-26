@@ -24,6 +24,7 @@ const PRECACHE_URLS = [
   './lapse.js',
   './align.js',
   './outline.js',
+  './level.js',
   './backup.js',
   './receipt.js',
   './burn.js',
