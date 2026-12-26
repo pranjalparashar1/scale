@@ -14,7 +14,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Toast Button | The yellow word at the right end of a message, such as Undo; tapping the rest of the message only puts it away | `.toast-action` built by `showToast` in `app.js` |
 | Main Stage | Everything on the main screen: the Pages | `#main-stage` in `index.html` |
 | Pages | The Calendar Page, the Number Page and the Food List Page, one above the other in a scroller that rests on any of them | `#pages` in `index.html` |
-| Page Button | A list icon beside Settings; it goes to the Number Page | `#page-btn` in `index.html` |
+| Page Button | A solid knife and fork beside Settings; it goes to the Number Page | `#page-btn` in `index.html` |
 | Calendar Page | The graph and the calendar; from 5 in the morning Scale opens here until today's weight and sleep are both in | `#cal-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
