@@ -3,6 +3,7 @@
 // day's two photos. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
 import { createNightStrip } from './night-strip.js';
+import { createNumberPad } from './number-pad.js';
 import { DIAL_GLIDE_MS, MINUTES_PER_DAY, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
@@ -30,6 +31,7 @@ export function lineAt(at, anchor, min, max) {
   return Math.max(min, Math.min(max, Math.round(at)));
 }
 
+const NAMES = { weight: ['weight'], sleep: ['bed', 'wake'], calories: ['calories'] }; // the values each row holds
 const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', calories: 'calories' };
 export const isLogged = (entry, kind) => typeof entry?.[FIELDS[kind]] === 'number';
 
@@ -189,6 +191,9 @@ export function mountDayMenu(menu, page, app) {
   let hasMoved = false; // whether the slide brought another value
   let openKind = null; // the row that is open
   let spot = null; // where the day is on the page: { x, y, reach, isAbove, top }
+  let isSetting = false; // the ruler of an open row is under a finger, or glides after one
+  let isSet = false; // and has brought another value
+  let typedKind = null; // the row with a number typed but not saved yet
   let undo = null; // takes the last save back, while the top offers it
   let said = ''; // what the top says was saved
   let saidTimer = 0;
@@ -227,6 +232,98 @@ export function mountDayMenu(menu, page, app) {
     },
   });
 
+  // The same ruler as for a slide, in the place of a row that is open
+  const openRulers = Object.fromEntries(['weight', 'calories'].map((kind) => {
+    const host = panels[kind].querySelector('.day-ruler');
+    const own = createRuler(host.querySelector('canvas'), {
+      changed(value) {
+        isSet = true;
+        values[kind] = value;
+        renderRow(kind);
+        renderLine();
+      },
+      rested: () => endSetting(kind),
+    });
+    app.attachDrag(host, host.querySelector('.hx'), {
+      start(x) {
+        if (touch) return false;
+        own.settle();
+        isSetting = true;
+        partOf(kind).classList.add('is-live');
+        own.begin(x);
+        return true;
+      },
+      move(x, y, haptics) {
+        if (isSetting) own.move(x, haptics);
+      },
+      end(isCancelled) {
+        if (isSetting) own.end(isCancelled);
+      },
+    });
+    return [kind, own];
+  }));
+
+  function endSetting(kind) {
+    if (!isSetting) return;
+    isSetting = false;
+    partOf(kind).classList.remove('is-live');
+    if (!isSet) return;
+    isSet = false;
+    save(kind);
+  }
+
+  const padBox = menu.querySelector('.number-pad');
+  const pad = createNumberPad(padBox, {
+    value: (name) => values[name],
+    last: () => opened.weight,
+    typed(name, value) {
+      typedKind = openKind;
+      values[name] = value;
+      renderRow(openKind);
+      renderLine();
+    },
+    moved: () => renderRow(openKind),
+    saved: () => saveTyped(),
+    done: () => toggle(openKind),
+  });
+
+  // A number that can't be stored is put back, and the menu says why
+  function saveTyped() {
+    if (!typedKind) return;
+    const kind = typedKind;
+    typedKind = null;
+    const problem = app.problemWith(kind, values[kind], day);
+    if (!problem) {
+      save(kind);
+      return;
+    }
+    offer({ undo: null, message: problem });
+    render();
+  }
+
+  // Whatever was being set in the open row is kept, wherever a glide or the typing has got to
+  function finishPanel() {
+    strip.letGo();
+    for (const kind of Object.keys(openRulers)) {
+      openRulers[kind].settle();
+      endSetting(kind);
+    }
+    saveTyped();
+  }
+
+  function setTyping(isOn, first) {
+    const panel = panels[openKind];
+    padBox.hidden = !isOn;
+    for (const tool of panel.querySelectorAll('.day-tool')) tool.hidden = isOn;
+    panel.querySelector('.day-panel-type').textContent = isOn ? 'Use the slider' : 'Type it';
+    if (isOn) {
+      panel.querySelector('.day-panel-foot').before(padBox);
+      pad.open(NAMES[openKind], first);
+    } else {
+      pad.close();
+    }
+  }
+
   function renderReading() {
     const { kind } = RULERS[live];
     if (kind === 'sleep') big.innerHTML = `${clockMarkup(values[live])}, ${say.sleep()}`;
@@ -248,7 +345,7 @@ export function mountDayMenu(menu, page, app) {
       partOf('bed').innerHTML = clockMarkup(values.bed);
       partOf('wake').innerHTML = clockMarkup(values.wake);
     } else {
-      partOf(kind).textContent = logged || isKnown[kind] || live === kind ? say[kind]() : 'Not logged';
+      partOf(kind).textContent = logged || isKnown[kind] || live === kind || isSet || typedKind === kind ? say[kind]() : 'Not logged';
     }
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
@@ -256,6 +353,9 @@ export function mountDayMenu(menu, page, app) {
     const add = row.querySelector('.day-row-log');
     add.hidden = logged || !isKnown[kind];
     add.setAttribute('aria-label', `Log ${name.toLowerCase()} as ${text}`);
+    for (const each of NAMES[kind]) partOf(each).classList.toggle('is-typing', pad.name() === each);
+    const typed = NAMES[kind].includes(pad.name()) && pad.typed();
+    if (typed) partOf(pad.name()).innerHTML = typed.half ? `${typed.text}<small class="clock-half">\u00a0${typed.half}</small>` : typed.text;
   }
 
   function renderTitle() {
@@ -321,8 +421,10 @@ export function mountDayMenu(menu, page, app) {
 
   undoBtn.addEventListener('click', () => {
     ruler.settle();
+    typedKind = null;
     undo?.();
     forgetUndo();
+    if (pad.isOpen()) pad.open(NAMES[openKind], pad.name());
     render();
   });
 
@@ -331,11 +433,22 @@ export function mountDayMenu(menu, page, app) {
   function renderPanel() {
     if (!openKind || openKind === 'photos') return;
     panels[openKind].querySelector('.day-panel-clear').hidden = !app.canClear(day, openKind);
+    renderLine();
     if (openKind === 'sleep') strip.show(values.bed, values.wake);
+    else if (!isSetting) openRulers[openKind].show(openKind, values[openKind], opened[openKind], openKind === 'calories' ? app.foodCalories(day) ?? 0 : undefined);
+  }
+
+  // What the open row says over its ruler or keys
+  function renderLine() {
+    const line = panels[openKind]?.querySelector('.day-panel-line');
+    if (!line) return;
+    line.textContent = app.lineFor(openKind, day, values[openKind]);
+    line.hidden = line.textContent === '';
   }
 
   function setOpen(kind) {
-    if (openKind) strip.letGo();
+    finishPanel();
+    if (pad.isOpen()) setTyping(false);
     openKind = kind;
     menu.classList.toggle('has-open', kind !== null);
     for (const [name, panel] of Object.entries(panels)) {
@@ -377,28 +490,39 @@ export function mountDayMenu(menu, page, app) {
     panel.querySelector('.day-panel-clear')?.addEventListener('click', () => {
       if (openKind !== kind) return;
       strip.letGo();
+      openRulers[kind]?.settle();
+      typedKind = null;
       const cleared = app.clear(day, kind);
       if (cleared) offer(cleared);
+      if (pad.isOpen()) pad.open(NAMES[kind]);
       render();
+    });
+    panel.querySelector('.day-panel-type')?.addEventListener('click', () => {
+      if (openKind !== kind) return;
+      rearrange(() => {
+        finishPanel();
+        setTyping(!pad.isOpen());
+        render();
+      });
     });
   }
   // What closes as it is tapped must not count as a tap beside the menu
   menu.addEventListener('click', (e) => e.stopPropagation());
 
-  function edit(kind) {
-    if (panels[kind]) {
-      toggle(kind);
+  // x: where the finger was. While the night is typed, a tap on one of its times goes to that one
+  function edit(kind, x = null) {
+    const [bed, wake] = ['bed', 'wake'].map((name) => partOf(name).parentElement.getBoundingClientRect().left);
+    if (kind === 'sleep' && openKind === kind && pad.isOpen() && x !== null && x > bed) {
+      pad.open(NAMES.sleep, x > wake ? 'wake' : 'bed');
+      renderRow(kind);
       return;
     }
-    const dateKey = day;
-    ruler.settle();
-    forgetUndo(); // a message would lie over the sheet
-    close();
-    app.openSheet(kind, dateKey);
+    toggle(kind);
   }
 
   function log(kind) {
     ruler.settle();
+    finishPanel();
     save(kind);
   }
 
@@ -407,6 +531,7 @@ export function mountDayMenu(menu, page, app) {
     // On the night, the time the finger landed nearest to
     const isWake = kind === 'sleep' && touch.x > partOf('wake').parentElement.getBoundingClientRect().left;
     ruler.settle(); // the row before this one may still be gliding
+    finishPanel();
     live = kind === 'sleep' ? (isWake ? 'wake' : 'bed') : kind;
     touch.name = live;
     hasMoved = false;
@@ -453,7 +578,7 @@ export function mountDayMenu(menu, page, app) {
         } else if (!isCancelled && !ended.isOff) {
           const add = row.querySelector('.day-row-log');
           if (!add.hidden && ended.x > add.getBoundingClientRect().left - 8) log(kind);
-          else edit(kind);
+          else edit(kind, ended.x);
         }
       },
     });
@@ -530,6 +655,7 @@ export function mountDayMenu(menu, page, app) {
     cell = null;
     app.closed();
     if (takeBack) app.offerUndo(message, takeBack); // there is still a moment to take it back
+    else if (message) app.say(message); // why a typed number wasn't kept
   }
 
   return { open, close, renderPhotos, isOpen: () => day !== null };

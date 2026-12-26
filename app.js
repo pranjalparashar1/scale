@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.173.0';
+const APP_VERSION = '1.174.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2816,7 +2816,18 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
     return cleared.isSaved ? cleared : null;
   },
   offerUndo: (message, undo) => offerUndo(message, undo, 3000),
-  openSheet: openLogSheet,
+  say: (message) => showToast(message, { duration: 4000 }),
+  // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
+  lineFor(kind, dateKey, value) {
+    if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
+    return foodCalories(dateKey) === null ? computeBudgetMeter(value, persisted.settings.calorieTarget).statusText : food.describeFoods(dateKey);
+  },
+  // Why a typed number can't be stored, or an empty text
+  problemWith(kind, value, dateKey) {
+    if (kind === 'weight' && parseLogInput('weight', value).status !== 'ok') return 'A weight is between 20 and 400 kg.';
+    if (kind === 'calories' && value < (foodCalories(dateKey) ?? 0)) return food.describeFoods(dateKey, true);
+    return '';
+  },
   photoState,
   tapPhoto,
   openLapse: () => lapse.openLapse(),

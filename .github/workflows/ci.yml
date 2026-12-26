@@ -29,6 +29,7 @@ jobs:
           node --check year-grid.js
           node --check day-menu.js
           node --check night-strip.js
+          node --check number-pad.js
           node --check food-dial.js
           node --check food-table.js
           node --check food-typed.js
