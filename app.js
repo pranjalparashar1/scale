@@ -79,7 +79,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.194.0';
+const APP_VERSION = '1.195.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -4140,22 +4140,90 @@ function keepTypedTarget(input, name, min, set) {
   };
   input.addEventListener('change', keep);
   input.addEventListener('blur', keep);
+  return keep;
 }
+
+// − and + beside a target. A tap is one step; held, they go on faster and faster, as on the entry sheet. Nothing
+// changes before that, so a swipe that starts on a button only moves the card. While held only the number runs:
+// it is stored, and the page behind drawn again, once the finger lifts.
+let targetHold = null; // { pointerId, btn, timer, value: null until it begins to repeat, set }
+
+function endTargetHold() {
+  if (!targetHold) return;
+  const { timer, value, set } = targetHold;
+  clearTimeout(timer);
+  targetHold = null;
+  if (value !== null) set(value);
+}
+
+function attachTargetSteps(input, name, buttons, { sizes, min, max }, keepTyped, set) {
+  buttons.forEach((btn, n) => {
+    const dir = n === 0 ? -1 : 1;
+    let hasRepeated = false;
+    btn.addEventListener('click', () => {
+      keepTyped(); // a number still being typed comes first
+      set(stepValue(persisted.settings[name], dir, sizes[0], false, min, max));
+    });
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      endTargetHold();
+      hasRepeated = false;
+      const startedAt = performance.now();
+      const hold = { pointerId: e.pointerId, btn, timer: 0, value: null, set };
+      const repeat = () => {
+        if (hold.value === null) keepTyped();
+        hasRepeated = true;
+        const tier = holdTier(performance.now() - startedAt);
+        const from = hold.value ?? persisted.settings[name];
+        hold.value = stepValue(from, dir, sizes[tier], tier > 0, min, max);
+        input.value = formatCalories(hold.value);
+        if (hold.value !== from) hold.timer = setTimeout(repeat, HOLD_TIERS[tier].everyMs);
+      };
+      hold.timer = setTimeout(repeat, HOLD_FIRST_REPEAT_MS);
+      targetHold = hold;
+    });
+    // Once it has repeated, that finger doesn't pull the card any more, also after it slid off the button
+    btn.addEventListener('touchmove', (e) => {
+      if (hasRepeated && e.cancelable) e.preventDefault();
+    }, { passive: false });
+  });
+}
+
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerId !== targetHold?.pointerId) return;
+  if (targetHold.value !== null) swallowClicksUntil = performance.now() + 280; // the hold was the press
+  endTargetHold();
+});
+window.addEventListener('pointercancel', endTargetHold);
+window.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== targetHold?.pointerId) return;
+  if (!isInsideWithSlop(targetHold.btn.getBoundingClientRect(), e.clientX, e.clientY)) endTargetHold();
+}, { passive: true });
+window.addEventListener('blur', endTargetHold);
+document.addEventListener('visibilitychange', endTargetHold);
+
+const CALORIE_TARGET_MIN = 800;
+const CALORIE_TARGET_MAX = 8000;
 
 function setCalorieTarget(nextTarget) {
   if (guardDomainMutation('Change calorie target')) {
     renderAll(); // shows the target it keeps
     return;
   }
-  const clamped = Math.max(800, Math.min(8000, Math.round(nextTarget)));
+  const clamped = Math.max(CALORIE_TARGET_MIN, Math.min(CALORIE_TARGET_MAX, Math.round(nextTarget)));
   persisted.settings.calorieTarget = clamped;
   saveState(persisted);
   renderAll();
 }
 
-els.targetDec.addEventListener('click', () => setCalorieTarget(persisted.settings.calorieTarget - 50));
-els.targetInc.addEventListener('click', () => setCalorieTarget(persisted.settings.calorieTarget + 50));
-keepTypedTarget(els.targetInput, 'calorieTarget', 800, setCalorieTarget);
+attachTargetSteps(
+  els.targetInput,
+  'calorieTarget',
+  [els.targetDec, els.targetInc],
+  { sizes: [50, 100, 100], min: CALORIE_TARGET_MIN, max: CALORIE_TARGET_MAX },
+  keepTypedTarget(els.targetInput, 'calorieTarget', CALORIE_TARGET_MIN, setCalorieTarget),
+  setCalorieTarget,
+);
 
 function setStepsTarget(next) {
   if (!guardDomainMutation('Change steps target')) {
@@ -4165,9 +4233,14 @@ function setStepsTarget(next) {
   renderAll(); // also shows the target it keeps
 }
 
-els.stepsTargetDec.addEventListener('click', () => setStepsTarget(persisted.settings.stepsTarget - 500));
-els.stepsTargetInc.addEventListener('click', () => setStepsTarget(persisted.settings.stepsTarget + 500));
-keepTypedTarget(els.stepsTargetInput, 'stepsTarget', STEPS_TARGET_MIN, setStepsTarget);
+attachTargetSteps(
+  els.stepsTargetInput,
+  'stepsTarget',
+  [els.stepsTargetDec, els.stepsTargetInc],
+  { sizes: [500, 1000, 1000], min: STEPS_TARGET_MIN, max: STEPS_TARGET_MAX },
+  keepTypedTarget(els.stepsTargetInput, 'stepsTarget', STEPS_TARGET_MIN, setStepsTarget),
+  setStepsTarget,
+);
 
 function setSleepTarget(nextHours) {
   if (guardDomainMutation('Change sleep target')) return;
