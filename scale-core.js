@@ -466,46 +466,16 @@ export function groupBars(days) {
 
 const HILL_BRIDGE = 3; // days apart two days with steps may be and still share a hill
 
-/* The steps behind the weight line, as runs of { i, steps } with i a day's place in days. Each day by itself up
-   to 31 days, the average of 7 days up to 100, and of 21 beyond that, so that a year reads as hills. A day gets an
-   average only between days with steps: a stretch without any ends one run and starts the next. */
+/* The steps behind the weight line, as runs of { i, steps } with i a day's place in days. Every day is itself,
+   never an average, on every range. A stretch without steps ends one run and starts the next. */
 export function buildStepsHills(days) {
-  const half = days.length <= 31 ? 0 : days.length <= 100 ? 3 : 10;
-  const logged = days.flatMap((d, i) => (d.steps === null ? [] : [{ i, steps: d.steps }]));
   const runs = [];
-  logged.forEach((point, at) => {
-    const before = logged[at - 1];
-    if (before && point.i - before.i <= Math.max(HILL_BRIDGE, half)) runs.at(-1).push(point);
-    else runs.push([point]);
+  days.forEach(({ steps }, i) => {
+    if (steps === null) return;
+    if (runs.length && i - runs.at(-1).at(-1).i <= HILL_BRIDGE) runs.at(-1).push({ i, steps });
+    else runs.push([{ i, steps }]);
   });
-  if (half === 0) return runs;
-  return runs.map((run) => {
-    const out = [];
-    for (let i = run[0].i; i <= run.at(-1).i; i += 1) {
-      const near = run.filter((point) => Math.abs(point.i - i) <= half);
-      out.push({ i, steps: near.reduce((sum, point) => sum + point.steps, 0) / near.length });
-    }
-    return out;
-  });
-}
-
-// A smooth line through [x, y] points, left to right, that never goes higher or lower than they do
-export function smoothPath(points) {
-  const slopes = points.map(([, y], i) => {
-    const [before, after] = [points[i - 1], points[i + 1]];
-    if (!before || !after || (y - before[1]) * (after[1] - y) <= 0) return 0;
-    // No steeper than three times the flatter side, or the curve would leave the points
-    const sides = [(y - before[1]) / (points[i][0] - before[0]), (after[1] - y) / (after[0] - points[i][0])];
-    const mean = (sides[0] + sides[1]) / 2;
-    return Math.sign(mean) * Math.min(Math.abs(mean), 3 * Math.abs(sides[0]), 3 * Math.abs(sides[1]));
-  });
-  const n = (v) => v.toFixed(1);
-  return points.map(([x, y], i) => {
-    if (i === 0) return `M${n(x)} ${n(y)}`;
-    const [px, py] = points[i - 1];
-    const third = (x - px) / 3;
-    return `C${n(px + third)} ${n(py + slopes[i - 1] * third)} ${n(x - third)} ${n(y - slopes[i] * third)} ${n(x)} ${n(y)}`;
-  }).join('');
+  return runs;
 }
 
 // Keeps only well-formed days and in-range values, so one bad record can never break the app

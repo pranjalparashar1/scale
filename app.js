@@ -3,7 +3,6 @@ import {
   addDays,
   buildCalendarMonth,
   buildStepsHills,
-  smoothPath,
   CALENDAR_VIEWS,
   nextCalendarView,
   buildWeightSeries,
@@ -75,7 +74,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.189.0';
+const APP_VERSION = '1.190.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -636,15 +635,16 @@ function drawStepsHills(days, { W, xFor, top, floor }) {
   const most = Math.max(12000, ...runs.flat().map((p) => p.steps)) * 1.04;
   const yFor = (steps) => floor - (steps / most) * (floor - top) * 0.66;
   const ten = yFor(10000).toFixed(1);
+  const thick = days.length > 100 ? 0.7 : 1.4; // a year of days is a point each, and the weight must stay in front
   const shapes = runs.map((run) => {
     // A day with none beside it stands as a narrow hill of its own
     const [{ i, steps }] = run;
     const points = run.length > 1
       ? run.map((p) => [xFor(p.i), yFor(p.steps)])
       : [[xFor(i - 0.5), floor], [xFor(i), yFor(steps)], [xFor(i + 0.5), floor]];
-    const line = smoothPath(points);
+    const line = `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}`;
     return `<path d="${line}L${points.at(-1)[0].toFixed(1)} ${floor.toFixed(1)}L${points[0][0].toFixed(1)} ${floor.toFixed(1)}Z" fill="url(#steps-hill-grad)" />` +
-      `<path d="${line}" fill="none" stroke="var(--steps)" stroke-width="1.4" />`;
+      `<path d="${line}" fill="none" stroke="var(--steps)" stroke-width="${thick}" />`;
   });
   return '<g data-part="Steps Hills">' +
     `<linearGradient id="steps-hill-grad" gradientUnits="userSpaceOnUse" x1="0" y1="${yFor(most).toFixed(1)}" x2="0" y2="${floor.toFixed(1)}">` +
