@@ -29,6 +29,8 @@
   --sleep: #38bdf8;
   --sun: #ffc233;
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  /* Of every large number. Any tighter and the 7s of 776 run together */
+  --number-spacing: -0.02em;
   --radius-panel: 18px;
   --radius-sheet: 22px;
   --radius-tile: 8px;
@@ -458,22 +460,24 @@ html[data-kbd] :focus-visible {
 }
 
 .log-number-btn {
+  /* The largest at which at least 16 px stay free at the right; --ems is its width in em, measured in food.js */
+  --fit: calc((100vw - var(--edge-left) - 24px) / var(--ems, 1));
   position: absolute;
   top: calc(50% + var(--rest));
   left: calc(var(--edge-left) + 8px);
   display: flex;
   align-items: baseline;
   color: var(--text);
-  font-size: min(34vw, 138px);
+  font-size: min(34vw, 138px, var(--fit));
   font-weight: 700;
-  letter-spacing: -0.06em;
+  letter-spacing: var(--number-spacing);
   line-height: 1;
   white-space: nowrap;
 }
 
 /* 10,000 and more */
 .log-number-btn.is-long {
-  font-size: min(27vw, 110px);
+  font-size: min(27vw, 110px, var(--fit));
 }
 
 /* Its first digit starts on the edge of the words under it: --ink-edge and --word-edge are the room each font
@@ -627,7 +631,7 @@ html[data-kbd] :focus-visible {
 .hero-weight {
   font-size: 32px;
   font-weight: 700;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--number-spacing);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
@@ -1607,7 +1611,7 @@ html[data-kbd] :focus-visible {
   font-size: 34px;
   font-weight: 700;
   line-height: 44px;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--number-spacing);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2162,7 +2166,7 @@ body {
   text-align: center;
   font-size: 44px;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--number-spacing);
   font-variant-numeric: tabular-nums;
   padding: 2px 0 4px;
 }
@@ -2474,7 +2478,7 @@ body {
   font-size: 30px;
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--number-spacing);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3068,7 +3072,7 @@ body {
   font-size: 32px;
   font-weight: 700;
   line-height: 1;
-  letter-spacing: -0.035em;
+  letter-spacing: var(--number-spacing);
   font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
@@ -4076,7 +4080,7 @@ p.align-more {
   color: var(--text);
   font-size: 34px;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--number-spacing);
 }
 
 .food-list {
@@ -4202,7 +4206,7 @@ p.align-more {
 .compare-number {
   font-size: 38px;
   font-weight: 700;
-  letter-spacing: -0.05em;
+  letter-spacing: var(--number-spacing);
   line-height: 1;
 }
 
@@ -5409,7 +5413,7 @@ p.align-more {
   position: relative;
   font-size: 34px;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--number-spacing);
   line-height: 1.15;
   white-space: nowrap;
 }

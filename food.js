@@ -333,6 +333,23 @@ export function mountFood(app) {
     return inkEdges.get(key);
   }
 
+  /* How wide a number is, in em: its digits, and the space between them (--number-spacing). Kerning is left out */
+  const digitWidths = new Map();
+  let widthPen = null;
+  function widthInEm(text, el) {
+    const style = getComputedStyle(el);
+    let width = (text.length - 1) * parseFloat(style.getPropertyValue('--number-spacing'));
+    for (const char of text) {
+      if (!digitWidths.has(char)) {
+        widthPen ??= document.createElement('canvas').getContext('2d');
+        widthPen.font = `${style.fontWeight} 100px ${style.fontFamily}`;
+        digitWidths.set(char, widthPen.measureText(char).width / 100);
+      }
+      width += digitWidths.get(char);
+    }
+    return width;
+  }
+
   /* The one number: what is left of the day's target, or how far over it is. A new number comes up into place */
   let numberDay = null;
 
@@ -348,6 +365,7 @@ export function mountFood(app) {
       ui.left.style.setProperty('--ink-edge', inkEdge(text[0], ui.left).toFixed(4));
       ui.left.style.setProperty('--word-edge', (inkEdge('c', ui.leftWords[1]) * 24).toFixed(2));
     }
+    if (ui.left.textContent !== text) ui.total.style.setProperty('--ems', widthInEm(text, ui.left).toFixed(3));
     ui.left.textContent = text;
     for (const el of ui.leftWords) el.textContent = el.classList.contains('in-list') ? word : `calories ${word}`;
     ui.total.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
