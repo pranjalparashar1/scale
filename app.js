@@ -64,6 +64,7 @@ import {
   rippleCrossMs,
 } from './scale-core.js';
 import { describeBurn, estimateBurn, planTarget } from './burn.js';
+import { listWalking } from './walking.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { mountDayMenu } from './day-menu.js';
@@ -71,7 +72,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.180.1';
+const APP_VERSION = '1.181.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -441,6 +442,17 @@ window.SCALE = {
 
 function getActiveEntries() {
   return persisted.entries;
+}
+
+// The calories a day has to eat: the target, more after a long walk and less after a short one (walking.js).
+// Saving always makes new entries, so what was worked out holds for as long as they are the same ones
+let walking = { changes: new Map() };
+function getDayTarget(dateKey) {
+  const { entries, settings: { heightCm, calorieTarget } } = persisted;
+  if (walking.entries !== entries || walking.heightCm !== heightCm || walking.today !== todayKey) {
+    walking = { entries, heightCm, today: todayKey, changes: listWalking(entries, heightCm, todayKey) };
+  }
+  return calorieTarget + (walking.changes.get(dateKey) ?? 0);
 }
 
 function guardDomainMutation(actionLabel) {
@@ -1518,7 +1530,7 @@ attachSheetDrag(els.logSheet, els.backdrop, () => dismissSheets());
 attachSheetDrag(sheetEls.food);
 
 function updateBudgetMeter() {
-  const target = persisted.settings.calorieTarget;
+  const target = getDayTarget(logSheetDateKey);
   const raw = els.calInput.value.replace(/[^\d]/g, '');
   const val = raw === '' ? null : Number(raw);
   const meter = computeBudgetMeter(val, target);
@@ -2844,7 +2856,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
   lineFor(kind, dateKey, value) {
     if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
-    return computeBudgetMeter(value, persisted.settings.calorieTarget).statusText;
+    return computeBudgetMeter(value, getDayTarget(dateKey)).statusText;
   },
   photoState,
   tapPhoto,
@@ -3843,6 +3855,7 @@ food = mountFood({
   persisted,
   todayKey: () => todayKey,
   activeDay: () => getActiveDateKey() || todayKey,
+  dayTarget: getDayTarget,
   activeSheet: () => activeSheet,
   isListShown: () => pageShown === 'list',
   // A day's calories count its foods, so the two are stored together or not at all
@@ -4043,6 +4056,7 @@ function keepHeight() {
   } else if (!guardDomainMutation('Change height')) {
     persisted.settings.heightCm = read.heightCm ?? null;
     saveState(persisted);
+    renderAll(); // the calories from walking
   }
   renderHeight();
 }

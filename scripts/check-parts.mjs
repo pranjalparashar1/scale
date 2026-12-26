@@ -78,6 +78,7 @@ const requiredAssets = [
   'backup.js',
   'receipt.js',
   'burn.js',
+  'walking.js',
   'app.js',
   'dev-mode.js',
   'debug-log.js',
