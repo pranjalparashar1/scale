@@ -123,3 +123,6 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 
 ## 2026-12-26: Lining up a large digit with the words under it (`v1.133.1`)
 - **`measureText().actualBoundingBoxLeft` can't tell where a character's ink starts in Safari's engine.** It answered 0 for every digit in WebKitGTK, where Chromium answered the room before it. Draw the character on a canvas and read the first column with ink instead.
+
+## 2026-12-26: A card knocked off the screen by the keyboard (`v1.192.1`)
+- **On an iPhone Safari centres a tapped field even if it is in sight already** (`_zoomToFocusRect` in WebKit's `WKWebViewIOS.mm`, read 2026-12-26: `forceScroll` is set when the keyboard has its bar). A sheet that also raises itself by the keyboard's height moves twice. Focus the field yourself in `mousedown` with `preventScroll: true`, which WebKit honours, and work out the sheet's place from the row being typed in, less `visualViewport.offsetTop`.

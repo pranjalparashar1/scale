@@ -10,7 +10,7 @@ export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value t
 const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the day and its menu
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
+export const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
 const SAID_MS = 4000; // how long the top says what was saved, with Undo beside it
 
 /* The rules, with no DOM. A place on a ruler is counted in lines, and one line is a step of the reading. */
