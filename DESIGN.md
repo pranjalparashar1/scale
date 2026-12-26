@@ -24,6 +24,7 @@ Components use the custom properties on `:root` in `styles.css`:
 - `--text`, `--text-dim`, `--text-muted` (white at 47%, so small text keeps 4.5:1 on every surface; 38% before v1.127.1). The graph's scale labels use the same 47%.
 - `--border`, `--border-strong`
 - `--accent`, `--accent-text`
+- `--sun` (`#ffc233`, v1.169.1): the sun beside a waking time, and nothing else. Warmer than `--accent`, which means a control or the value being changed; the moon stays `--sleep`.
 - `--ok`, `--over`, `--sleep`, and `--ok-dark`, `--over-dark`, `--over-mid` for calorie days off the target
 
 ### Layouts

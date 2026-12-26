@@ -27,6 +27,7 @@
   --over-dark: #801e18;
   --over-mid: #b82a23;
   --sleep: #38bdf8;
+  --sun: #ffc233;
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   --radius-panel: 18px;
   --radius-sheet: 22px;
@@ -63,6 +64,7 @@
       --over-dark: color(display-p3 0.5 0.11 0.09);
       --over-mid: color(display-p3 0.72 0.158 0.13);
       --sleep: color(display-p3 0.22 0.74 1);
+      --sun: color(display-p3 1 0.77 0.28);
     }
   }
 }
@@ -1701,6 +1703,10 @@ html[data-kbd] :focus-visible {
 
 .day-row-time svg {
   color: var(--sleep);
+}
+
+.day-row-time:last-child svg {
+  color: var(--sun);
 }
 
 /* AM or PM after a time in large type */
