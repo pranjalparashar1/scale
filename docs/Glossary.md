@@ -82,7 +82,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
-| Food Row | One logged food: name and kcal; tapping it opens it on the Food Amount Sheet, holding the kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it lifts it to another meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
+| Food Row | One logged food: name and kcal; tapping it opens it in its place (Open Food), holding the kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it lifts it to another meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
@@ -138,9 +138,14 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
 | Receipt Protein Switch | The iPhone's own switch, between the paper and Export: puts a column with each food's protein on the receipt or takes it off; remembered | `#receipt-protein` in `index.html` |
 | Export Receipt Button | Under it: hands the receipt to the phone's share sheet as a picture | `#receipt-export-btn` in `index.html` |
-| Food Amount Sheet | One logged food, opened by tapping it on the Food List Page: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
-| Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#amount-delete-btn` and `#set-delete-btn` in `index.html` |
-| Amount Numeric Input | The amount in grams, millilitres or pieces, in the field across from the food's name | `#set-input` and `#amount-input` in `index.html` |
+| Open Food | A logged food tapped on the Food List Page: it opens in place of its row, in large, with its amount to type or turn; a tap anywhere else keeps the change | `#food-open` in `index.html`, `openFood` in `food.js` |
+| Open Food Meal Menu | The food's meal, which opens the four to choose from | `.drop-btn` in `#open-meal` in `index.html` |
+| Open Food Meal Popover | The menu that opens from it | `#open-meal-list` in `index.html` |
+| Open Food Meal Option | One meal in it, with a tick at the food's own | `.drop-option` in `index.html` |
+| Open Food Done Button | Closes the open food and keeps the change, as a tap elsewhere does | `#open-done-btn` in `index.html` |
+| Food Amount Sheet | One logged food, opened from Two Days, where a row has no room to open: the same card as Food Being Added, and its meal | `#amount-sheet` in `index.html` |
+| Delete Food Button | The bin across from Cancel on a logged food's card; deletes the food | `#open-delete-btn` and `#amount-delete-btn` in `index.html` |
+| Amount Numeric Input | The amount in grams, millilitres or pieces, in the field across from the food's name | `#set-input`, `#amount-input` and `#open-input` in `index.html` |
 | Amount Calories Line | The kcal and protein of the amount shown | `#amount-line` in `index.html` |
 | Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds at the dots: the amount it opened with and amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
 | Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |

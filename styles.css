@@ -3716,11 +3716,11 @@ p.align-more {
 
 @media (orientation: landscape) and (max-height: 500px) {
   /* The menus reach down to the plus here, and lie over it; the foods still end above the plus */
-  .food-card:has(.drop.is-open) {
+  .food-card:has(.drop.is-open:not(.open-meal)) {
     z-index: 4;
   }
 
-  .food-card:has(.drop.is-open) :is(.log-stage, .compare-body) {
+  .food-card:has(.drop.is-open:not(.open-meal)) :is(.log-stage, .compare-body) {
     clip-path: inset(0 0 100px);
   }
 
@@ -4061,6 +4061,197 @@ p.align-more {
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A logged food opened in place of its row (food.js). The other foods step back, and the plus with them */
+.food-list.has-open > :not(.food-open) {
+  opacity: 0.28;
+}
+
+.food-list > [hidden] {
+  display: none;
+}
+
+.log-pages.has-open-food .food-actions {
+  opacity: 0;
+}
+
+/* Room to bring the last food up over the keyboard */
+.food-card .log-stage.has-room .food-list {
+  padding-bottom: 100vh;
+}
+
+.food-open {
+  --surface: var(--bg);
+  position: relative;
+  z-index: 2;
+  padding: 10px 0 12px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.food-open[hidden] {
+  display: none;
+}
+
+.open-line,
+.open-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.open-name,
+.open-kcal {
+  margin: 0;
+  font-size: calc(34px * var(--type-bar));
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+/* Names from the large tables are long, so they may take two lines */
+.open-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  transform-origin: 0 50%;
+}
+
+.open-name .protein-badge {
+  display: inline-block;
+  vertical-align: 0.1em;
+}
+
+.open-kcal {
+  flex: none;
+  transform-origin: 100% 50%;
+}
+
+.open-amounts {
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--text-dim);
+  font-size: calc(17px * var(--type-bar));
+}
+
+.open-protein {
+  flex: none;
+}
+
+/* On the tile that amounts have in Add food, which says it can be tapped. The number starts where the name does */
+.open-amount {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  margin-left: -8px;
+  padding: 3px 8px;
+  border-radius: var(--radius-tile);
+  background: var(--surface-3);
+  color: var(--text);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* 44 px to the finger */
+.open-amount::before {
+  content: '';
+  position: absolute;
+  inset: -8px -12px -8px -8px;
+}
+
+.open-amount:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.open-amount input {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: inherit;
+}
+
+.open-amount input.is-fresh {
+  background: rgba(255, 255, 255, 0.24);
+  caret-color: transparent;
+}
+
+.open-amount span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* As wide as the page */
+.food-open .dial {
+  margin: 0 calc(-8px - var(--edge-right)) 0 calc(-8px - var(--edge-left));
+}
+
+.open-foot {
+  align-items: center;
+  height: 44px;
+  margin-top: 2px;
+  font-size: calc(17px * var(--type-bar));
+}
+
+.open-meal .drop-btn {
+  gap: 7px;
+  height: 44px;
+  font-weight: 500;
+}
+
+.open-meal .drop-btn svg {
+  color: var(--text-dim);
+}
+
+.open-meal .drop-list {
+  top: calc(100% + 2px);
+  left: -8px;
+  width: calc(168px * var(--type-bar));
+  transform-origin: 40px 0;
+}
+
+.open-meal.is-up .drop-list {
+  top: auto;
+  bottom: calc(100% + 2px);
+  transform-origin: 40px 100%;
+}
+
+.open-meal .drop-option {
+  height: 44px;
+  padding: 0 0 0 34px;
+  font-size: calc(15px * var(--type-bar));
+}
+
+.open-delete {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-dim);
+}
+
+.open-done {
+  height: 44px;
+  min-width: 60px;
+  color: var(--accent);
+  font-weight: 650;
+  text-align: right;
+}
+
+.open-delete.is-pressed,
+.open-done.is-pressed {
+  opacity: 0.6;
 }
 
 /* Comes in from the right as the row is pulled left, and stays until it is tapped or anything else is touched */

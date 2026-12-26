@@ -123,6 +123,12 @@ export function mountFood(app) {
     search: $('food-search'),
     clear: $('food-clear-btn'),
     doneBtn: $('food-done-btn'),
+    openFood: $('food-open'),
+    openName: $('open-name'),
+    openKcal: $('open-kcal'),
+    openMeal: $('open-meal'),
+    openDelete: $('open-delete-btn'),
+    openDone: $('open-done-btn'),
     amountSheet: $('amount-sheet'),
     receiptSheet: $('receipt-sheet'),
     receiptRoom: $('receipt-room'),
@@ -206,11 +212,14 @@ export function mountFood(app) {
       update();
       return;
     }
-    const parts = () => [...ui.list.querySelectorAll('[data-id], [data-meal]')].map((el) => [el.dataset.id ?? el.dataset.meal, el]);
-    const before = new Map(parts().map(([key, el]) => [key, el.offsetTop]));
+    // An open food's own row is hidden, and what stands in its place isn't one of these: they only make room
+    const parts = () => [...ui.list.querySelectorAll('[data-id]:not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? 'sum', el]);
+    // The list may scroll by itself when it gets shorter
+    const scrolled = ui.stage.scrollTop;
+    const before = new Map(parts().map(([key, el]) => [key, el.offsetTop - scrolled]));
     update();
     for (const [key, el] of parts()) {
-      const from = key === dropped?.id ? dropped.top - el.getBoundingClientRect().top + el.offsetTop : before.get(key);
+      const from = key === dropped?.id ? dropped.top - el.getBoundingClientRect().top + el.offsetTop : before.has(key) ? before.get(key) + ui.stage.scrollTop : undefined;
       const dy = from === undefined ? 0 : from - el.offsetTop;
       if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     }
@@ -291,7 +300,8 @@ export function mountFood(app) {
   /* The one number: what is left of the day's target, or how far over it is. A new number comes up into place */
   let numberDay = null;
 
-  function renderNumber(day, eaten) {
+  // isLive: a finger is still turning the amount, so the number only follows
+  function renderNumber(day, eaten, isLive = false) {
     const target = app.persisted.settings.calorieTarget;
     const left = target - (eaten ?? 0);
     const text = formatCalories(Math.abs(left));
@@ -303,13 +313,17 @@ export function mountFood(app) {
     ui.total.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
     ui.total.classList.toggle('is-long', text.length > 5);
     ui.total.setAttribute('aria-label', `${text} calories ${word}`);
-    if (isNew && !app.reduceMotion()) ui.left.animate?.([{ opacity: 0.2, transform: 'translate3d(0, 0.1em, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
+    if (isNew && !isLive && !app.reduceMotion()) ui.left.animate?.([{ opacity: 0.2, transform: 'translate3d(0, 0.1em, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
   }
 
   // For where there is no room for a weekday as well as a year
   function shortDay(day) {
     const year = yearIfOld(day, app.todayKey());
     return year ? formatAxisDate(day) + year : formatRelativeDay(day, app.todayKey());
+  }
+
+  function renderSum(kcal, protein) {
+    daySum.textContent = `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein`;
   }
 
   // The logbook: the day the screen is about, meal by meal
@@ -328,7 +342,7 @@ export function mountFood(app) {
     ui.proteinValue.textContent = `${Math.round(protein)} g`;
     // A day with only typed calories has no protein to tell
     ui.protein.hidden = items.length === 0 && Boolean(eaten);
-    daySum.textContent = `${formatCalories(eaten ?? 0)} kcal, ${Math.round(protein)} g protein`;
+    renderSum(eaten ?? 0, protein);
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
@@ -363,6 +377,7 @@ export function mountFood(app) {
     }
     if (items.length > 0) parts.push(daySum);
     ui.list.replaceChildren(...parts);
+    placeOpened();
     keepPicking();
     if (compared) drawCompare();
   }
@@ -463,7 +478,7 @@ export function mountFood(app) {
   });
   ui.compareBody.addEventListener('click', (e) => {
     const { day, id } = e.target.closest('button')?.dataset ?? {};
-    if (id) openFood(day, id);
+    if (id) openOnSheet(day, id);
   });
 
   /* The day as a receipt on a sheet, with a button that hands it to the phone's share sheet as a picture.
@@ -1221,11 +1236,12 @@ export function mountFood(app) {
   }
 
   /* An amount to set: a number to type, what it comes to, the dial under it and the food's nutrition
-     details. save is what the keyboard's Done does. */
-  function mountAmount(name, save) {
+     details. save is what the keyboard's Done does. A food opened in the list has no details, and shows
+     its values its own way: shown(food, amount). */
+  function mountAmount(name, save, shown) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
     const badge = buildBadge();
-    line.after(badge);
+    if (!shown) line.after(badge);
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
     // The number there looks selected when typing begins: the first key takes its place
@@ -1236,6 +1252,11 @@ export function mountFood(app) {
       const amount = read() ?? 0;
       const counted = countedAmount(food, amount);
       unit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
+      if (shown) {
+        if (counted) unit.textContent += `, ${counted}`;
+        shown(food, amount);
+        return;
+      }
       line.textContent = `${counted ? `${counted}, ` : ''}${formatCalories(foodKcal(food, amount))} kcal, ${foodProtein(food, amount)} g protein`;
     }
 
@@ -1289,7 +1310,7 @@ export function mountFood(app) {
         dial.open(food, amount, pastAmounts(log, id));
         write(amount);
         badge.hidden = !isHighProtein(food.k * 100, food.p * 100);
-        renderDetails();
+        if (details) renderDetails();
       },
       // Null if what was typed is no amount
       take() {
@@ -1299,11 +1320,126 @@ export function mountFood(app) {
     };
   }
 
-  /* One logged food, on a sheet with its meal */
+  /* One logged food, opened where it stands in the list: its row makes way for the food in large, with its
+     amount, its meal and a bin. A tap anywhere else keeps what was changed, and Undo brings it back. Only
+     the rows' transforms move: they glide to where they end up (see glide). */
+  let opened = null; // { day, item, meal }
+  const openAmount = mountAmount('open', () => finishOpened(true), (food, amount) => {
+    const { day, item } = opened;
+    // An amount left as it was keeps the values it was logged with
+    const [k, p] = amount === item.a ? [item.k, item.p] : [foodKcal(food, amount), foodProtein(food, amount)];
+    ui.openKcal.textContent = formatCalories(k);
+    $('open-line').textContent = `${p} g protein`;
+    const eaten = (app.persisted.entries[day]?.calories ?? 0) - item.k + k;
+    renderNumber(day, eaten, true);
+    renderSum(eaten, sumItems(itemsOn(day)).protein - item.p + p);
+  });
+  const mealMenu = app.attachDropdown(ui.openMeal, {
+    name: 'Meal',
+    labelFor: (value) => MEALS[value],
+    onPick: (value) => { opened.meal = Number(value); },
+    // Upwards where there is no room under it
+    onToggle: (isOpen) => {
+      if (isOpen) ui.openMeal.classList.toggle('is-up', ui.openMeal.getBoundingClientRect().bottom + ui.openMeal.lastElementChild.offsetHeight + 24 > window.innerHeight);
+    },
+  });
+
+  // Into the list in place of its row; called again when the list is drawn anew under it
+  function placeOpened() {
+    ui.list.classList.toggle('has-open', opened !== null);
+    ui.pages.classList.toggle('has-open-food', opened !== null);
+    ui.actions.inert = opened !== null;
+    ui.openFood.hidden = opened === null;
+    if (!opened) return;
+    const row = [...ui.list.querySelectorAll('.food-row')].find((el) => el.dataset.id === opened.item.i);
+    if (!row || row.dataset.day !== opened.day) {
+      opened = null;
+      placeOpened();
+      return;
+    }
+    row.after(ui.openFood);
+    row.hidden = true;
+  }
+
+  function openFood(day, itemId) {
+    const item = itemsOn(day).find((entry) => entry.i === itemId);
+    const row = ui.list.querySelector(`[data-id="${itemId}"]`);
+    if (!item || !row || opened) return;
+    app.hideToast();
+    const hadFocus = document.activeElement === row;
+    opened = { day, item, meal: item.m };
+    ui.openName.textContent = row.querySelector('.food-name').textContent;
+    if (isHighProtein(item.k, item.p)) ui.openName.append(' ', buildBadge(true));
+    mealMenu.show(String(item.m));
+    glide(placeOpened);
+    openAmount.open(item.f, item.a);
+    // A food near the bottom comes up far enough to be seen whole
+    const under = ui.openFood.getBoundingClientRect().bottom + 20 - ui.stage.getBoundingClientRect().bottom;
+    if (under > 0) ui.stage.scrollBy({ top: under, behavior: app.reduceMotion() ? 'auto' : 'smooth' });
+    if (hadFocus) ui.openFood.focus({ preventScroll: true });
+    if (app.reduceMotion()) return;
+    const timing = { duration: 280, easing: EASE };
+    ui.openName.animate?.([{ transform: 'scale(0.5)' }, { transform: 'none' }], timing);
+    ui.openKcal.animate?.([{ transform: 'scale(0.5)' }, { transform: 'none' }], timing);
+    for (const el of [...ui.openFood.children].slice(1)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  }
+
+  // Done, or a tap elsewhere. isDone: an amount that is none shakes, in place of being passed over
+  function finishOpened(isDone = false) {
+    if (!opened) return;
+    const amount = openAmount.take();
+    if (amount === null && isDone) {
+      app.shake(openAmount.input);
+      return;
+    }
+    const { day, item, meal } = opened;
+    shutOpened(() => saveItem(day, item, { a: amount ?? item.a, m: meal }));
+  }
+
+  function shutOpened(then = () => {}) {
+    if (!opened) return;
+    const { item } = opened;
+    const hadFocus = ui.openFood.contains(document.activeElement);
+    if (hadFocus) document.activeElement.blur();
+    mealMenu.close();
+    ui.stage.classList.remove('has-room');
+    opened = null;
+    then(); // a change draws the list again, with the row back in it
+    if (!ui.openFood.hidden) glide(redraw);
+    if (hadFocus && document.documentElement.dataset.kbd) ui.list.querySelector(`[data-id="${item.i}"]`)?.focus({ preventScroll: true });
+    app.settle();
+  }
+
+  ui.openDone.addEventListener('click', () => finishOpened(true));
+  ui.openDelete.addEventListener('click', () => {
+    const { day, item } = opened;
+    shutOpened(() => deleteItems(day, [item]));
+  });
+  // While typing, the food stands right under the heading, clear of any keyboard. A frame later, as the tap
+  // that began it must still end on the field it landed on
+  openAmount.input.addEventListener('focus', () => requestAnimationFrame(() => {
+    if (!opened) return;
+    ui.stage.classList.add('has-room');
+    ui.stage.scrollTop += ui.openFood.getBoundingClientRect().top - ui.stage.getBoundingClientRect().top - 8;
+  }));
+  // A tap anywhere else closes it and does nothing more, as with an open menu. A press that began on the food
+  // and ends elsewhere, since the food moved up or the ruler was turned past it, is no such tap
+  let isPressOnOpened = false;
+  window.addEventListener('pointerdown', (e) => {
+    isPressOnOpened = opened !== null && ui.openFood.contains(e.target);
+  }, { capture: true, passive: true });
+  window.addEventListener('click', (e) => {
+    if (!opened || ui.openFood.contains(e.target) || app.isToast(e.target)) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (!isPressOnOpened || e.detail === 0) finishOpened();
+  }, { capture: true });
+
+  /* One logged food, on a sheet with its meal: from two days side by side, whose columns are too narrow for it */
   let editing = null; // { day, item, meal }
   const amountSheet = mountAmount('amount', saveAmount);
 
-  function openFood(day, itemId, isTyping) {
+  function openOnSheet(day, itemId) {
     const item = itemsOn(day).find((entry) => entry.i === itemId);
     if (!item) return;
     editing = { day, item, meal: item.m };
@@ -1311,7 +1447,6 @@ export function mountFood(app) {
     setMealTabs(ui.amountMeals, item.m);
     amountSheet.open(item.f, item.a);
     openOver(ui.amountSheet);
-    if (isTyping) amountSheet.type();
   }
 
   function saveAmount() {
@@ -1684,7 +1819,7 @@ export function mountFood(app) {
   }
 
   const rowTouch = attachRowTouch(ui.list, {
-    canMove: (row) => Boolean(row.dataset.id),
+    canMove: (row) => Boolean(row.dataset.id) && !opened,
     claimed: app.clearPress,
     amount(row) {
       const item = itemOf(row);
@@ -1814,8 +1949,11 @@ export function mountFood(app) {
     stopPicking,
     isComparing: () => compared !== null,
     stopComparing,
+    hasOpen: () => opened !== null,
+    finishOpened: () => finishOpened(),
+    cancelOpened: () => shutOpened(),
     // A finger is setting an amount or holding a food, or may still turn out to
-    holdsFinger: () => amountSheet.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouch.holdsFinger(),
+    holdsFinger: () => amountSheet.isHeld() || openAmount.isHeld() || setAmount.isHeld() || optionTouch?.state === 'slide' || rowTouch.holdsFinger(),
     sheet: ui.sheet,
     getLog: () => log,
     // Already stored, by a restored backup or another open copy of Scale
@@ -1828,6 +1966,7 @@ export function mountFood(app) {
     itemsOn,
     // The day changed while the app stayed open
     syncToday(previous) {
+      finishOpened();
       if (sheetDay !== previous) return;
       sheetDay = app.todayKey();
       chooseMeal();
