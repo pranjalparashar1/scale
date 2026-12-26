@@ -119,7 +119,6 @@ export function mountFood(app) {
     setName: $('set-name'),
     setAmount: $('set-amount'),
     setCancel: $('set-cancel-btn'),
-    bands: $('meal-bands'),
     bar: $('food-bar'),
     search: $('food-search'),
     clear: $('food-clear-btn'),
@@ -206,7 +205,7 @@ export function mountFood(app) {
   }
 
   // Rows and meal names that end up elsewhere after a change glide there from where they were.
-  // dropped is a row let go in mid-air: { id, top }.
+  // dropped is the foods let go in mid-air: { ids, left, top }.
   function glide(update, dropped) {
     // An open food's own row is hidden, and what stands in its place isn't one of these: they only make room
     const parts = () => [...ui.list.querySelectorAll('[data-id]:not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? 'sum', el]);
@@ -224,9 +223,11 @@ export function mountFood(app) {
     const before = new Map(parts().map(([key, el]) => [key, el.offsetTop - scrolled]));
     update();
     for (const [key, el] of parts()) {
-      const from = key === dropped?.id ? dropped.top - el.getBoundingClientRect().top + el.offsetTop : before.has(key) ? before.get(key) + stage.scrollTop : undefined;
-      const dy = from === undefined ? 0 : from - el.offsetTop;
-      if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
+      const isDropped = Boolean(dropped?.ids.has(key));
+      const box = isDropped ? el.getBoundingClientRect() : null;
+      const dx = isDropped ? dropped.left - box.left : 0;
+      const dy = isDropped ? dropped.top - box.top : before.has(key) ? before.get(key) + stage.scrollTop - el.offsetTop : 0;
+      if (Math.hypot(dx, dy) > 1) el.animate?.([{ transform: `translate3d(${dx}px, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     }
   }
 
@@ -300,6 +301,17 @@ export function mountFood(app) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
     return row;
+  }
+
+  function buildMealHead(key, name, kcal) {
+    const head = document.createElement('div');
+    head.className = 'food-meal';
+    head.dataset.meal = key;
+    head.textContent = name;
+    head.setAttribute('role', 'heading');
+    head.setAttribute('aria-level', '2');
+    head.setAttribute('aria-label', `${name}, ${formatCalories(kcal)} kcal`);
+    return head;
   }
 
   /* How far in from its left edge a character's first ink is, in em, for the font of an element. A 1 leaves
@@ -382,16 +394,7 @@ export function mountFood(app) {
     ui.top.classList.toggle('has-food', items.length > 0);
     const names = namesOn(items);
     const rows = (list) => list.map((item) => buildRow(day, item, names.get(getFood(log, item.f).n)));
-    const group = (key, name, list, sum) => {
-      const head = document.createElement('div');
-      head.className = 'food-meal';
-      head.dataset.meal = key;
-      head.textContent = name;
-      head.setAttribute('role', 'heading');
-      head.setAttribute('aria-level', '2');
-      head.setAttribute('aria-label', `${name}, ${formatCalories(sum)} kcal`);
-      return [head, ...rows(list)];
-    };
+    const group = (key, name, list, sum) => [buildMealHead(key, name, sum), ...rows(list)];
     const parts = [];
     if (view === 'big') parts.push(...rows(biggestFirst(items)));
     else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? g.name : `${formatClock(g.start)}, ${g.name}`, g.items, g.kcal)));
@@ -1946,17 +1949,110 @@ export function mountFood(app) {
   }
 
   /* The same row by finger: hold it right of its name and slide its amount, pull it left for its Delete
-     button, or hold its name and drop it on another meal (food-rows.js). The four meals cover the list for that moment, so none needs a scroll. */
+     button, or hold its name and drop it into another meal (food-rows.js). */
   const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
-  const mealBands = [...ui.bands.children];
 
-  function showBands() {
-    const top = ui.top.getBoundingClientRect().bottom;
-    const { left, width } = ui.card.getBoundingClientRect();
-    const { bottom } = ui.addBtn.getBoundingClientRect();
-    Object.assign(ui.bands.style, { top: `${top}px`, left: `${left}px`, width: `${width}px`, height: `${bottom - top}px` });
-    ui.bands.classList.add('is-shown');
-    return mealBands;
+  /* While foods are carried, the list is by meal whatever the view, with a name for every meal, also one
+     without food, and an empty place where the foods would land. Near its top or bottom it scrolls. */
+  const SCROLL_ZONE = 56; // px from the end of the list where it starts
+  const SCROLL_SPEED = 0.6; // px a ms at the very end
+
+  function carryFoods(away) {
+    const day = away[0].dataset.day;
+    const items = itemsOn(day);
+    const ids = new Set(away.map((row) => row.dataset.id));
+    const first = items.findIndex((item) => ids.has(item.i));
+    const home = away.every((row) => itemOf(row).m === items[first].m) ? items[first].m : null;
+    const rows = new Map([...ui.list.querySelectorAll('.food-row[data-id]')].map((row) => [row.dataset.id, row]));
+    const heads = MEALS.map((name, m) => ui.list.querySelector(`[data-meal="m${m}"]`) ?? buildMealHead(`m${m}`, name, 0));
+    const typed = ui.list.querySelector('.is-typed');
+    const place = document.createElement('div');
+    place.className = 'food-place';
+    place.dataset.part = 'Food Place';
+    place.style.height = `${away.reduce((sum, row) => sum + row.offsetHeight, 0)}px`;
+    let over = null;
+    let fingerY = null;
+    let frame = 0;
+    let scrolledAt = 0;
+
+    // From where each part is seen now, which may be half way through the last move
+    function settle(update) {
+      const parts = () => [...ui.list.children].filter((el) => !el.classList.contains('is-away') && el !== place);
+      const before = new Map(parts().map((el) => [el, el.getBoundingClientRect().top]));
+      update();
+      if (app.reduceMotion()) return;
+      for (const el of parts()) {
+        el.getAnimations?.().forEach((a) => a.cancel());
+        const dy = before.has(el) ? before.get(el) - el.getBoundingClientRect().top : 0;
+        if (!before.has(el)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+        else if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 220, easing: EASE });
+      }
+    }
+
+    // Where the foods would stand in this meal: after the ones that were logged before them
+    function putPlace(meal) {
+      const last = items.findLastIndex((item, n) => n < first && item.m === meal && !ids.has(item.i));
+      (last < 0 ? heads[meal] : rows.get(items[last].i)).after(place);
+      heads.forEach((head, m) => head.classList.toggle('is-over', m === meal));
+    }
+
+    // offsetTop leaves out the moves still under way, so a meal can't slip away from under the finger
+    function mealUnder(y) {
+      const { top } = ui.stage.getBoundingClientRect();
+      if (y < top - 12) return null; // over the heading: back to where they were
+      const at = y - ui.list.getBoundingClientRect().top;
+      return Math.max(0, heads.findLastIndex((head) => head.offsetTop <= at));
+    }
+
+    function look() {
+      const meal = mealUnder(fingerY);
+      if (meal === over) return;
+      over = meal;
+      settle(() => putPlace(meal ?? home ?? items[first].m));
+    }
+
+    function scroll(now) {
+      const { top, bottom } = ui.stage.getBoundingClientRect();
+      const end = Math.min(bottom, ui.addBtn.getBoundingClientRect().top);
+      const pull = fingerY > end - SCROLL_ZONE ? Math.min(1, (fingerY - end + SCROLL_ZONE) / SCROLL_ZONE) : Math.max(-1, Math.min(0, (fingerY - top - SCROLL_ZONE) / SCROLL_ZONE));
+      const step = Math.min(32, now - scrolledAt) * SCROLL_SPEED * pull;
+      scrolledAt = now;
+      if (fingerY >= top - 12 && Math.abs(step) > 0) {
+        ui.stage.scrollTop += Math.sign(step) * Math.max(1, Math.round(Math.abs(step)));
+        look();
+      }
+      frame = requestAnimationFrame(scroll);
+    }
+
+    const seenAt = away[0].offsetTop - ui.stage.scrollTop;
+    const isScrolled = ui.stage.scrollTop > 0;
+    settle(() => {
+      away.forEach((row) => row.classList.add('is-away'));
+      // The carried rows stay where they are in the document: a touch ends when its row is taken out of it
+      for (const el of [...ui.list.children]) if (el.matches('.food-meal') && !heads.includes(el)) el.remove();
+      const others = heads.flatMap((head, m) => [head, ...items.filter((item) => item.m === m && !ids.has(item.i)).map((item) => rows.get(item.i))]);
+      ui.list.append(...others, ...(typed ? [typed] : []), daySum);
+      ui.list.classList.add('is-carrying');
+      putPlace(items[first].m);
+      // Further down a long day the foods stay under the finger, though meals came in above them
+      if (isScrolled) ui.stage.scrollTop = place.offsetTop - seenAt;
+    });
+
+    return {
+      to(y) {
+        fingerY = y;
+        if (!frame) {
+          scrolledAt = performance.now();
+          frame = requestAnimationFrame(scroll);
+        }
+        look();
+      },
+      end() {
+        cancelAnimationFrame(frame);
+        ui.list.classList.remove('is-carrying');
+        return over;
+      },
+    };
   }
 
   const rowTouch = attachRowTouch(ui.list, {
@@ -1981,17 +2077,16 @@ export function mountFood(app) {
         },
       };
     },
-    meals: showBands,
-    moved(rows, meal, held, top) {
-      ui.bands.classList.remove('is-shown');
+    carry: carryFoods,
+    moved(rows, meal, { left, top }) {
       const items = rows.map(itemOf).filter(Boolean); // another open copy of Scale may have deleted one meanwhile
-      const dropped = { id: held.dataset.id, top };
+      const dropped = { ids: new Set(rows.map((row) => row.dataset.id)), left, top };
       if (meal === null || items.every((item) => item.m === meal)) {
         glide(redraw, dropped);
         return;
       }
       stopPicking();
-      moveItems(held.dataset.day, items, meal, dropped);
+      moveItems(rows[0].dataset.day, items, meal, dropped);
     },
     picked: () => picking?.ids ?? null,
     pick,
