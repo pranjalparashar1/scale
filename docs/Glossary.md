@@ -105,9 +105,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Switcher | Breakfast, Lunch, Dinner and Snacks, on the Food Amount Sheet | `#amount-meals` in `index.html` |
 | Meal Tab | One meal in the Meal Switcher or the Meal Icon Switcher | `.seg-btn` in `index.html` |
 | Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
-| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping a name logs the amount shown, tapping the amount opens the food to set another | `#food-options` in `index.html` |
-| Food To Add | One of them, with the amount used last and its kcal: a tap logs that amount at once, a tap on the amount opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
-| Food Being Added | A food to add whose amount was tapped: it opens in place of its row, in large, with its amount to type or turn; Cancel and Add stand under the list | `#food-set` in `index.html`, `openSet` in `food.js` |
+| Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping one opens its amount | `#food-options` in `index.html` |
+| Food To Add | One of them, with the amount used last and its kcal: a tap anywhere on it opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
+| Food Being Added | A food to add that was tapped: it opens in place of its row, in large, with its amount to type or turn; Cancel and Add stand under the list | `#food-set` in `index.html`, `openSet` in `food.js` |
 | Food Details | On the Food Amount Sheet, a food's values under its dial: per 100 g, 100 ml or piece, protein per 100 kcal, portion weight, and barcode when present | `#amount-details` in `index.html` |
 | Cancel Adding Button | Beside Add while a food is open, and at the top of the Food Amount Sheet; puts the food away with nothing logged or changed | `#set-cancel-btn` and `#amount-cancel-btn` in `index.html` |
 | Scan Barcode Button | Opens the Barcode Sheet; beside the search line | `#food-scan-btn` in `index.html` |

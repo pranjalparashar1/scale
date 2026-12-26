@@ -716,7 +716,7 @@ export function mountFood(app) {
     return el;
   };
 
-  // Tapping the food logs the amount it shows at once; tapping the amount opens it to set another
+  // Tapping the food opens it, wherever the finger lands on it: nothing is logged before its amount was seen
   function buildOption(shown) {
     const row = document.createElement('div');
     row.className = 'food-option';
@@ -740,7 +740,7 @@ export function mountFood(app) {
     const kcal = foodKcal(food, shown.a);
     const isRich = isHighProtein(food.k * shown.a, food.p * shown.a);
     const main = button('food-option-main', 'Food To Add', nameOf(food, shown.q ?? ui.search.value), buildBadge(isRich), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
-    main.setAttribute('aria-label', `Add ${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
+    main.setAttribute('aria-label', `${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
     row.append(main);
     return row;
   }
@@ -1079,17 +1079,7 @@ export function mountFood(app) {
   }
 
   ui.setCancel.addEventListener('click', closeSet);
-  // The amount in a row and a little around it, so a thumb finds it
-  function isAtAmount(x, y, row) {
-    const chip = row.querySelector('.food-amount')?.getBoundingClientRect();
-    if (!chip || x < chip.left - 8 || x > chip.right + 6) return false;
-    // With larger text the amount stands under the name, so there it is only the lower half of the row
-    return !document.documentElement.hasAttribute('data-type') || y >= chip.top - 6;
-  }
-  // A click from the keyboard or VoiceOver is on the food as a whole
-  const isOnAmount = (e, row) => e.detail !== 0 && isAtAmount(e.clientX, e.clientY, row);
-
-  // An amount held and let go without sliding is a tap after all. The click that follows would land on what
+  // A food held and let go without sliding is a tap after all. The click that follows would land on what
   // it has just opened and put the keyboard away, so there is none.
   let isSlowTap = false;
   function onSlowTap(open) {
@@ -1110,12 +1100,11 @@ export function mountFood(app) {
     if (!shown) return;
     if (shown.kcal) addPlain();
     else if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
-    else if (isOnAmount(e, row)) openSet(shown);
-    else addOptions([shown]);
+    else openSet(shown);
   });
 
   // Hold a food in the list or search results and slide sideways to set its amount before logging
-  let optionTouch = null; // { id, row, shown, onAmount, x, y, now, state: 'wait' | 'slide', timer, slide }
+  let optionTouch = null; // { id, row, shown, x, y, now, state: 'wait' | 'slide', timer, slide }
   const optionAt = (row) => shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)];
 
   function beginOptionSlide() {
@@ -1138,7 +1127,7 @@ export function mountFood(app) {
     if (t.state !== 'slide') return;
     t.slide.close();
     app.swallowClicks(60);
-    if (!cancelled && t.onAmount && !t.slide.hasMoved) onSlowTap(() => openSet(t.shown));
+    if (!cancelled && !t.slide.hasMoved) onSlowTap(() => openSet(t.shown));
     else if (!cancelled && !t.slide.isOut) addOptions([{ ...t.shown, a: t.slide.amount }]);
     else renderOptions();
   }
@@ -1149,7 +1138,7 @@ export function mountFood(app) {
     const row = main?.closest('.food-option');
     const shown = row && optionAt(row);
     if (!shown?.id) return;
-    optionTouch = { id: e.pointerId, row, shown, onAmount: isAtAmount(e.clientX, e.clientY, row), x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
+    optionTouch = { id: e.pointerId, row, shown, x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
     optionTouch.timer = setTimeout(beginOptionSlide, OPTION_HOLD_MS);
   });
   ui.options.addEventListener('touchmove', (e) => {
