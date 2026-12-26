@@ -11,8 +11,8 @@ const STRETCH_MS = 240;
 const BACK_MS = 340;
 const EDGE_PX = 26; // so close to an end the strip runs on by itself
 const RUN = 0.2; // px a ms at most
-const BAR = 58; // px high, the hours under it
-const GRIP = 16;
+const BAR = 40; // px high, the hours under it
+const GRIP = 14;
 
 /* The rules, with no DOM. A night is { bed, wake } in minutes after the midnight before waking, so bed is
    mostly below 0 and nothing jumps at midnight. */
@@ -96,7 +96,7 @@ export function createNightStrip(host, app, on) {
     const bar = (from, to, fill) => {
       c.fillStyle = fill;
       c.beginPath();
-      c.roundRect(from, 0, to - from, BAR, Math.min(14, (to - from) / 2));
+      c.roundRect(from, 0, to - from, BAR, Math.min(12, (to - from) / 2));
       c.fill();
     };
     // Where the night would end with the target met, then the night, in the colour of its bar on the graph
@@ -105,7 +105,7 @@ export function createNightStrip(host, app, on) {
     bar(bedX, wakeX, short ?? blue);
     if (wakeX - bedX > 170) {
       c.fillStyle = short ? '#ffffff' : '#000000';
-      c.font = `700 19px ${style.fontFamily}`;
+      c.font = `700 17px ${style.fontFamily}`;
       c.fillText(formatSleep(hours), Math.max(50, Math.min(w - 50, (Math.max(bedX, 0) + Math.min(wakeX, w)) / 2)), BAR / 2 + 1);
     }
     const inset = Math.min(GRIP + 6, (wakeX - bedX) / 2);
@@ -142,7 +142,7 @@ export function createNightStrip(host, app, on) {
       c.fillRect(x - 0.75, BAR + 6, 1.5, tall);
       if (at % named !== 0 || x < 22 || x > w - 22) continue;
       c.fillStyle = 'rgba(255, 255, 255, 0.64)';
-      c.fillText(nameOf(at), x, BAR + 26);
+      c.fillText(nameOf(at), x, BAR + 25);
     }
   }
 
