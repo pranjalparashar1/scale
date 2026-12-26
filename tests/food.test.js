@@ -16,6 +16,7 @@ import {
   groupByTime,
   pairMeals,
   hasPhrase,
+  litParts,
   isAway,
   lastAmounts,
   mealAt,
@@ -312,4 +313,16 @@ test('words are read in any script, and accents and signs don’t count', () => 
   assert.deepEqual(words('Crème brûlée, 2% ½'), ['creme', 'brulee', '2%']);
   const log = putFood(emptyFoodLog(), 'o:दाल', { n: 'दाल', u: 'g', k: 1.2, p: 0.05 });
   assert.equal(rankFoods(log, 'दा')[0].id, 'o:दाल');
+});
+
+test('the typed letters are lit in a name', () => {
+  const lit = (name, text) => litParts(name, text).map(([part, isLit]) => (isLit ? `[${part}]` : part)).join('');
+  assert.equal(lit('Oat milk', 'oat'), '[Oat] milk');
+  assert.equal(lit('Rolled oats, dry', 'oats'), 'Rolled [oats], dry');
+  assert.equal(lit('Oat milk', 'oats'), '[Oat] milk'); // found as a singular
+  assert.equal(lit('Chicken breast, raw', 'br chick'), '[Chick]en [br]east, raw');
+  assert.equal(lit('Groats', 'oat'), 'Groats'); // in the middle of a word nothing is found
+  assert.equal(lit('Crème fraîche', 'creme fr'), '[Crème] [fr]aîche');
+  assert.equal(lit('Rice, raw', 'chawal'), 'Rice, raw');
+  assert.equal(lit('Rice, raw', ''), 'Rice, raw');
 });

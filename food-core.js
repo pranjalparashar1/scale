@@ -399,6 +399,34 @@ export function hasPhrase(name, text) {
   return phrase !== '' && ` ${words(name).join(' ')}`.includes(` ${phrase}`);
 }
 
+// A name in pieces, [text, isLit], where the lit ones are what was typed: the beginning of the first word
+// that each typed word fits, as in scoreFood. One dull piece if it fits by the food's other words only.
+export function litParts(name, text) {
+  const inName = [...name.matchAll(/[\p{L}\p{M}\p{Nd}%]+/gu)].map((match) => ({ at: match.index, raw: match[0], word: words(match[0])[0] ?? '' }));
+  const lit = new Array(name.length).fill(false);
+  for (const token of words(text)) {
+    const one = singulars(token);
+    const hit = inName.find(({ word }) => word.startsWith(token) || one.includes(word));
+    if (!hit) continue;
+    // Counted without accents, which the name may have and the typed word not
+    let left = Math.min(token.length, hit.word.length);
+    let end = hit.at;
+    for (const char of hit.raw) {
+      const size = (words(char)[0] ?? '').length;
+      if (left <= 0 && size > 0) break;
+      left -= size;
+      end += char.length;
+    }
+    lit.fill(true, hit.at, end);
+  }
+  const parts = [];
+  for (let i = 0; i < name.length; i += 1) {
+    if (i > 0 && lit[i] === lit[i - 1]) parts.at(-1)[0] += name[i];
+    else parts.push([name[i], lit[i]]);
+  }
+  return parts;
+}
+
 // How well a food fits, or null. It fits loosely when a word is only the beginning of one of the food's
 // other words: "kheer" of "kheera", which is another food altogether once "kheer" is all that was meant.
 function scoreFood(food, tokens, used) {

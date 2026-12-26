@@ -4855,6 +4855,20 @@ p.align-more {
   grid-column: 1 / 3;
 }
 
+/* While searching: the typed letters in white, or a name found by another word for it */
+.food-name.is-lit {
+  color: var(--text-muted);
+}
+
+.food-name.is-lit b {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.food-name.is-other {
+  color: var(--text-dim);
+}
+
 .food-option.is-missing,
 .is-new .food-option-main {
   color: var(--text-dim);

@@ -17,6 +17,7 @@ import {
   groupByMeal,
   groupByTime,
   hasPhrase,
+  litParts,
   isAway,
   lastAmounts,
   pairMeals,
@@ -629,7 +630,7 @@ export function mountFood(app) {
   }
 
   /* The foods to add: the ones you log most, or the results of a search. What each row holds:
-     { id, a the amount it would log, part its place in a typed line }, { text } for a food of the
+     { id, a the amount it would log, part its place in a typed line, q the words that found it there }, { text } for a food of the
      line that wasn't found, { kcal } for a plain number of calories, or { make: name } for a new food. */
   let shownOptions = [];
   let usualIds = []; // the foods logged most, in an order that stays while the screen shows one meal
@@ -680,7 +681,7 @@ export function mountFood(app) {
     // Only your own foods have a use beside it: in the large tables a number is mostly a packet's size
     if (typedKcal > 0) return [{ kcal: typedKcal }, ...findFoods(log, null, query, MAX_RESULTS - 1).map(usual)];
     if (typedParts.length === 0) return [...findFoods(log, tables, query, MAX_RESULTS - 1).map(usual), { make: query }];
-    const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part) });
+    const withAmount = (id, part) => ({ id, a: typedAmount(getFood(log, id), part), q: part.text });
     if (typedParts.length === 1) {
       const [part] = typedParts;
       // The number may be part of a name, as in 5 Star or 7up: then those foods come first
@@ -738,7 +739,7 @@ export function mountFood(app) {
     const amount = formatAmount(food, shown.a);
     const kcal = foodKcal(food, shown.a);
     const isRich = isHighProtein(food.k * shown.a, food.p * shown.a);
-    const main = button('food-option-main', 'Food To Add', span('food-name', food.n), buildBadge(isRich), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
+    const main = button('food-option-main', 'Food To Add', nameOf(food, shown.q ?? ui.search.value), buildBadge(isRich), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
     main.setAttribute('aria-label', `Add ${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
     row.append(main);
     return row;
@@ -764,6 +765,20 @@ export function mountFood(app) {
     shownQuery = query;
     placeSet();
     renderBar();
+  }
+
+  // The letters typed are lit in the name, the rest of it steps back
+  function nameOf(food, query) {
+    const el = span('food-name', '');
+    const parts = query ? litParts(food.n, query) : [[food.n, false]];
+    el.append(...parts.map(([text, isLit]) => {
+      if (!isLit) return text;
+      const mark = document.createElement('b');
+      mark.textContent = text;
+      return mark;
+    }));
+    if (query) el.classList.add(parts.length > 1 || parts[0][1] ? 'is-lit' : 'is-other');
+    return el;
   }
 
   // The button beside the search line: what it says is what it does
