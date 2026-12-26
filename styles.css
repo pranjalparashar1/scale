@@ -5046,7 +5046,7 @@ p.align-more {
 .food-search {
   width: 100%;
   height: 48px;
-  padding: 0 14px 0 44px;
+  padding: 0 48px 0 44px;
   border: none;
   border-radius: var(--radius-button);
   background: var(--surface-2);
@@ -5063,14 +5063,16 @@ p.align-more {
   height: 48px;
 }
 
+/* Inside the search line, at its right end: back over the line and the gap after it */
 .food-scan-btn {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
   width: 48px;
   height: 48px;
+  margin-left: -56px;
   border-radius: var(--radius-button);
-  background: var(--surface-2);
 }
 
 .food-scan-btn.is-pressed,
