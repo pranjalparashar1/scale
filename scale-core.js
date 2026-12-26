@@ -7,7 +7,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sleepTargetHours: 8,
   calendarView: 'calories',
   graphDays: 14,
-  burnGap: 500,
   heightCm: null, // not known until it is entered
   heightUnit: 'cm',
 });
@@ -20,14 +19,6 @@ export function clampSleepTarget(hours) {
   if (typeof hours !== 'number' || !Number.isFinite(hours)) return DEFAULT_SETTINGS.sleepTargetHours;
   const quarters = Math.round(hours * 4) / 4;
   return Math.max(SLEEP_TARGET_MIN, Math.min(SLEEP_TARGET_MAX, quarters));
-}
-
-// How far under the calories burned to eat: whole 50s, up to 1,000 kcal a day
-export const BURN_GAP_MAX = 1000;
-
-export function clampBurnGap(kcal) {
-  if (typeof kcal !== 'number' || !Number.isFinite(kcal)) return DEFAULT_SETTINGS.burnGap;
-  return Math.max(0, Math.min(BURN_GAP_MAX, Math.round(kcal / 50) * 50));
 }
 
 export const HEIGHT_MIN_CM = 90;
@@ -347,7 +338,6 @@ export function sanitizeSettings(raw) {
     sleepTargetHours,
     calendarView,
     graphDays,
-    burnGap: clampBurnGap(src.burnGap),
     heightCm: cleanHeight(src.heightCm),
     heightUnit: src.heightUnit === 'ft' ? 'ft' : 'cm',
   };

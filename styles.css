@@ -2842,16 +2842,11 @@ body {
   display: none;
 }
 
-/* The burn, and how far under it to eat, stand under the calorie target's number, so the three read as
-   a sum. What is known about the burn runs across under both columns. */
+/* The burn stands under the calorie target's number, so the two can be compared. What is known about the burn runs across under both columns. */
 .setting-burn {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 180px;
   gap: 4px 12px;
-}
-
-.setting-burn[hidden] {
-  display: none;
 }
 
 /* No burn yet: its name is as grey as the line that says what it needs */
@@ -2870,12 +2865,6 @@ body {
   grid-column: 1 / -1;
   margin: 0;
   line-height: 1.45;
-}
-
-.setting-burn .setting-action-btn {
-  margin-top: 4px;
-  padding: 10px 4px;
-  font-variant-numeric: tabular-nums;
 }
 
 .setting-action-btn {
@@ -6223,10 +6212,6 @@ label.panel-amount::before {
 
 [data-type] .setting-burn > .setting-sub {
   flex: 1 1 100%;
-}
-
-[data-type] .setting-burn .setting-action-btn {
-  padding: 10px 16px;
 }
 
 [data-type] .food-detail-row {

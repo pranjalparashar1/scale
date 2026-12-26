@@ -4,7 +4,7 @@
 // Each day it holds two beliefs, true weight and daily burn, and how sure it is of each (a Kalman
 // filter). Food in minus the burn says what the scale should read next; what it really reads corrects
 // both. How it was tested, on whom, and how far off it is: "Daily calorie burn" in PROGRESS.md.
-import { addDays, BURN_GAP_MAX, formatCalories } from './scale-core.js';
+import { addDays, formatCalories } from './scale-core.js';
 
 // Every setting is here, so a better one is a change of one number
 export const BURN = Object.freeze({
@@ -32,7 +32,6 @@ export const BURN = Object.freeze({
   recentDays: 42, // only food days and weigh-ins this recent count; with fewer food days it's early
   rangeWidth: 1.4, // the filter is too sure of itself: widened so the truth is inside 2 times in 3
   roundTo: 50, // the step of − and + on the calorie target
-  leastTarget: 1200, // the button never sets a target under this
 });
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -208,22 +207,4 @@ export function describeBurn(estimate) {
   if (skipped === 1) status += ` 1 of the last ${recentDays} days was skipped because its food looked incomplete.`;
   if (skipped > 1) status += ` ${skipped} of the last ${recentDays} days were skipped because their food looked incomplete.`;
   return { value: isEarly ? `${round(low)} to ${round(high)}` : `About ${round(kcal)}`, status };
-}
-
-// The calorie target that is `gap` under the burn, and what eating that does. The gap stops growing at
-// the least target; mostGap is where.
-export function planTarget({ kcal }, wantedGap) {
-  const burn = roundBurn(kcal);
-  const mostGap = Math.max(0, Math.min(BURN_GAP_MAX, burn - BURN.leastTarget));
-  const gap = Math.min(wantedGap, mostGap);
-  const kgAWeek = ((gap * 7) / BURN.kcalPerKg).toFixed(2);
-  let status = gap === 0 ? 'Your weight stays about the same.' : `About ${kgAWeek} kg lost a week.`;
-  // A burn this low mostly means food that wasn't logged, so nothing is said about the weight
-  if (burn < BURN.leastTarget) status = `Scale doesn’t set a target under ${formatCalories(BURN.leastTarget)}.`;
-  return {
-    gap,
-    mostGap,
-    target: Math.max(BURN.leastTarget, burn - gap),
-    status,
-  };
 }
