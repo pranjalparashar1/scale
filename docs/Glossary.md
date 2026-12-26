@@ -27,6 +27,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Graph Range Option | One selectable stretch of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |
 | Weight Trend Graph | Scrubbable graph, sleep bars and calorie bars for the days in Graph Range Menu, or for the whole of an earlier month on the calendar | `#chart-wrap` in `index.html` |
 | Weight Y-Axis | Faint left-side weight ticks and barely perceptible horizontal gridlines | `<g>` in `app.js` |
+| Steps Hills | The days' steps as pink hills behind the weight line, with a dotted line at 10,000; there only with the Steps Overlay Switch on | `drawStepsHills` in `app.js` |
 | Weight Trend Glow | Subtle gradient fill under the straight-segment weight line | `<path>` in `app.js` |
 | Weight Entries Line | Straight-segment line through actual logged daily weigh-ins | `<path>` in `app.js` |
 | Lone Weigh-In Point | A weigh-in with no neighbour to join, drawn as a point | `<circle>` in `app.js` |
@@ -269,6 +270,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Decrease Sleep Target Button | Lowers the sleep target by 15 minutes, down to 4h | `#sleep-target-dec` in `index.html` |
 | Sleep Target Value | The sleep target, such as 7h 30m | `#sleep-target-value` in `index.html` |
 | Increase Sleep Target Button | Raises the sleep target by 15 minutes, up to 12h | `#sleep-target-inc` in `index.html` |
+| Steps Overlay Setting | Settings row for showing the steps behind the weight line | `.setting-row` in `index.html` |
+| Steps Overlay Switch | The iPhone's own switch on that row; off until the owner turns it on | `#steps-overlay` in `index.html` |
 | Height Setting | Settings row for the owner's height | `.setting-row` in `index.html` |
 | Height Input | The height as a number typed on the iPhone's keyboard: one for centimeters, or one for feet and one for inches | `#height-field` in `index.html`, `keepHeight` in `app.js` |
 | Height Unit Switch | Two-part switch beside the height; shows the same height in the other unit | `#height-unit` in `index.html` |

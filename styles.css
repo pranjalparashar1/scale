@@ -2904,6 +2904,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 44px; /* a row with a switch is its target */
   padding: 10px 0;
 }
 
