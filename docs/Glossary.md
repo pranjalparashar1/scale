@@ -38,11 +38,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Pulse Strip | Diverging daily calorie balance bars (up=over, down=under), in the colour of their Calendar Day Tile, aligned under the weight axis | `<g>` in `app.js` |
 | Empty Graph State | One line shown when the graph has no weigh-ins to draw | `#chart-empty` in `index.html` |
 | Calories Card | Borderless monthly calendar directly on OLED black | `.calendar-panel` in `index.html` |
-| Calories Header | Month title with inline target ratio, and 1-tap Calories/Sleep icon toggle | `.cal-header-slot` in `index.html` |
+| Calories Header | Month title with the count of days on target, and 1-tap Calories/Sleep icon toggle | `.cal-header-slot` in `index.html` |
 | Month Navigation | Month title (plus previous/next arrows in Year view) | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates to previous year in Year view | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar (year omitted for current year); a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
-| Month Count | Compact inline ratio beside the month's or year's name (such as `14/23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `.month-count` built in `app.js` |
+| Month Count | A small bullseye with an arrow (green for calories, blue for sleep) and a count beside the month's or year's name (such as `14 of 23`): how many logged days reached the calorie or sleep target; today waits while calories are under | `.month-count` built in `app.js` |
 | Next Month Button | Navigates to next year in Year view | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Button | 1-tap icon toggle on the right of the calendar header: a green disc with a bite out of it for Calories, a blue crescent for Sleep | `#cal-view-btn` in `index.html` |

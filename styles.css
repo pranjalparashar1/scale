@@ -874,12 +874,25 @@ html[data-kbd] :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* How many days reached the target, quiet inline ratio beside the month's or year's name */
+/* How many days reached the target, a small target and a quiet count beside the month's or year's name */
 .month-count {
   display: inline;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-dim);
+}
+
+.month-count svg {
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  overflow: visible;
+  color: var(--ok);
+}
+
+.month-count[data-view='sleep'] svg {
+  color: var(--sleep);
 }
 
 .month-title::before {
