@@ -48,7 +48,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calendar View Button | 1-tap icon toggle on the right of the calendar header: a green disc with a bite out of it for Calories, a blue crescent for Sleep | `#cal-view-btn` in `index.html` |
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
-| Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
+| Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `year-grid.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target; today is a yellow plus on a grey circle until its weight and sleep are in | `.cal-cell` in `app.js` |
 | Day Menu | Solid dark grey menu that grows out of a calendar day held for a third of a second, or out of today's yellow plus on a tap, above it or, without room, under it; it shows that day's weight, sleep, calories and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
@@ -72,7 +72,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Day Button | The name of the day the foods are from, such as Today, beside the Logbook Number on the Food List Page; opens the Day Picker | `#food-day-btn` in `index.html` |
 | Day Picker | Under it, one month on a near black card with no line around it, in the colours of the calendar; tapping a day shows its foods | `#day-picker` in `index.html`, filled by `day-picker.js` |
 | Day Picker Day | One day in it, with a white ring on the day shown | `.day-picker-day` built in `day-picker.js` |
-| Day Picker Arrow | To the month before or after, at the top right of the Day Picker | `.day-picker-arrow` built in `day-picker.js` |
+| Day Picker Title | The month in the Day Picker; tapping it opens a Year Grid of its own, and there it names the year and goes back | `.day-picker-title` built in `day-picker.js` |
+| Day Picker Arrow | To the month before or after, or the year while the year shows, at the top right of the Day Picker | `.day-picker-arrow` built in `day-picker.js` |
 | Two Days | The day shown beside an earlier one, meal beside meal; opened by Compare two days in the Food More Popover | `#compare` in `index.html` |
 | Compared Day Button | A day's name at the top of its column; opens a Day Picker for that column | `.compare-name .drop-btn` in `index.html` |
 | Compare Arrow | Moves the earlier day by one; not on phones 360 px wide or less | `.compare-arrow` in `index.html` |

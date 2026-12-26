@@ -3660,9 +3660,19 @@ p.align-more {
 }
 
 .day-picker-title {
-  flex: 1;
+  height: 44px;
+  min-width: 44px;
+  margin: 0 auto 0 -8px;
+  padding: 0 8px;
+  color: var(--text);
   font-size: 17px;
   font-weight: 650;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-picker-title.is-pressed {
+  opacity: 0.6;
 }
 
 .day-picker-arrow {
@@ -3713,13 +3723,29 @@ p.align-more {
   grid-template-rows: repeat(6, var(--day-h));
 }
 
-/* The month before, on its way out */
+.day-picker-month {
+  position: relative;
+}
+
+.day-picker.is-year .day-picker-month {
+  visibility: hidden;
+}
+
+/* The year, in the space of the month and its weekday letters */
+.day-picker .year-grid {
+  inset: 0 var(--day-pad) var(--day-end);
+}
+
+/* The dates before, on their way out */
+.day-picker .is-leaving {
+  pointer-events: none;
+}
+
 .day-picker-grid.is-leaving {
   position: absolute;
   top: calc(20px + var(--day-gap));
-  right: var(--day-pad);
-  left: var(--day-pad);
-  pointer-events: none;
+  right: 0;
+  left: 0;
 }
 
 .day-picker-day {
