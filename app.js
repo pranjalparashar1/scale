@@ -61,9 +61,10 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
+import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.165.0';
+const APP_VERSION = '1.166.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -892,124 +893,30 @@ function dropStone() {
 
 /* The whole year on the calendar card: twelve small months, each day a square in the colours of
    the calendar's view. Tapping this month's name zooms out to it; tapping a month zooms into it. */
-const SHORT_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const YEAR_ZOOM = { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 let yearShown = null; // the year on the card, or null while it shows a month
-let yearZoom = []; // the zoom's animations while they play
+const yearZoom = createYearZoom({
+  month: els.calMonth,
+  days: els.calendarGrid,
+  year: els.yearGrid,
+  isYear: () => yearShown !== null,
+  reduceMotion: () => reduceMotion(),
+});
 
 function renderYear() {
-  const entries = getActiveEntries();
   const { calorieTarget, sleepTargetHours, calendarView } = persisted.settings;
-  const isSleep = calendarView === 'sleep';
-  const thisYear = today.getFullYear();
-  if (els.yearGrid.childElementCount !== 12) {
-    els.yearGrid.replaceChildren(...SHORT_MONTH_NAMES.map((name, m) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'year-month';
-      btn.dataset.month = String(m);
-      btn.dataset.part = 'Year Month';
-      const label = document.createElement('span');
-      label.className = 'year-month-name';
-      label.textContent = name;
-      const days = document.createElement('span');
-      days.className = 'year-days';
-      days.setAttribute('aria-hidden', 'true');
-      for (let i = 0; i < 42; i += 1) days.appendChild(document.createElement('span'));
-      btn.append(label, days);
-      return btn;
-    }));
-  }
-  const yearCells = [];
-  for (let m = 0; m < 12; m += 1) {
-    const btn = els.yearGrid.children[m];
-    const cal = buildCalendarMonth(entries, yearShown, m, todayKey, calorieTarget, sleepTargetHours);
-    yearCells.push(...cal.cells);
-    const found = { met: 0, missed: 0, under: 0, on: 0, over: 0, none: 0 };
-    cal.cells.forEach((cell, i) => {
-      const status = !cell.inMonth ? 'none' : isSleep ? cell.sleepStatus : cell.status;
-      const colour = isSleep ? cell.sleepColour : cell.calorieColour;
-      found[status] += 1;
-      const day = btn.lastElementChild.children[i];
-      day.style.backgroundColor = colour ?? '';
-      day.className = [
-        !cell.inMonth && 'is-out',
-        cell.isFuture && 'is-future',
-        status === 'met' && 'is-met',
-        status === 'missed' && !colour && 'is-over',
-        cell.isToday && 'is-today',
-      ].filter(Boolean).join(' ');
-    });
-    const isFuture = yearShown > thisYear || (yearShown === thisYear && m > today.getMonth());
-    btn.disabled = isFuture;
-    btn.classList.toggle('is-viewed', yearShown === viewYear && m === viewMonth);
-    const counts = isSleep
-      ? `${countText(found.met, 'night')} reached the target, ${found.missed} short`
-      : `${countText(found.on, 'day')} on target, ${found.under} under, ${found.over} over`;
-    btn.setAttribute('aria-label', isFuture ? cal.title : `${cal.title}, ${counts}`);
-  }
+  const yearCells = fillYear(els.yearGrid, {
+    entries: getActiveEntries(),
+    year: yearShown,
+    viewed: yearShown === viewYear ? viewMonth : null,
+    today: todayKey,
+    calorieTarget,
+    sleepTargetHours,
+    isSleep: calendarView === 'sleep',
+  });
   const count = formatReached(yearCells, calendarView, sleepTargetHours);
   els.monthTitle.replaceChildren(String(yearShown), ...monthCount(count));
   els.monthTitle.setAttribute('aria-label', `${[yearShown, count].filter(Boolean).join(', ')}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
-  els.nextMonthBtn.disabled = yearShown >= thisYear;
-}
-
-function stopYearZoom() {
-  yearZoom.forEach((a) => a.cancel());
-  yearZoom = [];
-  els.calMonth.parentElement.classList.remove('is-zooming');
-  els.calMonth.parentElement.querySelector('.year-old')?.remove();
-}
-
-// Moves and scales the month so its grid lies over the small month in the year, or the year so
-// that small month lies over the grid; the zoom runs from one to the other
-function yearZoomFrames(month) {
-  const grid = els.calendarGrid.getBoundingClientRect();
-  const monthBox = els.calMonth.getBoundingClientRect();
-  const yearBox = els.yearGrid.getBoundingClientRect();
-  const small = els.yearGrid.children[month].lastElementChild.getBoundingClientRect();
-  const k = small.width / grid.width;
-  const monthOrigin = `${grid.left - monthBox.left}px ${grid.top - monthBox.top}px`;
-  const yearOrigin = `${small.left - yearBox.left}px ${small.top - yearBox.top}px`;
-  return {
-    monthOrigin,
-    yearOrigin,
-    monthAway: `translate(${small.left - grid.left}px, ${small.top - grid.top}px) scale(${k})`,
-    yearAway: `translate(${grid.left - small.left}px, ${grid.top - small.top}px) scale(${1 / k})`,
-  };
-}
-
-function playYearZoom(month, opening) {
-  stopYearZoom();
-  const settle = () => {
-    els.calMonth.parentElement.classList.remove('is-zooming');
-    els.calMonth.style.visibility = '';
-    els.yearGrid.hidden = yearShown === null;
-  };
-  if (reduceMotion() || !els.yearGrid.animate) {
-    settle();
-    return;
-  }
-  const f = yearZoomFrames(month);
-  const monthFrames = [{ transform: f.monthAway, opacity: 0 }, { transform: 'none', opacity: 1 }];
-  const yearFrames = [{ transform: 'none', opacity: 1 }, { transform: f.yearAway, opacity: 0 }];
-  if (opening) {
-    monthFrames.reverse();
-    yearFrames.reverse();
-  }
-  // Both stay seen while they cross, whichever is going away
-  els.calMonth.parentElement.classList.add('is-zooming');
-  els.calMonth.style.visibility = 'visible';
-  els.yearGrid.hidden = false;
-  els.calMonth.style.transformOrigin = f.monthOrigin;
-  els.yearGrid.style.transformOrigin = f.yearOrigin;
-  const zoom = [els.calMonth.animate(monthFrames, YEAR_ZOOM), els.yearGrid.animate(yearFrames, YEAR_ZOOM)];
-  yearZoom = zoom;
-  zoom[0].onfinish = () => {
-    if (yearZoom !== zoom) return;
-    yearZoom = [];
-    settle();
-  };
+  els.nextMonthBtn.disabled = yearShown >= today.getFullYear();
 }
 
 function openYear() {
@@ -1019,7 +926,7 @@ function openYear() {
   els.calMonth.inert = true;
   els.yearGrid.hidden = false;
   renderAll();
-  playYearZoom(viewMonth, true);
+  yearZoom.play(viewMonth, true);
 }
 
 function closeYear(year, month) {
@@ -1034,12 +941,10 @@ function closeYear(year, month) {
   renderAll();
   if (from === year) {
     // The month comes out of its place in the year
-    playYearZoom(month, false);
+    yearZoom.play(month, false);
   } else {
     // Another year is on the card, so the month fades in where the year was
-    stopYearZoom();
-    els.calMonth.style.visibility = '';
-    els.yearGrid.hidden = true;
+    yearZoom.end();
     if (!reduceMotion()) els.calMonth.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
   }
   if (moved && !reduceMotion()) {
