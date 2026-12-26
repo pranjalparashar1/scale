@@ -1873,6 +1873,11 @@ html[data-kbd] :focus-visible {
   caret-color: var(--accent);
 }
 
+/* The steps have no unit beside them */
+.day-typed input:only-child {
+  width: 8ch;
+}
+
 .day-typed input::placeholder {
   color: var(--text-muted);
 }

@@ -353,6 +353,8 @@ export function sanitizeSettings(raw) {
   };
 }
 
+export const STEPS_MAX = 200000; // in a day
+
 export function upsertEntry(entries, dateKey, patch) {
   if (!DATE_KEY_RE.test(dateKey)) return { ...entries };
   const next = { ...entries };
@@ -382,6 +384,14 @@ export function upsertEntry(entries, dateKey, patch) {
     }
   }
 
+  if ('steps' in patch) {
+    if (patch.steps === null || patch.steps === undefined) {
+      delete prev.steps;
+    } else if (Number.isFinite(patch.steps) && patch.steps >= 0 && patch.steps <= STEPS_MAX) {
+      prev.steps = Math.round(patch.steps);
+    }
+  }
+
   // Clock times, in minutes after midnight: of bed and waking, kept only beside the hours they make,
   // and of the weigh-in, kept only beside its weight
   for (const field of ['sleepBed', 'sleepWake', 'weighedAt']) {
@@ -396,7 +406,7 @@ export function upsertEntry(entries, dateKey, patch) {
   }
   if (prev.weightKg === undefined) delete prev.weighedAt;
 
-  if (prev.weightKg === undefined && prev.calories === undefined && prev.sleepHours === undefined) {
+  if ([prev.weightKg, prev.calories, prev.sleepHours, prev.steps].every((value) => value === undefined)) {
     delete next[dateKey];
   } else {
     next[dateKey] = prev;
@@ -481,11 +491,11 @@ export function parseLogInput(mode, text) {
   const raw = String(text ?? '').trim();
   if (raw === '') return { status: 'empty' };
   const invalid = { status: 'invalid' };
-  if (mode === 'calories') {
+  if (mode === 'calories' || mode === 'steps') {
     // Accepts 1900 and grouped thousands such as 1,900
     if (!/^(\d+|\d{1,3}([ ,.]\d{3})+)$/.test(raw)) return invalid;
-    const kcal = Number(raw.replace(/\D/g, ''));
-    return kcal <= 25000 ? { status: 'ok', patch: { calories: kcal } } : invalid;
+    const count = Number(raw.replace(/\D/g, ''));
+    return count <= (mode === 'steps' ? STEPS_MAX : 25000) ? { status: 'ok', patch: { [mode]: count } } : invalid;
   }
   const num = Number(raw.replace(',', '.'));
   if (!Number.isFinite(num)) return invalid;
@@ -838,7 +848,7 @@ export function mergeMissingEntries(phoneEntries, backupEntries) {
   for (const [dateKey, entry] of Object.entries(sanitizeEntries(backupEntries))) {
     const have = entries[dateKey] || {};
     const patch = {};
-    for (const field of ['weightKg', 'calories', 'sleepHours']) {
+    for (const field of ['weightKg', 'calories', 'sleepHours', 'steps']) {
       if (typeof entry[field] === 'number' && typeof have[field] !== 'number') patch[field] = entry[field];
     }
     // The time of a weigh-in comes with its weight, a night's bed and wake times with its hours
