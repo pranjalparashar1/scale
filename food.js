@@ -1349,6 +1349,7 @@ export function mountFood(app) {
      amount, its meal and a bin. A tap anywhere else keeps what was changed, and Undo brings it back. Only
      the rows' transforms move: they glide to where they end up (see glide). */
   let opened = null; // { day, item, meal }
+  let listHome = null; // { from, to }: how far the foods were scrolled before the open one needed room, and after
   const openAmount = mountAmount('open', () => finishOpened(true), (food, amount) => {
     const { day, item } = opened;
     // An amount left as it was keeps the values it was logged with
@@ -1375,15 +1376,36 @@ export function mountFood(app) {
     ui.pages.classList.toggle('has-open-food', opened !== null);
     ui.actions.inert = opened !== null;
     ui.openFood.hidden = opened === null;
-    if (!opened) return;
+    if (!opened) {
+      goHome();
+      return;
+    }
     const row = [...ui.list.querySelectorAll('.food-row')].find((el) => el.dataset.id === opened.item.i);
     if (!row || row.dataset.day !== opened.day) {
       opened = null;
+      listHome = null;
       placeOpened();
       return;
     }
     row.after(ui.openFood);
     row.hidden = true;
+  }
+
+  // Makes room for the open food: the foods move by dy, and remember where they were
+  function moveList(dy, behavior = 'auto') {
+    listHome ??= { from: ui.stage.scrollTop, to: 0 };
+    listHome.to = ui.stage.scrollTop + dy;
+    ui.stage.scrollBy({ top: dy, behavior });
+  }
+
+  // Once it is closed they go back there, unless a finger has scrolled them since
+  function goHome() {
+    ui.stage.classList.remove('has-room');
+    if (!listHome) return;
+    const { from, to } = listHome;
+    listHome = null;
+    const now = ui.stage.scrollTop;
+    if (now >= Math.min(from, to) - 1 && now <= Math.max(from, to) + 1) ui.stage.scrollTop = from;
   }
 
   function openFood(day, itemId) {
@@ -1400,7 +1422,7 @@ export function mountFood(app) {
     openAmount.open(item.f, item.a);
     // A food near the bottom comes up far enough to be seen whole
     const under = ui.openFood.getBoundingClientRect().bottom + 20 - ui.stage.getBoundingClientRect().bottom;
-    if (under > 0) ui.stage.scrollBy({ top: under, behavior: app.reduceMotion() ? 'auto' : 'smooth' });
+    if (under > 0) moveList(under, app.reduceMotion() ? 'auto' : 'smooth');
     if (hadFocus) ui.openFood.focus({ preventScroll: true });
     if (app.reduceMotion()) return;
     const timing = { duration: 280, easing: EASE };
@@ -1427,7 +1449,6 @@ export function mountFood(app) {
     const hadFocus = ui.openFood.contains(document.activeElement);
     if (hadFocus) document.activeElement.blur();
     mealMenu.close();
-    ui.stage.classList.remove('has-room');
     opened = null;
     then(); // a change draws the list again, with the row back in it
     if (!ui.openFood.hidden) glide(redraw);
@@ -1445,7 +1466,7 @@ export function mountFood(app) {
   openAmount.input.addEventListener('focus', () => requestAnimationFrame(() => {
     if (!opened) return;
     ui.stage.classList.add('has-room');
-    ui.stage.scrollTop += ui.openFood.getBoundingClientRect().top - ui.stage.getBoundingClientRect().top - 8;
+    moveList(ui.openFood.getBoundingClientRect().top - ui.stage.getBoundingClientRect().top - 8);
   }));
   // A tap anywhere else closes it and does nothing more, as with an open menu. A press that began on the food
   // and ends elsewhere, since the food moved up or the ruler was turned past it, is no such tap
