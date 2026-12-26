@@ -3023,9 +3023,9 @@ body {
   background: var(--surface-2);
 }
 
-/* Each label is as wide as its share of the tile, so a tap beside the number lands in it too */
+/* The labels share the room that is left, so a tap beside a number lands in it too */
 .height-field label {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3038,6 +3038,22 @@ body {
 .height-field[data-shows='cm'] [data-in='ft'],
 .height-field[data-shows='ft'] [data-in='cm'] {
   display: none;
+}
+
+/* Feet and inches meet in the middle and read as one height, 6′ 2″ */
+.height-field [data-in='ft'] {
+  gap: 1px;
+  font-size: calc(15px * var(--type-bar));
+}
+
+.height-field [data-in='ft']:has(#height-ft) {
+  justify-content: flex-end;
+  padding-right: 3px;
+}
+
+.height-field [data-in='ft']:has(#height-in) {
+  justify-content: flex-start;
+  padding-left: 3px;
 }
 
 .height-field input {
@@ -3061,8 +3077,9 @@ body {
   --digits: 1;
 }
 
+/* 2 for 10 and 11 (fitInches in app.js) */
 #height-in {
-  --digits: 2;
+  --digits: 1;
 }
 
 .height-field input::placeholder {

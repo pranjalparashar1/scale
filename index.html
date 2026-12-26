@@ -854,8 +854,8 @@
         <div class="height-set">
           <div id="height-field" class="height-field" data-shows="cm">
             <label data-in="cm"><input id="height-cm" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="3" placeholder="0" aria-label="Height in centimeters" data-part="Height Input" />cm</label>
-            <label data-in="ft"><input id="height-ft" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="1" placeholder="0" aria-label="Height, feet" data-part="Height Input" />ft</label>
-            <label data-in="ft"><input id="height-in" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="2" placeholder="0" aria-label="Height, inches" data-part="Height Input" />in</label>
+            <label data-in="ft"><input id="height-ft" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" maxlength="1" placeholder="0" aria-label="Height, feet" data-part="Height Input" /><span aria-hidden="true">′</span></label>
+            <label data-in="ft"><input id="height-in" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="2" placeholder="0" aria-label="Height, inches" data-part="Height Input" /><span aria-hidden="true">″</span></label>
           </div>
           <div id="height-unit" class="seg-control height-unit" role="radiogroup" aria-label="Unit of height" data-active="0" data-part="Height Unit Switch">
             <span class="seg-thumb" aria-hidden="true"></span>
@@ -887,7 +887,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.193.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.193.1</button>
       </div>
     </section>
     </div>

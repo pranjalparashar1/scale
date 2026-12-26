@@ -78,7 +78,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.193.0';
+const APP_VERSION = '1.193.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -4185,9 +4185,16 @@ function writtenHeight() {
   return { cm: '', ft: String(ft), inch: String(inch) };
 }
 
+// The mark stands right after the digits, one or two
+function fitInches() {
+  const { inch } = els.heightInputs;
+  inch.style.setProperty('--digits', Math.max(1, inch.value.length));
+}
+
 function renderHeight() {
   const { heightUnit } = persisted.settings;
   for (const [name, text] of Object.entries(writtenHeight())) els.heightInputs[name].value = text;
+  fitInches();
   els.heightField.dataset.shows = heightUnit;
   els.heightUnit.dataset.active = heightUnit === 'ft' ? '1' : '0';
   for (const btn of els.heightUnit.querySelectorAll('.seg-btn')) {
@@ -4220,8 +4227,10 @@ for (const input of Object.values(els.heightInputs)) {
     if (isFresh) typeOver(input, e);
     if (isFresh && e.inputType === 'deleteContentBackward') input.value = '';
     isFresh = false;
+    fitInches();
   });
   input.addEventListener('input', () => {
+    fitInches();
     // A height has one digit of feet, so the inches are next
     if (input === els.heightInputs.ft && /^\d$/.test(input.value)) els.heightInputs.inch.focus({ preventScroll: true });
   });
