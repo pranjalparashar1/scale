@@ -30,6 +30,28 @@ export const STEPS = {
   ],
 };
 
+// What each place means, for whoever isn't sure: the words behind the "i" beside the question, and a picture of
+// the place. `at` is the dot in the figure and `view` the square of it that shows, [x, y, size], both for the right
+// of the photo; the left is mirrored. They say where outlinePath() expects the place, so change them together.
+const TIPS = {
+  head: { figure: 'face', at: [150, 62], view: [40, 38, 220], words: 'The highest point of your head, including your hair. Not your forehead or your hairline.' },
+  chin: { figure: 'face', at: [150, 284], view: [40, 100, 220], words: 'The lowest point of your chin, in the middle.' },
+  eye: { figure: 'face', at: [185, 163.5], view: [138, 113.5, 100], words: 'The middle of your pupil, the black dot in your eye.' },
+  side: { figure: 'face', at: [234, 160], view: [138, 86, 142], words: 'Where your face ends and your ear begins, level with your eyes. Not the ear itself.' },
+  shoulder: { figure: 'body', at: [197.5, 108], view: [128, 48, 100], words: 'The corner where the top of your shoulder turns down into your arm. Your arm may be wider lower down, but don’t tap there.' },
+  waist: { figure: 'body', at: [183, 178], view: [105, 112, 124], words: 'The narrowest part between your ribs and your hips. If no part is narrower, tap level with your belly button.' },
+  hip: { figure: 'body', at: [190, 216], view: [105, 146, 124], words: 'The widest part below your waist. Tap the edge of your body, not your arm or hand.' },
+  leg: { figure: 'body', at: [181, 356], view: [96, 262, 124], words: 'The outside of your ankle. If the photo ends higher up, tap the outside of your leg where the photo ends.' },
+};
+
+export function tipFor(name) {
+  const isLeft = name.endsWith('L');
+  const tip = TIPS[name.replace(/[LR]$/, '')];
+  if (!tip || !isLeft) return tip ?? null;
+  const [x, y, size] = tip.view;
+  return { ...tip, at: [WIDTH - tip.at[0], tip.at[1]], view: [WIDTH - x - size, y, size] };
+}
+
 /* The rules, with no DOM. A place is [x, y]. */
 
 const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -238,9 +260,17 @@ export function mountOutline(app, photo, onLeave) {
     back: $('outline-back'),
     skip: $('outline-skip'),
     save: $('outline-save'),
+    tip: $('outline-tip'),
+    tipPicture: $('outline-tip-picture'),
+    tipBody: $('outline-tip-body'),
+    tipFace: $('outline-tip-face'),
+    tipDot: $('outline-tip-dot'),
+    tipWords: $('outline-tip-words'),
   };
   const shapes = { body: $('outline-body'), face: $('outline-face') };
   const standard = { body: shapes.body.getAttribute('d'), face: shapes.face.getAttribute('d') };
+  ui.tipBody.setAttribute('d', standard.body);
+  const tipMenu = app.attachDropdown(ui.tip, { name: 'Where exactly to tap' });
   const loupe = ui.loupe.getContext('2d');
   ui.loupe.width = LOUPE_PX * 2;
   ui.loupe.height = LOUPE_PX * 2;
@@ -271,10 +301,22 @@ export function mountOutline(app, photo, onLeave) {
       .map(([name, [x, y]]) => `<circle cx="${x}" cy="${y}" r="4"${finger?.name === name ? ' class="is-held"' : ''} />`)
       .join('');
     ui.ask.textContent = !isDone ? steps[step][1] : path ? 'Drag a dot to move it.' : 'That’s too little for an outline. Go back and tap more places.';
+    ui.tip.hidden = isDone;
+    if (!isDone) showTip(tipFor(steps[step][0]));
     ui.back.textContent = step === 0 ? 'Cancel' : 'Back';
     ui.skip.hidden = isDone;
     ui.save.hidden = !isDone;
     ui.save.disabled = !path;
+  }
+
+  function showTip({ figure, at, view: [x, y, size], words }) {
+    ui.tipWords.textContent = words;
+    ui.tipPicture.setAttribute('viewBox', `${x} ${y} ${size} ${size}`);
+    ui.tipBody.style.display = figure === 'body' ? '' : 'none';
+    ui.tipFace.style.display = figure === 'face' ? '' : 'none';
+    ui.tipDot.setAttribute('cx', at[0]);
+    ui.tipDot.setAttribute('cy', at[1]);
+    ui.tipDot.setAttribute('r', size * 0.055); // the same size on the screen, however close the picture is
   }
 
   // What is under the finger, drawn beside it
@@ -354,6 +396,7 @@ export function mountOutline(app, photo, onLeave) {
   function leave() {
     if (!marking) return;
     marking = null;
+    tipMenu.close();
     letGo();
     ui.dots.replaceChildren();
     drawSaved();

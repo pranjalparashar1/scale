@@ -862,7 +862,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.184.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.185.0</button>
       </div>
     </section>
     </div>
@@ -975,6 +975,24 @@
           </div>
           <div class="align-buttons align-marking">
             <p id="outline-ask" class="outline-ask" role="status" data-part="Outline Question"></p>
+            <div id="outline-tip" class="drop outline-tip">
+              <button class="drop-btn" type="button" aria-label="Where exactly to tap" aria-expanded="false" aria-controls="outline-tip-list" data-part="Tap Point Info Button">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2" /><path d="M10.6 11H12.2V16.4M10.2 16.4H14.2" /><circle cx="12" cy="7.8" r="1.2" fill="currentColor" stroke="none" /></svg>
+              </button>
+              <div id="outline-tip-list" class="drop-list" role="group" aria-label="Where exactly to tap" inert data-part="Tap Point Popover">
+                <svg id="outline-tip-picture" class="outline-tip-picture" aria-hidden="true" data-part="Tap Point Picture">
+                  <path id="outline-tip-body" />
+                  <g id="outline-tip-face">
+                    <path class="outline-tip-hair" d="M66 156C66 98 98 62 150 62C202 62 234 98 234 156C226 128 206 112 150 112C94 112 74 128 66 156Z" />
+                    <path d="M150 62C202 62 234 98 234 156C234 222 196 284 150 284C104 284 66 222 66 156C66 98 98 62 150 62ZM66 148C52 142 49 160 53 174C56 186 63 192 71 190M234 148C248 142 251 160 247 174C244 186 237 192 229 190M106 268V310M194 268V310M96 164C106 152 124 152 134 164C124 175 106 175 96 164ZM166 164C176 152 194 152 204 164C194 175 176 175 166 164ZM130 236C142 243 158 243 170 236" />
+                    <circle class="outline-tip-pupil" cx="115" cy="163.5" r="5" />
+                    <circle class="outline-tip-pupil" cx="185" cy="163.5" r="5" />
+                  </g>
+                  <circle id="outline-tip-dot" class="outline-tip-dot" />
+                </svg>
+                <p id="outline-tip-words"></p>
+              </div>
+            </div>
             <button id="outline-back" class="primary-btn is-quiet" type="button" data-part="Outline Back Button">Cancel</button>
             <button id="outline-skip" class="primary-btn is-grey" type="button" data-part="Not In Photo Button">Not in the photo</button>
             <button id="outline-save" class="primary-btn" type="button" data-part="Save Outline Button" hidden>Save outline</button>

@@ -3797,11 +3797,103 @@ p.align-more {
   place-content: center;
   min-height: 46px;
   margin: 0;
+  padding: 0 44px;
   font-size: 17px;
   font-weight: 650;
   line-height: 23px;
   text-align: center;
   text-wrap: balance;
+}
+
+/* An "i" at the right of the question opens what the place means, with a picture of it, over the photo */
+.align-marking .outline-ask,
+.outline-tip {
+  grid-row: 1;
+}
+
+.outline-tip {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-right: -6px;
+}
+
+/* So the longest question still takes two lines */
+@media (max-width: 360px) {
+  .align-marking .outline-ask {
+    padding: 0 38px 0 0;
+    font-size: 15px;
+  }
+}
+
+.outline-tip[hidden] {
+  display: none;
+}
+
+.outline-tip .drop-btn {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-dim);
+}
+
+.outline-tip.is-open .drop-btn {
+  color: var(--text);
+}
+
+.outline-tip.is-open .drop-btn svg {
+  transform: none;
+}
+
+.outline-tip .drop-list {
+  right: 6px;
+  bottom: calc(100% + 6px);
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+  gap: 14px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 14px 16px 14px 14px;
+  transform-origin: calc(100% - 16px) 100%;
+}
+
+.outline-tip p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.outline-tip-picture {
+  width: 104px;
+  height: 104px;
+  overflow: hidden;
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.outline-tip-picture path {
+  vector-effect: non-scaling-stroke;
+}
+
+.outline-tip-hair {
+  fill: var(--surface-3);
+  stroke: none;
+}
+
+.outline-tip-pupil {
+  fill: var(--text-dim);
+  stroke: none;
+}
+
+.outline-tip-dot {
+  fill: var(--accent);
+  stroke: none;
+}
+
+.lapse-sheet:has(.outline-tip.is-open) .lapse-room {
+  opacity: 0.55;
 }
 
 .align-answer {
