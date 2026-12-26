@@ -461,8 +461,11 @@ test('1.38.0: the bedtime ring keeps bed and wake times beside the hours', () =>
   assert.equal(minutesAsleep(23 * 60 + 30, 7 * 60 + 15), 465);
   assert.equal(minutesAsleep(60, 8 * 60), 420);
   assert.equal(minutesAsleep(420, 420), 0);
-  assert.equal(formatClock(23 * 60 + 30), '23:30');
-  assert.equal(formatClock(1440 + 65), '01:05');
+  assert.equal(formatClock(23 * 60 + 30), '11:30\u00a0PM');
+  assert.equal(formatClock(1440 + 65), '1:05\u00a0AM');
+  assert.equal(formatClock(0), '12:00\u00a0AM', 'midnight');
+  assert.equal(formatClock(12 * 60), '12:00\u00a0PM', 'noon');
+  assert.equal(formatClock(11 * 60 + 59.6), '12:00\u00a0PM', 'rounded before the half is chosen');
   let entries = upsertEntry({}, '2026-12-22', { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 });
   assert.deepEqual(entries['2026-12-22'], { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 });
   // Clearing the hours clears the times; times alone, or one without the other, are dropped
@@ -593,16 +596,16 @@ test('1.83.0: the Weight tab says when the last weigh-in was, until the day has 
   const say = (entries, dateKey = '2026-12-25') => describeWeighIn(entries, dateKey, '2026-12-25');
   assert.equal(say({}), '');
   assert.equal(say({ '2026-12-24': at() }), '');
-  assert.equal(say({ '2026-12-24': at(430) }), 'Yesterday you weighed in at 07:10.');
+  assert.equal(say({ '2026-12-24': at(430) }), 'Yesterday you weighed in at 7:10\u00a0AM.');
   // Days without a time are passed over. 21 December 2026 is a Monday
-  assert.equal(say({ '2026-12-21': at(425), '2026-12-24': at() }), 'On Monday you weighed in at 07:05.');
-  assert.equal(say({ '2026-12-19': at(425) }), 'On Saturday you weighed in at 07:05.');
-  assert.equal(say({ '2026-12-18': at(425) }), 'On 18 December you weighed in at 07:05.');
-  assert.equal(say({ '2025-12-18': at(425) }), 'On 18 December 2025 you weighed in at 07:05.');
+  assert.equal(say({ '2026-12-21': at(425), '2026-12-24': at() }), 'On Monday you weighed in at 7:05\u00a0AM.');
+  assert.equal(say({ '2026-12-19': at(425) }), 'On Saturday you weighed in at 7:05\u00a0AM.');
+  assert.equal(say({ '2026-12-18': at(425) }), 'On 18 December you weighed in at 7:05\u00a0AM.');
+  assert.equal(say({ '2025-12-18': at(425) }), 'On 18 December 2025 you weighed in at 7:05\u00a0AM.');
   // Once weighed in, the day's own time; a day whose time isn't known says nothing
-  assert.equal(say({ '2026-12-24': at(430), '2026-12-25': at(441) }), 'You weighed in at 07:21.');
+  assert.equal(say({ '2026-12-24': at(430), '2026-12-25': at(441) }), 'You weighed in at 7:21\u00a0AM.');
   assert.equal(say({ '2026-12-24': at(430), '2026-12-25': at() }), '');
-  assert.equal(say({ '2026-12-23': at(425), '2026-12-24': at(430) }, '2026-12-24'), 'You weighed in at 07:10.');
+  assert.equal(say({ '2026-12-23': at(425), '2026-12-24': at(430) }, '2026-12-24'), 'You weighed in at 7:10\u00a0AM.');
   assert.equal(say({ '2026-12-23': at(425) }, '2026-12-24'), '');
 });
 

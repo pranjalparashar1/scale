@@ -154,15 +154,22 @@ export function minutesAsleep(bed, wake) {
   return (((wake - bed) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 }
 
-// 23:30, 07:05
+// 11:30 PM, 7:05 AM, with a space that never breaks onto another line
 export function formatClock(minutes) {
   const m = ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const hour = Math.floor(m / 60);
+  return `${hour % 12 || 12}:${String(m % 60).padStart(2, '0')}\u00a0${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+// The same as markup for large type, with a small AM or PM
+export function clockMarkup(minutes) {
+  const [digits, half] = formatClock(minutes).split('\u00a0');
+  return `${digits}<small class="clock-half">\u00a0${half}</small>`;
 }
 
 // Where the bedtime ring opens for a day: its own bed and wake times; else its hours ending at
 // the usual wake time; else the last night with times before it; else the last hours logged, or
-// the sleep target, ending at 07:00
+// the sleep target, ending at 7:00 AM
 export function getSleepTimes(entries, dateKey, targetHours = DEFAULT_SETTINGS.sleepTargetHours) {
   const own = entries?.[dateKey];
   if (typeof own?.sleepBed === 'number') return { bed: own.sleepBed, wake: own.sleepWake };

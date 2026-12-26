@@ -32,6 +32,7 @@ import {
   getLatestReading,
   describeSleepTimes,
   describeWeighIn,
+  clockMarkup,
   formatClock,
   detentValue,
   detentRaw,
@@ -65,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.168.0';
+const APP_VERSION = '1.169.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3573,8 +3574,8 @@ function renderRing() {
     handle.setAttribute('aria-valuetext', formatClock(minutes));
   }
   els.bedRingTotal.textContent = formatSleep(asleep / 60);
-  els.bedTime.textContent = formatClock(ringBed);
-  els.wakeTime.textContent = formatClock(ringWake);
+  els.bedTime.innerHTML = clockMarkup(ringBed);
+  els.wakeTime.innerHTML = clockMarkup(ringWake);
   const days = describeSleepTimes(ringBed, ringWake, logSheetDateKey, todayKey);
   els.bedTimeDay.textContent = days.bedDay;
   els.wakeTimeDay.textContent = days.wakeDay;

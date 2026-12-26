@@ -1,7 +1,7 @@
 // The menu of a day on the calendar, which is also its form: a row each for the weight, the sleep and the
 // calories, set by sliding it sideways, and a row with the day's two photos. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
-import { DIAL_GLIDE_MS, MINUTES_PER_DAY, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep } from './scale-core.js';
+import { DIAL_GLIDE_MS, MINUTES_PER_DAY, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
@@ -12,7 +12,7 @@ const SAID_MS = 4000; // how long the top says what was saved, with Undo beside 
 /* The rules, with no DOM. A place on a ruler is counted in lines, and one line is a step of the reading. */
 
 const wrapClock = (minutes) => ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-const time = { kind: 'sleep', tall: 12, middle: 6, min: -Infinity, max: Infinity, value: (at) => wrapClock(Math.round(at * 5)), place: (minutes) => minutes / 5, label: formatClock };
+const time = { kind: 'sleep', tall: 12, middle: 6, min: -Infinity, max: Infinity, value: (at) => wrapClock(Math.round(at * 5)), place: (minutes) => minutes / 5, label: (minutes) => formatClock(minutes).replace(':00', '') };
 export const RULERS = {
   weight: { kind: 'weight', tall: 10, middle: 5, min: 2000, max: 40000, value: (at) => Math.round(at) / 100, place: (kg) => Math.round(kg * 100), label: (kg) => kg.toFixed(1) },
   calories: { kind: 'calories', tall: 10, middle: 5, min: 0, max: 2500, value: (at) => Math.round(at * 10), place: (kcal) => kcal / 10, label: formatCalories },
@@ -209,7 +209,8 @@ export function mountDayMenu(menu, page, app) {
 
   function renderReading() {
     const { kind } = RULERS[live];
-    big.textContent = kind === 'sleep' ? `${formatClock(values[live])}, ${say.sleep()}` : say[kind]();
+    if (kind === 'sleep') big.innerHTML = `${clockMarkup(values[live])}, ${say.sleep()}`;
+    else big.textContent = say[kind]();
   }
 
   // The number and ruler over the row being slid; the other rows step back
@@ -224,8 +225,8 @@ export function mountDayMenu(menu, page, app) {
     const logged = isLogged(app.entries()[day], kind);
     row.classList.toggle('is-new', !logged);
     if (kind === 'sleep') {
-      partOf('bed').textContent = formatClock(values.bed);
-      partOf('wake').textContent = formatClock(values.wake);
+      partOf('bed').innerHTML = clockMarkup(values.bed);
+      partOf('wake').innerHTML = clockMarkup(values.wake);
     } else {
       partOf(kind).textContent = logged || isKnown[kind] || live === kind ? say[kind]() : 'Not logged';
     }
