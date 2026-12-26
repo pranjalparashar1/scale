@@ -39,6 +39,7 @@ jobs:
           node --check align.js
           node --check outline.js
           node --check level.js
+          node --check walking.js
           node --check backup.js
           node --check receipt.js
           node --check app.js

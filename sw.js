@@ -29,6 +29,7 @@ const PRECACHE_URLS = [
   './backup.js',
   './receipt.js',
   './burn.js',
+  './walking.js',
   `./app.js?v=${BUILD}`,
   './dev-mode.js',
   './debug-log.js',

@@ -359,12 +359,12 @@ export function mountFood(app) {
     return width;
   }
 
-  /* The one number: what is left of the day's target, or how far over it is. A new number comes up into place */
+  /* The one number: what is left of the day's target, which the day's steps move, or how far over it is. A new number comes up into place */
   let numberDay = null;
 
   // isLive: a finger is still turning the amount, so the number only follows
   function renderNumber(day, eaten, isLive = false) {
-    const target = app.persisted.settings.calorieTarget;
+    const target = app.dayTarget(day);
     const left = target - (eaten ?? 0);
     const text = formatCalories(Math.abs(left));
     const word = left < 0 ? 'over' : 'left';
