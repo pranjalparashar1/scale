@@ -1050,11 +1050,14 @@ html[data-kbd] :focus-visible {
 }
 
 /* Calories (a bitten disc in --ok green) or Sleep (a crescent in --sleep blue) 1-tap icon toggle */
+.cal-view {
+  position: relative; /* for the haptic switch over the button */
+  margin-left: auto;
+}
+
 .cal-view-btn {
-  position: relative;
   width: 32px;
   height: 32px;
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1068,13 +1071,14 @@ html[data-kbd] :focus-visible {
   color: var(--sleep);
 }
 
-.cal-view-btn::before {
-  content: '';
-  position: absolute;
-  inset: -10px -2px -6px -10px;
+.cal-view .hx {
+  inset: -10px auto auto -10px; /* past the button, for a finger */
+  width: 44px;
+  height: 48px;
 }
 
-.cal-view-btn:active {
+.cal-view-btn:active,
+.cal-view-btn.is-pressed {
   transform: scale(0.92);
 }
 

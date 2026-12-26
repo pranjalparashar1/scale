@@ -158,10 +158,13 @@
             </div>
             <span id="month-count" class="month-count" aria-hidden="true" hidden data-part="Month Count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 3.8A9.2 9.2 0 1 0 20.2 11.4M11.4 8.6A4.4 4.4 0 1 0 15.4 12.6M11 13L18.2 5.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17 7V3.8L20.2 0.6V3.8H23.4L20.2 7z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" /></svg><span></span></span>
 
-            <button id="cal-view-btn" class="cal-view-btn" type="button" data-view="calories" aria-label="Calendar shows Calories. Tap for Sleep" data-part="Calendar View Button">
-              <svg class="cal-view-icon-cal" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.4 3.3A8.7 8.7 0 1 0 20.7 12.2A3 3 0 0 1 16.2 9.6A3.4 3.4 0 0 1 12.4 3.3zM8.6 8.6a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7zM12.9 13.8a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7z" fill-rule="evenodd" /></svg>
-              <svg class="cal-view-icon-sleep" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.5 14.3A8.7 8.7 0 1 1 9.7 3.5a7 7 0 0 0 10.8 10.8z" /></svg>
-            </button>
+            <div class="cal-view">
+              <button id="cal-view-btn" class="cal-view-btn" type="button" data-view="calories" aria-label="Calendar shows Calories. Tap for Sleep" data-part="Calendar View Button">
+                <svg class="cal-view-icon-cal" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12.4 3.3A8.7 8.7 0 1 0 20.7 12.2A3 3 0 0 1 16.2 9.6A3.4 3.4 0 0 1 12.4 3.3zM8.6 8.6a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7zM12.9 13.8a1.35 1.35 0 1 0 0 2.7 1.35 1.35 0 0 0 0-2.7z" fill-rule="evenodd" /></svg>
+                <svg class="cal-view-icon-sleep" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20.5 14.3A8.7 8.7 0 1 1 9.7 3.5a7 7 0 0 0 10.8 10.8z" /></svg>
+              </button>
+              <input id="cal-view-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
+            </div>
           </div>
 
           <div class="cal-body">
@@ -800,7 +803,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.167.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.168.0</button>
       </div>
     </section>
     </div>
