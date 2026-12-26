@@ -1034,7 +1034,8 @@ html[data-kbd] :focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 9px;
+  border-radius: 50%;
+  background: var(--surface-2);
   color: var(--ok);
   transition: color 180ms ease, transform 120ms ease;
 }
