@@ -4866,21 +4866,21 @@ p.align-more {
 
 .food-pick::before {
   left: 4px;
-  width: 22px;
-  height: 22px;
-  margin-top: -11px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
   border: 1.5px solid var(--text-muted);
   border-radius: 50%;
   transform: scale(0.5);
 }
 
 .food-pick::after {
-  left: 12px;
-  width: 6px;
-  height: 11px;
-  margin-top: -7.5px;
+  left: 11.3px;
+  width: 5.4px;
+  height: 10px;
+  margin-top: -6.8px;
   border: solid var(--accent-text);
-  border-width: 0 2.2px 2.2px 0;
+  border-width: 0 2px 2px 0;
   transform: rotate(42deg) scale(0.5);
 }
 
@@ -4904,7 +4904,7 @@ p.align-more {
 }
 
 .is-picking .food-row[data-id] .food-name {
-  transform: translate3d(32px, 0, 0);
+  transform: translate3d(30px, 0, 0);
 }
 
 .is-picking .food-row > :is(.protein-badge, .food-amount) {
