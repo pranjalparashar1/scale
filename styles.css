@@ -2114,6 +2114,10 @@ body {
   transition: transform 150ms ease;
 }
 
+.has-steps > .step-btn:last-child {
+  justify-self: end;
+}
+
 /* Icon drawn at the size of the Settings − and + characters */
 .step-btn svg {
   width: 18px;
@@ -2160,6 +2164,13 @@ body {
 
 .hero-input::placeholder {
   color: var(--text-muted);
+}
+
+/* The number itself stands in the middle, over its dial and its line, and the unit hangs beside it */
+.step-value .input-unit {
+  width: 0;
+  margin-right: -6px;
+  white-space: nowrap;
 }
 
 .input-unit {
@@ -2413,9 +2424,10 @@ body {
   pointer-events: none;
 }
 
-/* As wide as Wednesday morning, so the ring stays in place from day to day */
+/* As wide as a time, so ring and times together stand in the middle, and stay there from day to day.
+   Wednesday morning may reach past it */
 .bed-times {
-  flex: 0 1 148px;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
