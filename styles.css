@@ -1185,6 +1185,10 @@ html[data-kbd] :focus-visible {
   overflow: clip;
 }
 
+.calendar-panel.is-year .spoken-btn {
+  display: none;
+}
+
 .calendar-panel.is-year .cal-month {
   visibility: hidden;
 }
