@@ -110,7 +110,7 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.doesNotMatch(html, /class="stats-slot"|id="hero-sub"|id="inspector-close-btn"|class="section-title"/);
   assert.match(js, /scheduleMarkerFade/);
   assert.match(css, /--sleep:\s*#38bdf8;/);
-  assert.match(html, /id="cal-add"/);
+  assert.match(html, /id="day-menu"/);
   assert.doesNotMatch(html + js, /sleep-graph-toggle|showSleepOnGraph/);
 });
 

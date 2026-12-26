@@ -15,7 +15,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Main Stage | Everything on the main screen: the Pages | `#main-stage` in `index.html` |
 | Pages | The Calendar Page, the Number Page and the Food List Page, one above the other in a scroller that rests on any of them | `#pages` in `index.html` |
 | Page Button | A list icon beside Settings; it goes to the Number Page | `#page-btn` in `index.html` |
-| Calendar Page | The graph, the calendar and the Quick-Log Dock; from 5 in the morning Scale opens here until today's weight and sleep are both in | `#cal-page` in `index.html` |
+| Calendar Page | The graph and the calendar; from 5 in the morning Scale opens here until today's weight and sleep are both in | `#cal-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
@@ -49,18 +49,14 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Calendar Grid | Monthly 7-column ledger | `#calendar-grid` in `index.html` |
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
-| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
-| Quick-Log Dock | Along the bottom of the Calendar Page: holds the morning Calendar Add Button while today's weight or sleep is still unlogged, and collapses once both are logged so the graph grows taller; a picked day's plus then stands over its empty corner | `#log-dock` in `index.html` |
-| Day Menu | Solid dark grey menu that grows out of a calendar day held for a third of a second, above it or, without room, under it; it shows that day's weight, sleep, calories and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
+| Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target; today is a yellow plus until its weight and sleep are in | `.cal-cell` in `app.js` |
+| Day Menu | Solid dark grey menu that grows out of a calendar day that is tapped, or held for a third of a second, above it or, without room, under it; it shows that day's weight, sleep, calories and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
 | Day Menu Row | Weight, Sleep or Calories in the Day Menu, grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens the Log Entry Sheet to type it | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once there is a green tick | `.day-photo` in `index.html` |
-| Calendar Add Button | The yellow plus; visible while today's weight or sleep is still unlogged, and while a day is picked; opens the sole missing sheet in 1 tap or the Calendar Add Popover when both are missing or a day is picked | `.cal-add .drop-btn` in `index.html` |
-| Calendar Add Popover | Solid dark grey menu over it, with Weight and Sleep, or Weight, Calories and Sleep for a picked day | `#cal-add-list` in `index.html` |
-| Calendar Add Option | Weight, Calories or Sleep inside the Calendar Add Popover; opens the Log Entry Sheet for the picked day, else for today | `#cal-add-list .drop-option` in `index.html` |
 
 ## Food
 
