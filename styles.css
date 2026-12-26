@@ -1517,7 +1517,7 @@ html[data-kbd] :focus-visible {
 .day-menu {
   position: absolute;
   z-index: 4;
-  width: min(326px, 100% - 24px);
+  width: min(342px, 100% - 24px);
   border-radius: 16px;
   background: var(--toast);
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
@@ -1672,14 +1672,41 @@ html[data-kbd] :focus-visible {
   color: var(--accent);
 }
 
+.day-row[data-kind='sleep'] .day-row-open {
+  gap: 10px;
+}
+
+/* The plus that logs it needs room beside the two times */
+.day-row[data-kind='sleep'].is-new .day-row-open {
+  padding-right: 8px;
+}
+
 .day-row-time {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  /* As wide as 12:00 AM and its symbol, so sliding one time never moves the other */
+  min-width: calc(4ch + 1.45em + 21px);
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.day-row-time:last-child {
+  justify-content: flex-end;
+}
+
+.day-row-time b {
+  font-size: inherit;
 }
 
 .day-row-time svg {
   color: var(--sleep);
+}
+
+/* AM or PM after a time in large type */
+.clock-half {
+  font-size: 0.62em;
+  letter-spacing: 0;
 }
 
 .day-row-log {
@@ -1741,6 +1768,14 @@ html[data-kbd] :focus-visible {
   .day-row-open {
     gap: 10px;
     padding-inline: 12px;
+  }
+
+  .day-row[data-kind='sleep'] .day-row-open {
+    gap: 6px;
+  }
+
+  .day-row-time {
+    font-size: 16px;
   }
 }
 
@@ -2374,6 +2409,12 @@ body {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+
+@media (max-width: 349px) {
+  .bed-ring-row {
+    gap: 16px;
+  }
 }
 
 .bed-time {

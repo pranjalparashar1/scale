@@ -178,7 +178,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calorie Status Line | Shows how far under, on, or over the daily calorie target the entered number is | `#budget-meter-label` in `index.html` |
 | Foods In Calories Line | Says how much of the day the logged foods add up to, once another total is typed; red when a lower one is saved | `#cal-foods-line` in `index.html` |
 | Sleep Input Pane | Bedtime ring with the bed and wake times beside it | `#pane-sleep` in `index.html` |
-| Bedtime Ring | 24-hour ring (0 at the top) whose blue arc runs from bed to wake; the hours slept sit in the middle | `#bed-ring` in `index.html` |
+| Bedtime Ring | 24-hour ring (12 AM at the top, 12 PM at the bottom) whose blue arc runs from bed to wake; the hours slept sit in the middle | `#bed-ring` in `index.html` |
 | Bedtime Handle | Moon on the ring, dragged to the time of going to bed; arrow keys move it 5 minutes | `#bed-ring-bed` in `index.html` |
 | Wake Handle | Sun on the ring, dragged to the time of waking; arrow keys move it 5 minutes | `#bed-ring-wake` in `index.html` |
 | Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
