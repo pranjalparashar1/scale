@@ -302,6 +302,7 @@ html[data-kbd] :focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-right: 2px; /* on the line of what is under it */
 }
 
 
@@ -827,6 +828,9 @@ html[data-kbd] :focus-visible {
 
 /* Calendar Panel — Borderless Dieter Rams Grid Directly on OLED Black */
 .calendar-panel {
+  /* Monday's and Sunday's days stand on the page's own edges; what is left over goes between the columns */
+  --day-columns: repeat(7, minmax(0, 38px));
+  --sunday-middle: 19px; /* from the right edge */
   container-type: inline-size;
   flex: 0 0 auto;
   display: flex;
@@ -1054,7 +1058,7 @@ html[data-kbd] :focus-visible {
 /* Calories (a bitten disc in --ok green) or Sleep (a crescent in --sleep blue) 1-tap icon toggle */
 .cal-view {
   position: relative; /* for the haptic switch over the button */
-  margin-left: auto;
+  margin: 0 calc(var(--sunday-middle) - 16px) 0 auto; /* over Sunday */
 }
 
 .cal-view-btn {
@@ -1092,7 +1096,7 @@ html[data-kbd] :focus-visible {
 /* The number of days on the graph, on the line of the weight: compact label with no box or chevron */
 .graph-range {
   z-index: 4; /* its menu reaches over the calendar's button on a short screen */
-  margin: 0 2px -4px 0;
+  margin-bottom: -4px;
 }
 
 .graph-range .drop-btn {
@@ -1317,7 +1321,8 @@ html[data-kbd] :focus-visible {
 .cal-weekdays {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: var(--day-columns);
+  justify-content: space-between;
   gap: 4px;
   margin-bottom: 4px;
   text-align: center;
@@ -1328,9 +1333,9 @@ html[data-kbd] :focus-visible {
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: var(--day-columns);
+  justify-content: space-between;
   gap: 5px;
-  justify-items: center;
 }
 
 .cal-cell {
@@ -2706,6 +2711,12 @@ body {
     min-height: 90px;
   }
 
+  /* Here the days are as wide as their columns */
+  .calendar-panel {
+    --day-columns: repeat(7, minmax(0, 1fr));
+    --sunday-middle: calc((100cqw - 24px) / 14);
+  }
+
   .cal-header-slot {
     height: 32px;
     margin-bottom: 8px;
@@ -2742,6 +2753,12 @@ body {
     width: 320px;
     margin-top: 0;
     padding: 4px 11px 6px;
+  }
+
+  /* Here the days are as wide as their columns */
+  .calendar-panel {
+    --day-columns: repeat(7, minmax(0, 1fr));
+    --sunday-middle: calc((100cqw - 24px) / 14);
   }
 
   .cal-header-slot {
