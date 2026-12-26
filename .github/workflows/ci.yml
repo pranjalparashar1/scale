@@ -28,6 +28,7 @@ jobs:
           node --check day-picker.js
           node --check year-grid.js
           node --check day-menu.js
+          node --check night-strip.js
           node --check food-dial.js
           node --check food-table.js
           node --check food-typed.js

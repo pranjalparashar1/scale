@@ -1540,9 +1540,6 @@ html[data-kbd] :focus-visible {
   position: absolute;
   z-index: 4;
   width: min(342px, 100% - 32px);
-  border-radius: 16px;
-  background: var(--toast);
-  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
@@ -1550,6 +1547,17 @@ html[data-kbd] :focus-visible {
   transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Its grey, a layer of its own so that it can grow without its rows */
+.day-menu-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 16px;
+  background: var(--toast);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+  transform-origin: 50% 0;
 }
 
 .day-menu-head {
@@ -1657,7 +1665,8 @@ html[data-kbd] :focus-visible {
   background: var(--surface-3);
 }
 
-.day-menu.is-live .day-row:not(.is-live) {
+.day-menu.is-live .day-row:not(.is-live),
+.day-menu.is-live .day-panel {
   opacity: 0.3;
 }
 
@@ -1727,6 +1736,64 @@ html[data-kbd] :focus-visible {
 
 .day-row-time:last-child svg {
   color: var(--sun);
+}
+
+/* What sets a tapped row, in its place under it */
+.day-panel {
+  padding: 4px 8px 0;
+  transition: opacity 160ms ease;
+}
+
+.day-panel[hidden],
+.day-panel-clear[hidden] {
+  display: none;
+}
+
+.night-strip {
+  position: relative;
+  /* The steered switch goes far off to the side; it must never make anything scrollable */
+  overflow: clip;
+  touch-action: none;
+}
+
+.night-strip canvas {
+  display: block;
+  width: 100%;
+  height: 94px;
+  color: var(--accent); /* the end under a finger */
+}
+
+:root[data-kbd] .night-strip:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.day-panel-foot {
+  display: flex;
+  height: 44px;
+  margin: 0 -8px;
+}
+
+.day-panel-foot button {
+  padding: 0 16px;
+  color: var(--text-dim);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.day-panel-foot button.is-pressed {
+  opacity: 0.6;
+}
+
+.day-panel-clear {
+  margin-left: auto;
+}
+
+/* Too low for the whole menu with a row open: that row alone */
+@media (max-height: 620px) {
+  .day-menu.has-open .day-row:not(.is-open) {
+    display: none;
+  }
 }
 
 /* AM or PM after a time in large type */

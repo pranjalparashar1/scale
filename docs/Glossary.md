@@ -54,8 +54,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
-| Day Menu Row | Weight, Sleep or Calories in the Day Menu, grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens the Log Entry Sheet to type it | `.day-row` in `index.html` |
+| Day Menu Row | Weight, Sleep or Calories in the Day Menu, grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it: Sleep in its own place in the menu, the others on the Log Entry Sheet | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
+| Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
+| Night Strip | The night as a blue strip with a moon and a sun to drag, or its middle to move both; held still, it stretches round the finger; behind it, in grey, the length of the sleep target | `.night-strip` in `index.html`, `night-strip.js` |
+| Day Menu Clear Button | Takes the open row's value off that day; the title then offers Undo | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once there is a green tick | `.day-photo` in `index.html` |
 
