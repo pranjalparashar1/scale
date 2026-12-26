@@ -71,7 +71,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.179.0';
+const APP_VERSION = '1.180.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1567,7 +1567,7 @@ function refreshLogSheet() {
   if (activeSheet === 'log') syncLogSheetFields();
 }
 
-const LOG_FIELDS = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours' };
+const LOG_FIELDS = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours', steps: 'steps' };
 
 // Foods are deleted one by one; clearing the calories clears what was typed beside them
 function canClearField(dateKey, field) {
@@ -1779,7 +1779,7 @@ function saveLogPatch(dateKey, patch) {
 
 // "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
 function listFieldNames(fields) {
-  const names = [['weightKg', 'weight'], ['calories', 'calories'], ['sleepHours', 'sleep']]
+  const names = [['weightKg', 'weight'], ['calories', 'calories'], ['sleepHours', 'sleep'], ['steps', 'steps']]
     .filter(([field]) => fields.includes(field))
     .map(([, name]) => name);
   const text = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? 'entry';
@@ -1813,7 +1813,7 @@ function clearLogSheetField() {
 function clearEntry(dateKey, field) {
   // The time of a weigh-in goes with its weight, a night's bed and wake times with its hours, and
   // they come back with them on undo
-  const times = { weightKg: ['weighedAt'], calories: [], sleepHours: ['sleepBed', 'sleepWake'] }[field];
+  const times = { weightKg: ['weighedAt'], sleepHours: ['sleepBed', 'sleepWake'] }[field] ?? [];
   const previous = Object.fromEntries([field, ...times].map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
   // The calories of the day's foods stay
   persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: field === 'calories' ? foodCalories(dateKey) : null });

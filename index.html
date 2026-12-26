@@ -246,6 +246,16 @@
               <button class="day-panel-clear" type="button" data-part="Day Menu Clear Button">Clear</button>
             </div>
           </div>
+          <div class="day-row" data-kind="steps">
+            <button class="day-row-open" type="button" data-part="Day Menu Row"><span class="day-row-name">Steps</span><b data-at="steps"></b></button>
+            <span class="day-typed" hidden><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="7" aria-label="Steps" data-part="Day Menu Steps Input" /></span>
+          </div>
+          <div class="day-panel" data-panel="steps" hidden data-part="Day Menu Open Row">
+            <div class="day-panel-foot">
+              <button class="day-panel-type" type="button" data-part="Day Menu Type Button">Done</button>
+              <button class="day-panel-clear" type="button" data-part="Day Menu Clear Button">Clear</button>
+            </div>
+          </div>
           <div class="day-row is-photos" data-kind="photos">
             <button class="day-row-open" type="button" aria-expanded="false" data-part="Day Menu Row"><span class="day-row-name">Photos</span></button>
             <button class="day-photo" type="button" data-kind="body" data-part="Day Menu Photo Button"><i aria-hidden="true"><svg class="day-photo-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="7.3" r="1.9" /><path d="M8.8 15v-1.8a2 2 0 0 1 2-2h2.4a2 2 0 0 1 2 2V15M10.3 13.5V18M13.7 13.5V18" /></svg><svg class="day-photo-tick" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></i><span>Body</span></button>
@@ -862,7 +872,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.179.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.180.0</button>
       </div>
     </section>
     </div>

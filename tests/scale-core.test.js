@@ -650,3 +650,17 @@ test('1.166.1: the ripple crosses the month quicker the more days change', () =>
   // Never slower with one more day, and never a flash: a full month still takes over 100 ms
   for (let n = 1; n <= 31; n += 1) assert.ok(rippleCrossMs(n) <= rippleCrossMs(n - 1) && rippleCrossMs(n) > 100);
 });
+
+test('1.180.0: steps are read, kept beside the rest of the day, and restored where missing', () => {
+  assert.deepEqual(parseLogInput('steps', '12,345'), { status: 'ok', patch: { steps: 12345 } });
+  assert.equal(parseLogInput('steps', '200001').status, 'invalid');
+  assert.equal(parseLogInput('steps', '80.5').status, 'invalid');
+  const day = '2026-12-25';
+  const both = upsertEntry({ [day]: { weightKg: 70 } }, day, { steps: 9000 });
+  assert.deepEqual(both[day], { weightKg: 70, steps: 9000 });
+  assert.deepEqual(upsertEntry({}, day, { steps: 9000 })[day], { steps: 9000 }, 'a day with steps alone is kept');
+  assert.deepEqual(upsertEntry({ [day]: { steps: 9000 } }, day, { steps: null }), {});
+  assert.deepEqual(upsertEntry({}, day, { steps: -1 }), {});
+  assert.deepEqual(mergeMissingEntries({ [day]: { weightKg: 70 } }, both).entries[day], both[day]);
+  assert.equal(mergeMissingEntries({ [day]: { steps: 1 } }, both).entries[day].steps, 1);
+});
