@@ -1792,6 +1792,11 @@ html[data-kbd] :focus-visible {
     padding-inline: 12px;
   }
 
+  .day-menu-head,
+  .day-row.is-photos {
+    padding-inline: 12px;
+  }
+
   .day-row[data-kind='sleep'] .day-row-open {
     gap: 6px;
   }
