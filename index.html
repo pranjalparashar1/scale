@@ -54,7 +54,7 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
     <div class="app-shell" data-part="App Shell">
-      <!-- Three pages, one above the other: the calendar with the graph, the number, where Scale opens, and the day’s foods -->
+      <!-- Three pages, one above the other: the calendar with the graph, where Scale opens in the morning, the number, where it opens otherwise, and the day’s foods -->
       <main class="main-stage" id="main-stage" data-part="Main Stage">
         <div id="pages" class="pages" data-part="Pages">
         <div class="page cal-page" id="cal-page" inert data-part="Calendar Page">
@@ -299,8 +299,25 @@
         </section>
         </div>
         </div>
-        <!-- On the number from the first frame -->
-        <script>pages.scrollTop = pages.clientHeight;</script>
+        <!-- On the right page from the first frame -->
+        <script>
+          // Where Scale opens: the calendar from 5 in the morning until today's weight and sleep are both in, else
+          // the number. It is here, not in app.js, because it is needed before app.js has loaded; app.js asks it too.
+          function homePage() {
+            const now = new Date();
+            if (now.getHours() < 5) return 'number';
+            const pad = (n) => String(n).padStart(2, '0');
+            const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+            let day;
+            try {
+              day = JSON.parse(localStorage.getItem('scale.v1.state'))?.entries?.[today];
+            } catch (_) {}
+            return typeof day?.weightKg === 'number' && typeof day?.sleepHours === 'number' ? 'number' : 'calendar';
+          }
+          // A reload for an update while Scale is in use only happens away from the calendar, so it stays away
+          const isUpdateInUse = document.documentElement.dataset.updating && !document.hidden;
+          if (isUpdateInUse || homePage() === 'number') pages.scrollTop = pages.clientHeight;
+        </script>
       </main>
     </div>
 
@@ -766,7 +783,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.129.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.130.0</button>
       </div>
     </section>
     </div>

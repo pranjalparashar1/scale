@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.129.0';
+const APP_VERSION = '1.130.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -503,8 +503,9 @@ function scheduleDayEnd() {
   else scheduleSpotlightEnd();
 }
 
-/* The three pages, one above the other: the calendar with the graph, the number, where Scale opens, and the
-   day's foods. The last two are the logbook. It shows the day in view, so the day stays for as long as it does */
+/* The three pages, one above the other: the calendar with the graph, where Scale opens in the morning, the
+   number, where it opens otherwise (homePage in index.html), and the day's foods. The last two are the
+   logbook. It shows the day in view, so the day stays for as long as it does */
 const PAGES = ['calendar', 'number', 'list'];
 let pageShown = 'number';
 let isLogShown = true;
@@ -4049,17 +4050,24 @@ function syncToday() {
   renderAll();
 }
 
-/* A day picked long ago should not quietly receive the next entry, and after a while away Scale is on
-   the logbook again, ready for a food. Add food, if it was left open, is on the meal of the hour again */
+/* A day picked long ago should not quietly receive the next entry, and after a while away Scale is
+   on the page it opens on again (homePage in index.html), and also after any time away that 5 in the
+   morning fell in. Add food, if it was left open, is on the meal of the hour again */
 const RELEASE_AFTER_MS = 10 * 60 * 1000;
 let hiddenAt = 0;
+
+function hasMorningCome(since) {
+  const five = new Date().setHours(5, 0, 0, 0);
+  return since < five && Date.now() >= five;
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
-  } else if (Date.now() - hiddenAt > RELEASE_AFTER_MS) {
+  } else if (Date.now() - hiddenAt > RELEASE_AFTER_MS || hasMorningCome(hiddenAt)) {
     food.syncMeal();
     if (activeSheet || food.overSheet()) return;
-    showPage('number', false);
+    showPage(window.homePage(), false);
     if (!getActiveDateKey()) return;
     releaseDay();
     renderAll();
@@ -4139,3 +4147,4 @@ if ('serviceWorker' in navigator) {
 }
 
 renderAll();
+syncPage(); // index.html may have opened it on the calendar
