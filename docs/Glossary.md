@@ -83,7 +83,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
-| Food Row | One logged food: name, amount and kcal; tapping it opens it in its place (Open Food), holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped into another meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
+| Food Row | One logged food: name, amount and kcal; tapping it opens it in its place (Open Food), holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped anywhere in any meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
@@ -95,7 +95,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Move Back Button | From the four meals back to Move and Delete | `#pick-back-btn` in `index.html` |
 | Move To Meal Button | One of those meals; dimmed when all the picked foods are in it already | `.pick-meals` in `index.html` |
 | Delete Foods Button | Deletes the picked foods, with one Undo | `#pick-delete-btn` in `index.html` |
-| Food Place | The empty place in a meal where the food in the hand lands when it is let go | `.food-place` built in `food.js` |
+| Food Place | The empty place between the foods where the one in the hand lands when it is let go; the others move out of its way | `.food-place` built in `food.js` |
+| Empty Meal Spot | While a food is carried, the empty row under the name of a meal without food | `.food-spot` built in `food.js` |
 | Protein Badge | A yellow verified-style badge with a P that ends in a check mark, on foods with a protein rating of 1 or more | `buildBadge` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Option | By meal, By time or Biggest first, in the Food More Popover of the Food List Page, with a tick at the one shown | `#food-more-list .drop-option` in `index.html` |

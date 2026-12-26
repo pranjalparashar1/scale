@@ -4246,11 +4246,16 @@ p.align-more {
   color: var(--text);
 }
 
-/* Where the carried foods would land */
-.food-place {
+/* Where the carried foods would land, and the same in a meal without food */
+.food-place,
+.food-spot {
   margin: 0 -8px;
   border-radius: var(--radius-tile);
   background: var(--surface-2);
+}
+
+.food-place {
+  background: var(--surface-3);
 }
 
 /* A held row, following the finger over everything */
@@ -4268,7 +4273,7 @@ p.align-more {
   inset: 0 -8px;
   border-radius: var(--radius-tile);
   background: var(--plus);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
   opacity: 0;
   transition: opacity 140ms ease;
 }
