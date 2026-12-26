@@ -1504,7 +1504,7 @@ html[data-kbd] :focus-visible {
   font-weight: 700;
 }
 
-/* Quiet single-line readout of the picked day's calories and sleep under the hero weight */
+/* Quiet single-line readout of the picked day's calories, sleep and steps under the hero weight */
 .hero-metrics {
   display: flex;
   align-items: center;
