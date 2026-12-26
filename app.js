@@ -63,7 +63,7 @@ import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.137.0';
+const APP_VERSION = '1.137.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3851,6 +3851,7 @@ food = mountFood({
   shake: shakeElement,
   typeOver,
   clearPress: clearActivePress,
+  syncKeyboard: syncKeyboardLift,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
   // A sheet of its own has closed: the time the day in view has left starts again, and a waiting update may load
   settle: () => {
