@@ -885,10 +885,11 @@ export function mountFood(app) {
     if (dy !== 0 && !app.reduceMotion()) ui.list.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
   }
 
-  // Clear of the hand, which comes from below. On Add food always in the same place, above the first food
-  // to add, whichever one is held; on the logbook above the food itself. It stays there, whatever the
-  // finger does. On Add food it stands inside the card: with the keyboard up, iOS can move the page up while
-  // the finger slides, and the card makes up for that (setLift), so the two can't come apart.
+  // Clear of the hand, which comes from below. On Add food always at the top of the card, over its title and
+  // search line, whichever food is held and wherever the page stands: it is placed in the card alone, since with
+  // the keyboard up iOS moves the page under a finger, and numbers read from the screen then disagree. The
+  // card makes up for that (setLift), so the two can't come apart. On the logbook it is above the food itself.
+  // It stays there, whatever the finger does.
   function placeReadout(anchor) {
     const isInSheet = isOpen();
     const host = isInSheet ? ui.sheet : ui.card.closest('.main-stage');
@@ -896,15 +897,13 @@ export function mountFood(app) {
     const from = host.getBoundingClientRect();
     const box = anchor.getBoundingClientRect();
     const height = ui.slide.offsetHeight;
-    // Never behind the clock or the Dynamic Island
-    const highest = pageTop() + ui.card.closest('.main-stage').offsetTop;
-    const lowest = pageTop() + (window.visualViewport?.height ?? window.innerHeight) - 8;
-    const start = isInSheet ? Math.min(box.top, ui.options.getBoundingClientRect().top) : box.top;
-    let top = Math.max(highest, start - height - READOUT_GAP);
+    const above = (isInSheet ? ui.options.getBoundingClientRect() : box).top - from.top - height - READOUT_GAP;
+    let top = Math.max(0, above); // never behind the clock or the Dynamic Island
     // Without room above, under the hand. A food scrolled half under the logbook's heading keeps it above,
     // where it still ends before the middle of the row
-    if (top + height > (isInSheet ? box.top - 4 : box.top + box.height / 2) && box.bottom + HAND_PX + height <= lowest) top = box.bottom + HAND_PX;
-    Object.assign(ui.slide.style, { top: `${top - from.top}px`, left: `${box.left - from.left}px`, width: `${box.width}px` });
+    const under = box.bottom - from.top + HAND_PX;
+    if (!isInSheet && top + height > box.top - from.top + box.height / 2 && from.top + under + height <= window.innerHeight - 8) top = under;
+    Object.assign(ui.slide.style, { top: `${top}px`, left: `${box.left - from.left}px`, width: `${box.width}px` });
     ui.slide.classList.add('is-shown');
   }
 
@@ -930,6 +929,7 @@ export function mountFood(app) {
     const from0 = y0 - pageTop();
     app.hideToast();
     ui.sheet.classList.add('is-sliding');
+    app.syncKeyboard();
     ui.slide.classList.remove('is-out');
     show(from, 0);
     placeReadout(anchor);
@@ -939,6 +939,7 @@ export function mountFood(app) {
       hasMoved: false, // until then it may be only a slow tap
       // Returns whether the amount changed, which is when the phone ticks
       move(x, y) {
+        app.syncKeyboard(); // iOS may have moved the page without saying so
         slide.hasMoved ||= Math.hypot(x - x0, y - pageTop() - from0) >= OPTION_START_PX;
         const isOut = isAway(x - x0, y - pageTop() - from0);
         if (isOut !== slide.isOut) {

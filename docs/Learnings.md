@@ -89,6 +89,7 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 - **Something that belongs to a row must stand in the same box as the row.** The amount's readout was a fixed layer of its own, placed once from the row's `getBoundingClientRect()`. The Add food screen follows `visualViewport.offsetTop`, the readout did not, so when iOS moved the page during the slide only the readout left. Inside the same card there is nothing to keep in step.
 - **With the keyboard up, a touch's `clientY` changes when iOS moves the page, even if the finger rests.** Take `visualViewport.offsetTop` off before deciding that a finger has moved away.
 - **To imitate it in Chromium,** override `visualViewport.offsetTop`, send its `scroll` event and move the touch by the same amount, then compare places on the screen (`top - offsetTop`), not on the page. Checks with a keyboard that stays still passed all along.
+- **Also move the page without sending the event** (`v1.137.1`). A place worked out from `visualViewport.offsetTop`, read fresh, and from a card that follows its last event disagreed by the move, and the amount went under the thumb. Work out a place inside a card from the card alone.
 
 ## 2026-12-25: One food, one card (`v1.85.0`)
 - **A card that only shows a thing makes the owner look for its Edit button.** The amount was editable by a second card, reached from another spot on the row. One card with the amount in it needed no button and less code.
