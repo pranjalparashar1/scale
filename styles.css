@@ -3975,11 +3975,6 @@ p.align-more {
 }
 
 /* How the foods are shown, with a tick at the one chosen, apart from what the menu does over and under them */
-.food-more .drop-option svg {
-  right: 14px;
-  left: auto;
-}
-
 .food-more .drop-option:not(:has(svg)) + :has(svg),
 .food-more .drop-option:has(svg) + :not(:has(svg)) {
   box-shadow: inset 0 4px rgba(0, 0, 0, 0.5);
@@ -3987,9 +3982,14 @@ p.align-more {
   height: 48px;
 }
 
+/* The line over By meal pushes its words down 2 px, and the tick goes with them */
+.food-more .drop-option:not(:has(svg)) + :has(svg) svg {
+  margin-top: -4.5px;
+}
+
 .food-more .drop-option {
   height: 44px;
-  padding: 0 14px;
+  padding: 0 14px 0 34px;
   font-size: 15px;
 }
 
