@@ -26,21 +26,21 @@ function createMonth(name, m) {
 
 /* Draws the year into grid and gives back its cells. viewed: the month the zoom came from, or null in another year.
    last: the latest day there is to choose; the months after it can't be tapped */
-export function fillYear(grid, { entries, year, viewed, today, last = today, calorieTarget, sleepTargetHours, view = 'calories' }) {
+export function fillYear(grid, { entries, year, viewed, today, last = today, calorieTarget, sleepTargetHours, stepsTarget, view = 'calories' }) {
   if (grid.childElementCount !== 12) grid.replaceChildren(...SHORT_MONTH_NAMES.map(createMonth));
   const isSleep = view === 'sleep';
   const isSteps = view === 'steps';
   const yearCells = [];
   for (let m = 0; m < 12; m += 1) {
     const btn = grid.children[m];
-    const cal = buildCalendarMonth(entries, year, m, today, calorieTarget, sleepTargetHours);
+    const cal = buildCalendarMonth(entries, year, m, today, calorieTarget, sleepTargetHours, stepsTarget);
     yearCells.push(...cal.cells);
-    const found = { met: 0, missed: 0, under: 0, on: 0, over: 0, none: 0, steps: 0 };
+    const found = { met: 0, missed: 0, under: 0, on: 0, over: 0, none: 0, reached: 0, short: 0 };
     cal.cells.forEach((cell, i) => {
       const isLater = cell.dateKey > last;
       const status = !cell.inMonth || isLater || isSteps ? 'none' : isSleep ? cell.sleepStatus : cell.status;
       const colour = isLater ? null : isSteps ? cell.stepsColour : isSleep ? cell.sleepColour : cell.calorieColour;
-      if (isSteps && cell.inMonth && !isLater && cell.steps !== null) found.steps += 1;
+      if (isSteps && cell.inMonth && !isLater && cell.steps !== null) found[cell.steps >= stepsTarget ? 'reached' : 'short'] += 1;
       found[status] += 1;
       const day = btn.lastElementChild.children[i];
       day.style.backgroundColor = colour ?? '';
@@ -55,7 +55,7 @@ export function fillYear(grid, { entries, year, viewed, today, last = today, cal
     const isFuture = cal.cells.find((cell) => cell.inMonth).dateKey > last;
     btn.disabled = isFuture;
     btn.classList.toggle('is-viewed', m === viewed);
-    const counts = isSteps ? `${countText(found.steps, 'day')} with steps` : isSleep
+    const counts = isSteps ? `${countText(found.reached, 'day')} reached the target, ${found.short} short` : isSleep
       ? `${countText(found.met, 'night')} reached the target, ${found.missed} short`
       : `${countText(found.on, 'day')} on target, ${found.under} under, ${found.over} over`;
     btn.setAttribute('aria-label', isFuture ? cal.title : `${cal.title}, ${counts}`);

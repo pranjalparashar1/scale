@@ -5,6 +5,7 @@ const GRAPH_DAYS_LEAST = 14; // so the first days logged don't fill the graph on
 export const DEFAULT_SETTINGS = Object.freeze({
   calorieTarget: 2000,
   sleepTargetHours: 8,
+  stepsTarget: 10000,
   calendarView: 'calories',
   graphDays: 14,
   stepsOverlay: false,
@@ -21,6 +22,18 @@ export function clampSleepTarget(hours) {
   const quarters = Math.round(hours * 4) / 4;
   return Math.max(SLEEP_TARGET_MIN, Math.min(SLEEP_TARGET_MAX, quarters));
 }
+
+export const STEPS_TARGET_MIN = 1000;
+export const STEPS_TARGET_MAX = 50000;
+
+// Whole hundreds between 1,000 and 50,000; anything else falls back to the default
+export function clampStepsTarget(steps) {
+  if (typeof steps !== 'number' || !Number.isFinite(steps)) return DEFAULT_SETTINGS.stepsTarget;
+  return Math.max(STEPS_TARGET_MIN, Math.min(STEPS_TARGET_MAX, Math.round(steps / 100) * 100));
+}
+
+// Where there is little room, as on the graph: '10k', '7.5k'
+export const formatStepsShort = (steps) => `${Math.round(steps / 100) / 10}k`;
 
 export const HEIGHT_MIN_CM = 90;
 export const HEIGHT_MAX_CM = 250;
@@ -337,6 +350,7 @@ export function sanitizeSettings(raw) {
   return {
     calorieTarget,
     sleepTargetHours,
+    stepsTarget: clampStepsTarget(src.stepsTarget),
     calendarView,
     graphDays,
     stepsOverlay: src.stepsOverlay === true,
@@ -352,12 +366,12 @@ export const CALENDAR_VIEWS = ['calories', 'sleep', 'steps'];
 
 export const nextCalendarView = (view) => CALENDAR_VIEWS[(CALENDAR_VIEWS.indexOf(view) + 1) % CALENDAR_VIEWS.length];
 
-const STEPS_SHADES = [4000, 7000, 10000, 13000]; // where each lighter shade starts
+const STEPS_SHADES = [0.4, 0.6, 0.8, 1]; // the part of the target at which each lighter shade starts
 
-// How full of steps a day is, from 1 to 5, whatever anyone aims for; null when none were logged
-export function stepsShade(steps) {
+// How far a day got towards the steps target, from 1 to 5, where 5 is reached; null when no steps were logged
+export function stepsShade(steps, target = DEFAULT_SETTINGS.stepsTarget) {
   if (typeof steps !== 'number' || !Number.isFinite(steps)) return null;
-  return 1 + STEPS_SHADES.filter((from) => steps >= from).length;
+  return 1 + STEPS_SHADES.filter((part) => steps >= part * target).length;
 }
 
 export function upsertEntry(entries, dateKey, patch) {
@@ -593,6 +607,7 @@ export function buildCalendarMonth(
   todayKey,
   calorieTarget = DEFAULT_SETTINGS.calorieTarget,
   sleepTargetHours = DEFAULT_SETTINGS.sleepTargetHours,
+  stepsTarget = DEFAULT_SETTINGS.stepsTarget,
 ) {
   const firstOfMonth = new Date(year, monthIndex, 1, 12, 0, 0, 0);
   const daysInMonth = new Date(year, monthIndex + 1, 0, 12, 0, 0, 0).getDate();
@@ -616,7 +631,7 @@ export function buildCalendarMonth(
     const sleepHours = typeof entry?.sleepHours === 'number' ? entry.sleepHours : null;
     const sleepStatus = getSleepStatus(sleepHours, sleepTargetHours);
     const steps = typeof entry?.steps === 'number' ? entry.steps : null;
-    const shade = stepsShade(steps);
+    const shade = stepsShade(steps, stepsTarget);
 
     cells.push({
       dateKey,
@@ -648,9 +663,13 @@ export function buildCalendarMonth(
 export const formatSleepShort = (hours) => formatSleep(hours).replace(/ (\d+)m$/, '$1');
 
 // How many of the logged days reached the target, in words for under the month's name; '' with none logged.
-// Today is left out while its calories are under the target, because the day isn't over. Steps have no target.
-export function formatReached(cells, view, sleepTargetHours = DEFAULT_SETTINGS.sleepTargetHours) {
-  if (view === 'steps') return '';
+// Today is left out while its calories or steps are under the target, because the day isn't over.
+export function formatReached(cells, view, { sleepTargetHours, stepsTarget } = DEFAULT_SETTINGS) {
+  if (view === 'steps') {
+    const walked = cells.filter((cell) => cell.inMonth && cell.steps !== null && !(cell.isToday && cell.steps < stepsTarget));
+    if (!walked.length) return '';
+    return `${walked.filter((cell) => cell.steps >= stepsTarget).length} of ${walked.length} reached ${formatStepsShort(stepsTarget)} steps`;
+  }
   const isSleep = view === 'sleep';
   const logged = cells.filter((cell) => cell.inMonth && (isSleep
     ? cell.sleepHours !== null

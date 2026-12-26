@@ -27,6 +27,8 @@ import {
   rippleCrossMs,
   buildStepsHills,
   stepsShade,
+  clampStepsTarget,
+  formatStepsShort,
   stepValue,
   getCalorieStatus,
   getSleepStatus,
@@ -158,8 +160,8 @@ test('the count under the month says how many logged days reached the target', (
   // Today waits while it is under the target, and counts once it reaches it or goes over
   assert.equal(formatReached(cells(11, 8, '2026-12-03'), 'calories'), '2 of 3 on target');
   assert.equal(formatReached(cells(11, 8, '2026-12-02'), 'calories'), '2 of 4 on target');
-  assert.equal(formatReached(cells(11, 8), 'sleep', 8), '0 of 2 met 8h');
-  assert.equal(formatReached(cells(11, 7.5), 'sleep', 7.5), '1 of 2 met 7h30');
+  assert.equal(formatReached(cells(11, 8), 'sleep', { sleepTargetHours: 8 }), '0 of 2 met 8h');
+  assert.equal(formatReached(cells(11, 7.5), 'sleep', { sleepTargetHours: 7.5 }), '1 of 2 met 7h30');
   assert.equal(formatReached(cells(9, 8), 'calories'), '');
 });
 
@@ -172,10 +174,11 @@ test('sanitizeSettings preserves a valid calorieTarget while dropping legacy fie
     rangeDays: 90,
     showSleepOnGraph: true,
   });
-  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, calendarView: 'calories', graphDays: 14, stepsOverlay: false, heightCm: null, heightUnit: 'cm' });
+  assert.deepEqual(clean, { calorieTarget: 2150, sleepTargetHours: 8, stepsTarget: 10000, calendarView: 'calories', graphDays: 14, stepsOverlay: false, heightCm: null, heightUnit: 'cm' });
   assert.deepEqual(sanitizeSettings({ calorieTarget: 100 }), {
     calorieTarget: 2000,
     sleepTargetHours: 8,
+    stepsTarget: 10000,
     calendarView: 'calories',
     graphDays: 14,
     stepsOverlay: false,
@@ -468,15 +471,26 @@ test('the calendar sleep view marks nights that reach the sleep target', () => {
   assert.equal(sanitizeSettings({ calendarView: 'weight' }).calendarView, 'calories');
 });
 
-test('1.186.0: the calendar shows steps in five shades, with nothing to reach', () => {
-  assert.deepEqual([0, 3999, 4000, 6999, 7000, 9999, 10000, 12999, 13000, 40000].map(stepsShade), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+test('1.191.0: a day of steps is one of five shades of the steps target, the lightest once it is reached', () => {
+  assert.deepEqual([0, 3999, 4000, 5999, 6000, 7999, 8000, 9999, 10000, 40000].map((n) => stepsShade(n)), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  assert.deepEqual([2999, 3000, 7499, 7500].map((n) => stepsShade(n, 7500)), [1, 2, 4, 5]);
   assert.equal(stepsShade(undefined), null, 'a day without steps stays grey');
-  const { cells } = buildCalendarMonth({ '2026-12-01': { steps: 8200 }, '2026-12-02': { calories: 1900 } }, 2026, 11, '2026-12-22');
-  const byKey = Object.fromEntries(cells.map((c) => [c.dateKey, c]));
-  assert.equal(byKey['2026-12-01'].stepsColour, 'var(--steps-3)');
+  const entries = { '2026-12-01': { steps: 8200 }, '2026-12-02': { calories: 1900 }, '2026-12-03': { steps: 4000 }, '2026-12-22': { steps: 900 } };
+  const month = (target) => buildCalendarMonth(entries, 2026, 11, '2026-12-22', 2000, 8, target).cells;
+  const byKey = Object.fromEntries(month(8000).map((c) => [c.dateKey, c]));
+  assert.equal(byKey['2026-12-01'].stepsColour, 'var(--steps-5)');
   assert.equal(byKey['2026-12-02'].stepsColour, null);
-  assert.equal(formatReached(cells, 'steps'), '');
+  assert.equal(formatReached(month(8000), 'steps', { stepsTarget: 8000 }), '1 of 2 reached 8k steps', 'today waits until it gets there');
+  assert.equal(formatReached(month(900), 'steps', { stepsTarget: 900 }), '3 of 3 reached 0.9k steps');
+  assert.equal(formatReached(buildCalendarMonth({}, 2026, 11, '2026-12-22').cells, 'steps'), '');
   assert.deepEqual(['calories', 'sleep', 'steps'].map(nextCalendarView), ['sleep', 'steps', 'calories']);
+});
+
+test('1.191.0: the steps target keeps whole hundreds between 1,000 and 50,000', () => {
+  assert.deepEqual([7540, 200, 90000, NaN, '9000', undefined].map(clampStepsTarget), [7500, 1000, 50000, 10000, 10000, 10000]);
+  assert.equal(sanitizeSettings({ stepsTarget: 8500 }).stepsTarget, 8500);
+  assert.equal(sanitizeSettings({}).stepsTarget, 10000, 'settings saved before there was one');
+  assert.deepEqual([10000, 7500, 12300].map(formatStepsShort), ['10k', '7.5k', '12.3k']);
 });
 
 test('1.190.0: the steps behind the weight line are each day as it was, only where steps were logged', () => {
