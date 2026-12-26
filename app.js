@@ -66,7 +66,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.170.4';
+const APP_VERSION = '1.170.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1142,7 +1142,7 @@ function renderHeroMetrics() {
 function renderAll(dropDateKey = null) {
   const { calorieTarget } = persisted.settings;
 
-  els.targetInput.value = String(calorieTarget);
+  els.targetInput.value = formatCalories(calorieTarget);
   els.sleepTargetValue.textContent = formatSleep(persisted.settings.sleepTargetHours);
   els.sleepTargetDec.disabled = persisted.settings.sleepTargetHours <= SLEEP_TARGET_MIN;
   els.sleepTargetInc.disabled = persisted.settings.sleepTargetHours >= SLEEP_TARGET_MAX;
@@ -3911,7 +3911,7 @@ els.targetInput.addEventListener('change', () => {
   if (Number.isFinite(val) && val >= 800) {
     setCalorieTarget(val);
   } else {
-    els.targetInput.value = String(persisted.settings.calorieTarget);
+    els.targetInput.value = formatCalories(persisted.settings.calorieTarget);
   }
 });
 
