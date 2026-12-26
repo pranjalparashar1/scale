@@ -422,7 +422,7 @@ export function mountFood(app) {
     const group = (key, name, list, sum) => [buildMealHead(key, name, sum), ...rows(list)];
     const parts = [];
     if (view === 'big') parts.push(...rows(biggestFirst(items)));
-    else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? g.name : `${formatClock(g.start)}, ${g.name}`, g.items, g.kcal)));
+    else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? 'Time not known' : formatClock(g.start), g.items, g.kcal)));
     else groupByMeal(items).forEach((g) => parts.push(...group(`m${g.m}`, g.name, g.items, g.kcal)));
     if (rest !== 0) {
       const row = document.createElement('button');
