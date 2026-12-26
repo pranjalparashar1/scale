@@ -21,6 +21,7 @@ import {
   isAway,
   lastAmounts,
   pairMeals,
+  placeItems,
   parseFoodLog,
   pastAmounts,
   proteinRating,
@@ -1821,14 +1822,14 @@ export function mountFood(app) {
     change(day, next, `${items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`} deleted.`);
   }
 
-  function moveItems(day, items, meal, dropped) {
-    if (items.length === 1) {
-      saveItem(day, items[0], { m: meal }, dropped);
-      return;
-    }
-    if (app.guard('Change food')) return;
-    const next = items.reduce((sum, item) => changeItem(sum, day, item.i, { m: meal }), log);
-    change(day, next, `${items.length} foods moved to ${MEALS[meal].toLowerCase()}.`, dropped);
+  // next: the log with them moved
+  function moveItems(day, items, meal, next, dropped) {
+    if (next === log || app.guard('Change food')) return false;
+    stopPicking();
+    const what = items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`;
+    const where = items.every((item) => item.m === meal) ? '' : ` to ${MEALS[meal].toLowerCase()}`;
+    change(day, next, `${what} moved${where}.`, dropped);
+    return true;
   }
 
   /* Picking several logged foods. Select, in the three-dot menu, puts a circle beside each
@@ -1927,7 +1928,8 @@ export function mountFood(app) {
     }
     if (button.dataset.meal) {
       stopPicking();
-      moveItems(day, items, Number(button.dataset.meal));
+      const m = Number(button.dataset.meal);
+      moveItems(day, items, m, items.every((item) => item.m === m) ? log : items.reduce((sum, item) => changeItem(sum, day, item.i, { m }), log));
     }
   });
 
@@ -1949,105 +1951,146 @@ export function mountFood(app) {
      button, or hold the rest of it and drop it into another meal (food-rows.js). */
   const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
 
-  /* While foods are carried, the list is by meal whatever the view, with a name for every meal, also one
-     without food, and an empty place where the foods would land. Near its top or bottom it scrolls. */
+  /* While foods are carried, the list is by meal whatever the view, and every meal has its name, with an
+     empty spot under it if it has no food. The others make room where the carried row is, as in an iPhone
+     list, and it lands there. Near the top or bottom the list scrolls. */
   const SCROLL_ZONE = 56; // px from the end of the list where it starts
   const SCROLL_SPEED = 0.6; // px a ms at the very end
+  const NAME_PX = 6; // past its place over a meal's name, a row on the name is in that meal
+  const STILL_PX = 4; // a finger that trembles between two places changes nothing
 
-  function carryFoods(away) {
-    const day = away[0].dataset.day;
-    const items = itemsOn(day);
+  const block = (className, part, height) => {
+    const el = document.createElement('div');
+    el.className = className;
+    el.dataset.part = part;
+    el.style.height = `${height}px`;
+    return el;
+  };
+
+  function carryFoods(away, held) {
+    const items = itemsOn(held.dataset.day);
     const ids = new Set(away.map((row) => row.dataset.id));
-    const first = items.findIndex((item) => ids.has(item.i));
-    const home = away.every((row) => itemOf(row).m === items[first].m) ? items[first].m : null;
     const rows = new Map([...ui.list.querySelectorAll('.food-row[data-id]')].map((row) => [row.dataset.id, row]));
-    const heads = MEALS.map((name, m) => ui.list.querySelector(`[data-meal="m${m}"]`) ?? buildMealHead(`m${m}`, name, 0));
     const typed = ui.list.querySelector('.is-typed');
-    const place = document.createElement('div');
-    place.className = 'food-place';
-    place.dataset.part = 'Food Place';
-    place.style.height = `${away.reduce((sum, row) => sum + row.offsetHeight, 0)}px`;
-    let over = null;
-    let fingerY = null;
+    const rowHeight = held.offsetHeight;
+    const place = block('food-place', 'Food Place', away.reduce((sum, row) => sum + row.offsetHeight, 0));
+    const meals = MEALS.map((name, m) => {
+      const others = items.filter((item) => item.m === m && !ids.has(item.i));
+      return {
+        head: ui.list.querySelector(`[data-meal="m${m}"]`) ?? buildMealHead(`m${m}`, name, 0),
+        others,
+        spot: others.length === 0 ? block('food-spot', 'Empty Meal Spot', rowHeight) : null,
+      };
+    });
+    // Where they came from: in the held food's meal, after the foods logged before it
+    const at = items.findIndex((item) => item.i === held.dataset.id);
+    const home = { m: items[at].m, n: items.slice(0, at).filter((item) => item.m === items[at].m && !ids.has(item.i)).length };
+    let now = home;
+    let isOut = false; // over the heading, where letting go changes nothing
+    let y = null; // the middle of the carried row
+    let changedAt = null;
     let frame = 0;
     let scrolledAt = 0;
 
     // From where each part is seen now, which may be half way through the last move
     function settle(update) {
-      const parts = () => [...ui.list.children].filter((el) => !el.classList.contains('is-away') && el !== place);
+      const parts = () => [...ui.list.children].filter((el) => !el.matches('.is-away, .food-place, .food-spot'));
       const before = new Map(parts().map((el) => [el, el.getBoundingClientRect().top]));
       update();
       if (app.reduceMotion()) return;
       for (const el of parts()) {
-        el.getAnimations?.().forEach((a) => a.cancel());
+        el.getAnimations?.().forEach((a) => a instanceof CSSTransition || a.cancel());
         const dy = before.has(el) ? before.get(el) - el.getBoundingClientRect().top : 0;
         if (!before.has(el)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
         else if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 220, easing: EASE });
       }
     }
 
-    // Where the foods would stand in this meal: after the ones that were logged before them
-    function putPlace(meal) {
-      const last = items.findLastIndex((item, n) => n < first && item.m === meal && !ids.has(item.i));
-      (last < 0 ? heads[meal] : rows.get(items[last].i)).after(place);
-      heads.forEach((head, m) => head.classList.toggle('is-over', m === meal));
+    function putPlace({ m, n }) {
+      const { head, others } = meals[m];
+      (n === 0 ? head : rows.get(others[n - 1].i)).after(place);
+      meals.forEach((meal, i) => {
+        meal.head.classList.toggle('is-over', i === m);
+        if (meal.spot) meal.spot.hidden = i === m;
+      });
     }
 
-    // offsetTop leaves out the moves still under way, so a meal can't slip away from under the finger
-    function mealUnder(y) {
-      const { top } = ui.stage.getBoundingClientRect();
-      if (y < top - 12) return null; // over the heading: back to where they were
-      const at = y - ui.list.getBoundingClientRect().top;
-      return Math.max(0, heads.findLastIndex((head) => head.offsetTop <= at));
+    /* Where a row may land in the closed list, the one without the empty place, so that opening it never
+       moves what is looked at. Read once: nothing else changes the list while it is carried. */
+    let landings = [];
+    function measure() {
+      place.remove();
+      landings = meals.map(({ head, others }) => ({
+        from: head.offsetTop + rowHeight / 2 + NAME_PX,
+        middles: [head, ...others.map((item) => rows.get(item.i))].map((el) => el.offsetTop + el.offsetHeight + rowHeight / 2),
+      }));
+    }
+
+    function landingAt(middle) {
+      const m = Math.max(0, landings.findLastIndex(({ from }) => from <= middle));
+      const far = landings[m].middles.map((value) => Math.abs(value - middle));
+      return { m, n: far.indexOf(Math.min(...far)) };
     }
 
     function look() {
-      const meal = mealUnder(fingerY);
-      if (meal === over) return;
-      over = meal;
-      settle(() => putPlace(meal ?? home ?? items[first].m));
+      const { top } = ui.stage.getBoundingClientRect();
+      isOut = y < top - 12;
+      const middle = y - ui.list.getBoundingClientRect().top;
+      if (!isOut && changedAt !== null && Math.abs(middle - changedAt) < STILL_PX) return;
+      const next = isOut ? home : landingAt(middle);
+      if (next.m === now.m && next.n === now.n) return;
+      now = next;
+      changedAt = middle;
+      settle(() => putPlace(now));
     }
 
-    function scroll(now) {
+    function scroll(time) {
       const { top, bottom } = ui.stage.getBoundingClientRect();
       const end = Math.min(bottom, ui.addBtn.getBoundingClientRect().top);
-      const pull = fingerY > end - SCROLL_ZONE ? Math.min(1, (fingerY - end + SCROLL_ZONE) / SCROLL_ZONE) : Math.max(-1, Math.min(0, (fingerY - top - SCROLL_ZONE) / SCROLL_ZONE));
-      const step = Math.min(32, now - scrolledAt) * SCROLL_SPEED * pull;
-      scrolledAt = now;
-      if (fingerY >= top - 12 && Math.abs(step) > 0) {
+      const pull = y > end - SCROLL_ZONE ? Math.min(1, (y - end + SCROLL_ZONE) / SCROLL_ZONE) : Math.max(-1, Math.min(0, (y - top - SCROLL_ZONE) / SCROLL_ZONE));
+      const step = Math.min(32, time - scrolledAt) * SCROLL_SPEED * pull;
+      scrolledAt = time;
+      if (!isOut && Math.abs(step) > 0) {
         ui.stage.scrollTop += Math.sign(step) * Math.max(1, Math.round(Math.abs(step)));
         look();
       }
       frame = requestAnimationFrame(scroll);
     }
 
-    const seenAt = away[0].offsetTop - ui.stage.scrollTop;
+    const seenAt = held.offsetTop - ui.stage.scrollTop;
     const isScrolled = ui.stage.scrollTop > 0;
     settle(() => {
       away.forEach((row) => row.classList.add('is-away'));
+      const heads = meals.map(({ head }) => head);
       // The carried rows stay where they are in the document: a touch ends when its row is taken out of it
       for (const el of [...ui.list.children]) if (el.matches('.food-meal') && !heads.includes(el)) el.remove();
-      const others = heads.flatMap((head, m) => [head, ...items.filter((item) => item.m === m && !ids.has(item.i)).map((item) => rows.get(item.i))]);
-      ui.list.append(...others, ...(typed ? [typed] : []), daySum);
+      ui.list.append(
+        ...meals.flatMap(({ head, others, spot }) => [head, ...others.map((item) => rows.get(item.i)), ...(spot ? [spot] : [])]),
+        ...(typed ? [typed] : []),
+        daySum,
+      );
       ui.list.classList.add('is-carrying');
-      putPlace(items[first].m);
+      measure();
+      putPlace(home);
       // Further down a long day the foods stay under the finger, though meals came in above them
       if (isScrolled) ui.stage.scrollTop = place.offsetTop - seenAt;
     });
 
     return {
-      to(y) {
-        fingerY = y;
+      to(middle) {
+        y = middle;
         if (!frame) {
           scrolledAt = performance.now();
           frame = requestAnimationFrame(scroll);
         }
         look();
       },
+      // Where they land: the meal, and the food in it that they come right after, if any
       end() {
         cancelAnimationFrame(frame);
         ui.list.classList.remove('is-carrying');
-        return over;
+        if (isOut || (now.m === home.m && now.n === home.n && away.every((row) => itemOf(row).m === home.m))) return null;
+        return { m: now.m, after: meals[now.m].others[now.n - 1]?.i ?? null };
       },
     };
   }
@@ -2075,15 +2118,14 @@ export function mountFood(app) {
       };
     },
     carry: carryFoods,
-    moved(rows, meal, top) {
+    moved(rows, spot, top) {
       const items = rows.map(itemOf).filter(Boolean); // another open copy of Scale may have deleted one meanwhile
       const dropped = { ids: new Set(rows.map((row) => row.dataset.id)), top };
-      if (meal === null || items.every((item) => item.m === meal)) {
-        glide(redraw, dropped);
-        return;
-      }
-      stopPicking();
-      moveItems(rows[0].dataset.day, items, meal, dropped);
+      // By time and Biggest first have an order of their own, so there only another meal is a change
+      const isMove = spot && items.length > 0 && (view === 'meal' || items.some((item) => item.m !== spot.m));
+      const { day } = rows[0].dataset;
+      const next = isMove ? placeItems(log, day, items.map((item) => item.i), spot.m, spot.after) : log;
+      if (!moveItems(day, items, spot?.m, next, dropped)) glide(redraw, dropped);
     },
     picked: () => picking?.ids ?? null,
     pick,

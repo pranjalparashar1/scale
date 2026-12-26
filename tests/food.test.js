@@ -23,6 +23,7 @@ import {
   mergeFoodLog,
   parseFoodLog,
   pastAmounts,
+  placeItems,
   proteinRating,
   putFood,
   removeItem,
@@ -327,4 +328,19 @@ test('the typed letters are lit in a name', () => {
   assert.equal(lit('Crème fraîche', 'creme fr'), '[Crème] [fr]aîche');
   assert.equal(lit('Rice, raw', 'chawal'), 'Rice, raw');
   assert.equal(lit('Rice, raw', ''), 'Rice, raw');
+});
+
+test('a carried food lands right where it was let go', () => {
+  const entry = (i, m) => ({ f: 'egg', a: 1, m, t: null, i });
+  const { log } = addItems(emptyFoodLog(), '2026-01-05', [entry('a', 0), entry('b', 1), entry('c', 0), entry('d', 1), entry('e', 0)]);
+  const order = (next) => groupByMeal(next.days['2026-01-05']).map((group) => group.name[0] + group.items.map((item) => item.i).join('')).join(' ');
+  const put = (...args) => order(placeItems(log, '2026-01-05', ...args));
+  assert.equal(order(log), 'Bace Lbd');
+  assert.equal(put(['e'], 0, null), 'Beac Lbd');
+  assert.equal(put(['a'], 0, 'c'), 'Bcae Lbd');
+  assert.equal(put(['c'], 1, 'b'), 'Bae Lbcd');
+  assert.equal(put(['c'], 1, null), 'Bae Lcbd');
+  assert.equal(put(['d'], 2, null), 'Bace Lb Dd'); // a meal without food
+  assert.equal(put(['a', 'd'], 1, 'b'), 'Bce Lbad');
+  assert.equal(placeItems(log, '2026-01-05', ['c'], 0, 'a'), log); // where it was
 });

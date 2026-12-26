@@ -337,6 +337,21 @@ export function addItems(log, day, entries) {
   return { log: next, added };
 }
 
+// Moves logged foods to a meal, right after another food in it, or first in it for null. The day's
+// list is in the order the foods are shown in. The same log if that changes nothing.
+export function placeItems(log, day, ids, meal, after) {
+  const items = log.days[day] ?? [];
+  const moved = items.filter((item) => ids.includes(item.i)).map((item) => (item.m === meal ? item : { ...item, m: meal }));
+  const next = items.filter((item) => !ids.includes(item.i));
+  const before = next.findIndex((item) => (after === null ? item.m === meal : item.i === after));
+  const at = before < 0 ? next.length : after === null ? before : before + 1;
+  next.splice(at, 0, ...moved);
+  const shown = (list) => groupByMeal(list).flatMap((group) => group.items);
+  const now = shown(items);
+  const isSame = shown(next).every((item, n) => item === now[n]);
+  return isSame ? log : withDay(log, day, next);
+}
+
 export function changeItem(log, day, itemId, patch) {
   const items = (log.days[day] ?? []).map((item) => {
     if (item.i !== itemId) return item;

@@ -12,6 +12,7 @@ const AMOUNT_HOLD_MS = 250; // the same as on the grid
 const LIFT_MS = 450;
 const CIRCLE_W = 44; // from the row's left end, where a finger picks as it goes, as in styles.css
 const AMOUNT_ROOM = 6; // px before the amount that are already its own
+const CARRY_PX = 14; // about half a row: less than this is still a hold
 const DELETE_W = 72; // the Delete button
 const OPEN_PX = DELETE_W + 10; // how far left the row stands while it shows
 const FLICK = 0.3; // px a ms: this fast opens or closes a row from anywhere
@@ -20,9 +21,9 @@ const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /* list: the scrolling list. on:
      canMove(row)                 false for rows that are not a food
      amount(row).start(x, y) / .move(x, y) / .end(save)
-     carry(rows)                  makes the list ready for these foods to be dropped: { to(y), end() }, where
-                                  to() follows the finger and end() answers the meal it is on, or null
-     moved(rows, meal | null, the lifted row's top)
+     carry(rows, held row)        makes the list ready for these foods to be dropped: { to(y), end() }, where
+                                  to() follows the middle of the lifted row and end() answers where it lands, or null
+     moved(rows, where | null, the lifted row's top)
      deleted(row)
      picked()                     the ids of the picked foods, or null while none are being picked
      pick(ids)                    picks these foods and no others
@@ -185,15 +186,16 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     document.body.append(ghost);
     void ghost.offsetWidth;
     ghost.classList.add('is-lifted');
-    touch.carry = on.carry(touch.rows);
+    touch.middle = box.top + box.height / 2 - touch.y;
+    touch.carry = on.carry(touch.rows, touch.row);
   }
 
   function moveGhost(x, y) {
     // Up and down only, as a row in an iPhone list: it goes from one place in the list to another
     touch.ghost.style.transform = `translate3d(0, ${y - touch.y}px, 0)`;
     // The meals without food come up under a finger that has not moved yet: letting go there must change nothing
-    touch.isCarried ||= Math.hypot(x - touch.x, y - touch.y) >= START_PX;
-    if (touch.isCarried) touch.carry.to(y);
+    touch.isCarried ||= Math.abs(y - touch.y) >= CARRY_PX;
+    if (touch.isCarried) touch.carry.to(y + touch.middle);
   }
 
   function end(cancelled, time = 0) {
@@ -206,9 +208,9 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (t.state === 'amount') t.amount.end(!cancelled);
     if (t.state === 'lift') {
       const { top } = t.ghost.getBoundingClientRect();
-      const meal = t.carry.end();
+      const where = t.carry.end();
       t.ghost.remove();
-      on.moved(t.rows, cancelled ? null : meal, top);
+      on.moved(t.rows, cancelled ? null : where, top);
     }
     if (t.state === 'swipe') endSwipe(t, cancelled, time);
     on.ended(t.state === 'swipe' || t.state === 'brush');
