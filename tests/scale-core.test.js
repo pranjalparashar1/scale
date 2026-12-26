@@ -28,6 +28,7 @@ import {
   buildStepsHills,
   stepsShade,
   clampStepsTarget,
+  groupTyped,
   formatStepsShort,
   stepValue,
   getCalorieStatus,
@@ -712,4 +713,18 @@ test('1.181.1: each day is judged against its own target, and a bar for a week b
 
   const week = Array.from({ length: 140 }, (_, i) => ({ calories: i >= 138 ? 2000 : null, calorieTarget: i === 139 ? 2300 : i === 138 ? 2100 : 9999, sleepHours: null }));
   assert.equal(groupBars(week).bars.at(-1).calorieTarget, 2200);
+});
+
+test('a number gets its commas while it is typed, and the cursor stays by its digit', () => {
+  const typed = (text, caret = text.length, how) => { const g = groupTyped(text, caret, how); return g && `${g.text.slice(0, g.caret)}|${g.text.slice(g.caret)}`; };
+  assert.deepEqual(['', '1', '100', '1000', '1,0000', '1234567'].map((t) => typed(t)), ['|', '1|', '100|', '1,000|', '10,000|', '1,234,567|']);
+  assert.equal(typed('15,000', 2), '15|,000', 'typed in the middle');
+  assert.equal(typed('190,000', 2), '19|0,000');
+  assert.equal(typed('1,00', 4, { before: '1,000', inputType: 'deleteContentBackward' }), '100|');
+  assert.equal(typed('1000', 1, { before: '1,000', inputType: 'deleteContentBackward' }), '|000', 'a comma goes with the digit before it');
+  assert.equal(typed('12500', 2, { before: '12,500', inputType: 'deleteContentBackward' }), '1|,500');
+  assert.equal(typed('12500', 2, { before: '12,500', inputType: 'deleteContentForward' }), '1,2|00');
+  assert.equal(typed('2000', 1), '2|,000', 'another first digit');
+  assert.equal(typed('0'), '0|');
+  assert.equal(typed('19.5'), null, 'left for the field to refuse');
 });

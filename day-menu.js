@@ -3,7 +3,7 @@
 // day's two photos. The day's steps are only typed, so a tap on their row brings up the keyboard. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
 import { createNightStrip } from './night-strip.js';
-import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, minutesAsleep, parseLogInput } from './scale-core.js';
+import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
@@ -329,6 +329,7 @@ export function mountDayMenu(menu, page, app) {
 
   const fields = Object.fromEntries(['weight', 'calories', 'steps'].map((kind) => {
     const input = rowOf(kind).querySelector('.day-typed input');
+    if (kind !== 'weight') groupWhileTyping(input);
     input.addEventListener('input', () => {
       if (!typing) return;
       const read = parseLogInput(kind, input.value);

@@ -278,6 +278,36 @@ export function formatCalories(kcal) {
   return Math.round(kcal).toLocaleString('en-US');
 }
 
+// A whole number as it is being typed, with its commas already in: '1000' becomes '1,000'. The cursor stays
+// after the same digit. A delete that took only a comma takes the digit beside it, or the comma would
+// come straight back. Zeros at the front stay: 1,000 without its 1 is about to get another digit there. Null for anything but digits and commas, which is left as typed.
+export function groupTyped(text, caret, { before = '', inputType = '' } = {}) {
+  if (/[^\d, ]/.test(text)) return null;
+  const digitsIn = (s) => s.replace(/\D/g, '');
+  let digits = digitsIn(text);
+  let left = digitsIn(text.slice(0, caret)).length;
+  if (inputType.startsWith('delete') && before.length > text.length && digitsIn(before) === digits) {
+    if (inputType.endsWith('Backward') && left > 0) left -= 1;
+    digits = digits.slice(0, left) + digits.slice(left + 1);
+  }
+  const grouped = digits.replace(/\B(?=(\d{3})+$)/g, ',');
+  let at = 0;
+  for (let passed = 0; passed < left; at += 1) if (grouped[at] !== ',') passed += 1;
+  return { text: grouped, caret: at };
+}
+
+// A field for a whole number that shows it, from the first key on, as it will look once it is kept
+export function groupWhileTyping(input) {
+  let before = '';
+  input.addEventListener('beforeinput', () => { before = input.value; });
+  input.addEventListener('input', (e) => {
+    const grouped = groupTyped(input.value, input.selectionStart, { before, inputType: e.inputType });
+    if (!grouped || grouped.text === input.value) return;
+    input.value = grouped.text;
+    input.setSelectionRange(grouped.caret, grouped.caret);
+  });
+}
+
 // A day is on target within this many kcal of it, either way. It is the same rule for losing, keeping
 // and gaining weight.
 export const CALORIE_SLACK = 100;
