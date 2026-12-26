@@ -1,6 +1,6 @@
 {
   "name": "scale",
-  "version": "1.150.0",
+  "version": "1.148.0",
   "private": true,
   "type": "module",
   "scripts": {
