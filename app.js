@@ -60,7 +60,7 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.124.10';
+const APP_VERSION = '1.125.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1183,22 +1183,28 @@ function renderActiveDay() {
   if (marker) renderMarker();
   renderSelection();
   renderHeroMetrics();
+  renderDock();
   food?.renderCard();
 }
 
-// Bottom dock: the morning + only while today's weight or sleep is still unlogged; collapses once
-// both are in so the graph gets the space.
+// The day the calendar page's plus logs for: the one picked on the calendar, else today
+const getPlusDay = () => (scrubbedIndex === null && selectedDateKey) || todayKey;
+
+// Bottom dock: the plus, while today's weight or sleep is still unlogged. Once both are in, the dock
+// collapses so the graph gets the space, and the plus only comes back, over the empty corner under the
+// calendar, while a day is picked. For a picked day it offers all three, else what today still misses.
 function renderDock() {
   const todayEntry = getActiveEntries()[todayKey];
   const hasWeight = typeof todayEntry?.weightKg === 'number';
   const hasSleep = typeof todayEntry?.sleepHours === 'number';
   const needsMorningAdd = !hasWeight || !hasSleep;
-  els.calAdd.hidden = !needsMorningAdd;
+  const isPicked = scrubbedIndex === null && Boolean(selectedDateKey);
+  els.calAdd.hidden = !needsMorningAdd && !isPicked;
   els.logDock.classList.toggle('is-empty', !needsMorningAdd);
-  const weightOpt = els.calAdd.querySelector('[data-value="weight"]');
-  const sleepOpt = els.calAdd.querySelector('[data-value="sleep"]');
-  if (weightOpt) weightOpt.hidden = hasWeight;
-  if (sleepOpt) sleepOpt.hidden = hasSleep;
+  els.calAdd.querySelector('[data-value="weight"]').hidden = hasWeight && !isPicked;
+  els.calAdd.querySelector('[data-value="calories"]').hidden = !isPicked;
+  els.calAdd.querySelector('[data-value="sleep"]').hidden = hasSleep && !isPicked;
+  els.calAdd.querySelector('.drop-btn').setAttribute('aria-label', isPicked ? `Add for ${formatShortDate(selectedDateKey)}` : 'Add');
 }
 
 // Quiet single-line readout of the picked day's calories and sleep under the hero weight
@@ -3078,6 +3084,7 @@ els.calViewBtn.addEventListener('click', () => {
 els.calAdd.querySelector('.drop-btn').addEventListener(
   'click',
   (e) => {
+    if (scrubbedIndex === null && selectedDateKey) return; // a picked day has a choice of all three
     const todayEntry = getActiveEntries()[todayKey];
     const missing = [
       typeof todayEntry?.weightKg !== 'number' && 'weight',
@@ -3094,7 +3101,7 @@ els.calAdd.querySelector('.drop-btn').addEventListener(
 attachDropdown($('cal-add'), {
   name: 'Add',
   onPick(what) {
-    openLogSheet(what, todayKey);
+    openLogSheet(what, getPlusDay());
   },
   // What the menu adds is for the day in view
   onToggle: (open) => (open ? holdDay() : scheduleDayEnd()),

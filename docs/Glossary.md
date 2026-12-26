@@ -50,12 +50,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Year Grid | The whole year on the calendar card, opened by tapping this month's name: twelve small months, each day a square in the calendar's colours; tapping the year goes back | `#year-grid` in `index.html` |
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `app.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
-| Quick-Log Dock | Along the bottom of the Calendar Page: holds the morning Calendar Add Button while today's weight or sleep is still unlogged, and collapses once both are logged so the graph grows taller | `#log-dock` in `index.html` |
+| Quick-Log Dock | Along the bottom of the Calendar Page: holds the morning Calendar Add Button while today's weight or sleep is still unlogged, and collapses once both are logged so the graph grows taller; a picked day's plus then stands over its empty corner | `#log-dock` in `index.html` |
 | Day Menu | Solid dark grey menu that grows out of a calendar day held for a third of a second, above it or, without room, under it | `#day-menu` in `index.html` |
 | Day Menu Option | Weight, Calories or Sleep in the Day Menu; opens the Log Entry Sheet for that day, by a tap or by sliding from the hold and letting go on it | `#day-menu .drop-option` in `index.html` |
-| Calendar Add Button | The yellow plus; visible while today's weight or sleep is still unlogged; opens the sole missing sheet in 1 tap or the Calendar Add Popover when both are missing | `.cal-add .drop-btn` in `index.html` |
-| Calendar Add Popover | Solid dark grey menu over it, with Weight and Sleep | `#cal-add-list` in `index.html` |
-| Calendar Add Option | Weight or Sleep inside the Calendar Add Popover; opens the Log Entry Sheet for today | `#cal-add-list .drop-option` in `index.html` |
+| Calendar Add Button | The yellow plus; visible while today's weight or sleep is still unlogged, and while a day is picked; opens the sole missing sheet in 1 tap or the Calendar Add Popover when both are missing or a day is picked | `.cal-add .drop-btn` in `index.html` |
+| Calendar Add Popover | Solid dark grey menu over it, with Weight and Sleep, or Weight, Calories and Sleep for a picked day | `#cal-add-list` in `index.html` |
+| Calendar Add Option | Weight, Calories or Sleep inside the Calendar Add Popover; opens the Log Entry Sheet for the picked day, else for today | `#cal-add-list .drop-option` in `index.html` |
 
 ## Food
 
