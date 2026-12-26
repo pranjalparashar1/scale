@@ -35,6 +35,8 @@ import {
   formatClock,
   detentValue,
   detentRaw,
+  dialGain,
+  DIAL_GLIDE_MS,
   getSleepTimes,
   MINUTES_PER_DAY,
   minutesAsleep,
@@ -57,10 +59,11 @@ import {
 import { describeBurn, estimateBurn, planTarget } from './burn.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
+import { mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.130.0';
+const APP_VERSION = '1.131.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -80,6 +83,7 @@ let debugLogInstance = null;
 let pendingSwReload = false;
 let swallowClicksUntil = 0;
 let food = null; // the food log on screen (food.js), mounted once everything it shares is set up
+let dayMenu = null; // the menu of a day on the calendar (day-menu.js), the same
 
 /* DOM refs */
 const $ = (id) => document.getElementById(id);
@@ -441,7 +445,7 @@ function releaseDay() {
   clearTimeout(spotlightTimer);
   selectedDateKey = null;
   scrubbedIndex = null;
-  closeDayMenu();
+  dayMenu?.close();
 }
 
 function clearMarkerTimers() {
@@ -1202,6 +1206,7 @@ const getPlusDay = () => (scrubbedIndex === null && selectedDateKey) || todayKey
 // collapses so the graph gets the space, and the plus only comes back, over the empty corner under the
 // calendar, while a day is picked. For a picked day it offers all three, else what today still misses.
 function renderDock() {
+  if (dayMenu?.isOpen()) return; // the calendar must not move under a day's menu; drawn as it closes
   const todayEntry = getActiveEntries()[todayKey];
   const hasWeight = typeof todayEntry?.weightKg === 'number';
   const hasSleep = typeof todayEntry?.sleepHours === 'number';
@@ -1366,7 +1371,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.isComparing() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.isComparing() || dayMenu.isOpen() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -1830,24 +1835,33 @@ function commitLogSheet() {
   saveLogPatch(logSheetDateKey, patch);
 }
 
-function saveLogPatch(dateKey, patch) {
+// Stores what was entered for a day and shows it. Returns what to say, and what takes it back
+function saveEntry(dateKey, patch) {
   if ('weightKg' in patch) patch.weighedAt = timeWeighIn(persisted.entries, dateKey, new Date());
   // What the day held before, field by field (null for nothing), so the save can be undone
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
   persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
   const isSaved = saveState(persisted);
-  if (!isLogShown) releaseDay();
-  closeSheets();
   // A new or changed weight on a day the graph shows drops onto the line
   const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
   renderAll(dropping ? dateKey : null);
   if (dropAt) dropStone();
+  return {
+    isSaved,
+    message: `${listFieldNames(Object.keys(patch))} saved.`,
+    undo() {
+      persisted.entries = upsertEntry(persisted.entries, dateKey, before);
+      saveState(persisted);
+      renderAll();
+    },
+  };
+}
 
-  offerUndo(`${listFieldNames(Object.keys(patch))} saved.`, () => {
-    persisted.entries = upsertEntry(persisted.entries, dateKey, before);
-    saveState(persisted);
-    renderAll();
-  }, 3000, isSaved);
+function saveLogPatch(dateKey, patch) {
+  if (!isLogShown) releaseDay();
+  closeSheets();
+  const { message, undo, isSaved } = saveEntry(dateKey, patch);
+  offerUndo(message, undo, 3000, isSaved);
 }
 
 // "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
@@ -1913,8 +1927,7 @@ let photoPick = null; // { kind, dateKey } waiting for the picker
 function renderPhotoSlots(freshKind = null) {
   for (const kind of PHOTO_KINDS) {
     const slot = els.photoSlots[kind];
-    const key = photoKey(logSheetDateKey, kind);
-    const state = photoSaving.has(key) ? 'saving' : photoIndex.has(key) ? 'done' : 'empty';
+    const state = photoState(kind, logSheetDateKey);
     if (slot.dataset.state !== state || kind === freshKind) {
       slot.dataset.state = state;
       slot.querySelector('.photo-glyph').innerHTML = state === 'done' ? TICK_ICON : CAMERA_ICON;
@@ -1928,6 +1941,12 @@ function renderPhotoSlots(freshKind = null) {
       `${PHOTO_NAMES[kind]} photo. ${state === 'done' ? 'Taken. Tap to view.' : state === 'saving' ? 'Saving.' : 'Not taken. Tap to take.'}`,
     );
   }
+  dayMenu?.renderPhotos();
+}
+
+function photoState(kind, dateKey) {
+  const key = photoKey(dateKey, kind);
+  return photoSaving.has(key) ? 'saving' : photoIndex.has(key) ? 'done' : 'empty';
 }
 
 function pickPhoto(kind, dateKey = logSheetDateKey) {
@@ -1984,12 +2003,14 @@ function takePhoto(kind, dateKey) {
 }
 
 for (const kind of PHOTO_KINDS) {
-  els.photoSlots[kind].addEventListener('click', () => {
-    const key = photoKey(logSheetDateKey, kind);
-    if (photoSaving.has(key)) return;
-    if (photoIndex.has(key)) openPhotoViewer(kind);
-    else takePhoto(kind, logSheetDateKey);
-  });
+  els.photoSlots[kind].addEventListener('click', () => tapPhoto(kind, logSheetDateKey, els.photoSlots[kind]));
+}
+
+// Shows the photo, growing out of what was tapped, or takes it
+function tapPhoto(kind, dateKey, tile) {
+  const state = photoState(kind, dateKey);
+  if (state === 'done') openPhotoViewer(kind, dateKey, tile);
+  else if (state === 'empty') takePhoto(kind, dateKey);
 }
 
 listPhotoKeys()
@@ -2006,6 +2027,7 @@ navigator.storage
 /* Photo Viewer: grows out of its tile, follows the finger down, and settles back into the tile */
 let viewerKind = null;
 let viewerKey = null;
+let viewerTile = null; // what it grew out of: a tile on the Photos tab or a button in a day's menu
 let viewerUrl = null;
 let viewerSize = null;
 let viewerFit = null;
@@ -2032,8 +2054,8 @@ async function showViewerRecord(record) {
 }
 
 // Where the photo sits when shrunk into its tile, as a transform from its full-screen place
-function tileTransform(kind) {
-  const t = els.photoSlots[kind].getBoundingClientRect();
+function tileTransform() {
+  const t = viewerTile.getBoundingClientRect();
   const s = Math.min(t.width / viewerFit.w, t.height / viewerFit.h);
   const dx = t.left + t.width / 2 - (viewerFit.x + (viewerFit.w * s) / 2);
   const dy = t.top + t.height / 2 - (viewerFit.y + (viewerFit.h * s) / 2);
@@ -2063,9 +2085,10 @@ function holdViewerAnimations() {
   }
 }
 
-async function openPhotoViewer(kind) {
+async function openPhotoViewer(kind, dateKey, tile) {
   if (viewerKind) return;
-  const key = photoKey(logSheetDateKey, kind);
+  const key = photoKey(dateKey, kind);
+  viewerTile = tile;
   viewerKind = kind;
   viewerKey = key;
   let record = null;
@@ -2095,7 +2118,7 @@ async function openPhotoViewer(kind) {
   els.photoViewer.setAttribute('aria-hidden', 'false');
   els.photoViewer.classList.add('is-open');
   const quick = reduceMotion();
-  const from = tileTransform(kind);
+  const from = tileTransform();
   els.photoViewerImg.animate(
     [
       { transform: from, opacity: 0 },
@@ -2112,7 +2135,6 @@ async function openPhotoViewer(kind) {
 
 function closePhotoViewer(from = null) {
   if (!viewerKind) return;
-  const kind = viewerKind;
   const key = viewerKey;
   viewerKind = null;
   viewerKey = null;
@@ -2124,9 +2146,10 @@ function closePhotoViewer(from = null) {
   const startBg = from?.bg ?? 1;
   const quick = reduceMotion();
   const duration = quick ? 1 : 340;
-  const tileShowing = activeSheet === 'log' && logSheetMode === 'photos' && photoIndex.has(key);
+  const isInMenu = els.dayMenu.contains(viewerTile);
+  const tileShowing = (isInMenu ? dayMenu.isOpen() : activeSheet === 'log' && logSheetMode === 'photos') && photoIndex.has(key);
   if (tileShowing) {
-    const to = tileTransform(kind);
+    const to = tileTransform();
     els.photoViewerImg.animate(
       [
         { transform: start, opacity: 1 },
@@ -2789,6 +2812,7 @@ els.yearGrid.addEventListener('click', (e) => {
    opened the menu, carries on. */
 const openMenus = new Map(); // each open menu's element, with what closes it
 const AWAY_CLICK_MS = 400; // a mouse's click follows its press; no later one is stopped
+const OVER_DAY_MENU = '#toast, #photo-viewer, #lapse-sheet, #lapse-backdrop'; // what a photo in a day's menu brings up over it
 let isAwayPress = false;
 let awayTimer = 0;
 
@@ -2819,6 +2843,7 @@ window.addEventListener('pointerdown', (e) => {
   if (e.isPrimary) endAwayPress();
   for (const [root, close] of [...openMenus]) {
     if (root.contains(e.target)) continue;
+    if (root === els.dayMenu && e.target.closest(OVER_DAY_MENU)) continue;
     // Not for a second finger: the first one's movements must still be heard
     if (e.isPrimary) isAwayPress = true;
     close();
@@ -2840,11 +2865,10 @@ window.addEventListener('click', (e) => {
   e.preventDefault();
 }, { capture: true });
 
-/* Holding a day opens a menu that grows out of it: Weight, Calories or Sleep for that day. Nothing else
-   on the page moves, so the day stays under the finger. The day is picked as a tap would pick it, and
-   stands a little raised for as long as the menu is open. */
+/* Holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
+   set and take (day-menu.js). Nothing else on the page moves, so the day stays under the finger. The day
+   is picked as a tap would pick it, and stands a little raised for as long as the menu is open. */
 const DAY_HOLD_MS = 360;
-const DAY_MENU_GAP = 10; // px between the day and its menu
 function pickDay(dateKey) {
   selectedDateKey = dateKey;
   clearMarkerTimers();
@@ -2858,51 +2882,38 @@ function openDayMenu(cell) {
   holdDay();
   hideToast(); // it could lie over the menu and take its taps
   clearActivePress();
-  // Measured from the layout, not the tile's box, which the press has made smaller. Above the day, where
-  // the hand doesn't cover it, unless there is no room; and never past the edge of the graph and calendar
-  const { dayMenu, calPage } = els;
-  const page = calPage.getBoundingClientRect();
-  const box = cell.getBoundingClientRect();
-  const x = (box.left + box.right) / 2 - page.left;
-  const y = (box.top + box.bottom) / 2 - page.top;
-  const { offsetWidth: w, offsetHeight: h } = dayMenu;
-  const { paddingLeft, paddingRight } = getComputedStyle(calPage);
-  const left = Math.max(parseFloat(paddingLeft), Math.min(page.width - parseFloat(paddingRight) - w, x - w / 2));
-  const reach = cell.offsetHeight / 2 + DAY_MENU_GAP;
-  const isAbove = y - reach - h >= 0;
-  dayMenu.style.left = `${Math.round(left)}px`;
-  dayMenu.style.top = `${Math.round(isAbove ? y - reach - h : y + reach)}px`;
-  dayMenu.style.transformOrigin = `${Math.round(x - left)}px ${isAbove ? '100%' : '0'}`;
-  dayMenu.setAttribute('aria-label', `Log for ${formatShortDate(cell.dataset.date)}`);
-  dayMenu.inert = false;
-  dayMenu.classList.add('is-open');
-  setMenuOpen(dayMenu, closeDayMenu);
-  cell.classList.add('is-lifted');
+  dayMenu.open(cell);
 }
 
-function closeDayMenu() {
-  if (!els.dayMenu.classList.contains('is-open')) return;
-  els.dayMenu.classList.remove('is-open');
-  setMenuOpen(els.dayMenu, null);
-  els.dayMenu.inert = true;
-  els.calendarGrid.querySelector('.is-lifted')?.classList.remove('is-lifted');
-  scheduleDayEnd();
-}
-
-function chooseForDay(option) {
-  const day = selectedDateKey;
-  closeDayMenu();
-  openLogSheet(option.dataset.value, day);
-}
-
-els.dayMenu.addEventListener('click', (e) => {
-  const option = e.target.closest('.drop-option');
-  if (option) chooseForDay(option);
+dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
+  todayKey: () => todayKey,
+  entries: getActiveEntries,
+  targets: () => ({ sleepTarget: persisted.settings.sleepTargetHours, calorieTarget: persisted.settings.calorieTarget }),
+  foodCalories,
+  // Returns what to say and what takes it back, or null if nothing was stored
+  save(dateKey, patch) {
+    if (guardDomainMutation('Save entry')) return null;
+    const saved = saveEntry(dateKey, patch);
+    if (!saved.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
+    return saved.isSaved ? saved : null;
+  },
+  offerUndo: (message, undo) => offerUndo(message, undo, 3000),
+  openSheet: openLogSheet,
+  photoState,
+  tapPhoto,
+  attachDrag,
+  setMenuOpen,
+  swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
+  reduceMotion,
+  closed() {
+    scheduleDayEnd();
+    renderDock();
+  },
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeDayMenu();
+  if (e.key === 'Escape' && !viewerKind && !lapse.isOpen()) dayMenu.close();
 }, { capture: true });
-els.pages.addEventListener('scroll', closeDayMenu, { passive: true });
+els.pages.addEventListener('scroll', () => dayMenu.close(), { passive: true });
 
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
@@ -3319,7 +3330,7 @@ function startDayTouch(x, y, haptics) {
 function moveDayTouch(x, y, haptics, t) {
   const touch = dayTouch;
   if (touch.isHeld) {
-    const option = findAt(x, y, '.day-menu.is-open .drop-option') ?? null;
+    const option = findAt(x, y, '.day-menu.is-open :is(.day-row-open, .day-photo)') ?? null;
     if (option === touch.option) return;
     touch.option?.classList.remove('is-pressed');
     option?.classList.add('is-pressed');
@@ -3352,7 +3363,7 @@ function endDayTouch(isCancelled) {
   touch.cell?.classList.remove('is-pressed');
   touch.option?.classList.remove('is-pressed');
   if (touch.isHeld) {
-    if (touch.option && !isCancelled) chooseForDay(touch.option);
+    if (touch.option && !isCancelled) touch.option.click();
   } else if (touch.page) {
     settlePage(touch.page.trail);
   } else if (!touch.isDragged && !isCancelled) {
@@ -3402,13 +3413,8 @@ const DIAL_EDGE = 150; // ticks from either end where the window moves
 const DIAL_MIN = 2000; // hundredths of a kg, the range a typed weight accepts
 const DIAL_MAX = 40000;
 const DIAL_START = 7400; // where the dial rests when no weight was ever logged
-const DIAL_GLIDE_MS = 325; // how far a flick carries on: the finger's speed (hundredths a ms) times this
 const DIAL_DETENT = 3; // hundredths (24 px of finger) either side of the anchor where the value holds
 const DIAL_PULL = 4; // a flick that would come to rest this close to the anchor rests on it
-// A fast drag covers more weight per px, like a pointer's acceleration: 1 x up to 0.6 px a ms, rising to 10 x at 2.6 px a ms
-const DIAL_ACCEL_FROM = 0.6;
-const DIAL_ACCEL_SPAN = 2;
-const DIAL_ACCEL_MAX = 10;
 
 let dialBase = null; // hundredths of a kg at the first tick, always a whole tenth
 let dialShown = null; // hundredths under the needle now
@@ -3566,9 +3572,7 @@ attachDrag(els.weightDial.parentElement, els.weightDialHx, {
     dialDrag.speed += (Math.abs(dx) / Math.max(1, now - dialDrag.t) - dialDrag.speed) * 0.5;
     dialDrag.x = x;
     dialDrag.t = now;
-    const fast = Math.max(0, Math.min(1, (dialDrag.speed - DIAL_ACCEL_FROM) / DIAL_ACCEL_SPAN));
-    const gain = 1 + (DIAL_ACCEL_MAX - 1) * fast * fast;
-    dialDrag.raw = Math.max(DIAL_MIN, Math.min(DIAL_MAX, dialDrag.raw - (dx / DIAL_TICK_PX) * gain));
+    dialDrag.raw = Math.max(DIAL_MIN, Math.min(DIAL_MAX, dialDrag.raw - (dx / DIAL_TICK_PX) * dialGain(dialDrag.speed)));
     if (moveDial(detentValue(dialDrag.raw, dialAnchor, DIAL_DETENT))) haptics.tick();
     dialDrag.samples.push({ t: now, pos: dialPos });
     while (dialDrag.samples.length > 2 && now - dialDrag.samples[0].t > 80) dialDrag.samples.shift();
