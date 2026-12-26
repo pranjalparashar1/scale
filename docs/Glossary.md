@@ -15,7 +15,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Main Stage | Everything on the main screen: the Pages | `#main-stage` in `index.html` |
 | Pages | The Calendar Page, the Number Page and the Food List Page, one above the other in a scroller that rests on any of them | `#pages` in `index.html` |
 | Page Button | A list icon beside Settings; it goes to the Number Page | `#page-btn` in `index.html` |
-| Calendar Page | The graph, the calendar and the Quick-Log Dock | `#cal-page` in `index.html` |
+| Calendar Page | The graph, the calendar and the Quick-Log Dock; from 5 in the morning Scale opens here until today's weight and sleep are both in | `#cal-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
 | Weight Readout | Hero weight value and subtitle | `.weight-readout` in `index.html` |
@@ -61,7 +61,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Number Page | Where Scale opens: the Logbook Number, the Day Protein and the Add Food Button, nothing else | `#number-page` in `index.html` |
+| Number Page | Where Scale opens, except in the morning (see Calendar Page): the Logbook Number, the Day Protein and the Add Food Button, nothing else | `#number-page` in `index.html` |
 | Spoken Page Button | Two buttons VoiceOver reads on the Number Page, to the Calendar Page and the Food List Page; never seen | `.spoken-btn` in `index.html` |
 | Logbook Number | What is left of the day's target, or how far over it is, in red more than 100 over. It shrinks into the heading of the Food List Page as that comes up. Tapping it on the Number Page goes to the foods; tapping it over them opens the Calories tab to type the day's calories | `#food-total-btn` in `index.html` |
 | Day Protein | The grams of protein in the day's foods, at the bottom left of the Number Page, level with the Add Food Button; fades as the Food List Page comes up, and isn't there on a day with only typed calories | `#day-protein` in `index.html` |
