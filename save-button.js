@@ -1,11 +1,8 @@
 // The button in the corner of the calendar page while a day's menu is open: its plus has turned into a
-// tick, grey until something was changed and then yellow. day-menu.js says what it shows and does the saving.
+// tick, grey until something was changed and then yellow, and away while the iPhone's keyboard is up. day-menu.js says what it shows and does the saving.
 
 const TURN_MS = 380;
 const FADE_MS = 200; // as .plus-today in styles.css
-const SIZE = 60; // px, as .plus-today in styles.css
-const GAP = 4; // px between it and the bar over the iPhone's keyboard
-export const SAVE_ROOM = SIZE + GAP; // what it takes over the keyboard
 
 // The two strokes, as [x, y] of both ends, first in the plus and then in the tick
 const STROKES = [
@@ -72,10 +69,9 @@ export function mountSaveButton(root, { reduceMotion }) {
       root.classList.toggle('is-ready', isReady);
       button.setAttribute('aria-label', isReady ? 'Save' : 'Close');
     },
-    // Over the keyboard, whose bar starts at this height of the page; Infinity while there is none
-    standOver(keyboardTop) {
-      const up = Math.min(0, keyboardTop - SAVE_ROOM - root.offsetTop);
-      root.style.transform = up ? `translateY(${Math.round(up)}px)` : '';
+    // Not there while the iPhone's keyboard is up, which has a tick of its own
+    setAway(isAway) {
+      root.classList.toggle('is-away', isAway);
     },
     saved() {
       if (reduceMotion()) return;
@@ -87,8 +83,7 @@ export function mountSaveButton(root, { reduceMotion }) {
     },
     // A plus again, if today still lacks something. Otherwise it fades away as it is
     close() {
-      root.classList.remove('is-open');
-      root.style.transform = '';
+      root.classList.remove('is-open', 'is-away');
       button.setAttribute('aria-label', 'Log today');
       if (!root.classList.contains('is-due')) {
         fadeTimer = setTimeout(reset, FADE_MS);

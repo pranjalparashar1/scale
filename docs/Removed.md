@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## Saving a day while the keyboard is up
+
+- **What it was.** While a weight or steps were typed in a day's menu, the yellow tick stood over the iPhone's keyboard, so one tap saved the day.
+- **How it worked.** `standOver` in `save-button.js` moved the button up by a transform to 4 px over the keyboard's bar, and `topOverKeyboard` in `day-menu.js` kept 64 px free for it (`SAVE_ROOM`).
+- **Why it went.** It stood right over the iPhone's own tick and covered a part of the menu. The owner wants "one save icon", there once the keyboard is down. Saving after typing takes one tap more.
+- **Built in.** #437 (v1.199.0).
+- **Removed in.** #PRNUM (v1.233.0). Last version with it: tag `v1.232.0`.
+
 ## The tick on a taken photo in a day's menu
 
 - **What it was.** Once the day's body or face photo was taken, a black tick on green took the place of its icon in the Photos row.
