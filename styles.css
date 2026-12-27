@@ -6330,7 +6330,17 @@ p.align-more {
   background: var(--surface);
 }
 
-.is-finding #maker-parts {
+.maker-for {
+  margin: 0;
+  padding: 4px 4px 6px;
+  font-size: calc(13px * var(--type));
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-dim);
+}
+
+.maker-for[hidden],
+.is-finding :is(.maker-for, #maker-parts) {
   display: none;
 }
 
