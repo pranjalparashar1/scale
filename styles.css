@@ -616,18 +616,35 @@ html[data-kbd] :focus-visible {
   height: 60px;
   visibility: hidden;
   opacity: 0;
-  transition: opacity 200ms ease, visibility 0s linear 200ms;
+  transition: opacity 200ms ease, transform 300ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 200ms;
 }
 
 .plus-today .add-food-btn {
   margin: 0;
+  transition: transform 150ms ease, background 180ms ease, color 180ms ease;
+}
+
+/* While a day's menu is open: the tick that saves, over the menu where the two meet. Grey until something
+   was changed */
+.plus-today.is-open {
+  z-index: 5;
+}
+
+.plus-today.is-open .add-food-btn {
+  color: var(--text-dim);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
+}
+
+.plus-today.is-ready .add-food-btn {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 /* It stays for as long as its menu is open, and then goes if all is in */
-.plus-today:is(.is-due, :has(.is-lifted)) {
+.plus-today:is(.is-due, .is-open) {
   visibility: visible;
   opacity: 1;
-  transition: opacity 200ms ease;
+  transition: opacity 200ms ease, transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* The year reaches down to it */
@@ -1872,6 +1889,36 @@ html[data-kbd] :focus-visible {
 
 .day-row-time:last-child svg {
   color: var(--sun);
+}
+
+/* Ticked off as the day is saved, where the row's plus stood */
+.day-row-tick {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  place-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.day-row.is-ticked .day-row-open {
+  padding-right: 56px;
+}
+
+.day-row.is-ticked .day-row-goal {
+  right: 56px;
+}
+
+.day-menu.is-saving > * {
+  pointer-events: none;
+}
+
+.day-menu.is-saving .day-menu-undo {
+  visibility: hidden;
 }
 
 /* "Goal achieved", for a moment in the place of the value (goal-words.js) */

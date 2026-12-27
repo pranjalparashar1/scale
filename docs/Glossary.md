@@ -53,7 +53,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Year Month | One month in the Year Grid; tapping it opens that month | `.year-month` built in `year-grid.js` |
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
 | Day Menu | Solid dark grey menu that grows out of a calendar day held for a third of a second, or out of the Log Today Button, above it or, without room, under it; it shows that day's weight, sleep, calories and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
-| Log Today Button | Yellow plus on a grey circle at the bottom right of the Calendar Page, where the Add Food Button is on the next, until today's weight and sleep are in; a tap or a hold opens today's Day Menu | `#plus-today-btn` in `index.html` |
+| Log Today Button | Yellow plus on a grey circle at the bottom right of the Calendar Page, where the Add Food Button is on the next, until today's weight and sleep are in; a tap or a hold opens today's Day Menu. While any day's Day Menu is open it is the save button: a tick, grey until something was changed and then yellow | `#plus-today-btn` in `index.html`, `save-button.js` |
+| Day Menu Tick | Yellow round tick on each row that changed, as the save button is pressed | `.day-row-tick`, made by `tickOff` in `day-menu.js` |
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |

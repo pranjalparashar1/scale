@@ -4,6 +4,7 @@
 // saves, and passes in what the two share, so the two files never import each other.
 import { sayInRow } from './goal-words.js';
 import { createNightStrip } from './night-strip.js';
+import { SAVE_ROOM, mountSaveButton } from './save-button.js';
 import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
@@ -13,6 +14,10 @@ const GAP = 10; // px between the day and its menu
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 export const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
 const SAID_MS = 4000; // how long the top says what was saved, with Undo beside it
+// As the save button is pressed, the rows are ticked off one after another
+const TICK_WAIT_MS = 120;
+const TICK_STEP_MS = 150;
+const TICKED_MS = 690; // from the last row's tick until the menu closes
 
 /* The rules, with no DOM. A place on a ruler is counted in lines, and one line is a step of the reading. */
 
@@ -55,6 +60,13 @@ export function patchFor(kind, { weight, calories, bed, wake, steps }) {
   if (kind === 'steps') return { steps };
   const asleep = minutesAsleep(bed, wake);
   return asleep === 0 ? null : { sleepHours: Math.round((asleep / 60) * 100) / 100, sleepBed: bed, sleepWake: wake };
+}
+
+// The rows that differ from how the menu found the day, stored already or still under a finger or the keys
+export function changedKinds(entry, entryAtOpen, values, opened) {
+  const fields = { ...FIELDS, bed: 'sleepBed', wake: 'sleepWake' };
+  const isChanged = (name) => (entry?.[fields[name]] ?? null) !== (entryAtOpen?.[fields[name]] ?? null) || values[name] !== opened[name];
+  return Object.keys(FIELDS).filter((kind) => (kind === 'sleep' ? ['sleep', 'bed', 'wake'] : [kind]).some(isChanged));
 }
 
 /* The ruler, drawn on a canvas under a yellow needle. on.changed(value) is called as another line comes
@@ -173,9 +185,11 @@ function createRuler(canvas, on) {
   };
 }
 
-/* menu: the #day-menu element; page: the calendar page it stands on.
+/* menu: the #day-menu element; page: the calendar page it stands on; corner: the plus in its corner, which
+   saves while the menu is open.
    app: what app.js shares, see where it is mounted. */
-export function mountDayMenu(menu, page, app) {
+export function mountDayMenu(menu, page, corner, app) {
+  const saveBtn = mountSaveButton(corner, app);
   const title = menu.querySelector('.day-menu-title');
   const undoBtn = menu.querySelector('.day-menu-undo');
   const big = menu.querySelector('.day-menu-reading b');
@@ -206,6 +220,8 @@ export function mountDayMenu(menu, page, app) {
   let undo = null; // takes the last save back, while the top offers it
   let said = ''; // what the top says was saved
   let saidTimer = 0;
+  let savingTimer = 0; // runs while the rows are ticked off, and then closes the menu
+  let ticksTimer = 0; // takes the ticks off once the menu has faded
   let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
 
   // Calories that foods were logged for are set in the food log, and only shown here
@@ -224,6 +240,7 @@ export function mountDayMenu(menu, page, app) {
       values[live] = value;
       renderReading();
       renderRow(RULERS[live].kind);
+      renderSave();
     },
     rested() {
       const { kind } = RULERS[live];
@@ -240,6 +257,7 @@ export function mountDayMenu(menu, page, app) {
       Object.assign(values, { bed, wake });
       for (const name of ['bed', 'wake']) partOf(name).classList.toggle('is-live', part === name || part === 'both');
       renderRow('sleep');
+      renderSave();
     },
     rested(isMoved) {
       for (const name of ['bed', 'wake']) partOf(name).classList.remove('is-live');
@@ -256,6 +274,7 @@ export function mountDayMenu(menu, page, app) {
         values[kind] = value;
         renderRow(kind);
         renderLine();
+        renderSave();
       },
       rested: () => endSetting(kind),
     });
@@ -304,6 +323,7 @@ export function mountDayMenu(menu, page, app) {
     renderRow(kind);
     renderPanel();
     renderTitle();
+    renderSave();
   }
 
   // A number that can't be stored is put back, and the menu says why
@@ -477,6 +497,13 @@ export function mountDayMenu(menu, page, app) {
     renderPanel();
     renderTitle();
     renderPhotos();
+    renderSave();
+  }
+
+  const changed = () => changedKinds(app.entries()[day], entryAtOpen, values, opened);
+
+  function renderSave() {
+    if (day && opened) saveBtn.render(changed().length > 0);
   }
 
   function forgetUndo() {
@@ -557,6 +584,63 @@ export function mountDayMenu(menu, page, app) {
     close();
     if (takenBack) app.offerUndo('Changes taken back.', takenBack.undo, 5000);
   });
+
+  /* The button in the corner. A change is stored as it is made, as before; this keeps what is still being
+     typed or slid too, ticks off each row that changed and closes the menu. With nothing changed it only
+     closes. Returns whether it saved. */
+  function saveAll() {
+    if (!day || savingTimer) return false;
+    const isRefused = typing?.isRefused;
+    ruler.settle();
+    rearrange(() => {
+      setOpen(null);
+      render();
+    });
+    const kinds = changed();
+    if (!isRefused && !kinds.length) {
+      close();
+      return false;
+    }
+    // The menu says what can be typed, or the page that the phone is full; a tick must never be wrong
+    if (isRefused || !app.store()) {
+      saveBtn.refuse();
+      return false;
+    }
+    const [dateKey, before] = [day, entryAtOpen];
+    clearTimeout(saidTimer);
+    undo = () => app.restore(dateKey, before); // one step for all of it, offered as the menu closes
+    said = 'Saved.';
+    renderTitle();
+    menu.classList.add('is-saving');
+    kinds.forEach((kind, n) => tickOff(rowOf(kind), TICK_WAIT_MS + n * TICK_STEP_MS));
+    saveBtn.saved();
+    savingTimer = setTimeout(close, TICK_WAIT_MS + (kinds.length - 1) * TICK_STEP_MS + TICKED_MS);
+    return true;
+  }
+
+  function tickOff(row, delay) {
+    const tick = document.createElement('span');
+    tick.className = 'day-row-tick';
+    tick.setAttribute('aria-hidden', 'true');
+    tick.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 12.2l4.8 4.8 9.6-10" /></svg>';
+    row.append(tick);
+    row.classList.add('is-ticked');
+    if (app.reduceMotion()) return;
+    tick.animate([
+      { transform: 'scale(0.3)', opacity: 0 },
+      { transform: 'scale(1.18)', opacity: 1, offset: 0.55 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: 300, delay, easing: 'ease-out', fill: 'backwards' });
+  }
+
+  function clearTicks() {
+    clearTimeout(ticksTimer);
+    menu.classList.remove('is-saving');
+    for (const row of rows) {
+      row.classList.remove('is-ticked');
+      row.querySelector('.day-row-tick')?.remove();
+    }
+  }
 
   /* A row opens in its place, as a tapped food does: what sets it stands under it, and the rows after it
      make room. Tapped again, or as another opens, it closes. */
@@ -744,22 +828,33 @@ export function mountDayMenu(menu, page, app) {
     const lowest = page.clientHeight - h - GAP;
     const free = spot.y - spot.reach - h;
     const least = spot.top === null ? 0 : Math.max(0, Math.min(-reading.offsetTop, spot.top, lowest));
-    const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(lowest, spot.y + spot.reach)));
+    // Under its day it ends over the save button, unless it stands beside it
+    const under = menu.offsetLeft + menu.offsetWidth > corner.offsetLeft ? corner.offsetTop - h - GAP : lowest;
+    const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(under, spot.y + spot.reach)));
     spot.top ??= top;
     const raised = hasKeyboard ? topOverKeyboard() : Infinity;
     isRaised = raised < top;
     menu.style.top = `${Math.min(top, raised)}px`;
+    saveBtn.standOver(hasKeyboard ? keyboardTop() : Infinity);
   }
 
-  // The lowest the menu may stand while typing: all of the open row over the keyboard, or at least the number.
+  // Where on the page the bar over the keyboard starts, or Infinity without a keyboard on the screen.
   // Before the keyboard is up it is guessed at, so that iOS has no reason to move the page itself
-  function topOverKeyboard() {
+  function keyboardTop() {
     const { height, offsetTop } = window.visualViewport;
     const full = page.clientHeight;
     const isUp = full - height > 80;
     if (!isUp && !matchMedia('(pointer: coarse)').matches) return Infinity;
+    return offsetTop - page.getBoundingClientRect().top + (isUp ? height - KEYBOARD_BAR : full * 0.52);
+  }
+
+  // The lowest the menu may stand while typing: all of the open row over the save button, which stands over
+  // the keyboard, or at least the number
+  function topOverKeyboard() {
+    const lowest = keyboardTop() - SAVE_ROOM;
+    if (lowest === Infinity) return Infinity;
     const pageTop = page.getBoundingClientRect().top;
-    const lowest = offsetTop - pageTop + (isUp ? height - KEYBOARD_BAR : full * 0.52);
+    const { offsetTop } = window.visualViewport;
     const [row, panel] = [rowOf(typing.kind), panels[typing.kind]];
     const highest = offsetTop - pageTop + 60 - row.offsetTop; // the number just under the top of the screen
     return Math.round(Math.max(highest, lowest - GAP - panel.offsetTop - panel.offsetHeight));
@@ -772,8 +867,10 @@ export function mountDayMenu(menu, page, app) {
 
   function open(tile) {
     close();
+    clearTicks();
     cell = tile;
     day = tile.dataset.date;
+    opened = null; // until the rows are filled
     for (const btn of photoBtns) delete btn.dataset.state;
     render();
     opened = { ...values };
@@ -786,7 +883,9 @@ export function mountDayMenu(menu, page, app) {
     const w = menu.offsetWidth;
     // Its sides stand where the days' do, 2 px inside the page's own edge
     const { paddingLeft, paddingRight } = getComputedStyle(page);
-    const left = Math.max(parseFloat(paddingLeft) + 2, Math.min(pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
+    const first = parseFloat(paddingLeft) + 2;
+    const beside = pageBox.width > pageBox.height ? corner.offsetLeft - GAP - w : 0; // clear of the save button on its side
+    const left = Math.max(first, Math.min(beside >= first ? beside : pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
     const reach = tile.offsetHeight / 2 + GAP;
     spot = { y, reach, isAbove: y - reach - menu.offsetHeight >= 0, top: null };
     menu.style.left = `${Math.round(left)}px`;
@@ -795,12 +894,17 @@ export function mountDayMenu(menu, page, app) {
     menu.setAttribute('aria-label', `Log for ${formatRelativeDay(day, app.todayKey())}`);
     menu.inert = false;
     menu.classList.add('is-open');
+    saveBtn.open();
+    renderSave();
     app.setMenuOpen(menu, close);
     tile.classList.add('is-lifted');
   }
 
   function close() {
     if (!day) return;
+    clearTimeout(savingTimer);
+    savingTimer = 0;
+    ticksTimer = setTimeout(clearTicks, 200);
     ruler.settle(); // saves what a glide was going to rest on
     if (touch?.name && hasMoved) save(RULERS[touch.name].kind);
     setOpen(null); // and what is under a finger on an open row
@@ -818,9 +922,10 @@ export function mountDayMenu(menu, page, app) {
     cell.classList.remove('is-lifted');
     cell = null;
     app.closed(metOn);
+    saveBtn.close(); // after the page knows whether today still needs its plus
     if (takeBack) app.offerUndo(message, takeBack); // there is still a moment to take it back
     else if (message) app.say(message); // why a typed number wasn't kept
   }
 
-  return { open, close, renderPhotos, makeRoom, keepTyped, isOpen: () => day !== null, isTyping: () => typing !== null };
+  return { open, close, saveAll, renderPhotos, makeRoom, keepTyped, isOpen: () => day !== null, isTyping: () => typing !== null };
 }

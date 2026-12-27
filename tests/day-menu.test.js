@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD, RULERS, isLogged, lineAt, patchFor, readDay } from '../day-menu.js';
+import { HOLD, RULERS, changedKinds, isLogged, lineAt, patchFor, readDay } from '../day-menu.js';
 import { detentRaw, detentValue, dialGain } from '../scale-core.js';
 
 const targets = { sleepTarget: 8, calorieTarget: 2100 };
@@ -68,4 +68,15 @@ test('what is stored for each row', () => {
   assert.deepEqual(patchFor('calories', values), { calories: 2045 });
   assert.deepEqual(patchFor('sleep', values), { sleepHours: 7.92, sleepBed: 1385, sleepWake: 420 });
   assert.equal(patchFor('sleep', { ...values, wake: 1385 }), null);
+});
+
+test('1.199.0: the save button has something to save once a row differs from how the menu found it', () => {
+  const at = '2026-01-02';
+  const { values: opened } = readDay(entries, at, targets);
+  const kinds = (entry, values = opened) => changedKinds(entry, entries[at], values, opened);
+  assert.deepEqual(kinds(entries[at]), []);
+  assert.deepEqual(kinds(entries[at], { ...opened, steps: 2000 }), ['steps'], 'still being typed');
+  assert.deepEqual(kinds({ ...entries[at], calories: 2045 }), ['calories'], 'logged at the value that was shown');
+  assert.deepEqual(kinds({ sleepHours: 8, sleepBed: 1385, sleepWake: 425 }, { ...opened, wake: 425 }), ['weight', 'sleep'], 'cleared, and set');
+  assert.deepEqual(changedKinds(undefined, undefined, opened, opened), []);
 });

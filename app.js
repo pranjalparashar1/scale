@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.198.0';
+const APP_VERSION = '1.199.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2826,7 +2826,7 @@ els.yearGrid.addEventListener('click', (e) => {
    opened the menu, carries on. */
 const openMenus = new Map(); // each open menu's element, with what closes it
 const AWAY_CLICK_MS = 400; // a mouse's click follows its press; no later one is stopped
-const OVER_DAY_MENU = '#toast, #photo-viewer, #lapse-sheet, #lapse-backdrop'; // what a photo in a day's menu brings up over it
+const OVER_DAY_MENU = '#toast, #photo-viewer, #lapse-sheet, #lapse-backdrop, #plus-today'; // what a photo in a day's menu brings up over it, and its save button
 let isAwayPress = false;
 let awayTimer = 0;
 
@@ -2952,7 +2952,7 @@ function openDayMenu(cell) {
   dayMenu.open(cell);
 }
 
-dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
+dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement, {
   todayKey: () => todayKey,
   entries: getActiveEntries,
   targets: () => ({ sleepTarget: persisted.settings.sleepTargetHours, calorieTarget: persisted.settings.calorieTarget }),
@@ -2964,6 +2964,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
     if (!saved.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
     return saved.isSaved ? saved : null;
   },
+  store: () => saveState(persisted), // whether all of it is on the phone; says so itself if not
   canClear: (dateKey, kind) => canClearField(dateKey, LOG_FIELDS[kind]),
   clear(dateKey, kind) {
     if (guardDomainMutation(`Clear ${kind} entry`)) return null;
@@ -3498,11 +3499,39 @@ attachDrag(els.calMonth, $('cal-hx'), {
   move: moveDayTouch,
   end: endDayTouch,
 });
-// The plus under a switch of its own: a tap or a hold opens today's menu, and a swipe up turns the page
+// The plus under a switch of its own: a tap or a hold opens today's menu, and a swipe up turns the page.
+// While a day's menu is open it is the tick that saves
+let savePress = null; // the finger on the tick: whether it is still over it
 attachDrag(els.plusTodayBtn.parentElement, $('plus-today-hx'), {
-  start: (x, y, haptics) => startDayTouch(x, y, haptics, els.plusTodayBtn),
-  move: moveDayTouch,
-  end: endDayTouch,
+  start(x, y, haptics) {
+    savePress = null;
+    if (dayMenu.isOpen()) {
+      savePress = { isOver: true };
+      els.plusTodayBtn.classList.add('is-pressed');
+    } else {
+      startDayTouch(x, y, haptics, els.plusTodayBtn);
+    }
+  },
+  move(x, y, haptics, t) {
+    if (!savePress) {
+      moveDayTouch(x, y, haptics, t);
+      return;
+    }
+    savePress.isOver = isInsideWithSlop(els.plusTodayBtn.getBoundingClientRect(), x, y);
+    els.plusTodayBtn.classList.toggle('is-pressed', savePress.isOver);
+  },
+  end(isCancelled, haptics) {
+    if (!savePress) {
+      endDayTouch(isCancelled, haptics);
+      return;
+    }
+    const { isOver } = savePress;
+    savePress = null;
+    dayTouchedAt = performance.now();
+    swallowClicksUntil = performance.now() + 280; // the browser's own, on what now lies under the finger
+    els.plusTodayBtn.classList.remove('is-pressed');
+    if (isOver && !isCancelled && dayMenu.saveAll()) haptics.tick(true);
+  },
 });
 for (const el of [els.calMonth, els.plusTodayBtn.parentElement]) el.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -3610,7 +3639,9 @@ els.calendarGrid.addEventListener('click', (e) => {
 });
 
 els.plusTodayBtn.addEventListener('click', () => {
-  if (performance.now() - dayTouchedAt > 400) openDayMenuSpoken(els.plusTodayBtn);
+  if (performance.now() - dayTouchedAt <= 400) return;
+  if (dayMenu.isOpen()) dayMenu.saveAll();
+  else openDayMenuSpoken(els.plusTodayBtn);
 });
 
 function openDayMenuSpoken(cell) {
