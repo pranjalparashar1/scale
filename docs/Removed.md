@@ -8,7 +8,7 @@ What was taken out of Scale, so that it can be found and brought back. No code i
 - **How it worked.** `startingMeal` in `food-core.js` looked for the day's latest food with a time and compared it with the clock, before asking `mealAt`.
 - **Why it went.** The owner asked for the time alone to decide. With this rule Add food could open on breakfast after 12.
 - **Built in.** #125 (v1.44.0).
-- **Removed in.** #PRNUM (v1.211.0). Last version with it: tag `v1.210.1`.
+- **Removed in.** #454 (v1.211.0). Last version with it: tag `v1.210.1`.
 
 ## The sleep bar
 
