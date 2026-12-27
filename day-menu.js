@@ -339,9 +339,12 @@ export function mountDayMenu(menu, page, corner, app) {
     typing.before = { ...values };
   }
 
+  // While the keyboard is on the screen, the save button and the rows under the open one are away
   function setKeyboard(isUp) {
     hasKeyboard = isUp;
-    saveBtn.setAway(isUp && keyboardTop() < Infinity);
+    const isOnScreen = isUp && keyboardTop() < Infinity;
+    saveBtn.setAway(isOnScreen);
+    menu.classList.toggle('has-keyboard', isOnScreen);
   }
 
   function endTyping() {

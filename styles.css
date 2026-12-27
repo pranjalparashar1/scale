@@ -2157,6 +2157,11 @@ html[data-kbd] :focus-visible {
   margin-left: auto;
 }
 
+/* The rows under the one being typed in would lie half under the keyboard */
+.day-menu.has-keyboard .day-panel:not([hidden]) ~ .day-row {
+  display: none;
+}
+
 /* Too low for the whole menu with a row open: that row alone */
 @media (max-height: 620px) {
   .day-menu.has-open .day-row:not(.is-open) {
