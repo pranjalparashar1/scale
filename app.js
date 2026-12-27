@@ -76,10 +76,11 @@ import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
 import { KEYBOARD_BAR, mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
+import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.197.0';
+const APP_VERSION = '1.198.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2878,6 +2879,55 @@ window.addEventListener('click', (e) => {
   e.preventDefault();
 }, { capture: true });
 
+/* A night that met the sleep target: the calendar turns to sleep, if it showed something else, and its good
+   nights become a constellation (constellation.js). Any touch ends it. */
+const STARS_AFTER_RIPPLE_MS = 700;
+let endStars = null; // ends the constellation, or the wait for it
+let afterStarsDo = null; // what is said once it is over: it would lie over the last week
+
+function celebrateNight(dateKey) {
+  if (reduceMotion() || document.hidden || yearShown !== null || !els.calendarGrid.querySelector(`[data-date="${dateKey}"]:not(.is-outside)`)) return;
+  const onEnd = () => {
+    endStars = null;
+    const say = afterStarsDo;
+    afterStarsDo = null;
+    say?.();
+  };
+  const begin = () => {
+    endStars = showConstellation({
+      grid: els.calendarGrid,
+      count: els.monthCount,
+      room: els.calViewBtn.getBoundingClientRect().left - els.monthCount.getBoundingClientRect().left - 14,
+      isMet: (tile) => tile.classList.contains('status-sleep'),
+      date: dateKey,
+      onEnd,
+    });
+    if (!endStars) onEnd();
+  };
+  if (persisted.settings.calendarView === 'sleep') {
+    begin();
+    return;
+  }
+  switchCalendarView('sleep');
+  const waiting = new AbortController();
+  const stop = () => {
+    waiting.abort();
+    clearTimeout(timer);
+    onEnd();
+  };
+  const timer = setTimeout(() => {
+    waiting.abort();
+    begin();
+  }, STARS_AFTER_RIPPLE_MS);
+  endStars = stop;
+  window.addEventListener('pointerdown', stop, { capture: true, passive: true, signal: waiting.signal });
+}
+
+function afterStars(say) {
+  if (endStars) afterStarsDo = say;
+  else say();
+}
+
 /* Holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
    set and take (day-menu.js). A tap only picks the day, to read it. Nothing else on the page moves, so the day stays under the finger. The day
    is picked, and stands a little raised for as long as the menu is open. */
@@ -2894,6 +2944,7 @@ function pickDay(dateKey) {
 // cell: the day's tile, or the plus in the corner
 function openDayMenu(cell) {
   dayMenu.close(); // it lets go of the day it was about, so before the next is picked
+  endStars?.();
   pickDay(cell.dataset.date);
   holdDay();
   hideToast(); // it could lie over the menu and take its taps
@@ -2934,8 +2985,8 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
     if (!put(entry)) showToast(UNSAVED_TEXT, { duration: 4000 });
     return { undo: () => put(now) };
   },
-  offerUndo: (message, undo, ms = 3000) => offerUndo(message, undo, ms),
-  say: (message) => showToast(message, { duration: 4000 }),
+  offerUndo: (message, undo, ms = 3000) => afterStars(() => offerUndo(message, undo, ms)),
+  say: (message) => afterStars(() => showToast(message, { duration: 4000 })),
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
   lineFor(kind, dateKey, value) {
     if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
@@ -2948,11 +2999,13 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, {
   setMenuOpen,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
-  // Back to the calendar as it was before the day was held, with no day lit
-  closed() {
+  // Back to the calendar as it was before the day was held, with no day lit. metOn: the day whose night
+  // newly met the sleep target while the menu was open, or null
+  closed(metOn) {
     if (isLogShown || !selectedDateKey) return;
     releaseDay();
     renderAll();
+    if (metOn) celebrateNight(metOn);
   },
 });
 document.addEventListener('keydown', (e) => {

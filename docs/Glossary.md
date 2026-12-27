@@ -43,7 +43,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Month Navigation | Month title (plus previous/next arrows in Year view) | `.month-nav` in `index.html` |
 | Previous Month Button | Navigates to previous year in Year view | `#prev-month-btn` in `index.html` |
 | Month Title | Month on the calendar (year omitted for current year); a tap opens the whole year that month is in; in the year it shows the year and a tap goes back to the month | `#month-title` in `index.html` |
-| Month Count | A small bullseye with an arrow (green for calories, blue for sleep, slate for steps) and a count beside the month's name, or after the year's arrows (such as `14 of 23`): how many logged days reached the calorie, sleep or steps target; today waits while its calories or steps are under | `#month-count` in `index.html` |
+| Month Count | A small bullseye with an arrow (green for calories, blue for sleep, slate for steps) and a count beside the month's name, or after the year's arrows (such as `14 of 23`): how many logged days reached the calorie, sleep or steps target; today waits while its calories or steps are under; it grows and counts along with the constellation | `#month-count` in `index.html` |
 | Next Month Button | Navigates to next year in Year view | `#next-month-btn` in `index.html` |
 | Calendar Weekday Row | Monday–Sunday column headers | `.cal-weekdays` in `index.html` |
 | Calendar View Button | Icon on the right of the calendar header that says what the calendar shows: a green disc with a bite out of it for Calories, a blue crescent for Sleep, a pale slate disc with two footprints for Steps. A tap goes on to the next; a press opens the View Slide | `#cal-view-btn` in `index.html` |
