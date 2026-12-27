@@ -130,6 +130,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Edit Meal Button | Across from the name of a meal of your own while it is added: opens it in the Meal Maker | `#set-edit-btn` in `index.html` |
 | View Ingredients Button | Under the ruler of an open meal of your own: shows its Ingredients or hides them | `#set-inside-btn` in `index.html` |
 | Ingredients | The foods in the portions set on the ruler, only to look at | `#set-parts` in `index.html` |
+| Portions Line | Over the Meal Foods: how many portions their amounts are for, when more than one | `#maker-for` in `index.html` |
 | Meal Foods | The foods in a meal of your own, in the Meal Maker | `#maker-parts` in `index.html` |
 | Meal Food | One of them; a tap opens or closes its Meal Food Amount | `.meal-part-main` built in `own-meals.js` |
 | Meal Food Amount | The panel for the amount of one food in a meal, right under that food | `#part-panel` in `index.html` |

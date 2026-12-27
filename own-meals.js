@@ -117,6 +117,7 @@ export function mountMaker({ parts, getLog, span, button, on }) {
     search: $('maker-search'),
     clear: $('maker-clear-btn'),
     list: $('maker-list'),
+    whose: $('maker-for'),
     parts: $('maker-parts'),
     more: $('maker-more'),
     fewer: $('maker-fewer-btn'),
@@ -134,6 +135,9 @@ export function mountMaker({ parts, getLog, span, button, on }) {
   function drawTotals() {
     const { portions, parts: foods } = draft;
     ui.count.textContent = `${portions} ${portions === 1 ? 'portion' : 'portions'}`;
+    // The amounts are of all that was made, where an open meal shows those of the portions eaten
+    ui.whose.textContent = `For ${portions} portions`;
+    ui.whose.hidden = portions <= 1 || foods.length === 0;
     ui.fewer.disabled = portions <= 1;
     ui.further.disabled = portions >= MAX_PORTIONS;
     const kcal = formatCalories(Math.round(partsTotal(getLog(), foods).k / portions));
