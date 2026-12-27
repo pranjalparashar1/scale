@@ -5,8 +5,8 @@ import { COMMON_FOODS } from '../food-common.js';
 
 test('1.62.0: the ruler has a number at round amounts, far enough apart to read', () => {
   assert.deepEqual(rulerOf({ u: 'g', s: 5 }), { step: 5, tick: 10, every: 10 });
-  assert.deepEqual(rulerOf({ u: 'g', s: 25 }), { step: 25, tick: 10, every: 4 });
-  assert.deepEqual(rulerOf({ u: 'ml', s: 50 }), { step: 50, tick: 10, every: 4 });
+  assert.deepEqual(rulerOf({ u: 'g', s: 25, w: 25 }), { step: 25, tick: 10, every: 4 });
+  assert.deepEqual(rulerOf({ u: 'ml', s: 50, a: 200 }), { step: 10, tick: 10, every: 10 });
   assert.deepEqual(rulerOf({ u: 'egg', s: 1 }), { step: 1, tick: 48, every: 1 });
   assert.deepEqual(rulerOf({ u: 'slice', s: 0.5 }), { step: 0.5, tick: 48, every: 2 });
   for (const [id, food] of Object.entries(COMMON_FOODS)) {

@@ -2,7 +2,7 @@
 //
 // The log is { foods, grid, days }:
 //   foods  id -> { n name, u unit ('g', 'ml' or a word such as 'egg'), k kcal in one unit,
-//          p protein grams in one unit, a usual amount, s step, w and o grams in one and its word,
+//          p protein grams in one unit, a usual amount, s step (see stepOf), w and o grams in one and its word,
 //          c barcode, y 1 if you made it from a label }
 //          A meal of your own is a food counted in portions (u 'portion') that also has
 //          r its foods as [[food id, amount], ...], q how many portions those make, z 1 once deleted: it then
@@ -341,6 +341,17 @@ export const SLIDE_PX = 10; // finger travel for one step
 export const SLIDE_HOLD_PX = 22; // extra travel to leave an amount logged before
 const AWAY_PX = 120; // about 2 cm on an iPhone: far enough that a thumb never does it by accident
 const BACK_PX = 40; // nearer than that by this much before it counts as back, so the edge doesn't flicker
+
+// How much one tick of the slide is worth, to fit the food: 1 g where a gram counts (oil, nuts, a spoon of sugar),
+// 10 where a bowl or a glass is poured, 5 for the rest. Never coarser than the food's own step, and that one stays
+// where it is a piece: an egg, a date (8 g), a biscuit (7 g), a slice whose weight is known.
+export function stepOf({ u, k, a, s, w }) {
+  if (u !== 'g' && u !== 'ml') return s;
+  if (s > 5 && (s === w || s % 5 !== 0)) return s;
+  const isSmall = a < 30 || (k >= 5 && a <= 50);
+  const isPoured = a >= 200 || (u === 'ml' && a >= 100);
+  return Math.min(s, isSmall ? 1 : isPoured ? 10 : 5);
+}
 
 // One step up or down from an amount, stopping at the amounts in between that were logged before
 export function nextAmount(amount, dir, step, stops) {

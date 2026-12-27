@@ -37,7 +37,7 @@ import {
   sanitizeFoodLog,
   rankFoods,
   singulars,
-  slideAmount,
+  slideAmount, stepOf,
   startingMeal,
   sumItems,
   typedRest,
@@ -437,4 +437,18 @@ test('1.203.0: one food in a logged meal can be another amount, or gone, and the
   assert.deepEqual(less.r, [['milk', 75], ['egg', 0.5]]);
   assert.equal(less.k, Math.round(75 * 0.61 + 0.5 * 71.5));
   assert.deepEqual(log.foods['m:1'].r, [['maida', 200], ['milk', 300], ['egg', 2]], 'the meal itself is as it was');
+});
+
+test('1.222.1: a tick of the slide fits the food', () => {
+  const step = (id) => stepOf(COMMON_FOODS[id]);
+  assert.deepEqual(['oil', 'ghee', 'butter', 'almonds', 'sugar', 'cheese'].map(step), [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(['oats', 'rice', 'mango', 'potato', 'paneer', 'chicken-breast'].map(step), [5, 5, 5, 5, 5, 5]);
+  assert.deepEqual(['milk', 'curd', 'biryani', 'tea-milk'].map(step), [10, 10, 10, 10]);
+  // Pieces stay pieces
+  assert.deepEqual(['egg', 'banana', 'dates', 'biscuits'].map(step), [1, 1, 8, 7]);
+  // A food kept with the log has the step it was logged with, such as 10 g for a fruit weighed out
+  assert.equal(stepOf({ u: 'g', k: 0.9, a: 120, s: 10, w: 118 }), 5);
+  assert.equal(stepOf({ u: 'g', k: 2.5, a: 60, s: 30, w: 30 }), 30);
+  assert.equal(stepOf({ u: 'portion', k: 300, a: 1, s: 0.25 }), 0.25);
+  for (const [id, food] of Object.entries(COMMON_FOODS)) assert.ok(stepOf(food) > 0 && stepOf(food) <= food.s, id);
 });
