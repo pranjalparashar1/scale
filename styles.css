@@ -6347,17 +6347,32 @@ p.align-more {
   line-height: 1.2;
 }
 
-/* As high as a finger, with the sign where the foods' amounts end */
+/* As high as a finger, with the circle where the foods' amounts end */
 .maker-plus {
+  display: grid;
   flex: none;
+  place-items: center end;
   width: 52px;
   height: 44px;
   margin: -1px -4px -1px 0;
   padding-right: 4px;
-  color: var(--accent);
-  font-size: 24px;
-  line-height: 1;
-  text-align: right;
+}
+
+/* Not yellow, which is for what is ready to go: Save */
+.plus-circle {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-left: auto;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--text), var(--text)) center / 12px 2px no-repeat,
+    linear-gradient(var(--text), var(--text)) center / 2px 12px no-repeat,
+    var(--surface-3);
+}
+
+.food-option:has(.plus-circle) .food-name {
+  color: var(--text);
 }
 
 .maker-makes {
