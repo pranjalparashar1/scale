@@ -1634,6 +1634,13 @@ export function mountFood(app) {
     return false;
   }
 
+  // A new meal is seen taking its place on the list
+  function showLanding(id) {
+    const row = ui.options.querySelectorAll('.food-option')[shownOptions.findIndex((shown) => shown.id === id)];
+    row?.scrollIntoView({ block: 'nearest' });
+    if (!app.reduceMotion()) row?.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  }
+
   const maker = mountMaker({
     parts,
     reduceMotion: app.reduceMotion,
@@ -1660,7 +1667,10 @@ export function mountFood(app) {
         showTab('meals');
         renderCard(); // its name may be another one now
         renderOptions();
-        openSet({ id: own, a: usualAmount(own) }); // a meal is mostly made when it is about to be eaten
+        // One that was changed was open before. A new one is only made: it stands on the list, and eating it is a tap of
+        // its own (the owner)
+        if (id) openSet({ id, a: usualAmount(id) });
+        else showLanding(own);
       },
       remove(id) {
         if (app.guard('Delete meal') || !keepFoods(dropMeal(log, id))) return;
