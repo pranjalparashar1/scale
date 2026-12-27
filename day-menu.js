@@ -5,7 +5,7 @@
 // nothing of it is stored. app.js opens the menu, stores, and passes in what the two share, so the two files never
 // import each other.
 import { sayInRow } from './goal-words.js';
-import { SAVE_ROOM, mountSaveButton } from './save-button.js';
+import { mountSaveButton } from './save-button.js';
 import { DIAL_GLIDE_MS, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput, upsertEntry } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
@@ -339,12 +339,17 @@ export function mountDayMenu(menu, page, corner, app) {
     typing.before = { ...values };
   }
 
+  function setKeyboard(isUp) {
+    hasKeyboard = isUp;
+    saveBtn.setAway(isUp && keyboardTop() < Infinity);
+  }
+
   function endTyping() {
     if (!typing) return;
     keepTyped();
     const { input } = typing;
     typing = null;
-    hasKeyboard = false;
+    setKeyboard(false);
     input.blur();
   }
 
@@ -388,7 +393,7 @@ export function mountDayMenu(menu, page, corner, app) {
         render(); // what the row before it still had to keep
       }
       begin(kind, kind, input);
-      hasKeyboard = true;
+      setKeyboard(true);
       input.value = '';
       input.placeholder = kind === 'weight' ? values.weight.toFixed(2) : formatCalories(values[kind] ?? 0);
       showField(kind, true);
@@ -884,7 +889,6 @@ export function mountDayMenu(menu, page, corner, app) {
     const raised = hasKeyboard ? topOverKeyboard() : Infinity;
     isRaised = raised < top;
     menu.style.top = `${Math.min(top, raised)}px`;
-    saveBtn.standOver(hasKeyboard ? keyboardTop() : Infinity);
   }
 
   // Where on the page the bar over the keyboard starts, or Infinity without a keyboard on the screen.
@@ -897,10 +901,9 @@ export function mountDayMenu(menu, page, corner, app) {
     return offsetTop - page.getBoundingClientRect().top + (isUp ? height - KEYBOARD_BAR : full * 0.52);
   }
 
-  // The lowest the menu may stand while typing: all of the open row over the save button, which stands over
-  // the keyboard, or at least the number
+  // The lowest the menu may stand while typing: all of the open row over the keyboard, or at least the number
   function topOverKeyboard() {
-    const lowest = keyboardTop() - SAVE_ROOM;
+    const lowest = keyboardTop();
     if (lowest === Infinity) return Infinity;
     const pageTop = page.getBoundingClientRect().top;
     const { offsetTop } = window.visualViewport;
