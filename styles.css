@@ -4937,6 +4937,11 @@ p.align-more {
   white-space: nowrap;
 }
 
+/* The calories alone, over the column they add up */
+.food-meal-sum.is-alone {
+  font-size: calc(15px * var(--type));
+}
+
 .food-row {
   position: relative;
   display: grid;
@@ -5334,16 +5339,19 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   width: calc(204px * var(--type-bar));
 }
 
-/* How the foods are shown, with a tick at the one chosen, apart from what the menu does over and under them */
+/* How the foods are shown, with a tick at the one chosen, apart from what the menu does over and under them, and
+   whether their protein is shown, a choice of its own */
 .food-more .drop-option:not(:has(svg)) + :has(svg),
+.food-more .drop-option[data-value="protein"],
 .food-more .drop-option:has(svg) + :not(:has(svg)) {
   box-shadow: inset 0 4px rgba(0, 0, 0, 0.5);
   padding-top: 4px;
   height: 48px;
 }
 
-/* The line over By meal pushes its words down 2 px, and the tick goes with them */
-.food-more .drop-option:not(:has(svg)) + :has(svg) svg {
+/* The line over By meal and Show protein amounts pushes their words down 2 px, and the tick goes with them */
+.food-more .drop-option:not(:has(svg)) + :has(svg) svg,
+.food-more .drop-option[data-value="protein"] svg {
   margin-top: -4.5px;
 }
 

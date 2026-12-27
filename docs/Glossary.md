@@ -98,7 +98,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Logbook Day | The day the Number Page shows, at the top left; only when it isn't today | `#log-day` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
-| Meal Sum | At the right edge of a meal's name, or of a sitting's time in By time: the protein and kcal of its foods, as "P: 33 g" and "C: 690 kcal" | `.food-meal-sum` built in `food.js` |
+| Meal Sum | At the right edge of a meal's name, or of a sitting's time in By time: the kcal of its foods, or with Show protein amounts their protein too, as "P: 33 g" and "C: 690 kcal" | `.food-meal-sum` built in `food.js` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
 | Food Row | One logged food: name, amount and kcal; a tap on its Food Row Amount opens it, one on its name does nothing, holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped anywhere in any meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
 | Meal Arrow | Beside the name of a meal of your own in the day, in one line with those of the others; shows or hides its Food In Meal Rows | `.food-fold` built in `food.js` |
@@ -108,7 +108,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Circle | At the left of each Food Row while foods are picked, yellow with a tick once it is | `.food-pick` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row, or a meal on My meals, is pulled left; tapping it deletes that one, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
-| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, Compare two days, the three Food View Options and, last, View today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
+| Food More Popover | Solid dark grey menu under them, with Select and Select all and, on the Food List Page, Compare two days, the three Food View Options, the Protein Amounts Option and, last, View today’s receipt | `#food-more-list` and `#food-meal-more-list` in `index.html` |
 | Food More Option | One of those: starts picking several foods, with none or all of them picked, opens the Receipt Sheet, or shows Two Days | `.food-more .drop-option` in `index.html` |
 | Cancel Selecting Button | Stands in place of the dots while foods are picked, and ends that | `#food-cancel-btn` and `#food-meal-cancel-btn` in `index.html` |
 | Pick Bar | Stands in place of Add food while foods are picked: how many, their kcal, and what to do with them | `#pick-bar` in `index.html` |
@@ -121,6 +121,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Protein Badge | A yellow verified-style badge with a P that ends in a check mark, on foods with a protein rating of 1 or more, also the foods in a meal of your own | `buildBadge` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Option | By meal, By time or Biggest first, in the Food More Popover of the Food List Page, with a tick at the one shown | `#food-more-list .drop-option` in `index.html` |
+| Protein Amounts Option | Show protein amounts, in the Food More Popover of the Food List Page: puts each meal's protein in its Meal Sum, with a tick while it does; remembered | `#food-more-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |
 | Add Food Screen | Short card over the logbook that logs foods to the day shown; as high as the screen while searching, scanning or reading a label; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
 | Chosen Meal | On the Add Food Screen, the name of the meal chosen in the Meal Icon Switcher | `#food-meal-name` in `index.html` |
