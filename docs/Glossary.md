@@ -99,6 +99,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Logbook Day | The day the Number Page shows, at the top left; only when it isn't today | `#log-day` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
+| Meal Sum | At the right edge of a meal's name, or of a sitting's time in By time: the protein and kcal of its foods, as "P: 33 g" and "C: 690 kcal" | `.food-meal-sum` built in `food.js` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens it in its place (Open Food), holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped anywhere in any meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
