@@ -312,15 +312,28 @@ export function mountFood(app) {
     return row;
   }
 
-  function buildMealHead(key, name, kcal) {
+  const formatSum = (kcal, protein) => `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein`;
+
+  // A meal's name, or a sitting's time, and at the right edge what its foods come to
+  function buildMealHead(key, name, items) {
     const head = document.createElement('div');
     head.className = 'food-meal';
     head.dataset.meal = key;
-    head.textContent = name;
+    const sum = span('food-meal-sum', '');
+    sum.dataset.part = 'Meal Sum';
+    head.append(span('', name), sum);
     head.setAttribute('role', 'heading');
     head.setAttribute('aria-level', '2');
-    head.setAttribute('aria-label', `${name}, ${formatCalories(kcal)} kcal`);
+    renderMealSum(head, items);
     return head;
+  }
+
+  function renderMealSum(head, items) {
+    const { kcal, protein } = sumItems(items);
+    const [name, sum] = head.children;
+    const isEmpty = items.length === 0;
+    sum.replaceChildren(...(isEmpty ? [] : [span('', `P: ${Math.round(protein)} g`), span('', `C: ${formatCalories(kcal)} kcal`)]));
+    head.setAttribute('aria-label', isEmpty ? name.textContent : `${name.textContent}, ${formatSum(kcal, protein)}`);
   }
 
   /* How far in from its left edge a character's first ink is, in em, for the font of an element. A 1 leaves
@@ -392,8 +405,10 @@ export function mountFood(app) {
   }
 
   function renderSum(kcal, protein) {
-    daySum.textContent = `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein`;
+    daySum.textContent = formatSum(kcal, protein);
   }
+
+  let mealHeads = []; // the names in the list, each with its foods: { head, items }
 
   // The logbook: the day the screen is about, meal by meal
   function renderCard() {
@@ -423,11 +438,16 @@ export function mountFood(app) {
     ui.top.classList.toggle('has-food', items.length > 0);
     const names = namesOn(items);
     const rows = (list) => list.map((item) => buildRow(day, item, names.get(getFood(log, item.f).n)));
-    const group = (key, name, list, sum) => [buildMealHead(key, name, sum), ...rows(list)];
+    mealHeads = [];
+    const group = (key, name, list) => {
+      const head = buildMealHead(key, name, list);
+      mealHeads.push({ head, items: list });
+      return [head, ...rows(list)];
+    };
     const parts = [];
     if (view === 'big') parts.push(...rows(biggestFirst(items)));
-    else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? 'Time not known' : formatClock(g.start), g.items, g.kcal)));
-    else groupByMeal(items).forEach((g) => parts.push(...group(`m${g.m}`, g.name, g.items, g.kcal)));
+    else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? 'Time not known' : formatClock(g.start), g.items)));
+    else groupByMeal(items).forEach((g) => parts.push(...group(`m${g.m}`, g.name, g.items)));
     if (rest !== 0) {
       const row = document.createElement('button');
       row.type = 'button';
@@ -1486,6 +1506,8 @@ export function mountFood(app) {
     const eaten = (app.persisted.entries[day]?.calories ?? 0) - item.k + k;
     renderNumber(day, eaten, true);
     renderSum(eaten, sumItems(itemsOn(day)).protein - item.p + p);
+    const own = mealHeads.find(({ items }) => items.some(({ i }) => i === item.i));
+    if (own) renderMealSum(own.head, own.items.map((other) => (other.i === item.i ? { ...other, k, p } : other)));
     return k;
   });
   const mealMenu = app.attachDropdown(ui.openMeal, {
@@ -2006,6 +2028,7 @@ export function mountFood(app) {
   function carryFoods(away, held) {
     const items = itemsOn(held.dataset.day);
     const ids = new Set(away.map((row) => row.dataset.id));
+    const carried = items.filter((item) => ids.has(item.i));
     const rows = new Map([...ui.list.querySelectorAll('.food-row[data-id]')].map((row) => [row.dataset.id, row]));
     const typed = ui.list.querySelector('.is-typed');
     const rowHeight = held.offsetHeight;
@@ -2013,7 +2036,7 @@ export function mountFood(app) {
     const meals = MEALS.map((name, m) => {
       const others = items.filter((item) => item.m === m && !ids.has(item.i));
       return {
-        head: ui.list.querySelector(`[data-meal="m${m}"]`) ?? buildMealHead(`m${m}`, name, 0),
+        head: ui.list.querySelector(`[data-meal="m${m}"]`) ?? buildMealHead(`m${m}`, name, []),
         others,
         spot: others.length === 0 ? block('food-spot', 'Empty Meal Spot', rowHeight) : null,
       };
@@ -2047,6 +2070,7 @@ export function mountFood(app) {
       (n === 0 ? head : rows.get(others[n - 1].i)).after(place);
       meals.forEach((meal, i) => {
         meal.head.classList.toggle('is-over', i === m);
+        renderMealSum(meal.head, i === m ? [...meal.others, ...carried] : meal.others);
         if (meal.spot) meal.spot.hidden = i === m;
       });
     }
