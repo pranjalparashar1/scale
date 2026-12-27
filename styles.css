@@ -634,7 +634,7 @@ html[data-kbd] :focus-visible {
   height: 60px;
   visibility: hidden;
   opacity: 0;
-  transition: opacity 200ms ease, transform 300ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 200ms;
+  transition: opacity 200ms ease, visibility 0s linear 200ms;
 }
 
 .plus-today .add-food-btn {
@@ -662,7 +662,14 @@ html[data-kbd] :focus-visible {
 .plus-today:is(.is-due, .is-open) {
   visibility: visible;
   opacity: 1;
-  transition: opacity 200ms ease, transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: opacity 200ms ease;
+}
+
+/* The iPhone's keyboard is up, with a tick of its own: one tick at a time */
+.plus-today.is-away {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease, visibility 0s linear 120ms;
 }
 
 /* The year reaches down to it */
