@@ -6349,12 +6349,14 @@ p.align-more {
   display: none;
 }
 
-/* What is in the meal stands on a tile, apart from the foods to add */
+/* What is in the meal stands on a tile, apart from the foods to add and in the slate of New meal, so that it is not
+   taken for a field */
 #maker-parts:not(:empty) {
+  --text-dim: rgba(255, 255, 255, 0.74);
   margin-bottom: 10px;
   padding: 4px 10px;
   border-radius: var(--radius-button);
-  background: var(--surface-2);
+  background: var(--tag);
 }
 
 #maker-parts .part-panel {
