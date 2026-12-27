@@ -216,6 +216,7 @@ export function mountDayMenu(menu, page, corner, app) {
   let entryAtOpen; // and what was stored for the day then
   let entries = null; // all days, with this one as the menu has set it so far; none of that is stored yet
   let isKnown = null;
+  let isIn = new Set(); // the rows that count as logged: found so, or put in with their plus. A value only set is not
   let touch = null; // the finger on a row: { x, y, name of the ruler it slides, isOff }
   let live = null; // the ruler in view: 'weight', 'calories', 'bed' or 'wake'
   let hasMoved = false; // whether the slide brought another value
@@ -459,13 +460,15 @@ export function mountDayMenu(menu, page, corner, app) {
 
   function renderRow(kind) {
     const row = rowOf(kind);
-    const logged = isLogged(entries[day], kind);
-    row.classList.toggle('is-new', !logged);
+    const isValueSet = isLogged(entries[day], kind);
+    const logged = isValueSet && isIn.has(kind);
+    row.classList.toggle('is-new', !isValueSet);
+    row.classList.toggle('has-plus', !logged);
     if (kind === 'sleep') {
       partOf('bed').innerHTML = clockMarkup(values.bed);
       partOf('wake').innerHTML = clockMarkup(values.wake);
     } else {
-      partOf(kind).textContent = logged || isKnown[kind] || live === kind || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
+      partOf(kind).textContent = isValueSet || isKnown[kind] || live === kind || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
     }
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
@@ -519,9 +522,9 @@ export function mountDayMenu(menu, page, corner, app) {
 
   // Sets the day in the menu, and only there, with a step back
   function change(patch) {
-    const before = entries;
+    const before = [entries, new Set(isIn)];
     entries = upsertEntry(entries, day, patch);
-    undo = () => { entries = before; };
+    undo = () => { [entries, isIn] = before; };
     forgetSaid();
   }
 
@@ -534,6 +537,7 @@ export function mountDayMenu(menu, page, corner, app) {
       return;
     }
     change(patch);
+    if (kind === 'steps') isIn.add(kind); // only ever typed, so it has no plus
     render();
     if (!isSleepMet(before) && isSleepMet(entries[day])) sayGoal();
   }
@@ -649,7 +653,7 @@ export function mountDayMenu(menu, page, corner, app) {
      make room. Tapped again, or as another opens, it closes. */
   function renderPanel() {
     if (!openKind || openKind === 'photos') return;
-    panels[openKind].querySelector('.day-panel-clear').hidden = !isLogged(entries[day], openKind);
+    panels[openKind].querySelector('.day-panel-clear').hidden = !isLogged(entries[day], openKind) || !isIn.has(openKind);
     renderLine();
     if (openKind === 'sleep') strip.show(values.bed, values.wake);
     else if (!isSetting) openRulers[openKind]?.show(openKind, values[openKind], opened[openKind]);
@@ -725,6 +729,7 @@ export function mountDayMenu(menu, page, corner, app) {
         finishPanel();
         hushGoal();
         change({ [FIELDS[kind]]: null });
+        isIn.delete(kind);
         if (kind === 'steps') setOpen(null);
         render();
       });
@@ -742,11 +747,14 @@ export function mountDayMenu(menu, page, corner, app) {
   // What closes as it is tapped must not count as a tap beside the menu
   menu.addEventListener('click', (e) => e.stopPropagation());
 
+  // The row's plus: puts in the value the row shows. The button in the corner stores it with the rest
   function log(kind) {
     ruler.settle();
     rearrange(() => {
       finishPanel();
       keep(kind);
+      if (isLogged(entries[day], kind)) isIn.add(kind);
+      render();
     });
   }
 
@@ -878,6 +886,7 @@ export function mountDayMenu(menu, page, corner, app) {
     undo = null;
     entries = app.entries();
     entryAtOpen = entries[day];
+    if (!patch) isIn = new Set(Object.keys(FIELDS).filter((kind) => isLogged(entryAtOpen, kind)));
     for (const btn of photoBtns) delete btn.dataset.state;
     render();
     opened = { ...values };

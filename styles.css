@@ -1861,7 +1861,7 @@ html[data-kbd] :focus-visible {
 }
 
 /* The plus that logs it needs room beside the two times */
-.day-row[data-kind='sleep'].is-new .day-row-open {
+.day-row[data-kind='sleep'].has-plus .day-row-open {
   padding-right: 8px;
 }
 
