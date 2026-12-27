@@ -2480,7 +2480,7 @@ export function mountFood(app) {
      list, and it lands there. Near the top or bottom the list scrolls. */
   const SCROLL_ZONE = 56; // px from the end of the list where it starts
   const SCROLL_SPEED = 0.6; // px a ms at the very end
-  const NAME_PX = 6; // past its place over a meal's name, a row on the name is in that meal
+  const NAME_PX = 8; // a row whose top is this close over a meal's name, or lower, is in that meal
   const STILL_PX = 4; // a finger that trembles between two places changes nothing
 
   const block = (className, part, height) => {
@@ -2549,7 +2549,7 @@ export function mountFood(app) {
     function measure() {
       place.remove();
       landings = meals.map(({ head, others }) => ({
-        from: head.offsetTop + rowHeight / 2 + NAME_PX,
+        from: head.offsetTop + parseFloat(getComputedStyle(head).paddingTop) - NAME_PX + rowHeight / 2,
         middles: [head, ...others.map(lastOf)].map((el) => el.offsetTop + el.offsetHeight + rowHeight / 2),
       }));
     }
