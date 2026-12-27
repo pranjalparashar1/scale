@@ -6451,6 +6451,11 @@ p.align-more {
   display: none;
 }
 
+/* The amounts found end in one line, beside the plus */
+.maker-more:not(.is-open) .food-amount + .maker-plus {
+  margin-left: 0;
+}
+
 .food-maker[data-open='new'] :is(.meal-part, .maker-more:not(.is-open)) {
   opacity: 0.28;
   pointer-events: none;
