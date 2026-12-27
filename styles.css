@@ -1866,8 +1866,18 @@ html[data-kbd] :focus-visible {
   gap: 10px;
 }
 
+/* The hours slept, under the row's name */
+.day-row-name small {
+  display: block;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The plus that logs it needs room beside the two times */
 .day-row[data-kind='sleep'].has-plus .day-row-open {
+  gap: 6px;
   padding-right: 8px;
 }
 
@@ -1889,8 +1899,8 @@ html[data-kbd] :focus-visible {
   font-size: inherit;
 }
 
-/* The iPhone's own time field over each time of the open row, unseen, so that a tap on the time opens its
-   wheel. Over the row's switch; day-menu.js puts it in its place */
+/* The iPhone's own time field over each half of the row, unseen, so that a tap there brings up its wheel;
+   day-menu.js puts it in its place */
 .day-row-wheel {
   position: absolute;
   top: 0;
@@ -1902,7 +1912,7 @@ html[data-kbd] :focus-visible {
   border: 0;
   opacity: 0;
   font-size: 16px;
-  touch-action: manipulation;
+  touch-action: none;
   -webkit-appearance: none;
   appearance: none;
 }
@@ -1933,6 +1943,7 @@ html[data-kbd] :focus-visible {
   padding-right: 56px;
 }
 
+.day-row.has-plus .day-row-goal,
 .day-row.is-ticked .day-row-goal {
   right: 56px;
 }
@@ -1956,6 +1967,19 @@ html[data-kbd] :focus-visible {
   line-height: 56px;
   white-space: nowrap;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The sun, which turns over to a tick */
+.day-row-goal i {
+  display: grid;
+  color: var(--sun);
+}
+
+.day-row-goal svg {
+  grid-area: 1 / 1;
 }
 
 /* What sets a tapped row, in its place under it */
@@ -1990,13 +2014,6 @@ html[data-kbd] :focus-visible {
   /* The steered switch goes far off to the side; it must never make anything scrollable */
   overflow: clip;
   touch-action: none;
-}
-
-.night-strip canvas {
-  display: block;
-  width: 100%;
-  height: 74px;
-  color: var(--accent); /* the end under a finger */
 }
 
 .day-ruler {
@@ -2064,11 +2081,6 @@ html[data-kbd] :focus-visible {
   transform: scale(0.8);
 }
 
-:root[data-kbd] .night-strip:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .day-panel-foot {
   display: flex;
   height: 44px;
@@ -2120,41 +2132,6 @@ html[data-kbd] :focus-visible {
 
 .day-panel-foot .day-panel-type.is-done {
   color: var(--accent);
-}
-
-/* A word with the iPhone's own time field over it, unseen, so that a tap opens the wheel at once */
-.day-time {
-  position: relative;
-  display: grid;
-  place-content: center;
-  padding: 0 14px 0 16px;
-  white-space: nowrap;
-  color: var(--text-dim);
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.day-time + .day-time {
-  padding-inline: 14px;
-}
-
-.day-time:focus-within {
-  color: var(--accent);
-}
-
-.day-time input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  font-size: 16px;
-  -webkit-appearance: none;
-  appearance: none;
 }
 
 .day-panel-clear {
@@ -2254,17 +2231,20 @@ html[data-kbd] :focus-visible {
     padding-right: 0;
   }
 
-  .day-time,
-  .day-time + .day-time {
-    padding-inline: 10px;
-  }
-
   .day-row[data-kind='sleep'] .day-row-open {
     gap: 6px;
   }
 
+  .day-row[data-kind='sleep'].has-plus .day-row-open {
+    gap: 2px;
+  }
+
   .day-row-time {
-    font-size: 16px;
+    font-size: 15px;
+  }
+
+  .day-row-name small {
+    font-size: 12px;
   }
 }
 
