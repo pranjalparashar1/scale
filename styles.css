@@ -5950,8 +5950,15 @@ p.align-more {
   color: var(--text-dim);
 }
 
-.amount-panel.part-panel {
-  margin: 0 4px 8px;
+.part-panel {
+  margin: 0 4px 10px;
+  scroll-margin: 10px 0 22px;
+}
+
+/* Right under the ruler, so it is clear that it is about this food and not the meal */
+.part-panel .primary-btn {
+  width: 100%;
+  margin-top: 8px;
 }
 
 .part-panel[hidden] {
@@ -6333,7 +6340,10 @@ p.align-more {
 }
 
 #maker-parts .part-panel {
-  margin: 0 -4px 8px;
+  margin: 0 -4px 6px;
+}
+
+#maker-parts .amount-panel {
   background: var(--surface);
 }
 
@@ -6371,7 +6381,7 @@ p.align-more {
   place-items: center end;
   width: 52px;
   height: 44px;
-  margin: -1px -4px -1px 0;
+  margin: -1px -4px -1px auto;
   padding-right: 4px;
 }
 
@@ -6416,6 +6426,33 @@ p.align-more {
   opacity: 0.6;
 }
 
+/* A food that is about to go in: its plus turns into a cross and the others step back */
+.maker-plus .plus-circle {
+  transition: transform 200ms ease;
+}
+
+.maker-more.is-open {
+  color: var(--text);
+}
+
+.maker-more.is-open .plus-circle {
+  transform: rotate(45deg);
+}
+
+.maker-more.is-open .food-amount {
+  display: none;
+}
+
+.food-maker[data-open='new'] :is(.meal-part, .maker-more:not(.is-open)) {
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* Makes and Save meal are for the meal: away while one food is open */
+.food-maker:not([data-open='']) .maker-foot {
+  display: none;
+}
+
 .maker-makes {
   display: flex;
   align-items: center;
@@ -6443,6 +6480,11 @@ p.align-more {
 .maker-foot .primary-btn {
   width: 100%;
   height: 48px;
+}
+
+/* While an amount is typed there is only room for the food itself */
+.is-making.has-lift .food-maker:not([data-open='']) :is(#maker-name, .maker-find) {
+  display: none;
 }
 
 /* Over the keyboard there is room for the foods or for these, not for both */

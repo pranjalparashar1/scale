@@ -14,11 +14,15 @@ export function mealName(log, parts) {
 }
 
 /* The foods in a meal. A tap on one opens the panel for its amount right under it, with Remove beside its name;
-   there is one panel, so one food is open at a time. panel: its element, amount: what mountAmount made of it.
-   show(box, parts, on) puts the foods [[food id, amount], ...] into box. on: { changed(n, amount), removed(n) },
-   which keep them. */
-export function mountParts({ panel, amount, getLog, span, button, badgeFor, shake }) {
+   there is one panel, so one food is open at a time. panel: its element, amount: what mountAmount made of it, keep: the
+   button under the ruler, which closes it.
+   show(box, parts, on) puts the foods [[food id, amount], ...] into box. on: { changed(n, amount), removed(n),
+   added(id, amount) }, which keep them. offer(row, id, amount) opens the same panel under the row of a food that isn't
+   in the meal; the button then says "Add to meal", and nothing else puts it in. opened(kind) is told what is open:
+   'part', 'new' or null. */
+export function mountParts({ panel, amount, keep, getLog, span, button, badgeFor, shake, opened }) {
   let shown = null; // { box, parts, on, open: which is open, or null }
+  let offered = null; // { row, id, a }: the food that isn't in the meal yet
 
   const setTexts = (row, [f, a]) => {
     const food = getFood(getLog(), f);
@@ -52,21 +56,39 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
     shown.box.replaceChildren(...shown.parts.flatMap(buildPart));
     panel.hidden = shown.open === null;
     if (shown.open !== null) amount.open(...shown.parts[shown.open]);
+    setKind();
+  }
+
+  function setKind() {
+    const kind = offered ? 'new' : shown?.open != null ? 'part' : null;
+    keep.textContent = offered ? 'Add to meal' : 'Done';
+    keep.classList.toggle('is-grey', !offered);
+    opened(kind);
   }
 
   // False if what was typed is no amount
   function settle() {
-    if (!shown || shown.open === null) return true;
+    if (!shown || (shown.open === null && !offered)) return true;
     if (amount.take() !== null) return true;
     shake(amount.input);
     return false;
   }
 
   function close() {
-    if (!shown || shown.open === null) return;
+    if (!shown || (shown.open === null && !offered)) return;
     if (panel.contains(document.activeElement)) document.activeElement.blur();
     amount.close();
     shown.open = null;
+    offered?.row.classList.remove('is-open');
+    offered = null;
+  }
+
+  // Away with a food that was offered, which is then not in the meal
+  function dropOffer() {
+    if (!offered) return;
+    close();
+    panel.hidden = true;
+    setKind();
   }
 
   function toggle(n) {
@@ -78,7 +100,30 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
     if (!isOpen) panel.scrollIntoView({ block: 'nearest' });
   }
 
+  keep.addEventListener('click', () => {
+    if (!offered) {
+      toggle(shown.open);
+      return;
+    }
+    if (!settle()) return;
+    const { id, a } = offered;
+    dropOffer();
+    shown.on.added(id, a);
+  });
+
   return {
+    offer(row, id, a) {
+      close();
+      draw();
+      offered = { row, id, a };
+      row.classList.add('is-open');
+      row.after(panel);
+      panel.hidden = false;
+      amount.open(id, a);
+      setKind();
+    },
+    dropOffer,
+    isOffered: (row) => offered !== null && (!row || offered.row === row),
     show(box, parts, on, open = null) {
       close();
       shown = { box, parts, on, open };
@@ -86,6 +131,7 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
     },
     // Told by the panel as its number changes
     changed(a) {
+      if (offered) offered.a = a;
       if (!shown || shown.open === null || shown.parts[shown.open][1] === a) return;
       const n = shown.open;
       shown.parts = shown.parts.map((part, i) => (i === n ? [part[0], a] : part));
@@ -99,6 +145,7 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
       shown.box.replaceChildren();
       shown = null;
       panel.hidden = true;
+      setKind();
     },
   };
 }
@@ -106,7 +153,7 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
 /* The form: a name, the foods, found by searching or picked from the ones you log most, and how many portions they
    make. on: { find(query, max), usual() the foods logged most, amountOf(id), newFood(name), save(id, meal),
    remove(id), cancel() } */
-export function mountMaker({ parts, getLog, span, button, on }) {
+export function mountMaker({ parts, getLog, span, button, reduceMotion, on }) {
   const $ = (id) => document.getElementById(id);
   const ui = {
     view: $('food-maker'),
@@ -157,6 +204,7 @@ export function mountMaker({ parts, getLog, span, button, on }) {
         drawParts();
         drawMore();
       },
+      added: add,
     }, open);
     drawTotals();
   }
@@ -183,7 +231,7 @@ export function mountMaker({ parts, getLog, span, button, on }) {
       const row = document.createElement('div');
       row.className = 'maker-more';
       const plus = button('maker-plus', 'Food For Meal', span('plus-circle', ''));
-      plus.setAttribute('aria-label', `Add ${food.n}`);
+      plus.setAttribute('aria-label', `Set how much ${food.n} to add`);
       row.append(span('food-name', food.n), span('food-amount', isFinding ? formatAmount(food, a) : ''), plus);
       return row;
     }));
@@ -194,15 +242,45 @@ export function mountMaker({ parts, getLog, span, button, on }) {
     drawMore();
   }
 
-  function add(id, a) {
+  // The plus of a food only opens its ruler, right under it; "Add to meal" puts it in. The plus is a cross meanwhile,
+  // and that or the food's name closes it. One found that is in the meal already opens there
+  function offer(n) {
+    const { id, a } = shownMore[n];
+    const row = ui.more.querySelectorAll('.maker-more')[n];
+    if (parts.isOffered(row)) {
+      parts.dropOffer();
+      return;
+    }
     if (!parts.settle()) return;
-    const at = draft.parts.findIndex(([f]) => f === id);
-    if (at < 0) draft.parts = [...draft.parts, [id, a]];
     ui.search.blur();
+    const at = draft.parts.findIndex(([f]) => f === id);
+    if (at < 0) {
+      parts.offer(row, id, a);
+      row.querySelector('.maker-plus').setAttribute('aria-label', 'Close without adding');
+    } else {
+      clearSearch();
+      drawParts(at);
+    }
+    reveal();
+  }
+
+  // The open food whole, with the button under its ruler; if there is no room for both, the button and the ruler
+  function reveal() {
+    const row = ui.list.querySelector('.is-open');
+    if (!row) return;
+    row.scrollIntoView({ block: 'nearest' });
+    row.nextElementSibling.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Seen landing among the meal's foods. One that is there already takes the new amount
+  function add(id, a) {
+    const at = draft.parts.findIndex(([f]) => f === id);
+    draft.parts = at < 0 ? [...draft.parts, [id, a]] : draft.parts.map((part, n) => (n === at ? [id, a] : part));
     clearSearch();
-    drawParts(at < 0 ? draft.parts.length - 1 : at);
-    drawMore();
-    ui.parts.querySelector('.is-open')?.nextElementSibling.scrollIntoView({ block: 'nearest' });
+    drawParts();
+    const row = ui.parts.children[at < 0 ? draft.parts.length - 1 : at];
+    row.scrollIntoView({ block: 'nearest' });
+    if (!reduceMotion()) row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
   }
 
   function step(by) {
@@ -221,19 +299,20 @@ export function mountMaker({ parts, getLog, span, button, on }) {
   }
 
   ui.more.addEventListener('click', (e) => {
-    if (!e.target.closest('button')) return;
-    const { id, a, make } = shownMore[[...ui.more.children].indexOf(e.target.closest('.maker-more'))];
-    if (make) {
-      if (parts.settle()) on.newFood(make);
-    } else if (id) add(id, a);
+    const row = e.target.closest('.maker-more');
+    if (!row || !(e.target.closest('button') || parts.isOffered(row))) return;
+    const n = [...ui.more.querySelectorAll('.maker-more')].indexOf(row);
+    if (!shownMore[n].make) offer(n);
+    else if (parts.settle()) on.newFood(shownMore[n].make);
   });
+  ui.search.addEventListener('focus', parts.dropOffer);
   ui.search.addEventListener('input', drawMore);
   ui.search.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
     // The first food found for "100 rice", as on the Add food screen; any other word is only looked up
     const [first] = shownMore;
-    if (first?.id && parseTyped(ui.search.value.trim()).length === 1) add(first.id, first.a);
+    if (first?.id && parseTyped(ui.search.value.trim()).length === 1) offer(0);
     else ui.search.blur();
   });
   ui.clear.addEventListener('click', () => {
@@ -262,7 +341,8 @@ export function mountMaker({ parts, getLog, span, button, on }) {
     },
     isOpen: () => draft !== null,
     add,
-    drawMore: () => draft && drawMore(),
+    drawMore: () => draft && !parts.isOffered() && drawMore(),
+    reveal,
     // Puts the form away. What was in it if anything was made or changed, else null
     close() {
       if (!draft) return null;
