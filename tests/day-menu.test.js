@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD, RULERS, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay } from '../day-menu.js';
-import { detentRaw, detentValue, dialGain } from '../scale-core.js';
+import { HOLD, RULERS, STEPS_BY, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay } from '../day-menu.js';
+import { detentRaw, detentValue, dialGain, holdTier, stepValue } from '../scale-core.js';
 
 const targets = { sleepTarget: 8 };
 const entries = {
@@ -92,4 +92,20 @@ test('1.206.0: calories are logged as food, so the menu neither shows nor stores
   const day = { weightKg: 70.25, calories: 2045 };
   assert.equal('calories' in readDay({ '2026-01-01': day }, '2026-01-01', targets).values, false);
   assert.deepEqual(patchBetween(day, { ...day, weightKg: 70 }), { weightKg: 70 });
+});
+
+test('1.207.0: held, the steps go up by one at first and reach a day’s thousands within seconds', () => {
+  const { sizes, tiers, min, max } = STEPS_BY;
+  const heldFor = (ms) => {
+    let value = 0;
+    for (let at = 500; at <= ms; at += tiers[holdTier(at, tiers)].everyMs) {
+      const tier = holdTier(at, tiers);
+      value = stepValue(value, 1, sizes[tier], tier > 0, min, max);
+    }
+    return value;
+  };
+  assert.equal(sizes.length, tiers.length);
+  assert.equal(sizes[0], 1);
+  assert.equal(heldFor(1000), 6);
+  assert.deepEqual([3500, 5500].map((ms) => Math.round(heldFor(ms) / 1000)), [1, 10]);
 });
