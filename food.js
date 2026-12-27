@@ -204,7 +204,8 @@ export function mountFood(app) {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
   };
-  const usualAmount = (id, last = lastAmounts(log)) => last[id]?.a ?? getFood(log, id).a;
+  // Of a meal of your own always one portion: the half eaten last time says nothing about today
+  const usualAmount = (id, last = lastAmounts(log)) => (isMeal(getFood(log, id)) ? getFood(log, id).a : last[id]?.a ?? getFood(log, id).a);
   const isOpen = () => app.activeSheet() === 'food';
 
   /* Saving. Every change goes through here: the day's calories follow its foods, the typed part
@@ -900,7 +901,9 @@ export function mountFood(app) {
     const amount = formatAmount(food, shown.a);
     const kcal = foodKcal(food, shown.a);
     const isRich = isHighProtein(food.k * shown.a, food.p * shown.a);
-    const main = button('food-option-main', 'Food To Add', nameOf(food, shown.q ?? ui.search.value), buildBadge(isRich), span('food-amount', amount), span('food-kcal', formatCalories(kcal)));
+    // A meal of your own only says what a portion comes to. How much of it is set once it is open, unless it was typed
+    const hasAmount = !isMeal(food) || Boolean(shown.q);
+    const main = button('food-option-main', 'Food To Add', nameOf(food, shown.q ?? ui.search.value), buildBadge(isRich), hasAmount ? span('food-amount', amount) : '', span('food-kcal', formatCalories(kcal)));
     main.setAttribute('aria-label', `${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
     row.append(main);
     return row;
@@ -1413,7 +1416,8 @@ export function mountFood(app) {
     }
     if (optionTouch.state === 'slide' && optionTouch.slide.move(e.clientX, e.clientY)) {
       const food = getFood(log, optionTouch.shown.id);
-      optionTouch.row.querySelector('.food-amount').textContent = formatAmount(food, optionTouch.slide.amount);
+      const amount = optionTouch.row.querySelector('.food-amount');
+      if (amount) amount.textContent = formatAmount(food, optionTouch.slide.amount);
       optionTouch.row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, optionTouch.slide.amount));
     }
   });

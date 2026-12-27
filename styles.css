@@ -5736,6 +5736,11 @@ p.align-more {
   color: var(--text-dim);
 }
 
+/* A meal of your own has no amount there */
+.food-option :is(.food-name, .protein-badge) + .food-kcal {
+  margin-left: auto;
+}
+
 .food-option .food-kcal {
   flex: none;
   width: calc(51px * var(--type));

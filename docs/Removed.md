@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## The portions of a meal in the list
+
+- **What it was.** Under My meals and in a search, a meal showed how much of it was eaten last, such as "½ portion", with the calories of that much, and opened on that amount.
+- **How it worked.** `usualAmount` in `food.js` took the amount logged last, as it still does for foods.
+- **Why it went.** A meal looked stuck at half a portion. The owner wants to set the portion only once the meal is open. The ruler still rests for a moment at amounts eaten before.
+- **Built in.** #442 (v1.202.0).
+- **Removed in.** #464 (v1.220.0). Last version with it: tag `v1.219.0`.
+
 ## Changing a meal's ingredients while adding it
 
 - **What it was.** An open meal on Add food listed its foods under its portions. A tap on one opened a second ruler under it, with Remove beside its name, to change or leave out that food for this one time.
