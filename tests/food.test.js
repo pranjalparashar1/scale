@@ -6,6 +6,7 @@ import {
   biggestFirst,
   caloriesAfter,
   changeItem,
+  changePart,
   countedAmount,
   describeFood,
   dropMeal,
@@ -410,4 +411,18 @@ test('1.202.0: damaged meals are repaired as they are read', () => {
   assert.equal(log.foods['m:1'].q, 1);
   assert.equal(log.days[DAY][0].r, undefined);
   assert.equal(log.days[DAY][0].k, raw.days[DAY][0].k);
+});
+
+test('1.203.0: one food in a logged meal can be another amount, or gone, and the rest stays', () => {
+  const log = logWith([entry('m:1', 1), entry('egg', 1)], DAY, pancakes());
+  const [meal, egg] = log.days[DAY];
+  const [more, still] = changePart(log, DAY, meal.i, 1, 100).days[DAY];
+  assert.deepEqual(more.r, [['maida', 50], ['milk', 100], ['egg', 0.5]]);
+  assert.equal(more.k, Math.round(50 * 3.64 + 100 * 0.61 + 0.5 * 71.5));
+  assert.equal(more.a, 1);
+  assert.equal(still, egg);
+  const [less] = changePart(log, DAY, meal.i, 0, null).days[DAY];
+  assert.deepEqual(less.r, [['milk', 75], ['egg', 0.5]]);
+  assert.equal(less.k, Math.round(75 * 0.61 + 0.5 * 71.5));
+  assert.deepEqual(log.foods['m:1'].r, [['maida', 200], ['milk', 300], ['egg', 2]], 'the meal itself is as it was');
 });

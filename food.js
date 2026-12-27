@@ -7,6 +7,8 @@ import {
   biggestFirst,
   caloriesAfter,
   changeItem,
+  changePart,
+  changedItem,
   countedAmount,
   describeFood,
   dropMeal,
@@ -41,6 +43,7 @@ import {
   sumItems,
   typedRest,
   usualFoods,
+  withPart,
 } from './food-core.js';
 import { attachDayPicker } from './day-picker.js';
 import { createDial } from './food-dial.js';
@@ -250,7 +253,10 @@ export function mountFood(app) {
     const before = new Map(parts().map(([key, el]) => [key, el.offsetTop - scrolled]));
     update();
     for (const [key, el] of parts()) {
-      const dy = dropped?.ids.has(key) ? dropped.top - el.getBoundingClientRect().top : before.has(key) ? before.get(key) + stage.scrollTop - el.offsetTop : 0;
+      // The foods in a dropped meal come along with it
+      const [owner] = key.split('/');
+      const lead = dropped?.ids.has(owner) ? stage.querySelector(`[data-id="${owner}"]`) : null;
+      const dy = lead ? dropped.top - lead.getBoundingClientRect().top : before.has(key) ? before.get(key) + stage.scrollTop - el.offsetTop : 0;
       if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     }
   }
@@ -325,6 +331,49 @@ export function mountFood(app) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
     return row;
+  }
+
+  /* The foods in a meal of your own, set in a little under its row. Each is touched as a row of its own; its id is
+     the meal's and its place there. */
+  function buildKids(day, item) {
+    return (item.r ?? []).map(([f, a], n) => {
+      const food = getFood(log, f);
+      const kid = document.createElement('button');
+      kid.type = 'button';
+      kid.className = 'food-kid';
+      kid.dataset.part = 'Food In Meal Row';
+      kid.dataset.day = day;
+      kid.dataset.id = `${item.i}/${n}`;
+      kid.append(span('food-name', shortName(food.n)), span('food-amount', formatAmount(food, a)), span('food-kcal', formatCalories(foodKcal(food, a))));
+      kid.setAttribute('aria-label', `${food.n}, ${formatAmount(food, a)}, ${foodKcal(food, a)} kcal, in ${getFood(log, item.f).n}`);
+      if (freshIds.has(item.i) && !app.reduceMotion()) {
+        kid.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+      }
+      return kid;
+    });
+  }
+
+  // A logged food by the id of its row: { item, n } where n is the place of a food in a meal, else null
+  function findLogged(day, id) {
+    const [itemId, n] = id.split('/');
+    const item = itemsOn(day).find((entry) => entry.i === itemId);
+    return { item, n: n === undefined ? null : Number(n) };
+  }
+
+  const kidsOf = (id) => [...ui.list.querySelectorAll('.food-kid')].filter((kid) => kid.dataset.id.startsWith(`${id}/`));
+  const blockOf = (row) => [row, ...kidsOf(row.dataset.id)];
+
+  // Shows a logged food with another amount than it is stored with, while a finger or the keyboard sets it
+  function showLive(item) {
+    const row = ui.list.querySelector(`.food-row[data-id="${item.i}"]`);
+    if (!row) return;
+    row.querySelector('.food-amount').textContent = formatAmount(getFood(log, item.f), item.a);
+    row.querySelector('.food-kcal').textContent = formatCalories(item.k);
+    kidsOf(item.i).forEach((kid, n) => {
+      const [f, a] = item.r[n];
+      kid.querySelector('.food-amount').textContent = formatAmount(getFood(log, f), a);
+      kid.querySelector('.food-kcal').textContent = formatCalories(foodKcal(getFood(log, f), a));
+    });
   }
 
   const formatSum = (kcal, protein) => `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein`;
@@ -452,7 +501,7 @@ export function mountFood(app) {
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
     ui.top.classList.toggle('has-food', items.length > 0);
     const names = namesOn(items);
-    const rows = (list) => list.map((item) => buildRow(day, item, names.get(getFood(log, item.f).n)));
+    const rows = (list) => list.flatMap((item) => [buildRow(day, item, names.get(getFood(log, item.f).n)), ...buildKids(day, item)]);
     mealHeads = [];
     const group = (key, name, list) => {
       const head = buildMealHead(key, name, list);
@@ -1701,19 +1750,28 @@ export function mountFood(app) {
   /* One logged food, opened where it stands in the list: its row makes way for the food in large, with its
      amount, its meal and a bin. Done keeps what was changed, and a tap anywhere else leaves it as it was. Only
      the rows' transforms move: they glide to where they end up (see glide). */
-  let opened = null; // { day, item, meal }
+  let opened = null; // { day, item, meal, n: the place of a food in a meal, else null, id of its row }
   let listHome = null; // { from, to }: how far the foods were scrolled before the open one needed room, and after
   const openAmount = mountAmount('open', () => finishOpened(), (food, amount) => {
     const { day, item } = opened;
-    // An amount left as it was keeps the values it was logged with
-    const [k, p] = amount === item.a ? [item.k, item.p] : [foodKcal(food, amount), foodProtein(food, amount)];
+    const next = openedItem(amount);
+    const { k, p } = next;
     const eaten = (app.persisted.entries[day]?.calories ?? 0) - item.k + k;
     renderNumber(day, eaten, true);
     renderSum(eaten, sumItems(itemsOn(day)).protein - item.p + p);
     const own = mealHeads.find(({ items }) => items.some(({ i }) => i === item.i));
     if (own) renderMealSum(own.head, own.items.map((other) => (other.i === item.i ? { ...other, k, p } : other)));
-    return k;
+    if (item.r && amount > 0) showLive(next);
+    return opened.n === null ? k : foodKcal(food, amount);
   });
+
+  // The food that is open, or the meal it is in, with that amount. One left as it was keeps the values it was logged with
+  function openedItem(a) {
+    const { item, n } = opened;
+    if (n === null) return changedItem(log, item, { a });
+    return a === item.r[n][1] ? item : withPart(log, item, n, a);
+  }
+
   const mealMenu = app.attachDropdown(ui.openMeal, {
     name: 'Meal',
     labelFor: (value) => MEALS[value],
@@ -1734,7 +1792,7 @@ export function mountFood(app) {
       goHome();
       return;
     }
-    const row = [...ui.list.querySelectorAll('.food-row')].find((el) => el.dataset.id === opened.item.i);
+    const row = [...ui.list.querySelectorAll('[data-id]')].find((el) => el.dataset.id === opened.id);
     if (!row || row.dataset.day !== opened.day) {
       openAmount.close();
       opened = null;
@@ -1744,6 +1802,7 @@ export function mountFood(app) {
     }
     row.after(ui.openFood);
     row.hidden = true;
+    for (const el of blockOf(ui.list.querySelector(`[data-id="${opened.item.i}"]`))) el.classList.add('is-of-open');
   }
 
   // Makes room for the open food: the foods move by dy, and remember where they were
@@ -1764,17 +1823,19 @@ export function mountFood(app) {
   }
 
   function openFood(day, itemId) {
-    const item = itemsOn(day).find((entry) => entry.i === itemId);
+    const { item, n } = findLogged(day, itemId);
     const row = ui.list.querySelector(`[data-id="${itemId}"]`);
     if (!item || !row || opened) return;
     app.hideToast();
     const hadFocus = document.activeElement === row;
-    opened = { day, item, meal: item.m };
+    opened = { day, item, meal: item.m, n, id: itemId };
+    const [f, a] = n === null ? [item.f, item.a] : item.r[n];
     ui.openName.textContent = row.querySelector('.food-name').textContent;
-    if (isHighProtein(item.k, item.p)) ui.openName.append(' ', buildBadge(true));
+    ui.openFood.classList.toggle('is-kid', n !== null); // it goes to another meal only with the rest of its own
+    if (n === null && isHighProtein(item.k, item.p)) ui.openName.append(' ', buildBadge(true));
     mealMenu.show(String(item.m));
     glide(placeOpened);
-    openAmount.open(item.f, item.a);
+    openAmount.open(f, a);
     // A food near the bottom comes up far enough to be seen whole
     const under = ui.openFood.getBoundingClientRect().bottom + 20 - ui.stage.getBoundingClientRect().bottom;
     if (under > 0) moveList(under, app.reduceMotion() ? 'auto' : 'smooth');
@@ -1790,13 +1851,13 @@ export function mountFood(app) {
       app.shake(openAmount.input);
       return;
     }
-    const { day, item, meal } = opened;
-    shutOpened(() => saveItem(day, item, { a: amount, m: meal }));
+    const { day, item, meal, n } = opened;
+    shutOpened(() => (n === null ? saveItem(day, item, { a: amount, m: meal }) : savePart(day, item, n, amount)));
   }
 
   function shutOpened(then = () => {}) {
     if (!opened) return;
-    const { item } = opened;
+    const { id } = opened;
     const hadFocus = ui.openFood.contains(document.activeElement);
     if (hadFocus) document.activeElement.blur();
     mealMenu.close();
@@ -1804,14 +1865,14 @@ export function mountFood(app) {
     opened = null;
     then(); // a change draws the list again, with the row back in it
     if (!ui.openFood.hidden) glide(redraw);
-    if (hadFocus && document.documentElement.dataset.kbd) ui.list.querySelector(`[data-id="${item.i}"]`)?.focus({ preventScroll: true });
+    if (hadFocus && document.documentElement.dataset.kbd) ui.list.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
     app.settle();
   }
 
   ui.openDone.addEventListener('click', finishOpened);
   ui.openDelete.addEventListener('click', () => {
-    const { day, item } = opened;
-    shutOpened(() => deleteItems(day, [item]));
+    const { day, item, n } = opened;
+    shutOpened(() => (n === null ? deleteItems(day, [item]) : deletePart(day, item, n)));
   });
   // While typing, the food stands right under the heading, clear of any keyboard. A frame later, as the tap
   // that began it must still end on the field it landed on
@@ -1877,6 +1938,23 @@ export function mountFood(app) {
       ? `${food.n} moved to ${MEALS[m].toLowerCase()}`
       : `${food.n} changed to ${formatAmount(food, a)}`;
     change(day, changeItem(log, day, item.i, { a, m }), message, dropped);
+  }
+
+  function savePart(day, item, n, a) {
+    const [f, was] = item.r[n];
+    if (a === was || app.guard('Change food')) return;
+    const food = getFood(log, f);
+    change(day, changePart(log, day, item.i, n, a), `${food.n} changed to ${formatAmount(food, a)}`);
+  }
+
+  // Without its last food nothing is left of the meal
+  function deletePart(day, item, n) {
+    if (item.r.length === 1) {
+      deleteItems(day, [item]);
+      return;
+    }
+    if (app.guard('Delete food')) return;
+    change(day, changePart(log, day, item.i, n, null), `${getFood(log, item.r[n][0]).n} deleted`);
   }
 
   /* The barcode of a packet. The camera and the reader are in food-scan.js, loaded when first used. */
@@ -2138,7 +2216,7 @@ export function mountFood(app) {
   ui.cancel.addEventListener('click', stopPicking);
   // A tap on anything that isn't a food, its bar or a menu is a tap beside them, and lets go of them
   ui.pages.addEventListener('click', (e) => {
-    if (picking && !e.target.closest('.food-row[data-id], .pick-bar, .drop')) stopPicking();
+    if (picking && !e.target.closest('.food-row[data-id], .food-kid, .pick-bar, .drop')) stopPicking();
   });
 
   function stopPicking() {
@@ -2203,12 +2281,13 @@ export function mountFood(app) {
   });
 
   function onRowClick(e) {
-    const row = e.target.closest('.food-row');
+    const row = e.target.closest('.food-row, .food-kid');
     if (!row) return;
     if (picking) {
       const ids = new Set(picking.ids);
-      if (!ids.delete(row.dataset.id)) ids.add(row.dataset.id);
-      if (row.dataset.id) pick(ids);
+      const id = row.dataset.id?.split('/')[0];
+      if (!ids.delete(id)) ids.add(id);
+      if (id) pick(ids);
     } else if (row.dataset.typed) {
       app.openCalories(row.dataset.typed);
     } else {
@@ -2218,7 +2297,7 @@ export function mountFood(app) {
 
   /* The same row by finger: hold its amount or kcal and slide, pull it left for its Delete
      button, or hold the rest of it and drop it into another meal (food-rows.js). */
-  const itemOf = (row) => itemsOn(row.dataset.day).find((item) => item.i === row.dataset.id);
+  const itemOf = (row) => findLogged(row.dataset.day, row.dataset.id).item;
 
   /* While foods are carried, the list is by meal whatever the view, and every meal has its name, with an
      empty spot under it if it has no food. The others make room where the carried row is, as in an iPhone
@@ -2242,14 +2321,16 @@ export function mountFood(app) {
     const carried = items.filter((item) => ids.has(item.i));
     const rows = new Map([...ui.list.querySelectorAll('.food-row[data-id]')].map((row) => [row.dataset.id, row]));
     const typed = ui.list.querySelector('.is-typed');
-    const rowHeight = held.offsetHeight;
-    const place = block('food-place', 'Food Place', away.reduce((sum, row) => sum + row.offsetHeight, 0));
+    const heightOf = (row) => blockOf(row).reduce((sum, el) => sum + el.offsetHeight, 0);
+    const lastOf = (item) => blockOf(rows.get(item.i)).at(-1);
+    const rowHeight = heightOf(held);
+    const place = block('food-place', 'Food Place', away.reduce((sum, row) => sum + heightOf(row), 0));
     const meals = MEALS.map((name, m) => {
       const others = items.filter((item) => item.m === m && !ids.has(item.i));
       return {
         head: ui.list.querySelector(`[data-meal="m${m}"]`) ?? buildMealHead(`m${m}`, name, []),
         others,
-        spot: others.length === 0 ? block('food-spot', 'Empty Meal Spot', rowHeight) : null,
+        spot: others.length === 0 ? block('food-spot', 'Empty Meal Spot', held.offsetHeight) : null,
       };
     });
     // Where they came from: in the held food's meal, after the foods logged before it
@@ -2278,7 +2359,7 @@ export function mountFood(app) {
 
     function putPlace({ m, n }) {
       const { head, others } = meals[m];
-      (n === 0 ? head : rows.get(others[n - 1].i)).after(place);
+      (n === 0 ? head : lastOf(others[n - 1])).after(place);
       meals.forEach((meal, i) => {
         meal.head.classList.toggle('is-over', i === m);
         renderMealSum(meal.head, i === m ? [...meal.others, ...carried] : meal.others);
@@ -2293,7 +2374,7 @@ export function mountFood(app) {
       place.remove();
       landings = meals.map(({ head, others }) => ({
         from: head.offsetTop + rowHeight / 2 + NAME_PX,
-        middles: [head, ...others.map((item) => rows.get(item.i))].map((el) => el.offsetTop + el.offsetHeight + rowHeight / 2),
+        middles: [head, ...others.map(lastOf)].map((el) => el.offsetTop + el.offsetHeight + rowHeight / 2),
       }));
     }
 
@@ -2331,12 +2412,12 @@ export function mountFood(app) {
     const seenAt = held.offsetTop - ui.stage.scrollTop;
     const isScrolled = ui.stage.scrollTop > 0;
     settle(() => {
-      away.forEach((row) => row.classList.add('is-away'));
+      away.flatMap(blockOf).forEach((row) => row.classList.add('is-away'));
       const heads = meals.map(({ head }) => head);
       // The carried rows stay where they are in the document: a touch ends when its row is taken out of it
       for (const el of [...ui.list.children]) if (el.matches('.food-meal') && !heads.includes(el)) el.remove();
       ui.list.append(
-        ...meals.flatMap(({ head, others, spot }) => [head, ...others.map((item) => rows.get(item.i)), ...(spot ? [spot] : [])]),
+        ...meals.flatMap(({ head, others, spot }) => [head, ...others.flatMap((item) => blockOf(rows.get(item.i))), ...(spot ? [spot] : [])]),
         ...(typed ? [typed] : []),
         daySum,
       );
@@ -2368,22 +2449,25 @@ export function mountFood(app) {
 
   const rowTouch = attachRowTouch(ui.list, {
     canMove: (row) => Boolean(row.dataset.id) && !opened,
+    mealOf: (row) => ui.list.querySelector(`.food-row[data-id="${row.dataset.id.split('/')[0]}"]`),
+    block: blockOf,
     claimed: app.clearPress,
     amount(row) {
-      const item = itemOf(row);
+      const { item, n } = findLogged(row.dataset.day, row.dataset.id);
+      const [f, a] = n === null ? [item.f, item.a] : item.r[n];
       let slide;
       return {
-        start: (x, y) => { slide = openSlide(item.f, item.a, row, x, y); },
+        start: (x, y) => { slide = openSlide(f, a, row, x, y); },
         move(x, y) {
-          if (!slide.move(x, y)) return;
-          const food = getFood(log, item.f);
-          row.querySelector('.food-amount').textContent = formatAmount(food, slide.amount);
-          row.querySelector('.food-kcal').textContent = formatCalories(foodKcal(food, slide.amount));
+          if (slide.move(x, y)) showLive(n === null ? changedItem(log, item, { a: slide.amount }) : withPart(log, item, n, slide.amount));
         },
         end(isKept) {
           slide.close();
-          if (isKept && !slide.hasMoved) onSlowTap(() => openFood(row.dataset.day, item.i));
-          else if (isKept && !slide.isOut && itemOf(row)) saveItem(row.dataset.day, item, { a: slide.amount });
+          if (isKept && !slide.hasMoved) onSlowTap(() => openFood(row.dataset.day, row.dataset.id));
+          else if (isKept && !slide.isOut && itemOf(row)) {
+            if (n === null) saveItem(row.dataset.day, item, { a: slide.amount });
+            else savePart(row.dataset.day, item, n, slide.amount);
+          }
           else redraw();
         },
       };
@@ -2400,10 +2484,15 @@ export function mountFood(app) {
     },
     picked: () => picking?.ids ?? null,
     pick,
-    name: (row) => getFood(log, itemOf(row).f).n,
+    name(row) {
+      const { item, n } = findLogged(row.dataset.day, row.dataset.id);
+      return getFood(log, n === null ? item.f : item.r[n][0]).n;
+    },
     deleted(row) {
-      const item = itemOf(row);
-      if (item) deleteItems(row.dataset.day, [item]);
+      const { item, n } = findLogged(row.dataset.day, row.dataset.id);
+      if (!item) return;
+      if (n === null) deleteItems(row.dataset.day, [item]);
+      else deletePart(row.dataset.day, item, n);
     },
     // After a swipe or a run down the circles the next tap can come at once, and only a mouse still clicks
     ended(isTapNext) {
