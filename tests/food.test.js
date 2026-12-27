@@ -8,13 +8,18 @@ import {
   changeItem,
   countedAmount,
   describeFood,
+  dropMeal,
   emptyFoodLog,
   fillFoodCalories,
   formatAmount,
+  formatPortions,
   getFood,
   groupByMeal,
   groupByTime,
+  ownMeals,
   pairMeals,
+  partsOf,
+  plainFractions,
   hasPhrase,
   litParts,
   isAway,
@@ -26,6 +31,7 @@ import {
   placeItems,
   proteinRating,
   putFood,
+  putMeal,
   removeItem,
   sanitizeFoodLog,
   rankFoods,
@@ -342,4 +348,66 @@ test('a carried food lands right where it was let go', () => {
   assert.equal(put(['d'], 2, null), 'Bace Lb Dd'); // a meal without food
   assert.equal(put(['a', 'd'], 1, 'b'), 'Bce Lbad');
   assert.equal(placeItems(log, '2026-01-05', ['c'], 0, 'a'), log); // where it was
+});
+
+const pancakes = (log = emptyFoodLog()) => putMeal(log, 'm:1', { name: 'Pancakes', parts: [['maida', 200], ['milk', 300], ['egg', 2]], portions: 4 });
+
+test('1.202.0: a meal of your own counts in portions and keeps the foods in it', () => {
+  const log = pancakes();
+  const meal = getFood(log, 'm:1');
+  assert.deepEqual([meal.u, meal.q, meal.s], ['portion', 4, 0.25]);
+  assert.ok(Math.abs(meal.k * 4 - (200 * 3.64 + 300 * 0.61 + 2 * 71.5)) < 0.001);
+  assert.ok(log.foods.maida && log.foods.milk && log.foods.egg, 'with the foods it needs');
+  assert.deepEqual(partsOf(meal, 0.5), [['maida', 25], ['milk', 37.5], ['egg', 0.25]]);
+  assert.deepEqual(sanitizeFoodLog(JSON.parse(JSON.stringify(log))), log, 'the same after saving');
+});
+
+test('1.202.0: portions are said as people say them', () => {
+  const meal = getFood(pancakes(), 'm:1');
+  assert.deepEqual([0.25, 1 / 3, 0.33, 0.5, 1, 1.5, 2, 1.1].map((a) => formatAmount(meal, a)), ['¼ portion', '⅓ portion', '⅓ portion', '½ portion', '1 portion', '1½ portions', '2 portions', '1.1 portions']);
+  assert.equal(formatPortions(2.75), '2¾');
+  assert.deepEqual(['½', '1¼', '0.5', '12', ''].map(plainFractions), ['0.5', '1.25', '0.5', '12', '']);
+});
+
+test('1.202.0: a logged meal keeps its own foods, whatever happens to the meal later', () => {
+  let log = logWith([entry('m:1', 0.5), { ...entry('m:1', 1), r: [['maida', 50], ['milk', 100]] }], DAY, pancakes());
+  const [half, changed] = log.days[DAY];
+  assert.deepEqual(half.r, [['maida', 25], ['milk', 37.5], ['egg', 0.25]]);
+  assert.equal(half.k, Math.round(25 * 3.64 + 37.5 * 0.61 + 0.25 * 71.5));
+  assert.equal(changed.k, Math.round(50 * 3.64 + 100 * 0.61));
+  // Another meal under the same name, and then none
+  log = dropMeal(putMeal(log, 'm:1', { name: 'Pancakes', parts: [['oil', 500]], portions: 1 }), 'm:1');
+  assert.deepEqual(log.days[DAY], [half, changed]);
+  assert.deepEqual(sanitizeFoodLog(JSON.parse(JSON.stringify(log))), log);
+  // More of it is more of what was in it that day
+  const [twice] = changeItem(log, DAY, half.i, { a: 1 }).days[DAY];
+  assert.deepEqual(twice.r, [['maida', 50], ['milk', 75], ['egg', 0.5]]);
+  assert.equal(twice.k, Math.round(50 * 3.64 + 75 * 0.61 + 0.5 * 71.5));
+  assert.deepEqual(changeItem(log, DAY, half.i, { m: 2 }).days[DAY][0], { ...half, m: 2 });
+});
+
+test('1.202.0: your meals have a list of their own, one just made first, and a deleted one is nowhere', () => {
+  let log = putMeal(pancakes(), 'm:2', { name: 'Porridge', parts: [['oats', 50]], portions: 1 });
+  log = logWith([entry('m:2', 1), entry('egg', 2)], '2026-12-19', log);
+  log = logWith([entry('m:1', 1)], DAY, log);
+  assert.deepEqual(ownMeals(log), ['m:1', 'm:2']);
+  assert.deepEqual(ownMeals(putMeal(log, 'm:3', { name: 'Toast', parts: [['bread', 50]], portions: 1 })), ['m:3', 'm:1', 'm:2']);
+  assert.deepEqual(usualFoods(log, 0), ['egg']);
+  assert.equal(searchFoods(log, 'pancakes')[0], 'm:1');
+  const without = dropMeal(log, 'm:1');
+  assert.deepEqual(ownMeals(without), ['m:2']);
+  assert.equal(searchFoods(without, 'pancakes').includes('m:1'), false);
+  assert.equal(getFood(without, 'm:1').n, 'Pancakes', 'the days it is on still name it');
+});
+
+test('1.202.0: damaged meals are repaired as they are read', () => {
+  const raw = JSON.parse(JSON.stringify(logWith([entry('m:1', 1)], DAY, pancakes())));
+  raw.foods['m:1'].r.push(['gone', 5], ['egg', -1], ['m:1', 1], 'x');
+  raw.foods['m:1'].q = 0;
+  raw.days[DAY][0].r = [['gone', 1]];
+  const log = sanitizeFoodLog(raw);
+  assert.deepEqual(log.foods['m:1'].r, [['maida', 200], ['milk', 300], ['egg', 2]]);
+  assert.equal(log.foods['m:1'].q, 1);
+  assert.equal(log.days[DAY][0].r, undefined);
+  assert.equal(log.days[DAY][0].k, raw.days[DAY][0].k);
 });
