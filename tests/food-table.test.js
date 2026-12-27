@@ -56,7 +56,7 @@ test('opening the tables tries again after it fails', async () => {
 
 test('the tables that ship can be read: names, sane values, no barcode twice', () => {
   const text = (name) => readFileSync(new URL(`../food-data/${name}.txt`, import.meta.url), 'utf8');
-  const shipped = openTables(text('usda-1'), text('packets-2'));
+  const shipped = openTables(text('usda-2'), text('packets-2'));
   assert.ok(shipped.usda.lines.length > 12000 && shipped.packets.lines.length > 15000);
   assert.equal(shipped.usda.lines.length, shipped.usda.folded.length);
   assert.equal(shipped.packets.lines.length, shipped.packets.folded.length);
@@ -91,4 +91,14 @@ test('a food whose other name only begins with the word comes after the tablesâ€
   assert.equal(names('chaw')[0], 'Rice, raw'); // chawal, still being typed
   assert.equal(names('chaw').at(-1), 'Chawla biscuits');
   assert.equal(findFoods(log, null, 'egg', 1)[0], 'egg');
+});
+
+test('1.222.2: a food found starts at a usual amount, not at the first portion USDA lists', () => {
+  const read = (name) => readFileSync(new URL(`../food-data/${name}.txt`, import.meta.url), 'utf8');
+  const shipped = openTables(read('usda-2'), '');
+  const find = (name) => searchTables(shipped, name, 3).find(({ food }) => food.n === name).food;
+  // They were 15 g (an inch), 2 g (a chip), 1.2 g (a nut) and 1,600 g (a whole pie)
+  assert.deepEqual(['Banana, raw', 'Banana chips', 'Almonds, unsalted', 'Pie, custard'].map((name) => find(name).a), [126, 40, 28, 150]);
+  // "3 slices" still means three of them
+  assert.deepEqual([find('Banana chips').w, find('Banana chips').o], [2, 'slice']);
 });
