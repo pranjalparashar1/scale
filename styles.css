@@ -388,6 +388,8 @@ html[data-kbd] :focus-visible {
    a little nearer, because its rows and icons bring the rest themselves: 2 px here, 8 on the foods, where a
    lifted row shows past its text */
 .cal-page {
+  --plus-bottom: max(20px, env(safe-area-inset-bottom));
+  --week: 43px; /* a row of days with the gap over it */
   --edge-left: max(14px, env(safe-area-inset-left));
   --edge-right: max(14px, env(safe-area-inset-right));
 }
@@ -598,7 +600,40 @@ html[data-kbd] :focus-visible {
   flex-direction: column;
   gap: 4px;
   min-height: 0;
-  padding-bottom: max(34px, env(safe-area-inset-bottom));
+  /* The fifth week ends 6 px over the plus in the corner. The sixth, under it, only ever has a Monday and
+     a Tuesday, far to its left. The room is there without the plus too, so the page never changes height */
+  padding-bottom: calc(var(--plus-bottom) + 66px - var(--week));
+}
+
+/* The plus that logs today, until its weight and sleep are in: in the corner, just where the plus of the
+   foods stands on the next page */
+.plus-today {
+  position: absolute;
+  right: calc(max(8px, env(safe-area-inset-right)) + 8px);
+  bottom: var(--plus-bottom);
+  z-index: 3;
+  width: 60px;
+  height: 60px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 200ms ease, visibility 0s linear 200ms;
+}
+
+.plus-today .add-food-btn {
+  margin: 0;
+}
+
+/* It stays for as long as its menu is open, and then goes if all is in */
+.plus-today:is(.is-due, :has(.is-lifted)) {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 200ms ease;
+}
+
+/* The year reaches down to it */
+.home-panels:has(.is-year) + .plus-today {
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* Panels */
@@ -1494,35 +1529,6 @@ html[data-kbd] :focus-visible {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
 }
 
-/* Today, until its weight and sleep are in: the plus of the foods in place of its number, a circle as
-   large as the day allows (on a low screen a day is wider than it is high) */
-.cal-cell.is-due {
-  background: none;
-  box-shadow: none;
-}
-
-.cal-cell.is-due .cal-day-num {
-  position: relative;
-  height: calc(100% + 2px); /* over the day's own clear border */
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  background: var(--plus);
-  font-size: 0;
-}
-
-.cal-cell.is-due .cal-day-num::before,
-.cal-cell.is-due .cal-day-num::after {
-  content: '';
-  position: absolute;
-  inset: 45% 29%;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-.cal-cell.is-due .cal-day-num::after {
-  transform: rotate(90deg);
-}
-
 /* Spotlight: while a day is picked, every other day dims and the picked one keeps a thin white ring */
 .calendar-grid.is-spotlit .cal-cell:not(.is-selected) {
   opacity: 0.3;
@@ -1534,14 +1540,6 @@ html[data-kbd] :focus-visible {
 
 .cal-cell.is-selected {
   box-shadow: inset 0 0 0 1.5px #ffffff, inset 0 0 0 3px var(--surface);
-}
-
-.cal-cell.is-due.is-selected {
-  box-shadow: none;
-}
-
-.cal-cell.is-due.is-selected .cal-day-num {
-  box-shadow: inset 0 0 0 1.5px #ffffff;
 }
 
 /* The old tile during the ripple of a new view: its colour and its day number in the number's
@@ -3125,6 +3123,11 @@ body {
     min-height: 90px;
   }
 
+  .cal-page {
+    --day-height: clamp(22px, calc((100dvh - 456px) / 6), 38px);
+    --week: calc(var(--day-height) + 4px);
+  }
+
   /* Here the days are as wide as their columns */
   .calendar-panel {
     --day-columns: repeat(7, minmax(0, 1fr));
@@ -3142,7 +3145,7 @@ body {
 
   .cal-cell {
     max-width: none;
-    height: clamp(22px, calc((100dvh - 456px) / 6), 38px);
+    height: var(--day-height);
     aspect-ratio: auto;
   }
 }
@@ -3151,6 +3154,10 @@ body {
 @media (orientation: landscape) and (max-height: 500px) {
   .app-shell {
     max-width: 900px;
+  }
+
+  .cal-page {
+    --week: 38px;
   }
 
   .home-panels {
