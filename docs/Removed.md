@@ -8,7 +8,7 @@ What was taken out of Scale, so that it can be found and brought back. No code i
 - **How it worked.** Each row was one button, and `onRowClick` in `food.js` opened whichever was tapped.
 - **Why it went.** The owner keeps the name free for a later feature, where a tap shows what a food is made of. The amount alone opens the slider.
 - **Built in.** #125 (v1.44.0); since v1.133.0 the food opens in its row.
-- **Removed in.** The pull request of v1.228.0. Last version with it: tag `v1.227.0`.
+- **Removed in.** #481 (v1.228.0). Last version with it: tag `v1.227.0`.
 
 ## The portions of a meal in the list
 

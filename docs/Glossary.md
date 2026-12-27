@@ -101,7 +101,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Sum | At the right edge of a meal's name, or of a sitting's time in By time: the protein and kcal of its foods, as "P: 33 g" and "C: 690 kcal" | `.food-meal-sum` built in `food.js` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
 | Food Row | One logged food: name, amount and kcal; a tap on its Food Row Amount opens it, one on its name does nothing, holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped anywhere in any meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
-| Food In Meal Row | A food in a meal of your own, set in a little under the meal's Food Row, with its own amount and kcal; opened, slid and deleted like a Food Row, but lifted and picked only with its meal | `.food-kid` built in `food.js` |
+| Meal Arrow | Beside the name of a meal of your own in the day, in one line with those of the others; shows or hides its Food In Meal Rows | `.food-fold` built in `food.js` |
+| Food In Meal Row | A food in a meal of your own, there only once the Meal Arrow is tapped, set in a little under the meal's Food Row, with its own amount and kcal; opened, slid and deleted like a Food Row, but lifted and picked only with its meal | `.food-kid` built in `food.js` |
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Amount | The amount of a Food Row or a Food In Meal Row; tapping it opens that food in its place (Open Food) | `.food-amount` built by `buildAmount` in `food.js` |
 | Food Circle | At the left of each Food Row while foods are picked, yellow with a tick once it is | `.food-pick` built in `food.js` |
