@@ -4626,7 +4626,7 @@ p.align-more {
 
 /* What the foods come to, under the last one */
 .food-sum {
-  margin-top: 14px;
+  margin-top: 26px;
   font-size: calc(14px * var(--type));
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
@@ -4917,7 +4917,8 @@ p.align-more {
   flex-wrap: wrap;
   justify-content: space-between;
   column-gap: 10px;
-  padding: 14px 0 2px;
+  /* The room over it tells the meals apart, with no line or color (the owner) */
+  padding: 30px 0 2px;
   font-size: calc(13px * var(--type));
   line-height: calc(18px * var(--type));
   color: var(--text-muted);
