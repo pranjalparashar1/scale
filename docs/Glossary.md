@@ -69,6 +69,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Steps Buttons | Minus and plus on the left and right of the number under the open Steps row, one tile: a tap is one step, held they run faster and faster | `.step-pair` in `index.html` |
 | Day Menu Steps Number | The day's steps between the minus and the plus once the keyboard is away; a tap brings it back | `.step-number` in `index.html` |
 | Day Menu Steps Input | The day's steps between the minus and the plus while they are typed | `.day-typed` in `index.html` |
+| Day Menu Time | The iPhone's own time field, unseen over the bedtime and the waking time in the open Sleep row; a tap opens its wheel | `.day-row-wheel` in `index.html`, `placeWheels` in `day-menu.js` |
 | Day Menu Time Input | The iPhone's own time field, unseen over "Set bedtime" and "Set wake-up" in the open Sleep row; a tap opens its wheel | `.day-time` in `index.html` |
 | Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
