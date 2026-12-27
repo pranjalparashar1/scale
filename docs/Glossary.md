@@ -126,7 +126,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Tab | One meal in the Meal Switcher or the Meal Icon Switcher | `.seg-btn` in `index.html` |
 | Foods Or Meals Switcher | On the Add Food Screen: Foods, or your own meals, in the list under it | `#food-tabs` in `index.html` |
 | Foods Or Meals Tab | One half of it: Foods or My meals | `.seg-btn` in `#food-tabs` in `index.html` |
-| New Meal Row | The last line of My meals, with a plus on a gray circle: opens the Meal Maker | `.food-option.is-new` built in `food.js` |
+| New Meal Button | A slate tag with a plus, under the calories of My meals: opens the Meal Maker | `.new-meal-btn` built in `food.js` |
 | Edit Meal Button | Across from the name of a meal of your own while it is added: opens it in the Meal Maker | `#set-edit-btn` in `index.html` |
 | View Ingredients Button | Under the ruler of an open meal of your own: shows its Ingredients or hides them | `#set-inside-btn` in `index.html` |
 | Ingredients | The foods in the portions set on the ruler, only to look at | `#set-parts` in `index.html` |
@@ -314,4 +314,4 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Version Footer | App version label inside Settings | `#settings-version` in `index.html` |
 
 ## Colour roles
-`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--ok-dark`, `--over`, `--over-dark`, `--over-mid`, `--sleep`
+`--bg`, `--surface`, `--surface-2`, `--surface-3`, `--text`, `--text-dim`, `--text-muted`, `--border`, `--border-strong`, `--accent`, `--accent-text`, `--ok`, `--ok-dark`, `--over`, `--over-dark`, `--over-mid`, `--sleep`, `--tag`

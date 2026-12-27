@@ -888,7 +888,7 @@ export function mountFood(app) {
     }
     if (shown.isNewMeal) {
       row.classList.add('is-new');
-      row.append(button('food-option-main', 'New Meal Row', span('food-name', 'New meal'), span('plus-circle', '')));
+      row.append(button('new-meal-btn', 'New Meal Button', 'New meal'));
       return row;
     }
     if (!shown.id) {

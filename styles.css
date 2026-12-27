@@ -38,6 +38,8 @@
   --steps-4: #547076;
   --steps-5: #b6bfc1;
   --sun: #ffc233;
+  /* The tag New meal: Wada's Slate Color */
+  --tag: #34454c;
   --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
   /* Of every large number. Any tighter and the 7s of 776 run together */
   --number-spacing: -0.02em;
@@ -6381,8 +6383,32 @@ p.align-more {
     var(--surface-3);
 }
 
-.food-option:has(.plus-circle) .food-name {
-  color: var(--text);
+/* Not one of the meals over it: a tag that ends where their calories end. Its slate is Wada's Slate Color, which
+   his combination 253 sets beside Lemon Yellow */
+.new-meal-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 10px 4px 0 auto;
+  padding: 0 16px 0 14px;
+  border-radius: var(--radius-button);
+  background: var(--tag);
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 650;
+}
+
+.new-meal-btn::before {
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat;
+  content: '';
+}
+
+.new-meal-btn.is-pressed {
+  opacity: 0.6;
 }
 
 .maker-makes {
