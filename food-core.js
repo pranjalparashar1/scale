@@ -240,27 +240,21 @@ export function countedAmount(food, amount) {
   return `${amountText(n)} ${n <= 1 ? food.o : pluralWord(food.o)}`;
 }
 
-// The meal a clock time falls in, used only to pick the first one shown; it can always be changed
+// The meal a clock time falls in, by the owner's own hours: breakfast before 12, lunch from 12 to 3,
+// dinner from 7 to 9, snacks at any other time. Only the first one shown; it can always be changed
 export function mealAt(minutes) {
-  if (minutes < 4 * 60) return 3;
-  if (minutes < 11 * 60) return 0;
-  if (minutes < 16 * 60) return 1;
-  if (minutes < 19 * 60 + 30) return 3;
-  return 2;
+  if (minutes < 12 * 60) return 0;
+  if (minutes < 15 * 60) return 1;
+  if (minutes >= 19 * 60 && minutes < 21 * 60) return 2;
+  return 3;
 }
 
-// The meal the Add food screen opens on: the one you are still in the middle of, else the clock's;
-// on a past day, the first meal with nothing in it
+// The meal the Add food screen opens on: the clock's; on a past day (nowMinutes is null), the first
+// meal with nothing in it
 export function startingMeal(items, nowMinutes) {
-  const list = items ?? [];
-  if (nowMinutes === null) {
-    const used = new Set(list.map((item) => item.m));
-    const free = [0, 1, 2, 3].find((m) => !used.has(m));
-    return free ?? 3;
-  }
-  const last = list.reduce((best, item) => (item.t !== null && (!best || item.t >= best.t) ? item : best), null);
-  if (last && nowMinutes >= last.t && nowMinutes - last.t <= 45) return last.m;
-  return mealAt(nowMinutes);
+  if (nowMinutes !== null) return mealAt(nowMinutes);
+  const used = new Set((items ?? []).map((item) => item.m));
+  return [0, 1, 2, 3].find((m) => !used.has(m)) ?? 3;
 }
 
 export function groupByMeal(items) {
