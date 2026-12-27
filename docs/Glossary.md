@@ -144,10 +144,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Maker Search | Finds a food to put in, also with its amount, as in "100 rice" | `#maker-search` in `index.html` |
 | Foods For Meal | Under the meal's foods: the ones logged most, or what the search found | `#maker-more` in `index.html` |
 | Food For Meal | The plus of one of them, which opens its Meal Food Amount and turns into a cross that closes it; the name of a closed one does nothing | `.maker-plus` built in `own-meals.js` |
-| Portions Stepper | How many portions the foods make | `.maker-makes` in `index.html` |
+| Portions Stepper | How many portions the foods make, with fewer and more at its two ends | `.maker-makes` in `index.html` |
 | Fewer Portions Button | One portion fewer | `#maker-fewer-btn` in `index.html` |
 | More Portions Button | One portion more | `#maker-further-btn` in `index.html` |
-| Portion Calories | What one portion comes to | `#maker-each` in `index.html` |
+| Portion Calories | What one portion comes to, under the count | `#maker-each` in `index.html` |
 | Save Meal Button | Keeps the meal: a new one takes its place under My meals, a changed one opens again. Logs nothing; away while a food is open | `#maker-save-btn` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping one opens its amount | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap anywhere on it opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |

@@ -181,7 +181,7 @@ export function mountMaker({ parts, getLog, span, button, reduceMotion, on }) {
 
   function drawTotals() {
     const { portions, parts: foods } = draft;
-    ui.count.textContent = `${portions} ${portions === 1 ? 'portion' : 'portions'}`;
+    ui.count.textContent = `Makes ${portions} ${portions === 1 ? 'portion' : 'portions'}`;
     // The amounts are of all that was made, where an open meal shows those of the portions eaten
     ui.whose.textContent = `For ${portions} portions`;
     ui.whose.hidden = portions <= 1 || foods.length === 0;

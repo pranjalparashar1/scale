@@ -719,14 +719,11 @@
           <div id="maker-more" data-part="Foods For Meal"></div>
         </div>
         <div class="maker-foot">
-          <div class="maker-makes">
-            <span>Makes</span>
-            <div class="stepper-inline" data-part="Portions Stepper">
-              <button id="maker-fewer-btn" class="mini-nav-btn" type="button" aria-label="Fewer portions" data-part="Fewer Portions Button">−</button>
-              <span id="maker-count" class="maker-count" aria-live="polite"></span>
-              <button id="maker-further-btn" class="mini-nav-btn" type="button" aria-label="More portions" data-part="More Portions Button">+</button>
-            </div>
+          <div class="maker-makes" role="group" aria-label="Portions the foods make" data-part="Portions Stepper">
+            <button id="maker-fewer-btn" type="button" aria-label="Fewer portions" data-part="Fewer Portions Button">−</button>
+            <span id="maker-count" class="maker-count" aria-live="polite"></span>
             <span id="maker-each" class="maker-each" data-part="Portion Calories"></span>
+            <button id="maker-further-btn" type="button" aria-label="More portions" data-part="More Portions Button">+</button>
           </div>
           <button id="maker-save-btn" class="primary-btn" type="button" data-part="Save Meal Button">Save meal</button>
         </div>
@@ -938,7 +935,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.226.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.227.0</button>
       </div>
     </section>
     </div>
