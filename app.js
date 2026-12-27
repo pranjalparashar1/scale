@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.232.0';
+const APP_VERSION = '1.232.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -306,7 +306,7 @@ function offerSave(message, save) {
 /* Global Error Net */
 function reportRuntimeError(err) {
   lastError = String(err?.message || err || 'Unknown error');
-  showToast('Something went wrong', {
+  showToast('Scale ran into a problem.', {
     duration: 0,
     action: 'Reload',
     onClick: () => window.location.reload(),
