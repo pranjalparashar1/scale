@@ -441,8 +441,8 @@ test('1.203.0: one food in a logged meal can be another amount, or gone, and the
 
 test('1.222.1: a tick of the slide fits the food', () => {
   const step = (id) => stepOf(COMMON_FOODS[id]);
-  assert.deepEqual(['oil', 'ghee', 'butter', 'almonds', 'sugar', 'cheese'].map(step), [1, 1, 1, 1, 1, 1]);
-  assert.deepEqual(['oats', 'rice', 'mango', 'potato', 'paneer', 'chicken-breast'].map(step), [5, 5, 5, 5, 5, 5]);
+  assert.deepEqual(['oil', 'ghee', 'butter', 'almonds', 'sugar', 'cheese', 'oats', 'atta', 'moong-dal'].map(step), [1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(['bread', 'rice', 'mango', 'potato', 'paneer', 'chicken-breast'].map(step), [5, 5, 5, 5, 5, 5]);
   assert.deepEqual(['milk', 'curd', 'biryani', 'tea-milk'].map(step), [10, 10, 10, 10]);
   // Pieces stay pieces
   assert.deepEqual(['egg', 'banana', 'dates', 'biscuits'].map(step), [1, 1, 8, 7]);
