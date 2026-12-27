@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { HOLD, RULERS, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay } from '../day-menu.js';
 import { detentRaw, detentValue, dialGain } from '../scale-core.js';
 
-const targets = { sleepTarget: 8, calorieTarget: 2100 };
+const targets = { sleepTarget: 8 };
 const entries = {
   '2026-01-01': { weightKg: 70.25, calories: 2045, sleepHours: 7, sleepBed: 1385, sleepWake: 365 },
   '2026-01-02': { weightKg: 70.1 },
@@ -11,17 +11,17 @@ const entries = {
 
 test('a row shows the day’s own reading, or the last one logged', () => {
   const { values, isKnown } = readDay(entries, '2026-01-02', targets);
-  assert.deepEqual(values, { steps: null, weight: 70.1, calories: 2045, bed: 1385, wake: 365 });
-  assert.deepEqual(isKnown, { weight: true, calories: true, sleep: true, steps: false });
+  assert.deepEqual(values, { steps: null, weight: 70.1, bed: 1385, wake: 365 });
+  assert.deepEqual(isKnown, { weight: true, sleep: true, steps: false });
   assert.equal(isLogged(entries['2026-01-02'], 'weight'), true);
   assert.equal(isLogged(entries['2026-01-02'], 'sleep'), false);
-  assert.equal(isLogged(undefined, 'calories'), false);
+  assert.equal(isLogged(undefined, 'weight'), false);
 });
 
-test('before anything is logged the rulers start at the targets, and nothing is offered to log', () => {
+test('before anything is logged the rulers start at a plain weight and the sleep target, and nothing is offered to log', () => {
   const { values, isKnown } = readDay({}, '2026-01-02', targets);
-  assert.deepEqual(values, { weight: 74, calories: 2100, bed: 23 * 60, wake: 7 * 60, steps: null });
-  assert.deepEqual(isKnown, { weight: false, calories: false, sleep: false, steps: false });
+  assert.deepEqual(values, { weight: 74, bed: 23 * 60, wake: 7 * 60, steps: null });
+  assert.deepEqual(isKnown, { weight: false, sleep: false, steps: false });
 });
 
 test('1.180.0: steps are the day’s own, never the last day’s', () => {
@@ -33,7 +33,7 @@ test('1.180.0: steps are the day’s own, never the last day’s', () => {
 });
 
 test('every reading comes back from its place on the ruler as it was', () => {
-  for (const [name, value] of [['weight', 70.25], ['weight', 104.07], ['calories', 2045], ['bed', 1385], ['wake', 3]]) {
+  for (const [name, value] of [['weight', 70.25], ['weight', 104.07], ['bed', 1385], ['wake', 3]]) {
     const ruler = RULERS[name];
     assert.equal(ruler.value(ruler.place(value)), value, `${name} ${value}`);
   }
@@ -63,9 +63,8 @@ test('a fast finger covers up to ten times as much', () => {
 });
 
 test('what is stored for each row', () => {
-  const values = { weight: 70.1, calories: 2045, bed: 1385, wake: 420 };
+  const values = { weight: 70.1, bed: 1385, wake: 420 };
   assert.deepEqual(patchFor('weight', values), { weightKg: 70.1 });
-  assert.deepEqual(patchFor('calories', values), { calories: 2045 });
   assert.deepEqual(patchFor('sleep', values), { sleepHours: 7.92, sleepBed: 1385, sleepWake: 420 });
   assert.equal(patchFor('sleep', { ...values, wake: 1385 }), null);
 });
@@ -76,7 +75,7 @@ test('1.199.0: the save button has something to save once a row differs from how
   const kinds = (entry, values = opened) => changedKinds(entry, entries[at], values, opened);
   assert.deepEqual(kinds(entries[at]), []);
   assert.deepEqual(kinds(entries[at], { ...opened, steps: 2000 }), ['steps'], 'still being typed');
-  assert.deepEqual(kinds({ ...entries[at], calories: 2045 }), ['calories'], 'logged at the value that was shown');
+  assert.deepEqual(kinds({ ...entries[at], sleepHours: 7, sleepBed: 1385, sleepWake: 365 }), ['sleep'], 'logged at the value that was shown');
   assert.deepEqual(kinds({ sleepHours: 8, sleepBed: 1385, sleepWake: 425 }, { ...opened, wake: 425 }), ['weight', 'sleep'], 'cleared, and set');
   assert.deepEqual(changedKinds(undefined, undefined, opened, opened), []);
 });
@@ -87,4 +86,10 @@ test('1.199.1: what the save button stores is what the menu changed, with null f
   assert.deepEqual(patchBetween(undefined, undefined), {});
   assert.deepEqual(patchBetween(undefined, { weightKg: 78.65 }), { weightKg: 78.65 });
   assert.deepEqual(patchBetween(found, { weightKg: 70.1, steps: 0 }), { sleepHours: null, sleepBed: null, sleepWake: null, steps: 0 }, 'cleared and set again to the same weight keeps its time');
+});
+
+test('1.206.0: calories are logged as food, so the menu neither shows nor stores them', () => {
+  const day = { weightKg: 70.25, calories: 2045 };
+  assert.equal('calories' in readDay({ '2026-01-01': day }, '2026-01-01', targets).values, false);
+  assert.deepEqual(patchBetween(day, { ...day, weightKg: 70 }), { weightKg: 70 });
 });
