@@ -1190,6 +1190,9 @@ export function mountFood(app) {
   const parts = mountParts({
     panel: ui.partPanel,
     amount: partAmount,
+    keep: $('part-keep-btn'),
+    // Save is about the whole meal, so it is away while one food is open
+    opened: (kind) => { $('food-maker').dataset.open = kind ?? ''; },
     getLog: () => log,
     badgeFor: (food) => buildBadge(isHighProtein(food.k * 100, food.p * 100)),
     span,
@@ -1528,6 +1531,7 @@ export function mountFood(app) {
       if (Math.abs(dy) > 1) el.animate?.([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'none' }], { duration: 280, easing: EASE });
     });
     if (!isOpen && ui.sheet.classList.contains('is-typing')) stopTyping();
+    if (maker.isOpen()) maker.reveal();
     placeToast();
   }
 
@@ -1632,6 +1636,7 @@ export function mountFood(app) {
 
   const maker = mountMaker({
     parts,
+    reduceMotion: app.reduceMotion,
     getLog: () => log,
     span,
     button,
@@ -2082,6 +2087,7 @@ export function mountFood(app) {
     setLabelUnit(0);
     recallLabel();
     ui.labelAmountName.textContent = maker.isOpen() ? 'In the meal' : 'You had';
+    ui.labelSave.textContent = maker.isOpen() ? 'Add to meal' : 'Add';
     renderLabel();
     openSub('label');
     (name ? ui.labelKcal : ui.labelName).focus({ preventScroll: true });

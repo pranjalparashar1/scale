@@ -694,7 +694,7 @@
         </div>
       </div>
       <!-- Inline form for a meal of your own: its foods, and how many portions they make (own-meals.js) -->
-      <div id="food-maker" class="food-subview food-maker" hidden data-part="Meal Maker">
+      <div id="food-maker" class="food-subview food-maker" data-open="" hidden data-part="Meal Maker">
         <div class="food-set-top">
           <button id="maker-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel Meal Button">Cancel</button>
           <h3 id="maker-title" class="sheet-title">New meal</h3>
@@ -725,22 +725,25 @@
             </div>
             <span id="maker-each" class="maker-each" data-part="Portion Calories"></span>
           </div>
-          <button id="maker-save-btn" class="primary-btn" type="button" data-part="Save Meal Button">Save</button>
+          <button id="maker-save-btn" class="primary-btn" type="button" data-part="Save Meal Button">Save meal</button>
         </div>
         <!-- The amount of one food in a meal: own-meals.js puts it under that food -->
-        <div id="part-panel" class="amount-panel part-panel" hidden data-part="Meal Food Amount">
-          <label id="part-amount" class="panel-amount">
-            <input id="part-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
-            <span id="part-unit" class="input-unit"></span>
-          </label>
-          <span id="part-line" class="panel-line" data-part="Amount Calories Line"></span>
-          <div id="part-dial" class="dial" data-part="Amount Dial">
-            <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
-              <div class="dial-ruler"></div>
+        <div id="part-panel" class="part-panel" hidden>
+          <div class="amount-panel" data-part="Meal Food Amount">
+            <label id="part-amount" class="panel-amount">
+              <input id="part-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
+              <span id="part-unit" class="input-unit"></span>
+            </label>
+            <span id="part-line" class="panel-line" data-part="Amount Calories Line"></span>
+            <div id="part-dial" class="dial" data-part="Amount Dial">
+              <div class="dial-scroller" role="slider" tabindex="0" aria-label="Amount dial" aria-valuemin="0" aria-valuemax="5000">
+                <div class="dial-ruler"></div>
+              </div>
+              <span class="dial-needle" aria-hidden="true"></span>
+              <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
             </div>
-            <span class="dial-needle" aria-hidden="true"></span>
-            <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
           </div>
+          <button id="part-keep-btn" class="primary-btn" type="button" data-part="Add To Meal Button">Add to meal</button>
         </div>
       </div>
     </section>
@@ -932,7 +935,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.220.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.221.0</button>
       </div>
     </section>
     </div>
