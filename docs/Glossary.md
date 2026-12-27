@@ -115,7 +115,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Delete Foods Button | Deletes the picked foods, with one Undo | `#pick-delete-btn` in `index.html` |
 | Food Place | The empty place between the foods where the one in the hand lands when it is let go; the others move out of its way | `.food-place` built in `food.js` |
 | Empty Meal Spot | While a food is carried, the empty row under the name of a meal without food | `.food-spot` built in `food.js` |
-| Protein Badge | A yellow verified-style badge with a P that ends in a check mark, on foods with a protein rating of 1 or more | `buildBadge` in `food.js` |
+| Protein Badge | A yellow verified-style badge with a P that ends in a check mark, on foods with a protein rating of 1 or more, also the foods in a meal of your own | `buildBadge` in `food.js` |
 | Typed Calories Row | The part of the day's calories typed as a number; typed there or in the search line; tapping it opens the Calories tab | `.food-row.is-typed` built in `food.js` |
 | Food View Option | By meal, By time or Biggest first, in the Food More Popover of the Food List Page, with a tick at the one shown | `#food-more-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |

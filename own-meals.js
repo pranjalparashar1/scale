@@ -17,7 +17,7 @@ export function mealName(log, parts) {
    there is one panel, so one food is open at a time. panel: its element, amount: what mountAmount made of it.
    show(box, parts, on) puts the foods [[food id, amount], ...] into box. on: { changed(n, amount), removed(n) },
    which keep them. */
-export function mountParts({ panel, amount, getLog, span, button, shake }) {
+export function mountParts({ panel, amount, getLog, span, button, badgeFor, shake }) {
   let shown = null; // { box, parts, on, open: which is open, or null }
 
   const setTexts = (row, [f, a]) => {
@@ -28,8 +28,9 @@ export function mountParts({ panel, amount, getLog, span, button, shake }) {
 
   function buildPart(part, n) {
     const row = span('meal-part', '');
-    const { n: name } = getFood(getLog(), part[0]);
-    const main = button('meal-part-main', 'Meal Food', span('food-name', name), span('food-amount', ''), span('food-kcal', ''));
+    const food = getFood(getLog(), part[0]);
+    const name = food.n;
+    const main = button('meal-part-main', 'Meal Food', span('food-name', name), badgeFor(food), span('food-amount', ''), span('food-kcal', ''));
     row.append(main);
     setTexts(row, part);
     const isOpen = n === shown.open;
