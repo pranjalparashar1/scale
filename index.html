@@ -318,7 +318,7 @@
             <div id="food-list" class="food-list" data-part="Food List"></div>
             <!-- A logged food, opened where it stands: food.js puts it into the list in place of the food's row -->
             <div id="food-open" class="food-open" role="group" aria-labelledby="open-name" tabindex="-1" hidden data-part="Open Food">
-              <h3 id="open-name" class="open-name"></h3>
+              <button id="open-name-btn" class="set-name" type="button" aria-expanded="true" data-part="Close Open Food Name"><span id="open-name" class="open-name"></span></button>
               <div class="amount-panel">
                 <label class="panel-amount">
                   <input id="open-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
@@ -935,7 +935,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.223.2</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.224.0</button>
       </div>
     </section>
     </div>

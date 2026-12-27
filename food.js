@@ -148,6 +148,7 @@ export function mountFood(app) {
     doneBtn: $('food-done-btn'),
     openFood: $('food-open'),
     openName: $('open-name'),
+    openNameBtn: $('open-name-btn'),
     openMeal: $('open-meal'),
     openDelete: $('open-delete-btn'),
     openDone: $('open-done-btn'),
@@ -1936,6 +1937,8 @@ export function mountFood(app) {
   }
 
   ui.openDone.addEventListener('click', finishOpened);
+  // As a tap on the row opened it, a tap on its name closes it, as it was
+  ui.openNameBtn.addEventListener('click', () => shutOpened());
   ui.openDelete.addEventListener('click', () => {
     const { day, item, n } = opened;
     shutOpened(() => (n === null ? deleteItems(day, [item]) : deletePart(day, item, n)));
