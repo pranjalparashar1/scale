@@ -175,8 +175,12 @@ export function mountMaker({ parts, getLog, span, button, on }) {
     ui.more.replaceChildren(...shownMore.map(({ id, a, make }) => {
       if (make) return button('maker-more is-new', 'New Food Row', span('food-name', 'New food'), span('food-option-note', `“${make}”`));
       const food = getFood(getLog(), id);
-      const row = button('maker-more', 'Food For Meal', span('food-name', food.n), span('food-amount', isFinding ? formatAmount(food, a) : ''), span('maker-plus', '+'));
-      row.setAttribute('aria-label', `Add ${food.n}`);
+      // Only the plus adds it, so a thumb can scroll and rest on the names
+      const row = document.createElement('div');
+      row.className = 'maker-more';
+      const plus = button('maker-plus', 'Food For Meal', '+');
+      plus.setAttribute('aria-label', `Add ${food.n}`);
+      row.append(span('food-name', food.n), span('food-amount', isFinding ? formatAmount(food, a) : ''), plus);
       return row;
     }));
   }
@@ -213,8 +217,8 @@ export function mountMaker({ parts, getLog, span, button, on }) {
   }
 
   ui.more.addEventListener('click', (e) => {
-    const row = e.target.closest('button');
-    const { id, a, make } = shownMore[[...ui.more.children].indexOf(row)] ?? {};
+    if (!e.target.closest('button')) return;
+    const { id, a, make } = shownMore[[...ui.more.children].indexOf(e.target.closest('.maker-more'))];
     if (make) {
       if (parts.settle()) on.newFood(make);
     } else if (id) add(id, a);
