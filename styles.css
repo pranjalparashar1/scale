@@ -4709,7 +4709,7 @@ p.align-more {
   height: 60px;
   margin: 0 0 0 8px;
   color: var(--text-dim);
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -4729,22 +4729,11 @@ p.align-more {
 }
 
 .day-protein b {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
   color: var(--text);
-  font-size: 34px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: var(--number-spacing);
-}
-
-/* Room for six digits of steps beside the plus on the narrowest iPhone */
-@media (max-width: 350px) {
-  .day-protein b {
-    font-size: 28px;
-  }
-
-  .day-protein:not([hidden]) + .day-steps {
-    margin-left: 18px;
-  }
 }
 
 .food-list {
