@@ -259,8 +259,12 @@
             <span class="day-typed" hidden><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" maxlength="7" aria-label="Steps" data-part="Day Menu Steps Input" /></span>
           </div>
           <div class="day-panel" data-panel="steps" hidden data-part="Day Menu Open Row">
+            <div class="day-tool step-pair">
+              <button type="button" aria-label="Fewer steps" data-part="Day Menu Steps Buttons"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M4.5 12h15" /></svg></button>
+              <button type="button" aria-label="More steps" data-part="Day Menu Steps Buttons"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15" /></svg></button>
+            </div>
             <div class="day-panel-foot">
-              <button class="day-panel-type" type="button" data-part="Day Menu Type Button">Done</button>
+              <button class="day-panel-type" type="button" data-part="Day Menu Type Button">Type it</button>
               <button class="day-panel-clear" type="button" data-part="Day Menu Clear Button">Clear</button>
             </div>
           </div>
@@ -952,7 +956,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.204.1</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.205.0</button>
       </div>
     </section>
     </div>
