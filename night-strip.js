@@ -17,6 +17,8 @@ const GRIP = 14;
 const REST_PX = 12; // of finger for which an end rests on the sleep target
 const REST_MS = 350; // and for which the strip doesn't run on by itself there
 const DIP_MS = 460;
+const WHEEL_MS = 320; // an end going to the time the iPhone's wheel was turned to
+const WHEEL_EDGE = 6; // px left beside it when the strip has to show more to have it in view
 
 /* The rules, with no DOM. A night is { bed, wake } in minutes after the midnight before waking, so bed is
    mostly below 0 and nothing jumps at midnight. */
@@ -57,6 +59,24 @@ export function restView({ bed, wake }, width) {
   return { from: bed - 95, scale: width / (wake - bed + 190) };
 }
 
+// The view while one end follows the iPhone's time wheel: the one the wheel opened on, so that the bar itself is
+// seen to grow or shrink. An end that would leave it has more shown on its side; the other end never moves
+export function wheelView(view, { bed, wake }, part, width) {
+  const placeOf = (minute) => (minute - view.from) * view.scale;
+  if (placeOf(bed) >= WHEEL_EDGE && placeOf(wake) <= width - WHEEL_EDGE) return view;
+  const still = part === 'bed' ? wake : bed;
+  const x = placeOf(still);
+  const scale = (part === 'bed' ? x - WHEEL_EDGE : width - WHEEL_EDGE - x) / (wake - bed);
+  return { from: still - x / scale, scale };
+}
+
+// The same night, on the day that leaves the end which is not being set where it was
+export function besideNight(next, night, part) {
+  const still = part === 'bed' ? 'wake' : 'bed';
+  const days = Math.round((night[still] - next[still]) / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+  return { bed: next.bed + days, wake: next.wake + days };
+}
+
 // The view stretched part of the way, 0 to 1, with a minute kept at its place on the screen
 export function stretchView(scaleAtRest, share, minute, px) {
   const eased = 1 - (1 - share) ** 3;
@@ -92,7 +112,9 @@ export function createNightStrip(host, app, on) {
   const sliders = [...host.querySelectorAll('[data-end]')];
   const [moon, sun] = [...host.querySelectorAll('path')].map((path) => new Path2D(path.getAttribute('d')));
   let night = { bed: 0, wake: 0 };
+  let seen = night; // the night as it is drawn, on its way to that one while a time wheel is turned
   let view = null;
+  let wheel = null; // the view the wheel opened on, while it is open
   let frame = 0;
   let drag = null; // the finger: { part, x, x0, off, scale, share, isStretching, stillX, stillAt, then, hasMoved, wasMet, restUntil, haptics }
   let metAt = -Infinity; // when the night last met the target under a finger
@@ -117,8 +139,8 @@ export function createNightStrip(host, app, on) {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const target = app.sleepTarget();
-    const hours = (night.wake - night.bed) / 60;
-    const [bedX, wakeX] = [place(night.bed), place(night.wake)];
+    const hours = (seen.wake - seen.bed) / 60;
+    const [bedX, wakeX] = [place(seen.bed), place(seen.wake)];
     const bar = (from, to, fill) => {
       c.fillStyle = fill;
       c.beginPath();
@@ -136,7 +158,7 @@ export function createNightStrip(host, app, on) {
       c.translate(-middle, -BAR / 2);
     }
     // Where the night would end with the target met, then the night, in the colour of its bar on the graph
-    bar(bedX, place(night.bed + target * 60), 'rgba(255, 255, 255, 0.09)');
+    bar(bedX, place(seen.bed + target * 60), 'rgba(255, 255, 255, 0.09)');
     const short = sleepBarColour(hours, target);
     bar(bedX, wakeX, short ?? blue);
     if (wakeX - bedX > 170) {
@@ -211,7 +233,7 @@ export function createNightStrip(host, app, on) {
   function move(part, minute) {
     const next = moveNight(night, part, minute);
     if (next.bed === night.bed && next.wake === night.wake) return false;
-    night = next;
+    night = seen = next;
     name();
     on.moved(wrapClock(night.bed), wrapClock(night.wake), part);
     return true;
@@ -254,22 +276,24 @@ export function createNightStrip(host, app, on) {
     frame = requestAnimationFrame(step);
   }
 
-  // Back to the whole night, from edge to edge
-  function goBack() {
+  // The strip goes to its night, and to a view: by itself the whole night, from edge to edge
+  function glide(to = restView(night, canvas.clientWidth), ms = BACK_MS) {
+    cancelAnimationFrame(frame);
     const w = canvas.clientWidth;
-    const to = restView(night, w);
     const [left, right] = [view.from, minuteAt(w)];
     const [leftTo, rightTo] = [to.from, to.from + w / to.scale];
+    const [was, next] = [seen, night];
     const began = performance.now();
-    const back = (now) => {
-      const t = app.reduceMotion() ? 1 : Math.max(0, Math.min(1, (now - began) / BACK_MS));
+    const go = (now) => {
+      const t = app.reduceMotion() ? 1 : Math.max(0, Math.min(1, (now - began) / ms));
       const eased = 1 - (1 - t) ** 3;
       const from = left + (leftTo - left) * eased;
       view = { from, scale: w / (right + (rightTo - right) * eased - from) };
+      seen = t < 1 ? { bed: was.bed + (next.bed - was.bed) * eased, wake: was.wake + (next.wake - was.wake) * eased } : next;
       draw();
-      frame = t < 1 ? requestAnimationFrame(back) : 0;
+      frame = t < 1 ? requestAnimationFrame(go) : 0;
     };
-    frame = requestAnimationFrame(back);
+    frame = requestAnimationFrame(go);
   }
 
   // "Goal achieved" in the place of the hours for a moment, and a tick on the sun
@@ -295,7 +319,7 @@ export function createNightStrip(host, app, on) {
     drag = null;
     cancelAnimationFrame(frame);
     frame = 0;
-    if (canvas.clientWidth) goBack();
+    if (canvas.clientWidth) glide();
     on.rested(hasMoved);
   }
 
@@ -306,6 +330,7 @@ export function createNightStrip(host, app, on) {
       const part = partAt(x, place(night.bed), place(night.wake));
       if (!part) return false;
       cancelAnimationFrame(frame);
+      seen = night;
       const now = performance.now();
       // The end moves as far as the finger does, so it never jumps to it
       drag = { part, x, x0: x, off: x - place(part === 'wake' ? night.wake : night.bed), scale: view.scale, share: 0, isStretching: false, stillX: x, stillAt: now, then: now, isMoving: false, hasMoved: false, wasMet: isMet(), restUntil: 0, haptics };
@@ -342,18 +367,35 @@ export function createNightStrip(host, app, on) {
     hushGoal() {
       words = null;
     },
-    // Shows a night, but never takes it from under a finger
-    show(bed, wake) {
+    // Shows a night, but never takes it from under a finger. onWheel: the end a time wheel is setting, if one is
+    show(bed, wake, onWheel = null) {
       if (drag) return;
-      const next = nightOf(bed, wake);
-      const isSame = next.bed === night.bed && next.wake === night.wake;
-      night = next;
-      name();
+      const w = canvas.clientWidth;
+      let next = nightOf(bed, wake);
+      const isSame = wrapClock(next.bed - night.bed) === 0 && wrapClock(next.wake - night.wake) === 0;
+      if (w && view && (onWheel || wheel)) {
+        if (isSame && onWheel) return;
+        if (onWheel) next = besideNight(next, night, onWheel);
+        else if (isSame) next = night;
+        if (onWheel) wheel ??= restView(night, w);
+        night = next;
+        name();
+        endWords();
+        if (onWheel) glide(wheelView(wheel, night, onWheel, w), WHEEL_MS);
+        else {
+          wheel = null;
+          glide();
+        }
+        return;
+      }
+      wheel = null;
       if (isSame && frame) return; // on its way back already
+      night = seen = next;
+      name();
       cancelAnimationFrame(frame);
       frame = 0;
-      if (!canvas.clientWidth) return;
-      view = restView(night, canvas.clientWidth);
+      if (!w) return;
+      view = restView(night, w);
       draw();
     },
   };

@@ -694,7 +694,7 @@ export function mountDayMenu(menu, page, corner, app) {
     clear.disabled = !isLogged(entries[day], openKind) || !isIn.has(openKind);
     clear.hidden = clear.disabled && openKind !== 'steps'; // there it is all of its line, which must not come and go
     renderLine();
-    if (openKind === 'sleep') strip.show(values.bed, values.wake);
+    if (openKind === 'sleep') strip.show(values.bed, values.wake, typing?.kind === 'sleep' && typing.isChanged ? typing.name : null);
     else if (!isSetting) openRulers[openKind]?.show(openKind, values[openKind], opened[openKind]);
   }
 
