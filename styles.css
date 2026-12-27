@@ -1950,6 +1950,8 @@ html[data-kbd] :focus-visible {
 .day-panel-line[hidden],
 .day-tool[hidden],
 .day-typed[hidden],
+.step-number[hidden],
+.day-row[data-kind='steps'].is-open b,
 .is-typing > .day-row-open b,
 .is-typing > .day-row-log,
 .day-panel-clear[hidden] {
@@ -1991,7 +1993,7 @@ html[data-kbd] :focus-visible {
   color: var(--accent); /* the needle */
 }
 
-/* The minus and plus of the steps: one tile, half of it each */
+/* The steps: one tile with the number in the middle, a minus on its left and a plus on its right */
 .step-pair {
   display: flex;
   height: 48px;
@@ -2002,10 +2004,38 @@ html[data-kbd] :focus-visible {
 }
 
 .step-pair button {
-  flex: 1;
+  flex: 0 0 26%;
   display: grid;
   place-content: center;
   color: var(--text);
+}
+
+.step-pair .step-number,
+.step-pair .day-typed {
+  flex: 1;
+  min-width: 0;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-pair .step-number.is-new {
+  color: var(--text-muted);
+}
+
+.step-pair .day-typed {
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+/* As wide as its number, so that the cursor of an empty field stands after the gray one and not across it */
+.step-pair .day-typed input {
+  width: auto;
+  field-sizing: content;
+  height: 100%;
+  max-width: 100%;
+  padding: 0 2px;
 }
 
 .step-pair button svg {
@@ -2038,6 +2068,10 @@ html[data-kbd] :focus-visible {
   opacity: 0.6;
 }
 
+.day-panel-clear:disabled {
+  opacity: 0.35;
+}
+
 /* What the iPhone's keyboard types, in the place of the row's value */
 .day-typed {
   display: flex;
@@ -2060,11 +2094,6 @@ html[data-kbd] :focus-visible {
   font-variant-numeric: tabular-nums;
   text-align: right;
   caret-color: var(--accent);
-}
-
-/* The steps have no unit beside them */
-.day-typed input:only-child {
-  width: 8ch;
 }
 
 .day-typed input::placeholder {

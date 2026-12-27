@@ -1,6 +1,6 @@
 // The menu of a day on the calendar, which is also its form: a row each for the weight and the
-// sleep, set by sliding it sideways or, after a tap, in its own place under it, one for the steps, with a
-// minus and a plus, and one with the day's two photos. The day's calories are logged as food. What is
+// sleep, set by sliding it sideways or, after a tap, in its own place under it, one for the steps, typed
+// or counted with a minus and a plus, and one with the day's two photos. The day's calories are logged as food. What is
 // set stays in the menu until the button in the corner is pressed; closed any other way, nothing of it is
 // stored. app.js opens the menu, stores, and passes in what the two share, so the two files never import each other.
 import { sayInRow } from './goal-words.js';
@@ -14,8 +14,14 @@ const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the day and its menu
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 export const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
-// What the minus and plus of the steps go by: a tap, then held. The same as the steps target in Settings
-const STEPS_BY = { sizes: [500, 1000, 1000], min: 0, max: STEPS_MAX };
+// What the minus and plus of the steps go by. A tap is one step, and a day has thousands: held, they speed up
+// further than the others, to about 1,000 after 3.5 seconds and 10,000 after 5.5
+export const STEPS_BY = {
+  sizes: [1, 10, 100, 500],
+  tiers: [{ fromMs: 0, everyMs: 100 }, { fromMs: 1500, everyMs: 100 }, { fromMs: 2500, everyMs: 100 }, { fromMs: 4000, everyMs: 100 }],
+  min: 0,
+  max: STEPS_MAX,
+};
 const SAID_MS = 4000; // how long the top says why a typed number wasn't kept
 // As the save button is pressed, the rows are ticked off one after another
 const TICK_WAIT_MS = 120;
@@ -206,6 +212,7 @@ export function mountDayMenu(menu, page, corner, app) {
   const ground = menu.querySelector('.day-menu-ground');
   const reading = menu.querySelector('.day-menu-reading');
   const panels = Object.fromEntries([...menu.querySelectorAll('.day-panel')].map((el) => [el.dataset.panel, el]));
+  const stepNumber = panels.steps.querySelector('.step-number');
   const rowOf = (kind) => rows.find((row) => row.dataset.kind === kind);
   const partOf = (name) => menu.querySelector(`[data-at="${name}"]`);
 
@@ -358,7 +365,7 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   const fields = Object.fromEntries(['weight', 'steps'].map((kind) => {
-    const input = rowOf(kind).querySelector('.day-typed input');
+    const input = (kind === 'steps' ? panels.steps : rowOf(kind)).querySelector('.day-typed input');
     if (kind === 'steps') groupWhileTyping(input);
     input.addEventListener('input', () => {
       if (!typing) return;
@@ -382,7 +389,9 @@ export function mountDayMenu(menu, page, corner, app) {
   function showField(kind, isOn) {
     const [row, button] = [rowOf(kind), panels[kind].querySelector('.day-panel-type')];
     row.classList.toggle('is-typing', isOn);
-    row.querySelector('.day-typed').hidden = !isOn;
+    fields[kind].parentElement.hidden = !isOn;
+    if (kind === 'steps') stepNumber.hidden = isOn;
+    if (!button) return;
     button.classList.toggle('is-done', isOn);
     button.textContent = isOn ? 'Done' : 'Type it';
   }
@@ -404,6 +413,8 @@ export function mountDayMenu(menu, page, corner, app) {
     input.focus({ preventScroll: true }); // within the tap, or the iPhone brings up no keyboard
   }
 
+  stepNumber.addEventListener('click', () => type('steps'));
+
   // While the keyboard is up they change the number in it, which is kept with the typing
   function showSteps(steps) {
     if (typing) {
@@ -417,7 +428,7 @@ export function mountDayMenu(menu, page, corner, app) {
     renderSave();
   }
 
-  app.attachSteps([...panels.steps.querySelectorAll('.step-pair button')], STEPS_BY, {
+  app.attachSteps([...panels.steps.querySelectorAll('.step-pair button:not(.step-number)')], STEPS_BY, {
     read: () => values.steps,
     show: showSteps,
     set(steps) {
@@ -491,6 +502,11 @@ export function mountDayMenu(menu, page, corner, app) {
       partOf('wake').innerHTML = clockMarkup(values.wake);
     } else {
       partOf(kind).textContent = isValueSet || isKnown[kind] || live === kind || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
+    }
+    if (kind === 'steps') {
+      stepNumber.textContent = formatCalories(values.steps ?? 0);
+      stepNumber.classList.toggle('is-new', values.steps === null);
+      stepNumber.setAttribute('aria-label', `${stepNumber.textContent} steps. Type`);
     }
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
@@ -674,7 +690,9 @@ export function mountDayMenu(menu, page, corner, app) {
      make room. Tapped again, or as another opens, it closes. */
   function renderPanel() {
     if (!openKind || openKind === 'photos') return;
-    panels[openKind].querySelector('.day-panel-clear').hidden = !isLogged(entries[day], openKind) || !isIn.has(openKind);
+    const clear = panels[openKind].querySelector('.day-panel-clear');
+    clear.disabled = !isLogged(entries[day], openKind) || !isIn.has(openKind);
+    clear.hidden = clear.disabled && openKind !== 'steps'; // there it is all of its line, which must not come and go
     renderLine();
     if (openKind === 'sleep') strip.show(values.bed, values.wake);
     else if (!isSetting) openRulers[openKind]?.show(openKind, values[openKind], opened[openKind]);
@@ -730,6 +748,10 @@ export function mountDayMenu(menu, page, corner, app) {
   function toggle(kind) {
     ruler.settle();
     if (kind === 'sleep') hushGoal();
+    if (kind === 'steps' && openKind !== kind) {
+      type(kind); // the keyboard at once: typing must not be a step of its own
+      return;
+    }
     rearrange(() => {
       setOpen(openKind === kind ? null : kind);
       render();
