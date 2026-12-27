@@ -2,8 +2,9 @@
 // calories, set by sliding it sideways or, after a tap, in its own place under it, and a row with the
 // day's two photos. The day's steps are only typed, so a tap on their row brings up the keyboard. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
+import { sayInRow } from './goal-words.js';
 import { createNightStrip } from './night-strip.js';
-import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
+import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
@@ -205,6 +206,7 @@ export function mountDayMenu(menu, page, app) {
   let undo = null; // takes the last save back, while the top offers it
   let said = ''; // what the top says was saved
   let saidTimer = 0;
+  let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
 
   // Calories that foods were logged for are set in the food log, and only shown here
   const isFixed = (kind) => kind === 'calories' && app.hasFoods(day);
@@ -491,6 +493,7 @@ export function mountDayMenu(menu, page, app) {
       render(); // a night with no sleep in it goes back to what it was
       return;
     }
+    const wasMet = isSleepMet(stored);
     const saved = app.save(day, patch);
     if (!saved) {
       render();
@@ -498,6 +501,26 @@ export function mountDayMenu(menu, page, app) {
     }
     offer(saved);
     render();
+    if (!wasMet && isSleepMet(app.entries()[day])) sayGoal();
+  }
+
+  const isSleepMet = (entry) => getSleepStatus(entry?.sleepHours, app.targets().sleepTarget) === 'met';
+
+  // A night that meets the target says so once it is saved, so only after the finger has let go
+  function sayGoal() {
+    hushGoal();
+    if (openKind === 'sleep') {
+      strip.sayGoal();
+      return;
+    }
+    const row = rowOf('sleep');
+    endGoalRow = sayInRow(row, [...row.querySelectorAll('.day-row-time')], app.reduceMotion());
+  }
+
+  function hushGoal() {
+    strip.hushGoal();
+    endGoalRow?.();
+    endGoalRow = null;
   }
 
   // Says at the top what was saved or cleared, with Undo beside it
@@ -518,6 +541,7 @@ export function mountDayMenu(menu, page, app) {
       return;
     }
     undo?.();
+    hushGoal();
     forgetUndo();
     render();
     if (typing) typing.before = { ...values };
@@ -593,6 +617,7 @@ export function mountDayMenu(menu, page, app) {
 
   function toggle(kind) {
     ruler.settle();
+    if (kind === 'sleep') hushGoal();
     if (kind === 'steps' && openKind !== kind) {
       type(kind);
       return;
@@ -611,6 +636,7 @@ export function mountDayMenu(menu, page, app) {
       if (typing) typing.isChanged = typing.isRefused = false; // cleared too, so not saved
       rearrange(() => {
         finishPanel();
+        hushGoal();
         const cleared = app.clear(day, kind);
         if (cleared) offer(cleared);
         if (kind === 'steps') setOpen(null);
@@ -648,6 +674,7 @@ export function mountDayMenu(menu, page, app) {
     touch.name = live;
     hasMoved = false;
     row.classList.remove('is-pressed');
+    if (kind === 'sleep') hushGoal();
     renderLive();
     renderReading();
     ruler.show(live, values[live], opened[live]);
@@ -777,6 +804,7 @@ export function mountDayMenu(menu, page, app) {
     ruler.settle(); // saves what a glide was going to rest on
     if (touch?.name && hasMoved) save(RULERS[touch.name].kind);
     setOpen(null); // and what is under a finger on an open row
+    hushGoal();
     const [takeBack, message] = [undo, said];
     forgetUndo();
     touch = null;
