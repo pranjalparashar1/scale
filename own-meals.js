@@ -178,7 +178,7 @@ export function mountMaker({ parts, getLog, span, button, on }) {
       // Only the plus adds it, so a thumb can scroll and rest on the names
       const row = document.createElement('div');
       row.className = 'maker-more';
-      const plus = button('maker-plus', 'Food For Meal', '+');
+      const plus = button('maker-plus', 'Food For Meal', span('plus-circle', ''));
       plus.setAttribute('aria-label', `Add ${food.n}`);
       row.append(span('food-name', food.n), span('food-amount', isFinding ? formatAmount(food, a) : ''), plus);
       return row;
