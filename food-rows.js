@@ -1,5 +1,5 @@
 // Touching a logged food in the logbook:
-//   a tap opens it (a click, handled in food.js);
+//   a tap on its amount opens it (a click, handled in food.js); one on its name does nothing yet;
 //   holding its amount or its kcal, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
 //   holding it anywhere left of that lifts its whole row out of the list, to be dropped into another meal.
@@ -13,7 +13,6 @@ const START_PX = 8; // movement that decides what a touch is
 const AMOUNT_HOLD_MS = 250; // the same as on the grid
 const LIFT_MS = 450;
 const CIRCLE_W = 44; // from the row's left end, where a finger picks as it goes, as in styles.css
-const AMOUNT_ROOM = 6; // px before the amount that are already its own
 const CARRY_PX = 14; // about half a row: less than this is still a hold
 const DELETE_W = 36; // the Delete button; a finger has 44 px, in styles.css
 const OPEN_PX = DELETE_W + 10; // how far left the row stands while it shows
@@ -313,7 +312,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     }
     const isPicking = on.picked() !== null;
     const onCircle = isPicking && e.clientX < row.getBoundingClientRect().left + CIRCLE_W;
-    const onAmount = !isPicking && e.clientX >= row.querySelector('.food-amount').getBoundingClientRect().left - AMOUNT_ROOM;
+    const onAmount = !isPicking && e.clientX >= row.querySelector('.food-amount').getBoundingClientRect().left;
     touch = { id: e.pointerId, row, x: e.clientX, y: e.clientY, now: landed, state: 'wait', isPicking, onAmount, onCircle, landed };
     touch.timer = setTimeout(onAmount ? beginAmount : lift, onAmount ? AMOUNT_HOLD_MS : LIFT_MS);
   });

@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## Opening a logged food by its name
+
+- **What it was.** A tap anywhere on a food in the day opened its slider, also on its name or its calories.
+- **How it worked.** Each row was one button, and `onRowClick` in `food.js` opened whichever was tapped.
+- **Why it went.** The owner keeps the name free for a later feature, where a tap shows what a food is made of. The amount alone opens the slider.
+- **Built in.** #125 (v1.44.0); since v1.133.0 the food opens in its row.
+- **Removed in.** The pull request of v1.228.0. Last version with it: tag `v1.227.0`.
+
 ## The portions of a meal in the list
 
 - **What it was.** Under My meals and in a search, a meal showed how much of it was eaten last, such as "½ portion", with the calories of that much, and opened on that amount.
