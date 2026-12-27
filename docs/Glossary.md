@@ -171,7 +171,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Amount Slide | The amount, its kcal and a ruler, shown while a finger slides an amount; the same panel (`.amount-panel`) is in every opened food | `#food-slide` in `index.html`, moved by `food.js` into the Add Food Screen, or over the Food List Page |
 | Food Search | Search line at the bottom of the Add Food Screen, which goes to the top while it is used; your foods first, then the two large tables; also takes a whole meal with amounts | `#food-search` in `index.html` |
 | Clear Search Button | The cross in the search line, there once something is typed; empties it | `#food-clear-btn` in `index.html` |
-| Food Done Button | Closes the Add Food Screen; everything is already saved. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
+| Food Done Button | Closes the Add Food Screen; everything is already saved. Gray until something was added since the screen opened, then yellow. It reads Add while a food is open, Add 3 while a meal is typed in one line, and Cancel, without the yellow, while searching | `#food-done-btn` in `index.html` |
 | Receipt Sheet | The day's food as a receipt, opened from the Food More Popover | `#receipt-sheet` in `index.html` |
 | Receipt | The paper on it; a long one scrolls | `#receipt-room` in `index.html`, drawn by `receipt.js` |
 | Receipt Protein Switch | The iPhone's own switch, between the paper and Export: puts a column with each food's protein on the receipt or takes it off; remembered | `#receipt-protein` in `index.html` |
