@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD, RULERS, changedKinds, isLogged, lineAt, patchFor, readDay } from '../day-menu.js';
+import { HOLD, RULERS, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay } from '../day-menu.js';
 import { detentRaw, detentValue, dialGain } from '../scale-core.js';
 
 const targets = { sleepTarget: 8, calorieTarget: 2100 };
@@ -79,4 +79,12 @@ test('1.199.0: the save button has something to save once a row differs from how
   assert.deepEqual(kinds({ ...entries[at], calories: 2045 }), ['calories'], 'logged at the value that was shown');
   assert.deepEqual(kinds({ sleepHours: 8, sleepBed: 1385, sleepWake: 425 }, { ...opened, wake: 425 }), ['weight', 'sleep'], 'cleared, and set');
   assert.deepEqual(changedKinds(undefined, undefined, opened, opened), []);
+});
+
+test('1.199.1: what the save button stores is what the menu changed, with null for what was cleared', () => {
+  const found = { weightKg: 70.1, weighedAt: 420, sleepHours: 7, sleepBed: 1385, sleepWake: 365 };
+  assert.deepEqual(patchBetween(found, found), {});
+  assert.deepEqual(patchBetween(undefined, undefined), {});
+  assert.deepEqual(patchBetween(undefined, { weightKg: 78.65 }), { weightKg: 78.65 });
+  assert.deepEqual(patchBetween(found, { weightKg: 70.1, steps: 0 }), { sleepHours: null, sleepBed: null, sleepWake: null, steps: 0 }, 'cleared and set again to the same weight keeps its time');
 });
