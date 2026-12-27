@@ -623,8 +623,11 @@
               <input class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
             </div>
           </div>
-          <!-- Of a meal of your own, the foods in it -->
-          <div id="set-parts" class="set-parts" data-part="Meal Foods"></div>
+          <!-- Of a meal of your own, the foods in it: only to look at, as Edit meal changes them -->
+          <div id="set-inside" class="set-inside" hidden>
+            <button id="set-inside-btn" type="button" aria-expanded="false" aria-controls="set-parts" data-part="View Ingredients Button"><span></span><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg></button>
+            <div id="set-parts" hidden data-part="Ingredients"></div>
+          </div>
         </div>
         <div id="food-bar" class="food-bar">
           <button id="set-cancel-btn" class="primary-btn is-grey set-cancel" type="button" data-part="Cancel Adding Button">Cancel</button>
@@ -722,7 +725,7 @@
           </div>
           <button id="maker-save-btn" class="primary-btn" type="button" data-part="Save Meal Button">Save</button>
         </div>
-        <!-- The amount of one food in a meal: own-meals.js puts it under that food, here or in the food being added -->
+        <!-- The amount of one food in a meal: own-meals.js puts it under that food -->
         <div id="part-panel" class="amount-panel part-panel" hidden data-part="Meal Food Amount">
           <label id="part-amount" class="panel-amount">
             <input id="part-input" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Amount" data-part="Amount Numeric Input" />
@@ -927,7 +930,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.213.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.214.0</button>
       </div>
     </section>
     </div>
