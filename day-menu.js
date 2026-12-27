@@ -612,7 +612,7 @@ export function mountDayMenu(menu, page, corner, app) {
       return false;
     }
     undo = null;
-    sayAtTop('Saved.');
+    sayAtTop('Saved');
     renderTitle();
     menu.classList.add('is-saving');
     kinds.forEach((kind, n) => tickOff(rowOf(kind), TICK_WAIT_MS + n * TICK_STEP_MS));
@@ -935,7 +935,7 @@ export function mountDayMenu(menu, page, corner, app) {
     cell = null;
     app.closed({ dateKey, saved: saved && patch, metOn });
     saveBtn.close(); // after the page knows whether today still needs its plus
-    if (saved) app.offerUndo('Saved.', saved.undo);
+    if (saved) app.offerUndo('Saved', saved.undo);
     else if (Object.keys(patch).length) app.offerBack(dateKey, patch, isFromCorner); // it may have been tapped by mistake
     else if (message) app.say(message); // why a typed number wasn't kept
   }
