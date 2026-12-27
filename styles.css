@@ -6322,7 +6322,7 @@ p.align-more {
 }
 
 .maker-find {
-  margin-top: 8px;
+  margin-bottom: 8px;
 }
 
 .maker-find .food-search {
@@ -6349,14 +6349,28 @@ p.align-more {
   display: none;
 }
 
-/* What is in the meal stands on a tile, apart from the foods to add and in the slate of New meal, so that it is not
-   taken for a field */
-#maker-parts:not(:empty) {
+/* The meal stands on a tile, its name over its foods, apart from the foods to add and in the slate of New meal, so
+   that it is not taken for a field */
+.maker-card {
   --text-dim: rgba(255, 255, 255, 0.74);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   padding: 4px 10px;
   border-radius: var(--radius-button);
   background: var(--tag);
+}
+
+.maker-card .label-name,
+.maker-card .label-name:focus {
+  display: block;
+  height: 46px;
+  padding: 0 4px;
+  background: none;
+  font-size: calc(20px * var(--type-bar));
+  font-weight: 700;
+}
+
+.maker-card .label-name::placeholder {
+  color: var(--text-dim);
 }
 
 #maker-parts .part-panel {
@@ -6369,7 +6383,7 @@ p.align-more {
 
 .maker-for {
   margin: 0;
-  padding: 4px 4px 6px;
+  padding: 0 4px 6px;
   font-size: calc(13px * var(--type));
   font-weight: 600;
   line-height: 1.4;
@@ -6476,7 +6490,7 @@ p.align-more {
   margin-left: 0;
 }
 
-.food-maker[data-open='new'] :is(.meal-part, .maker-more:not(.is-open)) {
+.food-maker[data-open='new'] :is(.maker-card, .maker-find, .maker-more:not(.is-open)) {
   opacity: 0.28;
   pointer-events: none;
 }
@@ -6516,7 +6530,8 @@ p.align-more {
 }
 
 /* While an amount is typed there is only room for the food itself */
-.is-making.has-lift .food-maker:not([data-open='']) :is(#maker-name, .maker-find) {
+.is-making.has-lift .food-maker:not([data-open='']) :is(#maker-name, .maker-for, .maker-find),
+.is-making.has-lift .food-maker[data-open='new'] .maker-card {
   display: none;
 }
 

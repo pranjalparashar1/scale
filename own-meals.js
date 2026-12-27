@@ -264,10 +264,15 @@ export function mountMaker({ parts, getLog, span, button, reduceMotion, on }) {
     reveal();
   }
 
-  // The open food whole, with the button under its ruler; if there is no room for both, the button and the ruler
+  // The open food whole, with the button under its ruler; if there is no room for both, the button and the ruler.
+  // With none open but the keyboard up for the search, that goes to the top once a long meal has pushed it down
   function reveal() {
     const row = ui.list.querySelector('.is-open');
-    if (!row) return;
+    if (!row) {
+      const down = ui.search.getBoundingClientRect().top - ui.list.getBoundingClientRect().top;
+      if (document.activeElement === ui.search && down > ui.list.clientHeight / 2) ui.list.scrollTop += down - 8;
+      return;
+    }
     row.scrollIntoView({ block: 'nearest' });
     row.nextElementSibling.scrollIntoView({ block: 'nearest' });
   }
