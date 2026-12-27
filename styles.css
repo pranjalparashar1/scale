@@ -5435,7 +5435,7 @@ p.align-more {
   box-shadow: 0 0 18px 2px #000, 0 60vh 0 var(--surface);
 }
 
-.food-sheet:is(.is-searching, .is-scanning, .is-labeling) {
+.food-sheet:is(.is-searching, .is-scanning, .is-labeling, .is-making) {
   height: calc(var(--screen) - var(--card-top));
 }
 
@@ -5556,23 +5556,24 @@ p.align-more {
   margin-top: 0;
 }
 
-/* Says what the list is. The undo bar stands here for a moment after each food. A search, a food
-   opened from its results and an empty list are something else. */
-.food-usual-title {
-  display: flex;
-  flex: none;
-  align-items: flex-end;
-  height: 44px;
-  margin: 0;
-  padding: 0 4px 6px;
-  font-size: calc(15px * var(--type-bar));
-  font-weight: 650;
-  color: var(--text-dim);
+/* What the list holds: foods, or meals of your own. A search looks through both */
+.sheet .food-tabs {
+  grid-template-columns: 1fr 1fr;
+  margin: 8px 4px 4px;
 }
 
-.is-searching .food-usual-title,
-.is-setting:is(.has-query, .is-typing) .food-usual-title,
-.food-usual-title:has(+ .is-empty) {
+.sheet .food-tabs .seg-thumb {
+  width: calc((100% - 6px) / 2);
+}
+
+.food-tabs .seg-btn {
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: calc(15px * var(--type-bar));
+}
+
+.is-searching .food-tabs,
+.is-setting .food-tabs {
   display: none;
 }
 
@@ -5716,6 +5717,104 @@ p.align-more {
   padding: 12px 0;
 }
 
+.set-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.set-edit {
+  flex: none;
+  height: 44px;
+  padding: 0 4px 0 16px;
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.set-edit[hidden] {
+  display: none;
+}
+
+/* The foods in a meal of your own, while it is added and while it is made. They end where the lists' foods end */
+.meal-part {
+  display: flex;
+  align-items: center;
+}
+
+.meal-part-main,
+.maker-more {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: calc(42px * var(--type));
+  padding: 1px 4px;
+  font-size: calc(17px * var(--type));
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.meal-part .food-amount,
+.maker-more .food-amount {
+  flex: none;
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--text-dim);
+}
+
+.meal-part .food-kcal {
+  flex: none;
+  font-size: inherit;
+  width: calc(51px * var(--type));
+  color: var(--text);
+}
+
+.set-parts {
+  padding-top: 6px;
+}
+
+.set-parts .meal-part-main {
+  padding-left: 18px;
+}
+
+.meal-part.is-open :is(.food-amount, .food-kcal) {
+  display: none;
+}
+
+.meal-part-remove {
+  flex: none;
+  height: 42px;
+  padding: 0 4px 0 16px;
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.amount-panel.part-panel {
+  margin: 0 4px 8px;
+}
+
+.part-panel[hidden] {
+  display: none;
+}
+
+.part-panel input:not(:focus, .hx) {
+  pointer-events: none;
+}
+
+:is(.meal-part-main, .meal-part-remove, .maker-more, .set-edit).is-pressed {
+  opacity: 0.6;
+}
+
+/* While an amount is typed only its own panel stays: the portions', or the one of a single food */
+.is-typing .food-set.is-part > :is(.set-top, .amount-panel),
+.is-typing .food-set.is-part .meal-part:not(.is-open),
+.is-typing .food-set:not(.is-part) .set-parts {
+  display: none;
+}
+
 .food-options.has-open > .food-option {
   opacity: 0.28;
   pointer-events: none;
@@ -5845,11 +5944,11 @@ p.align-more {
 }
 
 /* What the amount stands over makes way for it */
-.food-sheet :is(.add-food-head, .food-usual-title) {
+.food-sheet :is(.add-food-head, .food-tabs) {
   transition: opacity 140ms ease;
 }
 
-.is-sliding :is(.add-food-head, .food-usual-title),
+.is-sliding :is(.add-food-head, .food-tabs),
 .is-searching.is-sliding .food-bar {
   opacity: 0;
 }
@@ -5975,20 +6074,22 @@ p.align-more {
   display: none;
 }
 
-.food-sheet:is(.is-scanning, .is-labeling) :is(.add-food-head, .food-lower) {
+.food-sheet:is(.is-scanning, .is-labeling, .is-making) :is(.add-food-head, .food-lower) {
   display: none;
 }
 
 .food-sheet.is-scanning .food-scan,
-.food-sheet.is-labeling .food-label {
+.food-sheet.is-labeling .food-label,
+.food-sheet.is-making .food-maker {
   display: flex;
 }
 
-.food-sheet.is-open.is-labeling {
+.food-sheet.is-open:is(.is-labeling, .is-making) {
   transform: translate3d(0, var(--view-top, 0px), 0);
 }
 
-.food-sheet.is-labeling .food-label {
+.food-sheet.is-labeling .food-label,
+.food-sheet.is-making .food-maker {
   padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 12px));
 }
 
@@ -6020,6 +6121,111 @@ p.align-more {
   background: var(--surface-2);
   font-size: calc(15px * var(--type-bar));
   font-weight: 650;
+}
+
+/* The form for a meal of your own: only its foods scroll, between the search line and the button */
+.food-maker {
+  overflow: hidden;
+}
+
+.food-maker > * {
+  flex: none;
+}
+
+.food-maker .food-set-top h3 {
+  grid-column: 2;
+}
+
+.food-maker .food-set-delete[hidden] {
+  display: none;
+}
+
+.maker-find {
+  margin-top: 8px;
+}
+
+.maker-find .food-search {
+  padding-right: 44px;
+}
+
+.is-finding .maker-find .food-clear-btn {
+  display: grid;
+}
+
+.food-maker > .maker-list {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0 -16px;
+  padding: 8px 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(transparent, #000 8px, #000 calc(100% - 20px), transparent);
+  mask: linear-gradient(transparent, #000 8px, #000 calc(100% - 20px), transparent);
+}
+
+.maker-list::-webkit-scrollbar {
+  display: none;
+}
+
+.is-finding #maker-parts {
+  display: none;
+}
+
+.maker-more {
+  width: 100%;
+  color: var(--text-dim);
+}
+
+.is-finding .maker-more:not(.is-new) {
+  color: var(--text);
+}
+
+.maker-more .food-name {
+  line-height: 1.2;
+}
+
+.maker-plus {
+  flex: none;
+  width: 22px;
+  color: var(--accent);
+  font-size: 24px;
+  line-height: 1;
+  text-align: right;
+}
+
+.maker-makes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 10px;
+  font-size: calc(17px * var(--type-bar));
+  font-variant-numeric: tabular-nums;
+}
+
+.maker-count {
+  min-width: calc(86px * var(--type-bar));
+  font-size: calc(16px * var(--type-bar));
+  font-weight: 650;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.maker-each {
+  flex: 1 1 0;
+  color: var(--text-dim);
+  font-size: calc(15px * var(--type-bar));
+  text-align: right;
+}
+
+.maker-foot .primary-btn {
+  width: 100%;
+  height: 48px;
+}
+
+/* Over the keyboard there is room for the foods or for these, not for both */
+.is-making.has-lift .maker-foot {
+  display: none;
 }
 
 /* A food's amount: the number, what it comes to, and a ruler. One look wherever an amount is set (the owner,
