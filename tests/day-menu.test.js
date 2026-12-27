@@ -70,7 +70,7 @@ test('what is stored for each row', () => {
   assert.equal(patchFor('sleep', { ...values, wake: 1385 }), null);
 });
 
-test('1.197.0: the save button has something to save once a row differs from how the menu found it', () => {
+test('1.199.0: the save button has something to save once a row differs from how the menu found it', () => {
   const at = '2026-01-02';
   const { values: opened } = readDay(entries, at, targets);
   const kinds = (entry, values = opened) => changedKinds(entry, entries[at], values, opened);

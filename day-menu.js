@@ -2,9 +2,10 @@
 // calories, set by sliding it sideways or, after a tap, in its own place under it, and a row with the
 // day's two photos. The day's steps are only typed, so a tap on their row brings up the keyboard. app.js opens and closes it,
 // saves, and passes in what the two share, so the two files never import each other.
+import { sayInRow } from './goal-words.js';
 import { createNightStrip } from './night-strip.js';
 import { SAVE_ROOM, mountSaveButton } from './save-button.js';
-import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
+import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
@@ -221,6 +222,7 @@ export function mountDayMenu(menu, page, corner, app) {
   let saidTimer = 0;
   let savingTimer = 0; // runs while the rows are ticked off, and then closes the menu
   let ticksTimer = 0; // takes the ticks off once the menu has faded
+  let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
 
   // Calories that foods were logged for are set in the food log, and only shown here
   const isFixed = (kind) => kind === 'calories' && app.hasFoods(day);
@@ -518,6 +520,7 @@ export function mountDayMenu(menu, page, corner, app) {
       render(); // a night with no sleep in it goes back to what it was
       return;
     }
+    const wasMet = isSleepMet(stored);
     const saved = app.save(day, patch);
     if (!saved) {
       render();
@@ -525,6 +528,26 @@ export function mountDayMenu(menu, page, corner, app) {
     }
     offer(saved);
     render();
+    if (!wasMet && isSleepMet(app.entries()[day])) sayGoal();
+  }
+
+  const isSleepMet = (entry) => getSleepStatus(entry?.sleepHours, app.targets().sleepTarget) === 'met';
+
+  // A night that meets the target says so once it is saved, so only after the finger has let go
+  function sayGoal() {
+    hushGoal();
+    if (openKind === 'sleep') {
+      strip.sayGoal();
+      return;
+    }
+    const row = rowOf('sleep');
+    endGoalRow = sayInRow(row, [...row.querySelectorAll('.day-row-time')], app.reduceMotion());
+  }
+
+  function hushGoal() {
+    strip.hushGoal();
+    endGoalRow?.();
+    endGoalRow = null;
   }
 
   // Says at the top what was saved or cleared, with Undo beside it
@@ -545,6 +568,7 @@ export function mountDayMenu(menu, page, corner, app) {
       return;
     }
     undo?.();
+    hushGoal();
     forgetUndo();
     render();
     if (typing) typing.before = { ...values };
@@ -677,6 +701,7 @@ export function mountDayMenu(menu, page, corner, app) {
 
   function toggle(kind) {
     ruler.settle();
+    if (kind === 'sleep') hushGoal();
     if (kind === 'steps' && openKind !== kind) {
       type(kind);
       return;
@@ -695,6 +720,7 @@ export function mountDayMenu(menu, page, corner, app) {
       if (typing) typing.isChanged = typing.isRefused = false; // cleared too, so not saved
       rearrange(() => {
         finishPanel();
+        hushGoal();
         const cleared = app.clear(day, kind);
         if (cleared) offer(cleared);
         if (kind === 'steps') setOpen(null);
@@ -732,6 +758,7 @@ export function mountDayMenu(menu, page, corner, app) {
     touch.name = live;
     hasMoved = false;
     row.classList.remove('is-pressed');
+    if (kind === 'sleep') hushGoal();
     renderLive();
     renderReading();
     ruler.show(live, values[live], opened[live]);
@@ -801,7 +828,9 @@ export function mountDayMenu(menu, page, corner, app) {
     const lowest = page.clientHeight - h - GAP;
     const free = spot.y - spot.reach - h;
     const least = spot.top === null ? 0 : Math.max(0, Math.min(-reading.offsetTop, spot.top, lowest));
-    const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(lowest, spot.y + spot.reach)));
+    // Under its day it ends over the save button, unless it stands beside it
+    const under = menu.offsetLeft + menu.offsetWidth > corner.offsetLeft ? corner.offsetTop - h - GAP : lowest;
+    const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(under, spot.y + spot.reach)));
     spot.top ??= top;
     const raised = hasKeyboard ? topOverKeyboard() : Infinity;
     isRaised = raised < top;
@@ -854,7 +883,9 @@ export function mountDayMenu(menu, page, corner, app) {
     const w = menu.offsetWidth;
     // Its sides stand where the days' do, 2 px inside the page's own edge
     const { paddingLeft, paddingRight } = getComputedStyle(page);
-    const left = Math.max(parseFloat(paddingLeft) + 2, Math.min(pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
+    const first = parseFloat(paddingLeft) + 2;
+    const beside = pageBox.width > pageBox.height ? corner.offsetLeft - GAP - w : 0; // clear of the save button on its side
+    const left = Math.max(first, Math.min(beside >= first ? beside : pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
     const reach = tile.offsetHeight / 2 + GAP;
     spot = { y, reach, isAbove: y - reach - menu.offsetHeight >= 0, top: null };
     menu.style.left = `${Math.round(left)}px`;
@@ -877,7 +908,9 @@ export function mountDayMenu(menu, page, corner, app) {
     ruler.settle(); // saves what a glide was going to rest on
     if (touch?.name && hasMoved) save(RULERS[touch.name].kind);
     setOpen(null); // and what is under a finger on an open row
+    hushGoal();
     const [takeBack, message] = [undo, said];
+    const metOn = !isSleepMet(entryAtOpen) && isSleepMet(app.entries()[day]) ? day : null;
     forgetUndo();
     touch = null;
     live = null;
@@ -888,7 +921,7 @@ export function mountDayMenu(menu, page, corner, app) {
     app.setMenuOpen(menu, null);
     cell.classList.remove('is-lifted');
     cell = null;
-    app.closed();
+    app.closed(metOn);
     saveBtn.close(); // after the page knows whether today still needs its plus
     if (takeBack) app.offerUndo(message, takeBack); // there is still a moment to take it back
     else if (message) app.say(message); // why a typed number wasn't kept

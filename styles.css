@@ -970,6 +970,28 @@ html[data-kbd] :focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* While the constellation counts its nights (constellation.js) */
+.month-count.is-counting {
+  transform-origin: 0 60%;
+}
+
+.month-count.is-counting svg {
+  transform-origin: 46% 54%;
+}
+
+.month-count.is-counting span {
+  display: inline-block;
+  transform-origin: 0 60%;
+}
+
+.constellation {
+  position: fixed;
+  left: 0;
+  width: 100%;
+  z-index: 60;
+  pointer-events: none;
+}
+
 .month-count[hidden] {
   display: none;
 }
@@ -1887,12 +1909,29 @@ html[data-kbd] :focus-visible {
   padding-right: 56px;
 }
 
+.day-row.is-ticked .day-row-goal {
+  right: 56px;
+}
+
 .day-menu.is-saving > * {
   pointer-events: none;
 }
 
 .day-menu.is-saving .day-menu-undo {
   visibility: hidden;
+}
+
+/* "Goal achieved", for a moment in the place of the value (goal-words.js) */
+.day-row-goal {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 56px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 /* What sets a tapped row, in its place under it */

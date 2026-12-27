@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { strokeAt } from '../save-button.js';
 
-test('1.197.0: a stroke goes from the plus to the tick and may overshoot', () => {
+test('1.199.0: a stroke goes from the plus to the tick and may overshoot', () => {
   const stroke = [[[12, 4], [12, 20]], [[20, 8], [10, 16]]];
   assert.deepEqual(strokeAt(stroke, 0), stroke[0]);
   assert.deepEqual(strokeAt(stroke, 1), stroke[1]);
