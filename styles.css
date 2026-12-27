@@ -5689,11 +5689,12 @@ p.align-more {
 
 /* Like the day's foods: no tile, and they fade out where the list goes on */
 .food-options {
+  position: relative; /* a meal's Delete button is placed in it */
   flex: 1 1 0;
   min-height: 0;
   margin: 0 -12px;
   padding: 2px 12px 18px;
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: none;
   scrollbar-width: none;
   -webkit-mask: linear-gradient(transparent, #000 4px, #000 calc(100% - 20px), transparent);

@@ -44,46 +44,15 @@ export function springPath(from, to, speed, damping) {
   return path;
 }
 
-/* list: the scrolling list. on:
-     canMove(row)                 false for rows that are not a food
-     mealOf(row)                  the row of the meal that this food is in, or the row itself
-     block(row)                   a row and those of the foods in it, from the top
-     amount(row).start(x, y) / .move(x, y) / .end(save)
-     carry(rows, held row)        makes the list ready for these foods to be dropped: { to(y), end() }, where
-                                  to() follows the middle of the lifted row and end() answers where it lands, or null
-     moved(rows, where | null, the lifted row's top)
-     deleted(row)
-     picked()                     the ids of the picked foods, or null while none are being picked
-     pick(ids)                    picks these foods and no others
-     name(row)                    the food's name
-     claimed()                    a touch became one of these, so it is no longer a tap
-     ended(isTapNext)             isTapNext: the finger's next tap comes right after and must count */
-export function attachRowTouch(list, on, { reduceMotion }) {
-  let touch = null; // { id, row, x, y, now the finger's place, at how far the row is pulled, state: 'wait' | 'amount' | 'swipe' | 'lift' | 'brush' | 'shut', timer, onAmount, onCircle, ... }
+/* A row that is pulled left shows its Delete button, in the logbook and on My meals. The caller decides that a touch
+   is a pull and then hands it over: begin, to, end. list: what scrolls the rows, which they are placed in. on:
+     name(row)      what the row is called
+     deleted(row)   its button was tapped, and the row is out of sight
+   edge: how many px its words end before the row does */
+export function createRowSwipe(list, on, { reduceMotion }, edge = 0) {
   let open = null; // the row whose Delete button shows: { row, button }
+  let pull = null; // the pull going on: { row, button, x, from, at how far the row is pulled, wasOpen, trail }
   let isShutting = false; // this press only closed that row, so its click does nothing
-
-  // The list may have been drawn again while the finger waited: its row is then the new one for the
-  // same food, and without one there is nothing left to hold
-  function isRowThere() {
-    if (!touch.row.isConnected) touch.row = [...list.querySelectorAll(ROW)].find((row) => row.dataset.id === touch.row.dataset.id);
-    if (!touch.row) touch = null;
-    return touch !== null;
-  }
-
-  const claim = (state) => {
-    clearTimeout(touch.timer);
-    touch.state = state;
-    touch.row.setPointerCapture?.(touch.id);
-    on.claimed();
-  };
-
-  function beginAmount() {
-    if (!isRowThere()) return;
-    claim('amount');
-    touch.amount = on.amount(touch.row);
-    touch.amount.start(touch.now.x, touch.now.y); // from here, so one that trembled while it held changes nothing
-  }
 
   /* The Delete button stands at the row's right end, under the finger's way out. It and the row
      move together, so it comes in from the edge as the row makes room for it. */
@@ -96,7 +65,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     button.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 11v5M13.8 11v5" /></svg>';
     Object.assign(button.style, {
       top: `${row.offsetTop + 2}px`,
-      left: `${row.offsetLeft + row.offsetWidth - DELETE_W}px`,
+      left: `${row.offsetLeft + row.offsetWidth - DELETE_W - edge}px`,
       width: `${DELETE_W}px`,
       height: `${row.offsetHeight - 4}px`,
     });
@@ -135,7 +104,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     open = null;
     springTo({ row, button }, from, 0, speed, () => {
       button.remove();
-      if (open?.row !== row && touch?.row !== row) row.style.transform = '';
+      if (open?.row !== row) row.style.transform = '';
     });
   }
 
@@ -158,36 +127,96 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     row.animate([{ transform: from }, { transform: to }], { duration: 200, easing: EASE }).finished.then(done, done);
   }
 
-  function beginSwipe() {
-    if (!isRowThere()) return;
-    claim('swipe');
-    touch.wasOpen = open?.row === touch.row;
-    touch.from = touch.wasOpen ? seenAt(touch.row) : 0;
-    touch.button = touch.wasOpen ? open.button : buildDelete(touch.row);
-    for (const el of [touch.row, touch.button]) el.getAnimations?.().forEach((a) => a instanceof CSSTransition || a.cancel()); // still on its way from the last swipe
-    open = { row: touch.row, button: touch.button };
-    touch.at = touch.from;
-    touch.trail = [touch.landed];
+  // landed: { x, y, time } where the finger came down. x: from where the row follows it, so nothing jumps
+  function begin(row, x, landed) {
+    const wasOpen = open?.row === row;
+    pull = { row, x, wasOpen, from: wasOpen ? seenAt(row) : 0, button: wasOpen ? open.button : buildDelete(row), trail: [landed] };
+    for (const el of [row, pull.button]) el.getAnimations?.().forEach((a) => a instanceof CSSTransition || a.cancel()); // still on its way from the last swipe
+    open = { row, button: pull.button };
+    pull.at = pull.from;
   }
 
-  function swipeTo(x, time) {
-    const to = touch.from + x - touch.x;
+  function to(x, time) {
+    const at = pull.from + x - pull.x;
     // Past the button, or back past its own place, it follows the finger less and less: there is nothing more to reach
-    if (to < -OPEN_PX) touch.at = -OPEN_PX - rubber(-OPEN_PX - to);
-    else touch.at = to > 0 ? rubber(to) : to;
-    place(touch, touch.at);
-    touch.trail = [...touch.trail.filter((p) => time - p.time < 80), { x, time }];
+    if (at < -OPEN_PX) pull.at = -OPEN_PX - rubber(-OPEN_PX - at);
+    else pull.at = at > 0 ? rubber(at) : at;
+    place(pull, pull.at);
+    pull.trail = [...pull.trail.filter((p) => time - p.time < 80), { x, time }];
   }
 
-  function endSwipe(t, cancelled, time) {
-    const [first, last] = [t.trail[0], t.trail.at(-1)];
+  function end(cancelled, time) {
+    const { at, wasOpen, trail } = pull;
+    const [first, last] = [trail[0], trail.at(-1)];
     const isMoving = first && last.time > first.time && time - last.time < 80;
     const speed = isMoving ? (last.x - first.x) / (last.time - first.time) : 0;
-    const isOpen = cancelled ? t.wasOpen : Math.abs(speed) > FLICK ? speed < 0 : t.at < -OPEN_PX / 2;
+    const isOpen = cancelled ? wasOpen : Math.abs(speed) > FLICK ? speed < 0 : at < -OPEN_PX / 2;
     // Where it is held back, the row goes slower than the finger
-    const pace = t.at < -OPEN_PX || t.at > 0 ? speed * 0.3 : speed;
-    if (isOpen) springTo(t, t.at, -OPEN_PX, pace);
-    else shut(t.at, pace);
+    const pace = at < -OPEN_PX || at > 0 ? speed * 0.3 : speed;
+    if (isOpen) springTo(pull, at, -OPEN_PX, pace);
+    else shut(at, pace);
+    pull = null;
+  }
+
+  // While a Delete button shows, a press anywhere else closes that row. In the list it does nothing
+  // more, unless it becomes a swipe.
+  document.addEventListener('pointerdown', (e) => {
+    if (open && !open.row.isConnected) open = null; // the list was drawn again
+    isShutting = Boolean(open) && !open.button.contains(e.target);
+    if (isShutting && !open.row.contains(e.target)) shut();
+  }, { capture: true, passive: true });
+  list.addEventListener('click', (e) => {
+    if (!isShutting) return;
+    isShutting = false;
+    e.stopPropagation();
+  }, true);
+
+  return { begin, to, end, shut: () => shut(), isShutting: () => isShutting, isOpenAt: (row) => open?.row === row };
+}
+
+/* list: the scrolling list. on:
+     canMove(row)                 false for rows that are not a food
+     mealOf(row)                  the row of the meal that this food is in, or the row itself
+     block(row)                   a row and those of the foods in it, from the top
+     amount(row).start(x, y) / .move(x, y) / .end(save)
+     carry(rows, held row)        makes the list ready for these foods to be dropped: { to(y), end() }, where
+                                  to() follows the middle of the lifted row and end() answers where it lands, or null
+     moved(rows, where | null, the lifted row's top)
+     deleted(row)
+     picked()                     the ids of the picked foods, or null while none are being picked
+     pick(ids)                    picks these foods and no others
+     name(row)                    the food's name
+     claimed()                    a touch became one of these, so it is no longer a tap
+     ended(isTapNext)             isTapNext: the finger's next tap comes right after and must count */
+export function attachRowTouch(list, on, { reduceMotion }) {
+  let touch = null; // { id, row, x, y, now the finger's place, state: 'wait' | 'amount' | 'swipe' | 'lift' | 'brush' | 'shut', timer, onAmount, onCircle, ... }
+
+  // The list may have been drawn again while the finger waited: its row is then the new one for the
+  // same food, and without one there is nothing left to hold
+  function isRowThere() {
+    if (!touch.row.isConnected) touch.row = [...list.querySelectorAll(ROW)].find((row) => row.dataset.id === touch.row.dataset.id);
+    if (!touch.row) touch = null;
+    return touch !== null;
+  }
+
+  const claim = (state) => {
+    clearTimeout(touch.timer);
+    touch.state = state;
+    touch.row.setPointerCapture?.(touch.id);
+    on.claimed();
+  };
+
+  function beginAmount() {
+    if (!isRowThere()) return;
+    claim('amount');
+    touch.amount = on.amount(touch.row);
+    touch.amount.start(touch.now.x, touch.now.y); // from here, so one that trembled while it held changes nothing
+  }
+
+  function beginSwipe(x) {
+    if (!isRowThere()) return;
+    claim('swipe');
+    swipe.begin(touch.row, x, touch.landed);
   }
 
   /* A finger down the circles: the foods from where it started to where it is are all picked, or all
@@ -256,7 +285,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     clearTimeout(touch.timer);
     const t = touch;
     touch = null;
-    if (t.state === 'shut') shut(); // the open row itself was touched
+    if (t.state === 'shut') swipe.shut(); // the open row itself was touched
     if (t.state === 'wait' || t.state === 'shut') return;
     if (t.state === 'amount') t.amount.end(!cancelled);
     if (t.state === 'lift') {
@@ -265,29 +294,20 @@ export function attachRowTouch(list, on, { reduceMotion }) {
       t.ghost.remove();
       on.moved(t.rows, cancelled ? null : where, top);
     }
-    if (t.state === 'swipe') endSwipe(t, cancelled, time);
+    if (t.state === 'swipe') swipe.end(cancelled, time);
     on.ended(t.state === 'swipe' || t.state === 'brush');
   }
 
-  // While a Delete button shows, a press anywhere else closes that row. In the list it does nothing
-  // more, unless it becomes a swipe.
   document.addEventListener('pointerdown', (e) => {
     if (touch && e.isPrimary) end(true); // a first finger comes down, so the one before has gone unheard
-    if (open && !open.row.isConnected) open = null; // the list was drawn again
-    isShutting = Boolean(open) && !open.button.contains(e.target);
-    if (isShutting && open.row !== e.target.closest(ROW)) shut();
   }, { capture: true, passive: true });
-  list.addEventListener('click', (e) => {
-    if (!isShutting) return;
-    isShutting = false;
-    e.stopPropagation();
-  }, true);
+  const swipe = createRowSwipe(list, on, { reduceMotion });
   list.addEventListener('pointerdown', (e) => {
     if (touch || !e.isPrimary || e.button !== 0) return;
     const row = e.target.closest(ROW);
     if (!row || !on.canMove(row)) return;
     const landed = { x: e.clientX, y: e.clientY, time: e.timeStamp };
-    if (isShutting) {
+    if (swipe.isShutting()) {
       touch = { id: e.pointerId, row, x: e.clientX, y: e.clientY, state: 'shut', landed };
       return;
     }
@@ -310,19 +330,18 @@ export function attachRowTouch(list, on, { reduceMotion }) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < START_PX) return;
       const isUpright = Math.abs(dy) > Math.abs(dx);
       if (isUpright && touch.onCircle) beginBrush();
-      else if (isUpright || touch.isPicking || (dx > 0 && open?.row !== touch.row)) {
+      else if (isUpright || touch.isPicking || (dx > 0 && !swipe.isOpenAt(touch.row))) {
         end(true); // a scroll, or sideways where there is nothing
         return;
       } else {
-        touch.x += Math.sign(dx) * START_PX; // it starts from here, so nothing jumps
-        beginSwipe();
+        beginSwipe(touch.x + Math.sign(dx) * START_PX);
       }
     }
     if (!touch) return;
     if (touch.state === 'brush') brush(e.clientY);
     if (touch.state === 'amount') touch.amount.move(e.clientX, e.clientY);
     if (touch.state === 'lift') moveGhost(e.clientX, e.clientY);
-    if (touch.state === 'swipe') swipeTo(e.clientX, e.timeStamp);
+    if (touch.state === 'swipe') swipe.to(e.clientX, e.timeStamp);
   });
   // Heard on the whole window: when iOS cancels a touch that has not moved since it lifted a food, the
   // pointercancel goes to what lies under the finger, which may not be the list
