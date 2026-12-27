@@ -606,7 +606,7 @@
         <!-- The food being added, opened where it stands: food.js puts it into the list in place of the food's row -->
         <div id="food-set" class="food-set" role="group" aria-labelledby="set-name" hidden data-part="Food Being Added">
           <div class="set-top">
-            <h3 id="set-name" class="open-name"></h3>
+            <button id="set-name-btn" class="set-name" type="button" aria-expanded="true" data-part="Close Food Name"><span id="set-name" class="open-name"></span></button>
             <button id="set-edit-btn" class="set-edit" type="button" hidden data-part="Edit Meal Button">Edit meal</button>
           </div>
           <div class="amount-panel">
@@ -927,7 +927,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.212.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.213.0</button>
       </div>
     </section>
     </div>
