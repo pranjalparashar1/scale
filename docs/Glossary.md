@@ -147,7 +147,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Fewer Portions Button | One portion fewer | `#maker-fewer-btn` in `index.html` |
 | More Portions Button | One portion more | `#maker-further-btn` in `index.html` |
 | Portion Calories | What one portion comes to | `#maker-each` in `index.html` |
-| Save Meal Button | Keeps the meal and opens it to be logged; away while a food is open | `#maker-save-btn` in `index.html` |
+| Save Meal Button | Keeps the meal: a new one takes its place under My meals, a changed one opens again. Logs nothing; away while a food is open | `#maker-save-btn` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping one opens its amount | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap anywhere on it opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Food Being Added | A food to add that was tapped: it opens in place of its row, with its amount in the Amount Slide's panel, to type or turn; Cancel and Add stand under the list, or in place of the search line when it was searched for | `#food-set` in `index.html`, `openSet` in `food.js` |
