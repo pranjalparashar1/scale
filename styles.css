@@ -544,6 +544,18 @@ html[data-kbd] :focus-visible {
   opacity: 0;
 }
 
+/* Under those words: what the day's steps add to the number or take off it */
+.log-number-steps {
+  position: absolute;
+  top: calc(100% + 49px);
+  left: 0;
+  color: var(--steps-4);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
 @keyframes number-to-list {
   to {
     transform: translate3d(calc((1 - var(--small)) * (var(--edge-left) + 8px)), calc(8px - var(--small) * (50% + var(--rest))), 0) scale(var(--small));
@@ -566,6 +578,7 @@ html[data-kbd] :focus-visible {
   }
 
   .log-number-word,
+  .log-number-steps,
   .day-protein,
   .log-day {
     animation: word-out linear both;
@@ -583,6 +596,7 @@ html[data-kbd] :focus-visible {
 @supports not (animation-timeline: --pages) {
   .log-number-path,
   .log-number-word,
+  .log-number-steps,
   .day-protein,
   .log-day {
     transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1), opacity 200ms ease;
@@ -593,6 +607,7 @@ html[data-kbd] :focus-visible {
   }
 
   [data-page='list'] .log-number-word,
+  [data-page='list'] .log-number-steps,
   [data-page='list'] .day-protein,
   [data-page='list'] .log-day {
     opacity: 0;
