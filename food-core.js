@@ -448,6 +448,17 @@ export function changedItem(log, item, patch) {
   return next;
 }
 
+// A logged meal of your own with another amount of one of its foods, or without that food for null
+export function withPart(log, item, n, amount) {
+  const r = amount === null ? item.r.filter((_, i) => i !== n) : item.r.map((part, i) => (i === n ? [part[0], amount] : part));
+  const { k, p } = partsTotal(log, r);
+  return { ...item, r, k, p };
+}
+
+export function changePart(log, day, itemId, n, amount) {
+  return withDay(log, day, log.days[day].map((item) => (item.i === itemId ? withPart(log, item, n, amount) : item)));
+}
+
 export function changeItem(log, day, itemId, patch) {
   return withDay(log, day, (log.days[day] ?? []).map((item) => (item.i === itemId ? changedItem(log, item, patch) : item)));
 }

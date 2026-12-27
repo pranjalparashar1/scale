@@ -4922,8 +4922,37 @@ p.align-more {
   color: var(--text-muted);
 }
 
+/* The foods in a meal of your own, under its row and as high as one, so each is as easily touched. They are set in
+   only a little, and stay readable (the owner). Their calories are part of the meal's, so they are quieter */
+.food-kid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(calc(56px * var(--type)), auto) calc(48px * var(--type));
+  align-items: baseline;
+  align-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: calc(28px * var(--type));
+  padding-left: 14px;
+  font-size: calc(16px * var(--type));
+  letter-spacing: -0.01em;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.76);
+  touch-action: pan-y;
+}
+
+.food-kid > :is(.food-amount, .food-kcal) {
+  font-size: calc(15px * var(--type));
+  color: var(--text-muted);
+}
+
+.food-kid.is-pressed {
+  opacity: 0.6;
+}
+
 /* A logged food opened in place of its row (food.js). The other foods step back, and the plus with them */
-.food-list.has-open > :not(.food-open) {
+.food-list.has-open > :not(.food-open, .is-of-open) {
   opacity: 0.28;
 }
 
@@ -4947,6 +4976,15 @@ p.align-more {
   padding: 0 0 10px;
   font-variant-numeric: tabular-nums;
   outline: none;
+}
+
+/* A food in a meal opens where it stands, and goes to another time of day only with that meal */
+.food-open.is-kid {
+  padding-left: 14px;
+}
+
+.food-open.is-kid .open-meal {
+  visibility: hidden;
 }
 
 .food-open[hidden] {
@@ -5066,7 +5104,7 @@ p.align-more {
   opacity: 0.7;
 }
 
-.food-row.is-away {
+:is(.food-row, .food-kid).is-away {
   position: absolute;
   opacity: 0;
 }
@@ -5103,6 +5141,10 @@ p.align-more {
   position: fixed;
   z-index: 75;
   pointer-events: none;
+}
+
+.food-ghost > .food-row {
+  margin: 0;
 }
 
 .food-ghost::before {
@@ -5292,7 +5334,15 @@ p.align-more {
   transform: translate3d(30px, 0, 0);
 }
 
-.is-picking .food-row > :is(.protein-badge, .food-amount) {
+.food-kid .food-name {
+  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.is-picking .food-kid .food-name {
+  transform: translate3d(30px, 0, 0);
+}
+
+.is-picking :is(.food-row, .food-kid) > :is(.protein-badge, .food-amount) {
   opacity: 0;
 }
 
@@ -6675,6 +6725,20 @@ label.panel-amount::before {
 
 [data-type] .food-row > :is(.food-amount, .food-kcal) {
   grid-column: 3;
+}
+
+[data-type] .food-kid {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 0;
+}
+
+[data-type] .food-kid > .food-name {
+  grid-row: 1 / 3;
+}
+
+[data-type] .food-kid > :is(.food-amount, .food-kcal) {
+  grid-column: 2;
 }
 
 [data-type] .food-option:not(.is-new, .is-missing) .food-option-main {
