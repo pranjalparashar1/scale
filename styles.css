@@ -6403,22 +6403,30 @@ p.align-more {
 .new-meal-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  margin: 10px 4px 0 auto;
-  padding: 0 16px 0 14px;
+  position: relative;
+  gap: 8px;
+  min-height: 36px;
+  margin: 14px 4px 4px auto;
+  padding: 0 13px 0 12px;
   border-radius: var(--radius-button);
   background: var(--tag);
-  font-size: calc(15px * var(--type-bar));
+  font-size: calc(14px * var(--type-bar));
   font-weight: 650;
 }
 
 .new-meal-btn::before {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   background:
-    linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat,
-    linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat;
+    linear-gradient(currentColor, currentColor) center / 11px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 11px no-repeat;
+  content: '';
+}
+
+/* Smaller to the eye than to a finger, for which it is still 44 px high */
+.new-meal-btn::after {
+  position: absolute;
+  inset: -4px 0;
   content: '';
 }
 
