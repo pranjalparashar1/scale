@@ -8,7 +8,7 @@ What was taken out of Scale, so that it can be found and brought back. No code i
 - **How it worked.** `standOver` in `save-button.js` moved the button up by a transform to 4 px over the keyboard's bar, and `topOverKeyboard` in `day-menu.js` kept 64 px free for it (`SAVE_ROOM`).
 - **Why it went.** It stood right over the iPhone's own tick and covered a part of the menu. The owner wants "one save icon", there once the keyboard is down. Saving after typing takes one tap more.
 - **Built in.** #437 (v1.199.0).
-- **Removed in.** #PRNUM (v1.233.0). Last version with it: tag `v1.232.0`.
+- **Removed in.** #487 (v1.233.0). Last version with it: tag `v1.232.0`.
 
 ## The tick on a taken photo in a day's menu
 
