@@ -71,7 +71,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Time | The iPhone's own time field, unseen over each half of the Sleep row: the moon's for the bedtime, the sun's for waking up; a tap brings up its wheel, whose Reset takes the night off the day | `.day-row-wheel` in `index.html`, `placeWheels` in `day-menu.js` |
 | Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
-| Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once there is a green tick | `.day-photo` in `index.html` |
+| Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once its icon is on green | `.day-photo` in `index.html` |
 
 ## Food
 

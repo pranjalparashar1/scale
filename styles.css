@@ -2218,14 +2218,10 @@ html[data-kbd] :focus-visible {
   opacity: 0.5;
 }
 
+/* Taken: the same figure or face, on green */
 .day-photo[data-state='done'] i {
   background: var(--ok);
   color: #000000;
-}
-
-.day-photo:not([data-state='done']) .day-photo-tick,
-.day-photo[data-state='done'] .day-photo-icon {
-  display: none;
 }
 
 @media (max-width: 349px) {

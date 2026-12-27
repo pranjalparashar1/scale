@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## The tick on a taken photo in a day's menu
+
+- **What it was.** Once the day's body or face photo was taken, a black tick on green took the place of its icon in the Photos row.
+- **How it worked.** Each button in `index.html` had two drawings, and `styles.css` showed one of them by the button's `data-state`.
+- **Why it went.** "Too many ticks": two of the four on the screen were these. The icon now stays, on the same green, so it also says which photo it is.
+- **Built in.** #329 (v1.131.0).
+- **Removed in.** #486 (v1.232.0). Last version with it: tag `v1.231.1`.
+
 ## Opening a logged food by its name
 
 - **What it was.** A tap anywhere on a food in the day opened its slider, also on its name or its calories.
