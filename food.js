@@ -338,14 +338,16 @@ export function mountFood(app) {
   function buildKids(day, item) {
     return (item.r ?? []).map(([f, a], n) => {
       const food = getFood(log, f);
+      const kcal = foodKcal(food, a);
+      const isRich = isHighProtein(kcal, foodProtein(food, a));
       const kid = document.createElement('button');
       kid.type = 'button';
       kid.className = 'food-kid';
       kid.dataset.part = 'Food In Meal Row';
       kid.dataset.day = day;
       kid.dataset.id = `${item.i}/${n}`;
-      kid.append(span('food-name', shortName(food.n)), span('food-amount', formatAmount(food, a)), span('food-kcal', formatCalories(foodKcal(food, a))));
-      kid.setAttribute('aria-label', `${food.n}, ${formatAmount(food, a)}, ${foodKcal(food, a)} kcal, in ${getFood(log, item.f).n}`);
+      kid.append(span('food-name', shortName(food.n)), buildBadge(isRich), span('food-amount', formatAmount(food, a)), span('food-kcal', formatCalories(kcal)));
+      kid.setAttribute('aria-label', `${food.n}, ${formatAmount(food, a)}, ${kcal} kcal${isRich ? ', high protein' : ''}, in ${getFood(log, item.f).n}`);
       if (freshIds.has(item.i) && !app.reduceMotion()) {
         kid.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
       }
@@ -1154,6 +1156,7 @@ export function mountFood(app) {
     panel: ui.partPanel,
     amount: partAmount,
     getLog: () => log,
+    badgeFor: (food) => buildBadge(isHighProtein(food.k * 100, food.p * 100)),
     span,
     button,
     shake: app.shake,
@@ -1832,7 +1835,7 @@ export function mountFood(app) {
     const [f, a] = n === null ? [item.f, item.a] : item.r[n];
     ui.openName.textContent = row.querySelector('.food-name').textContent;
     ui.openFood.classList.toggle('is-kid', n !== null); // it goes to another meal only with the rest of its own
-    if (n === null && isHighProtein(item.k, item.p)) ui.openName.append(' ', buildBadge(true));
+    if (!row.querySelector('.protein-badge').hidden) ui.openName.append(' ', buildBadge(true));
     mealMenu.show(String(item.m));
     glide(placeOpened);
     openAmount.open(f, a);
