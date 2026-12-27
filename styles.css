@@ -5825,6 +5825,13 @@ p.align-more {
   padding: 12px 0;
 }
 
+/* All of the line beside Edit meal closes the food */
+.set-name {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: left;
+}
+
 .set-top {
   display: flex;
   align-items: center;
@@ -5912,7 +5919,7 @@ p.align-more {
   pointer-events: none;
 }
 
-:is(.meal-part-main, .meal-part-remove, .maker-more, .set-edit).is-pressed {
+:is(.meal-part-main, .meal-part-remove, .maker-more, .set-edit, .set-name).is-pressed {
   opacity: 0.6;
 }
 

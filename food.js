@@ -133,6 +133,7 @@ export function mountFood(app) {
     options: $('food-options'),
     set: $('food-set'),
     setName: $('set-name'),
+    setNameBtn: $('set-name-btn'),
     setAmount: $('set-amount'),
     setEdit: $('set-edit-btn'),
     setParts: $('set-parts'),
@@ -1138,7 +1139,7 @@ export function mountFood(app) {
 
   /* The food being added, opened where it stands in the list, as a logged food opens in the day's: its
      name, and under it the same panel that a held food shows, to turn or to type in, while the other foods step back. The yellow button adds it, and Cancel
-     goes back to the foods as they were. */
+     or a tap on the name goes back to the foods as they were. */
   let pending = null; // the option it came from
   let isFromSearch = false; // opened from what a search found: the card, the list and the keyboard then stay as they are
   let optionsAt = 0; // how far the foods were scrolled
@@ -1337,6 +1338,8 @@ export function mountFood(app) {
   }
 
   ui.setCancel.addEventListener('click', closeSet);
+  // As a tap on the row opened it, a tap on its name closes it
+  ui.setNameBtn.addEventListener('click', closeSet);
   // A food held and let go without sliding is a tap after all. The click that follows would land on what
   // it has just opened and put the keyboard away, so there is none.
   let isSlowTap = false;
@@ -1471,7 +1474,7 @@ export function mountFood(app) {
 
   ui.sheet.addEventListener('mousedown', (e) => {
     const isTyping = hasKeyboard() || document.activeElement === setAmount.input || document.activeElement === partAmount.input;
-    if (isTyping && e.target.closest('.food-lower, .seg-btn') && !e.target.closest('input:not(.hx)')) e.preventDefault();
+    if (isTyping && e.target.closest('.food-lower, .seg-btn, .set-name') && !e.target.closest('input:not(.hx)')) e.preventDefault();
   });
   ui.sheet.addEventListener('pointerdown', (e) => {
     if (hasKeyboard() && !e.target.closest('.food-lower, .seg-btn')) ui.search.blur();
