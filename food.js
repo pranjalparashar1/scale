@@ -57,6 +57,7 @@ export const FOOD_KEY = 'scale.v1.food';
 const FOOD_BACKUP_KEY = 'scale.v1.foodBackup';
 const FOOD_DAMAGED_KEY = 'scale.v1.foodDamaged';
 const VIEW_KEY = 'scale.v1.foodView';
+const MEAL_PROTEIN_KEY = 'scale.v1.mealProtein'; // '1' or '0'
 const RECEIPT_PROTEIN_KEY = 'scale.v1.receiptProtein'; // '1' or '0'
 const READOUT_GAP = 24; // between the amount shown and the food under the finger, for the tip of a thumb
 const HAND_PX = 44; // and where it only fits below the food, on the side the hand comes from
@@ -458,6 +459,12 @@ export function mountFood(app) {
 
   const formatSum = (kcal, protein) => `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein`;
 
+  // Whether the meals' names say their protein as well as their calories: Show protein amounts, in the three-dot menu
+  let showsProtein = false;
+  try {
+    showsProtein = localStorage.getItem(MEAL_PROTEIN_KEY) === '1';
+  } catch { /* no storage, so without */ }
+
   // A meal's name, or a sitting's time, and at the right edge what its foods come to
   function buildMealHead(key, name, items) {
     const head = document.createElement('div');
@@ -476,8 +483,11 @@ export function mountFood(app) {
     const { kcal, protein } = sumItems(items);
     const [name, sum] = head.children;
     const isEmpty = items.length === 0;
-    sum.replaceChildren(...(isEmpty ? [] : [span('', `P: ${Math.round(protein)} g`), span('', `C: ${formatCalories(kcal)} kcal`)]));
-    head.setAttribute('aria-label', isEmpty ? name.textContent : `${name.textContent}, ${formatSum(kcal, protein)}`);
+    // Alone, the calories need no letter: they stand over the column they add up
+    const parts = showsProtein ? [`P: ${Math.round(protein)} g`, `C: ${formatCalories(kcal)} kcal`] : [formatCalories(kcal)];
+    sum.classList.toggle('is-alone', !showsProtein);
+    sum.replaceChildren(...(isEmpty ? [] : parts.map((text) => span('', text))));
+    head.setAttribute('aria-label', isEmpty ? name.textContent : `${name.textContent}, ${showsProtein ? formatSum(kcal, protein) : `${formatCalories(kcal)} kcal`}`);
   }
 
   /* How far in from its left edge a character's first ink is, in em, for the font of an element. A 1 leaves
@@ -794,6 +804,21 @@ export function mountFood(app) {
     }
   }
   tickView();
+
+  const proteinOption = ui.more.querySelector('[data-value="protein"]');
+
+  function tickProtein() {
+    proteinOption.classList.toggle('is-current', showsProtein);
+    proteinOption.setAttribute('aria-pressed', String(showsProtein));
+  }
+  tickProtein();
+
+  function toggleProtein() {
+    showsProtein = !showsProtein;
+    app.write(MEAL_PROTEIN_KEY, showsProtein ? '1' : '0');
+    tickProtein();
+    for (const { head, items } of mealHeads) renderMealSum(head, items);
+  }
 
   function showView(next) {
     if (next === view) return;
@@ -2342,6 +2367,10 @@ export function mountFood(app) {
     onPick(what) {
       if (VIEWS.includes(what)) {
         showView(what);
+        return;
+      }
+      if (what === 'protein') {
+        toggleProtein();
         return;
       }
       if (what === 'receipt') {
