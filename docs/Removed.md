@@ -8,7 +8,7 @@ What was taken out of Scale, so that it can be found and brought back. No code i
 - **How it worked.** Each button in `index.html` had two drawings, and `styles.css` showed one of them by the button's `data-state`.
 - **Why it went.** "Too many ticks": two of the four on the screen were these. The icon now stays, on the same green, so it also says which photo it is.
 - **Built in.** #329 (v1.131.0).
-- **Removed in.** #PRNUM (v1.232.0). Last version with it: tag `v1.231.1`.
+- **Removed in.** #486 (v1.232.0). Last version with it: tag `v1.231.1`.
 
 ## Opening a logged food by its name
 
