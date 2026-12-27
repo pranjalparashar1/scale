@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.201.0';
+const APP_VERSION = '1.201.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -240,7 +240,7 @@ function hideToast() {
   }, 220);
 }
 
-// A message, and for one that can be acted on, a yellow button on the right. Tapping anywhere else on
+// A message, with no full stop where it has a button, and for one that can be acted on, a yellow button on the right. Tapping anywhere else on
 // the tile only puts it away.
 function showToast(message, { duration = 2600, onClick = null, action = '' } = {}) {
   if (!els.toast) return;
@@ -304,7 +304,7 @@ function offerSave(message, save) {
 /* Global Error Net */
 function reportRuntimeError(err) {
   lastError = String(err?.message || err || 'Unknown error');
-  showToast('Something went wrong.', {
+  showToast('Something went wrong', {
     duration: 0,
     action: 'Reload',
     onClick: () => window.location.reload(),
@@ -1798,7 +1798,7 @@ function dismissSheets() {
   const dateKey = logSheetDateKey;
   closeSheets();
   if (Object.keys(patch).length === 0) return;
-  offerSave(`${listFieldNames(Object.keys(patch))} not saved.`, () => {
+  offerSave(`${listFieldNames(Object.keys(patch))} not saved`, () => {
     if (!guardDomainMutation('Save entry')) saveLogPatch(dateKey, patch);
   });
 }
@@ -1870,7 +1870,7 @@ function saveEntry(dateKey, patch) {
   const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
   renderAll(dropping ? dateKey : null);
   if (dropAt) dropStone();
-  return { isSaved, undo, message: `${listFieldNames(Object.keys(patch))} saved.` };
+  return { isSaved, undo, message: `${listFieldNames(Object.keys(patch))} saved` };
 }
 
 function saveLogPatch(dateKey, patch) {
@@ -1925,7 +1925,7 @@ function clearEntry(dateKey, field) {
   return {
     isSaved,
     hadValue: previous[field] !== null,
-    message: `${listFieldNames([field])} cleared.`,
+    message: `${listFieldNames([field])} cleared`,
     undo() {
       persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
       saveState(persisted);
@@ -2323,7 +2323,7 @@ els.photoDeleteBtn.addEventListener('click', async () => {
   if (!record) return;
   undoUntil = performance.now() + 6000;
   undoPhotoKey = key;
-  showToast(`${PHOTO_NAMES[kind]} photo deleted.`, {
+  showToast(`${PHOTO_NAMES[kind]} photo deleted`, {
     duration: 6000,
     action: 'Undo',
     onClick: async () => {
@@ -2439,7 +2439,7 @@ els.backupBtn.addEventListener('click', async () => {
   } catch (err) {
     if (err?.name === 'NotAllowedError' && backup) {
       // Making a large file can outlast the tap; a fresh tap opens the share sheet
-      showToast('Your backup is ready.', {
+      showToast('Your backup is ready', {
         duration: 0,
         action: 'Save',
         onClick: () => handOverBackup(backup).catch(() => {}),
@@ -2997,7 +2997,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   },
   offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000)),
   // The menu closed without its button, perhaps by mistake
-  offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes taken back.', () => reopenDayMenu(dateKey, patch, isFromCorner), 5000),
+  offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes taken back', () => reopenDayMenu(dateKey, patch, isFromCorner), 5000),
   say: (message) => afterStars(() => showToast(message, { duration: 4000 })),
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
   lineFor(kind, dateKey, value, entries) {
@@ -4201,7 +4201,7 @@ async function saveCameraPhoto(kind, dateKey, record) {
 // Says a photo took another's place, with a tap to bring that one back
 function offerOldPhoto(kind, key, before) {
   undoUntil = performance.now() + 6000;
-  showToast(`${PHOTO_NAMES[kind]} photo replaced.`, {
+  showToast(`${PHOTO_NAMES[kind]} photo replaced`, {
     duration: 6000,
     action: 'Undo',
     onClick: async () => {

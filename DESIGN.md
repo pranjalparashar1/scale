@@ -21,7 +21,7 @@ Taken from the code. Where this file and the code disagree, the code wins. Updat
 ## 2. Colour Roles
 
 Components use the custom properties on `:root` in `styles.css`:
-- `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--toast` (solid `#1c1c1c`, so it stays readable over calendar tiles; since v1.42.0 the message tile has no border, 12 px corners and its action in yellow on the right, a button as high as the tile and at least 76 px wide since v1.55.0; a sheet closed with changes in it says `Calories not saved.` with Save there for 6 s, v1.127.0; the rest of the tile only puts it away)
+- `--bg`, `--surface`, `--surface-2`, `--surface-3`, `--toast` (solid `#1c1c1c`; the calendar's view switch and the photo card's menu button). The message tile was on it until v1.201.1 and is now on `--menu`, solid so it stays readable over calendar tiles, with its words 15 px / 500 in `--text-dim` and, where it has a button, no full stop (the owner: "slightly more subdued"; since v1.42.0 it has no border, 12 px corners and its action in yellow on the right, a button as high as the tile and at least 76 px wide since v1.55.0; a sheet closed with changes in it says `Calories not saved` with Save there for 6 s, v1.127.0; the rest of the tile only puts it away)
 - `--menu` (solid `#0e0e0e`, v1.178.2): every pop-up menu and the menu of a day. The owner asked for the middle between black and the grey they had, `--toast`.
 - `--text`, `--text-dim`, `--text-muted` (white at 47%, so small text keeps 4.5:1 on every surface; 38% before v1.127.1). The graph's scale labels use the same 47%.
 - `--border`, `--border-strong`

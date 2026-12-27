@@ -625,7 +625,7 @@ export function mountFood(app) {
       const { name, blob } = receiptPicture;
       const picture = await blob;
       if (!picture) throw new Error('No picture');
-      await app.shareFile(new File([picture], name, { type: 'image/png' }), 'Your receipt is ready.');
+      await app.shareFile(new File([picture], name, { type: 'image/png' }), 'Your receipt is ready');
     } catch {
       app.showToast('Couldn’t export the receipt. Try again.', { duration: 4000 });
     } finally {
@@ -1264,7 +1264,7 @@ export function mountFood(app) {
     if (app.guard('Add calories')) return;
     const kcal = typedKcal;
     endSearch();
-    change(sheetDay, log, `${formatCalories(kcal)} kcal added.`, undefined, kcal);
+    change(sheetDay, log, `${formatCalories(kcal)} kcal added`, undefined, kcal);
     showLogged(ui.list.querySelector('.is-typed'));
   }
 
@@ -1661,7 +1661,7 @@ export function mountFood(app) {
     const amount = amountSheet.take();
     closeOver();
     if (amount === null || (amount === item.a && meal === item.m)) return;
-    app.offerSave(`${getFood(log, item.f).n} not changed.`, () => saveItem(day, item, { a: amount, m: meal }));
+    app.offerSave(`${getFood(log, item.f).n} not changed`, () => saveItem(day, item, { a: amount, m: meal }));
   }
 
   function saveItem(day, item, patch, dropped) {
@@ -1670,8 +1670,8 @@ export function mountFood(app) {
     if (app.guard('Change food')) return;
     const food = getFood(log, item.f);
     const message = a === item.a
-      ? `${food.n} moved to ${MEALS[m].toLowerCase()}.`
-      : `${food.n} changed to ${formatAmount(food, a)}.`;
+      ? `${food.n} moved to ${MEALS[m].toLowerCase()}`
+      : `${food.n} changed to ${formatAmount(food, a)}`;
     change(day, changeItem(log, day, item.i, { a, m }), message, dropped);
   }
 
@@ -1872,7 +1872,7 @@ export function mountFood(app) {
   function deleteItems(day, items) {
     if (items.length === 0 || app.guard('Delete food')) return;
     const next = items.reduce((sum, item) => removeItem(sum, day, item.i), log);
-    change(day, next, `${items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`} deleted.`);
+    change(day, next, `${items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`} deleted`);
   }
 
   // next: the log with them moved
@@ -1882,7 +1882,7 @@ export function mountFood(app) {
     const what = items.length === 1 ? getFood(log, items[0].f).n : `${items.length} foods`;
     // Only another meal is worth a message: a new place within one meal is seen, and as easily dragged back
     const isElsewhere = items.some((item) => item.m !== meal);
-    change(day, next, isElsewhere ? `${what} moved to ${MEALS[meal].toLowerCase()}.` : null, dropped);
+    change(day, next, isElsewhere ? `${what} moved to ${MEALS[meal].toLowerCase()}` : null, dropped);
     return true;
   }
 

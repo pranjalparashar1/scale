@@ -171,10 +171,10 @@ html[data-updating="1"] .update-curtain {
   min-height: 50px;
   padding: 0 16px;
   border-radius: var(--radius-button);
-  background: var(--toast);
-  color: var(--text);
-  font-size: calc(16px * var(--type-bar));
-  font-weight: 600;
+  background: var(--menu);
+  color: var(--text-dim);
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 500;
   text-align: left;
   text-wrap: pretty;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
@@ -196,8 +196,8 @@ html[data-updating="1"] .update-curtain {
   margin-right: -16px;
   padding: 0 16px;
   color: var(--accent);
-  font-size: calc(16px * var(--type-bar));
-  font-weight: 650;
+  font-size: calc(15px * var(--type-bar));
+  font-weight: 600;
   text-align: right;
 }
 
