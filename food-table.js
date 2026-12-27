@@ -1,11 +1,11 @@
 // The two large food tables, fetched once and kept on the phone by the service worker:
-//   food-data/usda-1.txt     12,912 foods, name, kcal, protein, grams in a portion, its word
+//   food-data/usda-2.txt     12,912 foods, name, kcal, protein, usual grams, a portion's word, its grams if other
 //   food-data/packets-2.txt  15,587 packets sold in India, barcode, name, kcal, protein, grams in a serving
 // Values are per 100 g. Each table stays text and only the lines shown become foods, so opening
 // them takes no time that shows. No DOM, so the tests can run it.
 import { getFood, rankFoods, rememberFood, singulars, words } from './food-core.js';
 
-const FILES = { usda: './food-data/usda-1.txt', packets: './food-data/packets-2.txt' };
+const FILES = { usda: './food-data/usda-2.txt', packets: './food-data/packets-2.txt' };
 
 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
@@ -35,12 +35,12 @@ const perGram = (text) => Math.round(Number(text) * 100) / 10000;
 
 function foodFrom(kind, line) {
   const cells = line.split('\t');
-  const [code, n, k, p, grams, word] = kind === 'packets' ? cells : ['', ...cells];
+  const [code, n, k, p, grams, word, one] = kind === 'packets' ? cells : ['', ...cells];
   // Some packets give the whole pack as one serving
   const portion = Number(grams) || 100;
   const a = kind === 'packets' && portion > 300 ? 100 : Math.max(1, Math.round(portion));
   const food = { n: n[0].toUpperCase() + n.slice(1), u: 'g', k: perGram(k), p: perGram(p), a, s: a < 30 ? 1 : 5 };
-  if (word) Object.assign(food, { w: Number(grams), o: word });
+  if (word) Object.assign(food, { w: Number(one || grams), o: word });
   if (code) food.c = code;
   return { id: code ? `b:${code}` : `u:${n.toLowerCase()}`, food };
 }
