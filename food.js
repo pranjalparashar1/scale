@@ -939,13 +939,18 @@ export function mountFood(app) {
     return el;
   }
 
+  // What the day held when the card opened. Yellow says that something is ready to go, so Done is gray until then,
+  // and again once Undo takes it back
+  let heldAtOpen = '';
+  const dayHolds = () => `${itemsOn(sheetDay).length} ${app.persisted.entries[sheetDay]?.calories ?? 0}`;
+
   // The button beside the search line: what it says is what it does
   function barAction() {
     if (pending) return { name: 'Add', run: keepPending };
     if (typedKcal > 0) return { name: 'Add', run: addPlain };
     if (typed.length > 0) return { name: typed.length === 1 ? 'Add' : `Add ${typed.length}`, run: addTyped };
     if (isSearching()) return { name: 'Cancel', run: endSearch, isQuiet: true };
-    return { name: 'Done', run: app.closeSheets };
+    return { name: 'Done', run: app.closeSheets, isGray: dayHolds() === heldAtOpen };
   }
 
   function renderBar() {
@@ -957,9 +962,10 @@ export function mountFood(app) {
       ui.sheet.classList.toggle('is-setting', pending !== null);
       if (!pending) ui.sheet.classList.remove('is-typing');
     });
-    const { name, isQuiet = false } = barAction();
+    const { name, isQuiet = false, isGray = false } = barAction();
     ui.doneBtn.textContent = name;
     ui.doneBtn.classList.toggle('is-quiet', isQuiet);
+    ui.doneBtn.classList.toggle('is-grey', isGray);
     placeToast();
     if (isMoving && !app.reduceMotion()) {
       ui.bar.getAnimations?.().forEach((a) => a.cancel());
@@ -1012,6 +1018,7 @@ export function mountFood(app) {
     closeSet();
     closeAllSubs();
     sheetDay = app.activeDay();
+    heldAtOpen = dayHolds();
     chooseMeal();
     showTab('foods');
     ui.search.value = '';
@@ -2607,6 +2614,7 @@ export function mountFood(app) {
       shutOpened();
       if (sheetDay !== previous) return;
       sheetDay = app.todayKey();
+      heldAtOpen = dayHolds();
       chooseMeal();
     },
     // Scale was away for a while with Add food open, so today's meal may be another one by now
