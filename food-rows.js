@@ -3,6 +3,8 @@
 //   holding its amount or its kcal, then sliding sideways, changes the amount;
 //   pulling the row left shows its Delete button, which deletes it when tapped;
 //   holding it anywhere left of that lifts its whole row out of the list, to be dropped into another meal.
+// The foods in a meal of your own are rows as well, under its own: each has its own amount and Delete button, but
+// they are lifted and picked only together, as the meal.
 // While several foods are being picked, a tap picks one, a finger down the circles picks each food it
 // passes, and holding a food lifts all the picked ones.
 // Moving up or down before that scrolls the list natively. The rows scroll, so no haptic switch can lie over them.
@@ -16,6 +18,7 @@ const CARRY_PX = 14; // about half a row: less than this is still a hold
 const DELETE_W = 36; // the Delete button; a finger has 44 px, in styles.css
 const OPEN_PX = DELETE_W + 10; // how far left the row stands while it shows
 const FLICK = 0.3; // px a ms: this fast opens or closes a row from anywhere
+const ROW = '.food-row, .food-kid';
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 const RUBBER_PX = 120; // a row pulled past its end comes ever closer to this far beyond it, and never gets there
 const SPRING = { stiffness: 320, mass: 1 }; // how a row that is let go comes to rest: about 0.4 s
@@ -43,6 +46,8 @@ export function springPath(from, to, speed, damping) {
 
 /* list: the scrolling list. on:
      canMove(row)                 false for rows that are not a food
+     mealOf(row)                  the row of the meal that this food is in, or the row itself
+     block(row)                   a row and those of the foods in it, from the top
      amount(row).start(x, y) / .move(x, y) / .end(save)
      carry(rows, held row)        makes the list ready for these foods to be dropped: { to(y), end() }, where
                                   to() follows the middle of the lifted row and end() answers where it lands, or null
@@ -61,7 +66,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   // The list may have been drawn again while the finger waited: its row is then the new one for the
   // same food, and without one there is nothing left to hold
   function isRowThere() {
-    if (!touch.row.isConnected) touch.row = [...list.querySelectorAll('.food-row')].find((row) => row.dataset.id === touch.row.dataset.id);
+    if (!touch.row.isConnected) touch.row = [...list.querySelectorAll(ROW)].find((row) => row.dataset.id === touch.row.dataset.id);
     if (!touch.row) touch = null;
     return touch !== null;
   }
@@ -195,7 +200,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
       return { id: row.dataset.id, top, bottom };
     });
     touch.before = on.picked();
-    touch.isAdding = !touch.before.has(touch.row.dataset.id);
+    touch.isAdding = !touch.before.has(on.mealOf(touch.row).dataset.id);
   }
 
   function brush(y) {
@@ -213,21 +218,29 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (!isRowThere()) return;
     claim('lift');
     const picked = on.picked();
-    if (picked && !picked.has(touch.row.dataset.id)) on.pick(new Set([...picked, touch.row.dataset.id]));
-    touch.rows = picked ? [...list.querySelectorAll('.food-row.is-picked')] : [touch.row];
-    const box = touch.row.getBoundingClientRect();
-    const ghost = touch.row.cloneNode(true);
-    ghost.removeAttribute('data-part');
-    ghost.className = 'food-row food-ghost';
+    const held = on.mealOf(touch.row);
+    if (picked && !picked.has(held.dataset.id)) on.pick(new Set([...picked, held.dataset.id]));
+    touch.rows = picked ? [...list.querySelectorAll('.food-row.is-picked')] : [held];
+    const block = on.block(held);
+    const box = held.getBoundingClientRect();
+    const height = block.at(-1).getBoundingClientRect().bottom - box.top;
+    const ghost = document.createElement('div');
+    ghost.className = 'food-ghost';
+    ghost.append(...block.map((row) => {
+      const copy = row.cloneNode(true);
+      copy.removeAttribute('data-part');
+      copy.classList.remove('is-pressed', 'is-picked');
+      return copy;
+    }));
     if (touch.rows.length > 1) ghost.dataset.count = String(touch.rows.length);
     ghost.setAttribute('aria-hidden', 'true');
-    Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${height}px` });
     touch.ghost = ghost;
     document.body.append(ghost);
     void ghost.offsetWidth;
     ghost.classList.add('is-lifted');
-    touch.middle = box.top + box.height / 2 - touch.y;
-    touch.carry = on.carry(touch.rows, touch.row);
+    touch.middle = box.top + height / 2 - touch.y;
+    touch.carry = on.carry(touch.rows, held);
   }
 
   function moveGhost(x, y) {
@@ -262,7 +275,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
     if (touch && e.isPrimary) end(true); // a first finger comes down, so the one before has gone unheard
     if (open && !open.row.isConnected) open = null; // the list was drawn again
     isShutting = Boolean(open) && !open.button.contains(e.target);
-    if (isShutting && open.row !== e.target.closest('.food-row')) shut();
+    if (isShutting && open.row !== e.target.closest(ROW)) shut();
   }, { capture: true, passive: true });
   list.addEventListener('click', (e) => {
     if (!isShutting) return;
@@ -271,7 +284,7 @@ export function attachRowTouch(list, on, { reduceMotion }) {
   }, true);
   list.addEventListener('pointerdown', (e) => {
     if (touch || !e.isPrimary || e.button !== 0) return;
-    const row = e.target.closest('.food-row');
+    const row = e.target.closest(ROW);
     if (!row || !on.canMove(row)) return;
     const landed = { x: e.clientX, y: e.clientY, time: e.timeStamp };
     if (isShutting) {

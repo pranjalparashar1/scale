@@ -102,6 +102,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Sum | At the right edge of a meal's name, or of a sitting's time in By time: the protein and kcal of its foods, as "P: 33 g" and "C: 690 kcal" | `.food-meal-sum` built in `food.js` |
 | Day Sum | Under the last food: the day's kcal and protein | built in `food.js` |
 | Food Row | One logged food: name, amount and kcal; tapping it opens it in its place (Open Food), holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped anywhere in any meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
+| Food In Meal Row | A food in a meal of your own, set in a little under the meal's Food Row, with its own amount and kcal; opened, slid and deleted like a Food Row, but lifted and picked only with its meal | `.food-kid` built in `food.js` |
 | Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row is pulled left; tapping it deletes the food, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |
 | Food More Button | Three dots, one above the other, at the top right of a list of logged foods; opens the Food More Popover | `#food-more-btn` and `#food-meal-more-btn` in `index.html` |
