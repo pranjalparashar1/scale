@@ -806,6 +806,7 @@ export function mountDayMenu(menu, page, app) {
     setOpen(null); // and what is under a finger on an open row
     hushGoal();
     const [takeBack, message] = [undo, said];
+    const metOn = !isSleepMet(entryAtOpen) && isSleepMet(app.entries()[day]) ? day : null;
     forgetUndo();
     touch = null;
     live = null;
@@ -816,7 +817,7 @@ export function mountDayMenu(menu, page, app) {
     app.setMenuOpen(menu, null);
     cell.classList.remove('is-lifted');
     cell = null;
-    app.closed();
+    app.closed(metOn);
     if (takeBack) app.offerUndo(message, takeBack); // there is still a moment to take it back
     else if (message) app.say(message); // why a typed number wasn't kept
   }
