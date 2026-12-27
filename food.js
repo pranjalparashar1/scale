@@ -38,7 +38,7 @@ import {
   rememberFood,
   removeItem,
   partsOf,
-  slideAmount,
+  slideAmount, stepOf,
   startingMeal,
   sumItems,
   typedRest,
@@ -1091,6 +1091,7 @@ export function mountFood(app) {
   function openSlide(id, from, anchor, x0, y0) {
     const food = getFood(log, id);
     const stops = pastAmounts(log, id);
+    const step = stepOf(food);
     const show = (amount, travel) => {
       const [number, ...unit] = formatAmount(food, amount).split(' ');
       ui.slideNumber.textContent = number;
@@ -1122,7 +1123,7 @@ export function mountFood(app) {
           if (!isOut) show(slide.amount, last);
         }
         if (isOut) return false;
-        const { amount, travel } = slideAmount(from, x - x0, food.s, stops);
+        const { amount, travel } = slideAmount(from, x - x0, step, stops);
         const isNew = amount !== slide.amount;
         slide.amount = amount;
         show(amount, travel);
