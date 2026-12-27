@@ -462,8 +462,11 @@ export function mountDayMenu(menu, page, corner, app) {
     const row = rowOf(kind);
     const isValueSet = isLogged(entries[day], kind);
     const logged = isValueSet && isIn.has(kind);
-    row.classList.toggle('is-new', !isValueSet);
-    row.classList.toggle('has-plus', !logged);
+    // The last value logged is only grey until the row is taken up; then it is white, with the plus that puts it in
+    const isTakenUp = isValueSet || openKind === kind || (live !== null && RULERS[live].kind === kind);
+    const hasPlus = isTakenUp && !logged && (isValueSet || isKnown[kind]);
+    row.classList.toggle('is-new', !isTakenUp);
+    row.classList.toggle('has-plus', hasPlus);
     if (kind === 'sleep') {
       partOf('bed').innerHTML = clockMarkup(values.bed);
       partOf('wake').innerHTML = clockMarkup(values.wake);
@@ -477,7 +480,7 @@ export function mountDayMenu(menu, page, corner, app) {
     opener.setAttribute('aria-label', opener.disabled ? `${name}, ${text}, from the food log` : `${name}, ${logged ? text : 'not logged'}. Edit`);
     const add = row.querySelector('.day-row-log');
     if (add) {
-      add.hidden = logged || !isKnown[kind];
+      add.hidden = !hasPlus;
       add.setAttribute('aria-label', `Log ${name.toLowerCase()} as ${text}`);
     }
     if (kind === 'sleep') for (const each of ['bed', 'wake']) partOf(each).classList.toggle('is-typing', typing?.name === each);
@@ -770,6 +773,7 @@ export function mountDayMenu(menu, page, corner, app) {
     row.classList.remove('is-pressed');
     if (kind === 'sleep') hushGoal();
     renderLive();
+    renderRow(kind);
     renderReading();
     ruler.show(live, values[live], opened[live]);
     ruler.begin(x);
