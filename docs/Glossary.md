@@ -124,7 +124,26 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Icon Switcher | On the Add Food Screen: a rising sun, a full sun, a moon and an apple for the four meals; it opens on the meal of the hour, for a past day on its first empty meal | `#food-meals` in `index.html` |
 | Meal Switcher | Breakfast, Lunch, Dinner and Snacks, on the Food Amount Sheet | `#amount-meals` in `index.html` |
 | Meal Tab | One meal in the Meal Switcher or the Meal Icon Switcher | `.seg-btn` in `index.html` |
-| Common Foods Heading | "Commonly used foods", over the foods to add | `#food-usual-title` in `index.html` |
+| Foods Or Meals Switcher | On the Add Food Screen: Foods, or your own meals, in the list under it | `#food-tabs` in `index.html` |
+| Foods Or Meals Tab | One half of it: Foods or My meals | `.seg-btn` in `#food-tabs` in `index.html` |
+| New Meal Row | The last line of My meals: opens the Meal Maker | `.food-option.is-new` built in `food.js` |
+| Edit Meal Button | Across from the name of a meal of your own while it is added: opens it in the Meal Maker | `#set-edit-btn` in `index.html` |
+| Meal Foods | The foods in a meal of your own, under its portions while it is added and in the Meal Maker | `#set-parts` and `#maker-parts` in `index.html` |
+| Meal Food | One of them; a tap opens or closes its Meal Food Amount | `.meal-part-main` built in `own-meals.js` |
+| Meal Food Amount | The panel for the amount of one food in a meal, right under that food | `#part-panel` in `index.html` |
+| Remove Meal Food Button | Beside the open one: takes it out of the meal, or out of the portion being added | `.meal-part-remove` built in `own-meals.js` |
+| Meal Maker | Inline form inside Add Food Screen that makes a meal of your own or changes one | `#food-maker` in `index.html` |
+| Cancel Meal Button | Closes the Meal Maker with nothing kept; Undo brings it back | `#maker-cancel-btn` in `index.html` |
+| Delete Meal Button | The bin across from it, for a meal that exists; days it was logged on keep it | `#maker-delete-btn` in `index.html` |
+| Meal Maker Name | The meal's name | `#maker-name` in `index.html` |
+| Meal Maker Search | Finds a food to put in, also with its amount, as in "100 rice" | `#maker-search` in `index.html` |
+| Foods For Meal | Under the meal's foods: the ones logged most, or what the search found | `#maker-more` in `index.html` |
+| Food For Meal | One of them; a tap puts it in the meal | `.maker-more` built in `own-meals.js` |
+| Portions Stepper | How many portions the foods make | `.maker-makes` in `index.html` |
+| Fewer Portions Button | One portion fewer | `#maker-fewer-btn` in `index.html` |
+| More Portions Button | One portion more | `#maker-further-btn` in `index.html` |
+| Portion Calories | What one portion comes to | `#maker-each` in `index.html` |
+| Save Meal Button | Keeps the meal and opens it to be logged | `#maker-save-btn` in `index.html` |
 | Foods To Add | The foods logged most often, this meal's first; while searching, what the search finds, as a list right under the search line; tapping one opens its amount | `#food-options` in `index.html` |
 | Food To Add | One of them, with the amount used last and its kcal: a tap anywhere on it opens it as Food Being Added, a hold and then a slide sideways sets the amount and logs it | `.food-option-main` built in `food.js` |
 | Food Being Added | A food to add that was tapped: it opens in place of its row, with its amount in the Amount Slide's panel, to type or turn; Cancel and Add stand under the list, or in place of the search line when it was searched for | `#food-set` in `index.html`, `openSet` in `food.js` |

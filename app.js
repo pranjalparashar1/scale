@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.201.1';
+const APP_VERSION = '1.202.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1492,7 +1492,7 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
   function land(target, x, y, t) {
     pull = null;
     if (!sheetEl.classList.contains('is-open')) return false;
-    const list = target.closest('.food-list, .food-options, .food-subview, .receipt-room, [data-type] .amount-sheet');
+    const list = target.closest('.food-list, .food-options, .maker-list, .food-subview, .receipt-room, [data-type] .amount-sheet');
     if (list && list.scrollTop >= 1) return false;
     pull = {
       x,

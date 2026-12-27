@@ -21,6 +21,7 @@ const PRECACHE_URLS = [
   './constellation.js',
   './food-dial.js',
   './food-table.js',
+  './own-meals.js',
   './food-typed.js',
   './food-scan.js',
   './food-ean.js',

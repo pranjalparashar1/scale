@@ -4,17 +4,21 @@
 //   foods  id -> { n name, u unit ('g', 'ml' or a word such as 'egg'), k kcal in one unit,
 //          p protein grams in one unit, a usual amount, s step, w and o grams in one and its word,
 //          c barcode, y 1 if you made it from a label }
+//          A meal of your own is a food counted in portions (u 'portion') that also has
+//          r its foods as [[food id, amount], ...], q how many portions those make, z 1 once deleted: it then
+//          shows nowhere, and the days it was logged on keep it
 //   grid   sixteen food ids, from when foods stood in a grid (to v1.63.0), or null. Kept as it is, in case
 //          the grid comes back (shelved/README.md)
 //   days   dateKey -> [{ i id, f food id, a amount, m meal 0 to 3, t minutes after midnight or null,
-//          k whole kcal, p protein grams }]
-// An item keeps its own kcal, so changing a food later never rewrites a past day.
+//          k whole kcal, p protein grams, r for a meal of your own the foods in it, as they were eaten }]
+// An item keeps its own kcal, so changing a food or a meal later never rewrites a past day.
 import { COMMON_FOODS } from './food-common.js';
 import { upsertEntry } from './scale-core.js';
 
 export const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const GRID_SIZE = 16;
 export const MAX_AMOUNT = 5000;
+export const MAX_PORTIONS = 20; // that one meal of your own can make
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function emptyFoodLog() {
@@ -35,8 +39,16 @@ function cleanFood(food) {
   };
 }
 
+// The foods of a meal that are really there, or null without any
+function cleanParts(parts, foods) {
+  if (!Array.isArray(parts)) return null;
+  const clean = parts.filter((part) => Array.isArray(part) && typeof part[0] === 'string' && foods[part[0]] && !foods[part[0]].r && isNumber(part[1], 0.01, MAX_AMOUNT)).map(([f, a]) => [f, a]);
+  return clean.length > 0 ? clean : null;
+}
+
 function cleanItem(item, foods) {
   if (!item || typeof item.f !== 'string' || !foods[item.f] || !isNumber(item.a, 0.01, MAX_AMOUNT)) return null;
+  const parts = cleanParts(item.r, foods);
   return {
     i: String(item.i || ''),
     f: item.f,
@@ -45,6 +57,7 @@ function cleanItem(item, foods) {
     t: isNumber(item.t, 0, 1439) ? Math.floor(item.t) : null,
     k: isNumber(item.k, 0, 100000) ? Math.round(item.k) : foodKcal(foods[item.f], item.a),
     p: isNumber(item.p, 0, 10000) ? item.p : foodProtein(foods[item.f], item.a),
+    ...(parts ? { r: parts } : {}),
   };
 }
 
@@ -55,6 +68,11 @@ export function sanitizeFoodLog(raw) {
   for (const [id, food] of Object.entries(raw.foods ?? {})) {
     const clean = cleanFood(food);
     if (clean) log.foods[id] = clean;
+  }
+  for (const [id, { r, q, ...food }] of Object.entries(log.foods)) {
+    if (!r) continue;
+    const parts = cleanParts(r, log.foods);
+    log.foods[id] = parts ? { ...food, r: parts, q: Number.isInteger(q) && q >= 1 && q <= MAX_PORTIONS ? q : 1 } : food;
   }
   if (Array.isArray(raw.grid)) {
     log.grid = Array.from({ length: GRID_SIZE }, (_, i) => {
@@ -136,6 +154,56 @@ export function caloriesAfter(calories, before, after) {
   return Math.max(0, total);
 }
 
+/* Meals of your own */
+const PORTION = 'portion';
+export const isMeal = (food) => Boolean(food?.r);
+const round2 = (a) => Math.round(a * 100) / 100;
+
+// What foods of a meal come to together: { k, p }, not rounded
+function partsSum(log, parts) {
+  return parts.reduce((sum, [f, a]) => ({ k: sum.k + getFood(log, f).k * a, p: sum.p + getFood(log, f).p * a }), { k: 0, p: 0 });
+}
+
+// The same as they are logged: whole kcal, protein to a tenth
+export function partsTotal(log, parts) {
+  const { k, p } = partsSum(log, parts);
+  return { k: Math.round(k), p: Math.round(p * 10) / 10 };
+}
+
+// The foods in some portions of a meal, as [[food id, amount], ...]
+export function partsOf(meal, portions) {
+  return scaleParts(meal.r, portions / meal.q);
+}
+
+export function scaleParts(parts, by) {
+  return parts.map(([f, a]) => [f, Math.min(MAX_AMOUNT, Math.max(0.01, round2(a * by)))]);
+}
+
+// Keeps a meal of your own with the log, and with it the foods in it, so it can be read without Scale's own list
+export function putMeal(log, id, { name, parts, portions }) {
+  const foods = { ...log.foods };
+  for (const [f] of parts) if (!Object.hasOwn(foods, f)) foods[f] = { ...getFood(log, f) };
+  const { k, p } = partsSum(log, parts);
+  return putFood({ ...log, foods }, id, { n: name, u: PORTION, k: k / portions, p: p / portions, a: 1, s: 0.25, r: parts, q: portions });
+}
+
+// Takes a meal off the list. What was logged of it stays
+export function dropMeal(log, id) {
+  return { ...log, foods: { ...log.foods, [id]: { ...log.foods[id], z: 1 } } };
+}
+
+// Your meals: one just made first, then the ones eaten last
+export function ownMeals(log) {
+  const days = newestDays(log);
+  const eatenOn = (id) => days.findIndex((day) => log.days[day].some((item) => item.f === id));
+  return Object.keys(log.foods)
+    .filter((id) => isMeal(log.foods[id]) && !log.foods[id].z)
+    .reverse()
+    .map((id) => ({ id, n: eatenOn(id) }))
+    .sort((a, b) => a.n - b.n)
+    .map(({ id }) => id);
+}
+
 function pluralWord(word) {
   if (/(s|x|ch|sh)$/.test(word)) return `${word}es`;
   return `${word}s`;
@@ -143,8 +211,23 @@ function pluralWord(word) {
 
 const amountText = (a) => (Number.isInteger(a) ? String(a) : String(Math.round(a * 100) / 100));
 
-// "50 g", "200 ml", "1 egg", "4 eggs"
+// Portions are said in quarters and thirds: "½", "1¼", and as they are for anything between
+const FRACTIONS = [['¼', 0.25], ['⅓', 1 / 3], ['½', 0.5], ['⅔', 2 / 3], ['¾', 0.75]];
+
+export function formatPortions(amount) {
+  const whole = Math.floor(amount + 0.004);
+  const sign = FRACTIONS.find(([, part]) => Math.abs(amount - whole - part) < 0.004)?.[0];
+  return sign ? `${whole || ''}${sign}` : amountText(amount);
+}
+
+// The other way round, for a field that shows them: "1½" is "1.5". Any other text stays as it is
+export function plainFractions(text) {
+  return text.replace(/^(\d*)([¼⅓½⅔¾])$/, (_, whole, sign) => String(Math.round((Number(whole) + FRACTIONS.find(([s]) => s === sign)[1]) * 100) / 100));
+}
+
+// "50 g", "200 ml", "1 egg", "4 eggs", "½ portion"
 export function formatAmount(food, amount) {
+  if (food.u === PORTION) return `${formatPortions(amount)} ${amount > 1 ? 'portions' : 'portion'}`;
   if (food.u === 'g' || food.u === 'ml') return `${amountText(amount)} ${food.u}`;
   return `${amountText(amount)} ${amount === 1 ? food.u : pluralWord(food.u)}`;
 }
@@ -251,6 +334,7 @@ export function usualFoods(log, meal) {
   for (const day of newestDays(log).slice(0, RECENT_DAYS)) {
     for (const item of [...log.days[day]].reverse()) {
       const count = foods.get(item.f) ?? { here: 0, all: 0 };
+      if (isMeal(getFood(log, item.f))) continue; // they have a list of their own
       foods.set(item.f, { here: count.here + (item.m === meal ? 1 : 0), all: count.all + 1 });
     }
   }
@@ -313,8 +397,9 @@ function withDay(log, day, items) {
   return { ...log, days };
 }
 
-// Logs foods on a day. Each entry is { f, a, m, t, i }; a food logged for the first time is kept
-// with the log, so the log can be read without Scale's own list.
+// Logs foods on a day. Each entry is { f, a, m, t, i }, and for a meal of your own r, its foods if they were
+// changed this time. A food logged for the first time is kept with the log, so the log can be read without
+// Scale's own list.
 export function addItems(log, day, entries) {
   let next = log;
   const added = [];
@@ -323,6 +408,10 @@ export function addItems(log, day, entries) {
     if (!food) continue;
     if (!Object.hasOwn(next.foods, entry.f)) next = { ...next, foods: { ...next.foods, [entry.f]: { ...food } } };
     const item = { i: entry.i, f: entry.f, a: entry.a, m: entry.m, t: entry.t ?? null, k: foodKcal(food, entry.a), p: foodProtein(food, entry.a) };
+    if (isMeal(food)) {
+      item.r = entry.r ?? partsOf(food, entry.a);
+      Object.assign(item, partsTotal(next, item.r));
+    }
     added.push(item);
     next = withDay(next, day, [...(next.days[day] ?? []), item]);
   }
@@ -344,18 +433,23 @@ export function placeItems(log, day, ids, meal, after) {
   return isSame ? log : withDay(log, day, next);
 }
 
-export function changeItem(log, day, itemId, patch) {
-  const items = (log.days[day] ?? []).map((item) => {
-    if (item.i !== itemId) return item;
-    const next = { ...item, ...patch };
-    if (patch.a !== undefined && patch.a !== item.a) {
-      const food = getFood(log, item.f);
-      next.k = foodKcal(food, next.a);
-      next.p = foodProtein(food, next.a);
+// A logged food with something else about it. Of a meal of your own, its foods go with its portions
+export function changedItem(log, item, patch) {
+  const next = { ...item, ...patch };
+  if (patch.a !== undefined && patch.a !== item.a) {
+    const food = getFood(log, item.f);
+    next.k = foodKcal(food, next.a);
+    next.p = foodProtein(food, next.a);
+    if (item.r) {
+      next.r = scaleParts(item.r, next.a / item.a);
+      Object.assign(next, partsTotal(log, next.r));
     }
-    return next;
-  });
-  return withDay(log, day, items);
+  }
+  return next;
+}
+
+export function changeItem(log, day, itemId, patch) {
+  return withDay(log, day, (log.days[day] ?? []).map((item) => (item.i === itemId ? changedItem(log, item, patch) : item)));
 }
 
 export function removeItem(log, day, itemId) {
@@ -464,6 +558,7 @@ export function rankFoods(log, query) {
   const last = lastAmounts(log);
   const all = { ...COMMON_FOODS, ...log.foods };
   return Object.entries(all)
+    .filter(([, food]) => !food.z)
     .map(([id, food]) => ({ id, ...scoreFood(food, tokens, Boolean(last[id])) }))
     .filter((hit) => hit.score > 0)
     .sort((a, b) => b.score - a.score);
