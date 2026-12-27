@@ -438,7 +438,22 @@ export function mountDayMenu(menu, page, corner, app) {
     },
   });
 
+  // Two for each time: over the time itself in the open row, and over "Set bedtime" and "Set wake-up"
   const timeFields = [...menu.querySelectorAll('[data-time]')];
+  const rowWheels = timeFields.filter((input) => input.matches('.day-row-wheel'));
+  const isOnWheel = (x, y) => document.elementsFromPoint(x, y).some((el) => rowWheels.includes(el));
+
+  // The two in the row lie edge to edge over its times, which move as the plus comes and goes
+  function placeWheels() {
+    const [bed, wake] = ['bed', 'wake'].map((name) => partOf(name).parentElement);
+    const middle = wake.offsetLeft - 5;
+    for (const input of rowWheels) {
+      input.hidden = openKind !== 'sleep';
+      const [from, to] = input.dataset.time === 'bed' ? [bed.offsetLeft - 6, middle] : [middle, wake.offsetLeft + wake.offsetWidth];
+      Object.assign(input.style, { left: `${from}px`, width: `${to - from}px` });
+    }
+  }
+
   for (const input of timeFields) {
     const name = input.dataset.time;
     input.addEventListener('focus', () => {
@@ -520,6 +535,7 @@ export function mountDayMenu(menu, page, corner, app) {
     if (kind === 'sleep') for (const each of ['bed', 'wake']) partOf(each).classList.toggle('is-typing', typing?.name === each);
     // What the wheel opens on
     if (kind === 'sleep') for (const input of timeFields) if (typing?.input !== input) input.value = fieldTime(values[input.dataset.time]);
+    if (kind === 'sleep') placeWheels();
   }
 
   function renderTitle() {
@@ -707,10 +723,9 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   // The tap that opened the row can end on what has just moved under the finger, and would open the wheel
-  function settleUnderFinger(foot) {
-    if (!foot) return;
-    foot.inert = true;
-    setTimeout(() => { foot.inert = false; }, 350);
+  function settleUnderFinger(...parts) {
+    for (const el of parts) if (el) el.inert = true;
+    setTimeout(() => { for (const el of parts) if (el) el.inert = false; }, 350);
   }
 
   function setOpen(kind) {
@@ -720,7 +735,7 @@ export function mountDayMenu(menu, page, corner, app) {
     for (const [name, panel] of Object.entries(panels)) {
       const row = menu.querySelector(`.day-row[data-kind="${name}"]`);
       panel.hidden = name !== kind;
-      if (name === kind) settleUnderFinger(panel.querySelector('.day-panel-foot'));
+      if (name === kind) settleUnderFinger(panel.querySelector('.day-panel-foot'), ...(kind === 'sleep' ? rowWheels : []));
       row.classList.toggle('is-open', name === kind);
       row.querySelector('.day-row-open').setAttribute('aria-expanded', String(name === kind));
     }
@@ -823,7 +838,7 @@ export function mountDayMenu(menu, page, corner, app) {
     row.querySelector('.day-row-log').addEventListener('click', () => log(kind));
     app.attachDrag(row, row.querySelector('.hx'), {
       start(x, y) {
-        if (touch) return false;
+        if (touch || isOnWheel(x, y)) return false;
         strip.letGo();
         touch = { x, y, name: null, isOff: false };
         row.classList.add('is-pressed');
