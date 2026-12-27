@@ -157,11 +157,14 @@ test('1.61.0: a finger that swings while it slides stays on, one that leaves up 
   assert.equal(isAway(0, 80, true), false);
 });
 
-test('1.44.0: the Add food screen opens on the meal of the hour, or the one just eaten', () => {
-  assert.deepEqual([60, 480, 800, 1020, 1200].map(mealAt), [3, 0, 1, 3, 2]);
+test('1.211.0: the Add food screen opens on the meal of the hour', () => {
+  const at = (hours, minutes = 0) => mealAt(hours * 60 + minutes);
+  assert.deepEqual([at(0), at(8), at(11, 59)], [0, 0, 0], 'breakfast before 12');
+  assert.deepEqual([at(12), at(14, 59)], [1, 1], 'lunch from 12 to 3');
+  assert.deepEqual([at(19), at(20, 59)], [2, 2], 'dinner from 7 to 9');
+  assert.deepEqual([at(15), at(18, 59), at(21), at(23, 59)], [3, 3, 3, 3], 'snacks at any other time');
   assert.equal(startingMeal([], 480), 0);
-  assert.equal(startingMeal([{ m: 0, t: 640 }], 670), 0, 'still at breakfast at 11:10');
-  assert.equal(startingMeal([{ m: 0, t: 500 }], 670), 1);
+  assert.equal(startingMeal([{ m: 0, t: 710 }], 725), 1, 'the clock wins over the food just logged');
   assert.equal(startingMeal([{ m: 0, t: null }, { m: 1, t: null }], null), 2, 'a past day opens on its first empty meal');
 });
 

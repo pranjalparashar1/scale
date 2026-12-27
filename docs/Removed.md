@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## Staying on the meal just logged
+
+- **What it was.** Add food opened on the meal of the last food when that was logged within 45 minutes, so a second food for the same dinner needed no choice, whatever the hour.
+- **How it worked.** `startingMeal` in `food-core.js` looked for the day's latest food with a time and compared it with the clock, before asking `mealAt`.
+- **Why it went.** The owner asked for the time alone to decide. With this rule Add food could open on breakfast after 12.
+- **Built in.** #125 (v1.44.0).
+- **Removed in.** #454 (v1.211.0). Last version with it: tag `v1.210.1`.
+
 ## The sleep bar
 
 - **What it was.** The night as a bar in a day's menu, under the Sleep row. A moon stood at its left end and a sun at its right. Dragging either set that time, and dragging the middle moved the whole night. The hours slept stood inside it, and the sleep target showed as a paler length behind it.
