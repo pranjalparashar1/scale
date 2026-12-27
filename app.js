@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.204.0';
+const APP_VERSION = '1.204.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -241,8 +241,8 @@ function hideToast() {
 }
 
 // A message, with no full stop where it has a button, and for one that can be acted on, a yellow button on the right. Tapping anywhere else on
-// the tile only puts it away.
-function showToast(message, { duration = 2600, onClick = null, action = '' } = {}) {
+// the tile only puts it away. isLow: under the calendar, for what a day's menu says.
+function showToast(message, { duration = 2600, onClick = null, action = '', isLow = false } = {}) {
   if (!els.toast) return;
   clearTimeout(toastTimer);
   toastAction = onClick;
@@ -260,6 +260,7 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
     els.toast.replaceChildren(text);
   }
   els.toast.classList.toggle('is-actionable', Boolean(onClick));
+  els.toast.classList.toggle('is-low', isLow);
   els.toast.hidden = false;
   document.documentElement.dataset.toast = '1';
   requestAnimationFrame(() => els.toast.classList.add('is-visible'));
@@ -271,7 +272,7 @@ function showToast(message, { duration = 2600, onClick = null, action = '' } = {
 // Says what a change did, with one tap to take it back, or that it couldn't be saved. Foods are added
 // one after another, so theirs goes sooner. A new change replaces any undo still showing, also one that
 // needs none itself (no message): the older undo would take the new change back with it.
-function offerUndo(message, undo, ms = 2000, isSaved = true) {
+function offerUndo(message, undo, ms = 2000, isSaved = true, isLow = false) {
   if (!message && isSaved) {
     hideToast();
     return;
@@ -280,6 +281,7 @@ function offerUndo(message, undo, ms = 2000, isSaved = true) {
   undoUntil = performance.now() + duration;
   showToast(isSaved ? message : UNSAVED_TEXT, {
     duration,
+    isLow,
     action: 'Undo',
     onClick: () => {
       undo();
@@ -2995,10 +2997,10 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
     showToast(UNSAVED_TEXT, { duration: 4000 });
     return null;
   },
-  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000)),
+  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000, true, true)),
   // The menu closed without its button, perhaps by mistake
-  offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes taken back', () => reopenDayMenu(dateKey, patch, isFromCorner), 5000),
-  say: (message) => afterStars(() => showToast(message, { duration: 4000 })),
+  offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, patch, isFromCorner), 3000, true, true),
+  say: (message) => afterStars(() => showToast(message, { duration: 4000, isLow: true })),
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
   lineFor(kind, dateKey, value, entries) {
     if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
