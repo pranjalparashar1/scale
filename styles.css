@@ -4975,9 +4975,22 @@ p.align-more {
   white-space: nowrap;
 }
 
+/* What opens the food: a button as high as the row, reaching 6 px before the amount and 5 px after it */
+:is(.food-row, .food-kid) > .food-amount {
+  max-width: calc(112px * var(--type) + 11px);
+  margin: -5px -5px -5px -6px;
+  padding: 5px 5px 5px 6px;
+  letter-spacing: inherit;
+  font-variant-numeric: inherit;
+  touch-action: pan-y;
+}
+
+:is(.food-row, .food-kid) > .food-amount.is-pressed {
+  opacity: 0.6;
+}
+
 /* Quieter than the calories beside it, so those are still what the eye finds first */
 .food-row > .food-amount {
-  max-width: calc(112px * var(--type));
   font-size: calc(15px * var(--type));
   color: var(--text-muted);
 }
@@ -5005,10 +5018,6 @@ p.align-more {
 .food-kid > :is(.food-amount, .food-kcal) {
   font-size: calc(15px * var(--type));
   color: var(--text-muted);
-}
-
-.food-kid.is-pressed {
-  opacity: 0.6;
 }
 
 /* A logged food opened in place of its row (food.js). The other foods step back, and the plus with them */
@@ -7029,6 +7038,20 @@ label.panel-amount::before {
 
 [data-type] .food-kid > :is(.food-amount, .food-kcal) {
   grid-column: 3;
+}
+
+/* With the calories right under it a finger can't tell the two apart, so there the button covers both */
+[data-type] :is(.food-row, .food-kid) > .food-amount {
+  position: relative;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  overflow: visible;
+}
+
+[data-type] :is(.food-row, .food-kid) > .food-amount::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -90%;
 }
 
 [data-type] .food-option:not(.is-new, .is-missing) .food-option-main {

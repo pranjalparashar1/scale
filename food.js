@@ -321,17 +321,38 @@ export function mountFood(app) {
     return new Map(full.map((name) => [name, full.some((other) => other !== name && shortName(other) === shortName(name)) ? name : shortName(name)]));
   }
 
+  function buildButton(className, part, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = className;
+    button.dataset.part = part;
+    button.setAttribute('aria-label', label);
+    return button;
+  }
+
+  // The amount of a logged food, and the only part of its row that opens it: its name is kept free (the owner)
+  function buildAmount(food, amount) {
+    const button = buildButton('food-amount', 'Food Row Amount', '');
+    writeAmount(button, food, amount);
+    return button;
+  }
+
+  function writeAmount(button, food, amount) {
+    button.textContent = formatAmount(food, amount);
+    button.setAttribute('aria-label', `${food.n}, ${button.textContent}, change the amount`);
+  }
+
   function buildRow(day, item, name) {
     const food = getFood(log, item.f);
     const isRich = isHighProtein(item.k, item.p);
-    const row = document.createElement('button');
-    row.type = 'button';
+    const row = document.createElement('div');
     row.className = 'food-row';
     row.dataset.part = 'Food Row';
     row.dataset.day = day;
     row.dataset.id = item.i;
-    row.append(span('food-pick', ''), span('food-name', name), buildBadge(isRich), span('food-amount', formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
-    row.setAttribute('aria-label', `${food.n}, ${formatAmount(food, item.a)}, ${item.k} kcal${isRich ? ', high protein' : ''}`);
+    const circle = buildButton('food-pick', 'Food Circle', `Select ${food.n}`);
+    circle.disabled = true; // until foods are picked
+    row.append(circle, span('food-name', name), buildBadge(isRich), buildAmount(food, item.a), span('food-kcal', formatCalories(item.k)));
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
@@ -345,14 +366,12 @@ export function mountFood(app) {
       const food = getFood(log, f);
       const kcal = foodKcal(food, a);
       const isRich = isHighProtein(kcal, foodProtein(food, a));
-      const kid = document.createElement('button');
-      kid.type = 'button';
+      const kid = document.createElement('div');
       kid.className = 'food-kid';
       kid.dataset.part = 'Food In Meal Row';
       kid.dataset.day = day;
       kid.dataset.id = `${item.i}/${n}`;
-      kid.append(span('food-name', shortName(food.n)), buildBadge(isRich), span('food-amount', formatAmount(food, a)), span('food-kcal', formatCalories(kcal)));
-      kid.setAttribute('aria-label', `${food.n}, ${formatAmount(food, a)}, ${kcal} kcal${isRich ? ', high protein' : ''}, in ${getFood(log, item.f).n}`);
+      kid.append(span('food-name', shortName(food.n)), buildBadge(isRich), buildAmount(food, a), span('food-kcal', formatCalories(kcal)));
       if (freshIds.has(item.i) && !app.reduceMotion()) {
         kid.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
       }
@@ -374,11 +393,11 @@ export function mountFood(app) {
   function showLive(item) {
     const row = ui.list.querySelector(`.food-row[data-id="${item.i}"]`);
     if (!row) return;
-    row.querySelector('.food-amount').textContent = formatAmount(getFood(log, item.f), item.a);
+    writeAmount(row.querySelector('.food-amount'), getFood(log, item.f), item.a);
     row.querySelector('.food-kcal').textContent = formatCalories(item.k);
     kidsOf(item.i).forEach((kid, n) => {
       const [f, a] = item.r[n];
-      kid.querySelector('.food-amount').textContent = formatAmount(getFood(log, f), a);
+      writeAmount(kid.querySelector('.food-amount'), getFood(log, f), a);
       kid.querySelector('.food-kcal').textContent = formatCalories(foodKcal(getFood(log, f), a));
     });
   }
@@ -1814,7 +1833,7 @@ export function mountFood(app) {
     };
   }
 
-  /* One logged food, opened where it stands in the list: its row makes way for the food in large, with its
+  /* One logged food, opened by a tap on its amount, where it stands in the list: its row makes way for the food in large, with its
      amount, its meal and a bin. Done keeps what was changed, and a tap anywhere else leaves it as it was. Only
      the rows' transforms move: they glide to where they end up (see glide). */
   let opened = null; // { day, item, meal, n: the place of a food in a meal, else null, id of its row }
@@ -1894,7 +1913,7 @@ export function mountFood(app) {
     const row = ui.list.querySelector(`[data-id="${itemId}"]`);
     if (!item || !row || opened) return;
     app.hideToast();
-    const hadFocus = document.activeElement === row;
+    const hadFocus = row.contains(document.activeElement);
     opened = { day, item, meal: item.m, n, id: itemId };
     const [f, a] = n === null ? [item.f, item.a] : item.r[n];
     ui.openName.textContent = row.querySelector('.food-name').textContent;
@@ -1932,12 +1951,12 @@ export function mountFood(app) {
     opened = null;
     then(); // a change draws the list again, with the row back in it
     if (!ui.openFood.hidden) glide(redraw);
-    if (hadFocus && document.documentElement.dataset.kbd) ui.list.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
+    if (hadFocus && document.documentElement.dataset.kbd) ui.list.querySelector(`[data-id="${id}"] .food-amount`)?.focus({ preventScroll: true });
     app.settle();
   }
 
   ui.openDone.addEventListener('click', finishOpened);
-  // As a tap on the row opened it, a tap on its name closes it, as it was
+  // A tap on its name closes it, as it was
   ui.openNameBtn.addEventListener('click', () => shutOpened());
   ui.openDelete.addEventListener('click', () => {
     const { day, item, n } = opened;
@@ -2318,8 +2337,9 @@ export function mountFood(app) {
   function drawCircles(ids) {
     for (const row of ui.list.querySelectorAll('.food-row[data-id]')) {
       row.classList.toggle('is-picked', ids.has(row.dataset.id));
-      if (picking) row.setAttribute('aria-pressed', String(ids.has(row.dataset.id)));
-      else row.removeAttribute('aria-pressed');
+      const circle = row.querySelector('.food-pick');
+      circle.disabled = picking === null;
+      circle.setAttribute('aria-pressed', String(ids.has(row.dataset.id)));
     }
   }
 
@@ -2360,7 +2380,7 @@ export function mountFood(app) {
       if (id) pick(ids);
     } else if (row.dataset.typed) {
       app.openCalories(row.dataset.typed);
-    } else {
+    } else if (e.target.closest('.food-amount')) {
       openFood(row.dataset.day, row.dataset.id);
     }
   }
@@ -2526,15 +2546,19 @@ export function mountFood(app) {
       const { item, n } = findLogged(row.dataset.day, row.dataset.id);
       const [f, a] = n === null ? [item.f, item.a] : item.r[n];
       let slide;
+      let isOnAmount; // and not on the kcal beside it, which slides as well but opens nothing
       return {
-        start: (x, y) => { slide = openSlide(f, a, row, x, y); },
+        start(x, y) {
+          isOnAmount = x <= row.querySelector('.food-amount').getBoundingClientRect().right;
+          slide = openSlide(f, a, row, x, y);
+        },
         move(x, y) {
           if (slide.move(x, y)) showLive(n === null ? changedItem(log, item, { a: slide.amount }) : withPart(log, item, n, slide.amount));
         },
         end(isKept) {
           slide.close();
-          if (isKept && !slide.hasMoved) onSlowTap(() => openFood(row.dataset.day, row.dataset.id));
-          else if (isKept && !slide.isOut && itemOf(row)) {
+          if (isKept && !slide.hasMoved && isOnAmount) onSlowTap(() => openFood(row.dataset.day, row.dataset.id));
+          else if (isKept && slide.hasMoved && !slide.isOut && itemOf(row)) {
             if (n === null) saveItem(row.dataset.day, item, { a: slide.amount });
             else savePart(row.dataset.day, item, n, slide.amount);
           }
