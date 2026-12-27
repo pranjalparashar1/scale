@@ -79,7 +79,7 @@ import { mountLapse } from './lapse.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.195.0';
+const APP_VERSION = '1.196.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -120,6 +120,7 @@ const els = {
   calPage: $('cal-page'),
   dayMenu: $('day-menu'),
   dayOpenBtn: $('day-open-btn'),
+  plusTodayBtn: $('plus-today-btn'),
   pageBtn: $('page-btn'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
@@ -1104,11 +1105,7 @@ function updateCalendarTile(btn, cell, view) {
   const isDark = isSteps ? cell.stepsShade < 5 : isSleep || cell.status !== 'on';
   btn.classList.toggle('status-off', Boolean(colour) && isDark);
   btn.classList.toggle('status-over', isSleep && cell.sleepStatus === 'missed' && !colour);
-  // Today is a yellow plus on a grey circle until its weight and sleep are both in (see homePage in index.html)
-  const today = cell.isToday ? getActiveEntries()[cell.dateKey] : null;
-  const isDue = cell.isToday && !(typeof today?.weightKg === 'number' && typeof today?.sleepHours === 'number');
-  btn.classList.toggle('is-due', isDue);
-  btn.style.backgroundColor = isDue ? '' : colour ?? '';
+  btn.style.backgroundColor = colour ?? '';
   btn.firstElementChild.textContent = String(cell.dayNumber);
   let detail;
   if (isSteps) {
@@ -1122,7 +1119,7 @@ function updateCalendarTile(btn, cell, view) {
       ? `${formatCalories(cell.calories)} kcal, ${cell.status} target`
       : 'not logged';
   }
-  btn.setAttribute('aria-label', isDue ? 'Today, log weight and sleep' : `${formatShortDate(cell.dateKey)}, ${detail}`);
+  btn.setAttribute('aria-label', `${formatShortDate(cell.dateKey)}, ${detail}`);
 }
 
 // The days that reached the target, such as "3 of 14". It stands after the name and the year's arrows, so
@@ -1134,6 +1131,13 @@ function renderMonthCount(text, view) {
 }
 
 const VIEW_NAMES = { calories: 'Calories', sleep: 'Sleep', steps: 'Steps' };
+
+// The plus in the corner is there until today's weight and sleep are both in (see homePage in index.html)
+function renderPlusToday() {
+  const entry = getActiveEntries()[todayKey];
+  els.plusTodayBtn.dataset.date = todayKey;
+  els.plusTodayBtn.parentElement.classList.toggle('is-due', !(typeof entry?.weightKg === 'number' && typeof entry?.sleepHours === 'number'));
+}
 
 function renderCalendar() {
   const entries = getActiveEntries();
@@ -1167,6 +1171,7 @@ function renderCalendar() {
     els.calendarGrid.replaceChildren(...cal.cells.map(createCalendarTile));
   }
   cal.cells.forEach((cell, i) => updateCalendarTile(els.calendarGrid.children[i], cell, calendarView));
+  renderPlusToday();
   renderDayOpenBtn();
   renderSelection();
 }
@@ -2886,6 +2891,7 @@ function pickDay(dateKey) {
   renderAll();
 }
 
+// cell: the day's tile, or the plus in the corner
 function openDayMenu(cell) {
   dayMenu.close(); // it lets go of the day it was about, so before the next is picked
   pickDay(cell.dataset.date);
@@ -3346,8 +3352,7 @@ let snapTimer = 0;
 
 const findAt = (x, y, selector) => document.elementsFromPoint(x, y).find((el) => el.matches(selector));
 
-function startDayTouch(x, y, haptics) {
-  const cell = findAt(x, y, '.cal-cell:not(:disabled)');
+function startDayTouch(x, y, haptics, cell) {
   const touch = { x, y, cell, option: null, isHeld: false, isDragged: false, page: null, timer: 0 };
   dayTouch = touch;
   if (!cell) return;
@@ -3397,6 +3402,7 @@ function endDayTouch(isCancelled, haptics) {
   touch.option?.classList.remove('is-pressed');
   if (touch.isHeld) {
     if (touch.option && !isCancelled) touch.option.click();
+    swallowClicksUntil = performance.now() + 280; // the browser's own, on what now lies under the finger
   } else if (touch.page) {
     settlePage(touch.page.trail);
   } else if (!touch.isDragged && !isCancelled) {
@@ -3421,10 +3427,10 @@ function restoreSnap() {
 els.pages.addEventListener('scrollend', restoreSnap);
 
 // Tapping a day only lights it, so its numbers can be read; holding it opens its menu. Tapping the lit day
-// again, or beside the days, lets it go. Today's yellow plus is there to log, so a tap on it opens the menu
+// again, or beside the days, lets it go. The plus in the corner is there to log, so a tap on it opens the menu
 function tapDay(cell) {
   const activeKey = getActiveDateKey();
-  if (cell?.classList.contains('is-due')) {
+  if (cell === els.plusTodayBtn) {
     swallowClicksUntil = performance.now() + 280; // the menu may lie under this finger by now
     openDayMenu(cell);
   } else if (cell && cell.dataset.date !== activeKey) {
@@ -3434,8 +3440,18 @@ function tapDay(cell) {
   }
 }
 
-attachDrag(els.calMonth, $('cal-hx'), { start: startDayTouch, move: moveDayTouch, end: endDayTouch });
-els.calMonth.addEventListener('contextmenu', (e) => e.preventDefault());
+attachDrag(els.calMonth, $('cal-hx'), {
+  start: (x, y, haptics) => startDayTouch(x, y, haptics, findAt(x, y, '.cal-cell:not(:disabled)')),
+  move: moveDayTouch,
+  end: endDayTouch,
+});
+// The plus under a switch of its own: a tap or a hold opens today's menu, and a swipe up turns the page
+attachDrag(els.plusTodayBtn.parentElement, $('plus-today-hx'), {
+  start: (x, y, haptics) => startDayTouch(x, y, haptics, els.plusTodayBtn),
+  move: moveDayTouch,
+  end: endDayTouch,
+});
+for (const el of [els.calMonth, els.plusTodayBtn.parentElement]) el.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* The calendar's button lies under a switch too. A tap goes on to the next view. Pressed a moment, or
    slid sideways, it spreads to the left into all three: the one under the finger fills with its colour,
@@ -3538,6 +3554,10 @@ els.calendarGrid.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell:not(:disabled)');
   if (!cell || performance.now() - dayTouchedAt <= 400) return;
   openDayMenuSpoken(cell);
+});
+
+els.plusTodayBtn.addEventListener('click', () => {
+  if (performance.now() - dayTouchedAt > 400) openDayMenuSpoken(els.plusTodayBtn);
 });
 
 function openDayMenuSpoken(cell) {
