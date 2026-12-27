@@ -38,15 +38,13 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
     main.addEventListener('click', () => toggle(n));
     if (!isOpen) return [row];
     row.classList.add('is-open');
-    if (shown.parts.length > 1 || shown.on.canEmpty) {
-      const remove = button('meal-part-remove', 'Remove Meal Food Button', 'Remove');
-      remove.setAttribute('aria-label', `Remove ${name}`);
-      remove.addEventListener('click', () => {
-        close();
-        shown.on.removed(n);
-      });
-      row.append(remove);
-    }
+    const remove = button('meal-part-remove', 'Remove Meal Food Button', 'Remove');
+    remove.setAttribute('aria-label', `Remove ${name}`);
+    remove.addEventListener('click', () => {
+      close();
+      shown.on.removed(n);
+    });
+    row.append(remove);
     return [row, panel];
   }
 
@@ -85,12 +83,6 @@ export function mountParts({ panel, amount, getLog, span, button, badgeFor, shak
       close();
       shown = { box, parts, on, open };
       draw();
-    },
-    // The amounts are others now, of the same foods
-    update(parts) {
-      shown.parts = parts;
-      [...shown.box.querySelectorAll('.meal-part')].forEach((row, n) => setTexts(row, parts[n]));
-      if (shown.open !== null) amount.open(...parts[shown.open]);
     },
     // Told by the panel as its number changes
     changed(a) {
@@ -152,7 +144,6 @@ export function mountMaker({ parts, getLog, span, button, on }) {
 
   function drawParts(open = null) {
     parts.show(ui.parts, draft.parts, {
-      canEmpty: true,
       changed(n, a) {
         draft.parts = draft.parts.map((part, i) => (i === n ? [part[0], a] : part));
         drawTotals();

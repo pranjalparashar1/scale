@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## Changing a meal's ingredients while adding it
+
+- **What it was.** An open meal on Add food listed its foods under its portions. A tap on one opened a second ruler under it, with Remove beside its name, to change or leave out that food for this one time.
+- **How it worked.** `food.js` kept what was in one portion (`perPortion`), which followed the portions, and showed it with `mountParts` from `own-meals.js`, the list the meal form still uses. `addItems` in `food-core.js` took the changed foods as `r`.
+- **Why it went.** Two rulers under each other were confusing ("not even clear enough for me"). The owner wants an open meal to set only how much was eaten, with its foods behind "View ingredients". For one day a food can still be changed in the food log after adding, and for good in Edit meal.
+- **Built in.** #442 (v1.202.0), and #453 (v1.210.1, the P on those foods).
+- **Removed in.** #457 (v1.214.0). Last version with it: tag `v1.213.0`.
+
 ## Staying on the meal just logged
 
 - **What it was.** Add food opened on the meal of the last food when that was logged within 45 minutes, so a second food for the same dinner needed no choice, whatever the hour.

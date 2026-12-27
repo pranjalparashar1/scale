@@ -391,9 +391,8 @@ function withDay(log, day, items) {
   return { ...log, days };
 }
 
-// Logs foods on a day. Each entry is { f, a, m, t, i }, and for a meal of your own r, its foods if they were
-// changed this time. A food logged for the first time is kept with the log, so the log can be read without
-// Scale's own list.
+// Logs foods on a day. Each entry is { f, a, m, t, i }. A food logged for the first time is kept with the log,
+// so the log can be read without Scale's own list.
 export function addItems(log, day, entries) {
   let next = log;
   const added = [];
@@ -403,7 +402,7 @@ export function addItems(log, day, entries) {
     if (!Object.hasOwn(next.foods, entry.f)) next = { ...next, foods: { ...next.foods, [entry.f]: { ...food } } };
     const item = { i: entry.i, f: entry.f, a: entry.a, m: entry.m, t: entry.t ?? null, k: foodKcal(food, entry.a), p: foodProtein(food, entry.a) };
     if (isMeal(food)) {
-      item.r = entry.r ?? partsOf(food, entry.a);
+      item.r = partsOf(food, entry.a);
       Object.assign(item, partsTotal(next, item.r));
     }
     added.push(item);

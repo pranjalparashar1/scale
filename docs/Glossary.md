@@ -128,10 +128,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Foods Or Meals Tab | One half of it: Foods or My meals | `.seg-btn` in `#food-tabs` in `index.html` |
 | New Meal Row | The last line of My meals: opens the Meal Maker | `.food-option.is-new` built in `food.js` |
 | Edit Meal Button | Across from the name of a meal of your own while it is added: opens it in the Meal Maker | `#set-edit-btn` in `index.html` |
-| Meal Foods | The foods in a meal of your own, under its portions while it is added and in the Meal Maker | `#set-parts` and `#maker-parts` in `index.html` |
+| View Ingredients Button | Under the ruler of an open meal of your own: shows its Ingredients or hides them | `#set-inside-btn` in `index.html` |
+| Ingredients | The foods in the portions set on the ruler, only to look at | `#set-parts` in `index.html` |
+| Meal Foods | The foods in a meal of your own, in the Meal Maker | `#maker-parts` in `index.html` |
 | Meal Food | One of them; a tap opens or closes its Meal Food Amount | `.meal-part-main` built in `own-meals.js` |
 | Meal Food Amount | The panel for the amount of one food in a meal, right under that food | `#part-panel` in `index.html` |
-| Remove Meal Food Button | Beside the open one: takes it out of the meal, or out of the portion being added | `.meal-part-remove` built in `own-meals.js` |
+| Remove Meal Food Button | Beside the open one: takes it out of the meal | `.meal-part-remove` built in `own-meals.js` |
 | Meal Maker | Inline form inside Add Food Screen that makes a meal of your own or changes one | `#food-maker` in `index.html` |
 | Cancel Meal Button | Closes the Meal Maker with nothing kept; Undo brings it back | `#maker-cancel-btn` in `index.html` |
 | Delete Meal Button | The bin across from it, for a meal that exists; days it was logged on keep it | `#maker-delete-btn` in `index.html` |

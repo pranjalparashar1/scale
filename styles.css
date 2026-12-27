@@ -5851,7 +5851,7 @@ p.align-more {
   display: none;
 }
 
-/* The foods in a meal of your own, while it is added and while it is made. They end where the lists' foods end */
+/* The foods in a meal of your own, while it is made. They end where the lists' foods end */
 .meal-part {
   display: flex;
   align-items: center;
@@ -5886,12 +5886,48 @@ p.align-more {
   color: var(--text);
 }
 
-.set-parts {
-  padding-top: 6px;
+/* What is in a meal that is being added, only to look at */
+.set-inside {
+  font-size: calc(15px * var(--type));
+  color: var(--text-dim);
 }
 
-.set-parts .meal-part-main {
-  padding-left: 18px;
+.set-inside > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: inherit;
+}
+
+.set-inside > button svg {
+  transition: transform 200ms ease;
+}
+
+.set-inside > [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.set-inside > div {
+  padding: 0 4px;
+}
+
+.set-inside > div > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  line-height: 1.2;
+}
+
+.set-inside .food-amount {
+  margin-left: auto;
+}
+
+:is(.set-inside, .set-inside > div)[hidden] {
+  display: none;
 }
 
 .meal-part.is-open :is(.food-amount, .food-kcal) {
@@ -5919,14 +5955,12 @@ p.align-more {
   pointer-events: none;
 }
 
-:is(.meal-part-main, .meal-part-remove, .maker-more, .set-edit, .set-name).is-pressed {
+:is(.meal-part-main, .meal-part-remove, .maker-more, .set-edit, .set-name, .set-inside > button).is-pressed {
   opacity: 0.6;
 }
 
-/* While an amount is typed only its own panel stays: the portions', or the one of a single food */
-.is-typing .food-set.is-part > :is(.set-top, .amount-panel),
-.is-typing .food-set.is-part .meal-part:not(.is-open),
-.is-typing .food-set:not(.is-part) .set-parts {
+/* While an amount is typed there is no room for what is in the meal */
+.is-typing .set-inside {
   display: none;
 }
 

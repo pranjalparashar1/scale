@@ -374,7 +374,8 @@ test('1.202.0: portions are said as people say them', () => {
 });
 
 test('1.202.0: a logged meal keeps its own foods, whatever happens to the meal later', () => {
-  let log = logWith([entry('m:1', 0.5), { ...entry('m:1', 1), r: [['maida', 50], ['milk', 100]] }], DAY, pancakes());
+  let log = logWith([entry('m:1', 0.5), { ...entry('m:1', 1), i: 'other' }], DAY, pancakes());
+  log = changePart(changePart(log, DAY, 'other', 1, 100), DAY, 'other', 2, null);
   const [half, changed] = log.days[DAY];
   assert.deepEqual(half.r, [['maida', 25], ['milk', 37.5], ['egg', 0.25]]);
   assert.equal(half.k, Math.round(25 * 3.64 + 37.5 * 0.61 + 0.25 * 71.5));

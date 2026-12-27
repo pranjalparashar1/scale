@@ -37,7 +37,7 @@ import {
   putMeal,
   rememberFood,
   removeItem,
-  scaleParts,
+  partsOf,
   slideAmount,
   startingMeal,
   sumItems,
@@ -136,6 +136,8 @@ export function mountFood(app) {
     setNameBtn: $('set-name-btn'),
     setAmount: $('set-amount'),
     setEdit: $('set-edit-btn'),
+    setInside: $('set-inside'),
+    setInsideBtn: $('set-inside-btn'),
     setParts: $('set-parts'),
     partPanel: $('part-panel'),
     partAmount: $('part-amount'),
@@ -265,7 +267,7 @@ export function mountFood(app) {
   function logFoods(foods) {
     if (app.guard('Add food')) return false;
     const t = sheetDay === app.todayKey() ? nowMinutes() : null;
-    const entries = foods.map(({ f, a, r }) => ({ f, a, r, m: sheetMeal, t, i: newId() }));
+    const entries = foods.map(({ f, a }) => ({ f, a, m: sheetMeal, t, i: newId() }));
     // A food of your own comes with its values, new or corrected; past days keep the calories they had
     const base = foods.reduce((sum, { f, food }) => (food ? putFood(sum, f, food) : sum), log);
     const { log: next, added } = addItems(base, sheetDay, entries);
@@ -1144,19 +1146,41 @@ export function mountFood(app) {
   let isFromSearch = false; // opened from what a search found: the card, the list and the keyboard then stay as they are
   let optionsAt = 0; // how far the foods were scrolled
   const setAmount = mountAmount('set', keepPending, (food, amount) => {
-    if (perPortion && amount > 0) {
-      portions = amount;
-      parts.update(mealParts());
-    }
-    const kcal = perPortion ? partsTotal(log, mealParts()).k : foodKcal(food, amount);
+    const inside = isMeal(food) && amount > 0 ? partsOf(food, amount) : null;
+    if (inside) drawInside(inside);
+    const kcal = inside ? partsTotal(log, inside).k : foodKcal(food, amount);
     showEaten(kcal, true);
     return kcal;
   });
 
-  /* Of a meal of your own, the foods in it stand under its portions, and each can be changed for this once. */
-  let perPortion = null; // what is in one portion as it is being added: [[food id, amount], ...]
-  let portions = 1;
-  const mealParts = () => scaleParts(perPortion, portions);
+  /* What is in a meal of your own, behind a line that opens it. It follows the portions and can't be tapped: Edit meal
+     changes a meal, and the food log what was eaten on one day. */
+  function drawInside(inside) {
+    ui.setParts.replaceChildren(...inside.map(([f, a]) => {
+      const food = getFood(log, f);
+      const row = document.createElement('div');
+      row.append(span('', food.n), buildBadge(isHighProtein(food.k * 100, food.p * 100)), span('food-amount', formatAmount(food, a)));
+      return row;
+    }));
+  }
+
+  function showInside(isShown) {
+    ui.setParts.hidden = !isShown;
+    ui.setInsideBtn.setAttribute('aria-expanded', String(isShown));
+    ui.setInsideBtn.firstChild.textContent = isShown ? 'Hide ingredients' : 'View ingredients';
+  }
+
+  ui.setInsideBtn.addEventListener('click', () => {
+    const isShown = ui.setParts.hidden;
+    glideSheet(() => glideOptions(() => {
+      showInside(isShown);
+      sizeSet();
+      revealSet();
+    }));
+    if (isShown && !app.reduceMotion()) ui.setParts.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+  });
+
+  // The foods of a meal being made or changed
   const partAmount = mountAmount('part', () => partAmount.input.blur(), (food, amount) => {
     if (amount > 0) parts.changed(amount);
   });
@@ -1169,27 +1193,6 @@ export function mountFood(app) {
     button,
     shake: app.shake,
   });
-
-  function showMealParts() {
-    parts.show(ui.setParts, mealParts(), {
-      changed(n, a) {
-        perPortion = perPortion.map((part, i) => (i === n ? [part[0], a / portions] : part));
-        sayMeal();
-      },
-      removed(n) {
-        perPortion = perPortion.filter((_, i) => i !== n);
-        showMealParts();
-        sayMeal();
-      },
-    });
-  }
-
-  // Its calories follow its foods
-  function sayMeal() {
-    const { k } = partsTotal(log, mealParts());
-    $('set-line').textContent = `${formatCalories(k)} kcal`;
-    showEaten(k, true);
-  }
 
   // The day's number behind the card follows the amount
   function showEaten(more, isLive) {
@@ -1228,6 +1231,9 @@ export function mountFood(app) {
     for (const el of [...openedFood.children].slice(1)) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   }
 
+  // On a small phone the card grows for it
+  const sizeSet = () => ui.options.style.setProperty('--set-height', `${ui.set.offsetHeight + 20}px`);
+
   function openSet(shown) {
     if (!pending) {
       optionsAt = ui.options.scrollTop;
@@ -1243,17 +1249,15 @@ export function mountFood(app) {
     glideOptions(() => {
       pending = shown;
       placeSet();
-      parts.hide();
-      portions = shown.a;
-      perPortion = isMeal(food) ? food.r.map(([f, a]) => [f, a / food.q]) : null;
-      if (perPortion) showMealParts();
+      ui.setInside.hidden = !isMeal(food);
+      showInside(false);
       setAmount.open(shown.id, shown.a);
-      ui.options.style.setProperty('--set-height', `${ui.set.offsetHeight + 20}px`);
+      sizeSet();
       renderBar();
       revealSet();
     });
     // The keys change from letters to digits and never leave, so nothing on the screen moves
-    if (hadKeyboard && !perPortion) setAmount.type();
+    if (hadKeyboard && !isMeal(food)) setAmount.type();
     else if (hadKeyboard) ui.search.blur();
     showPanel(ui.set);
   }
@@ -1270,8 +1274,6 @@ export function mountFood(app) {
     const isBack = isTypingFound();
     if (!isBack && ui.set.contains(document.activeElement)) document.activeElement.blur();
     setAmount.close(); // it may still glide after a flick
-    parts.hide();
-    perPortion = null;
     glideOptions(() => {
       pending = null;
       placeSet();
@@ -1289,23 +1291,19 @@ export function mountFood(app) {
       app.shake(setAmount.input);
       return;
     }
-    if (perPortion && !parts.settle()) return;
-    const r = perPortion ? mealParts() : undefined;
     const isBack = isTypingFound();
     if (!isBack && ui.set.contains(document.activeElement)) document.activeElement.blur();
     const query = ui.search.value;
     glideOptions(() => {
       pending = null;
       if (isBack) backToSearch();
-      if (!addOptions([{ ...shown, a, r }])) {
+      if (!addOptions([{ ...shown, a }])) {
         pending = shown;
         placeSet();
         renderBar();
         if (isBack) setAmount.type();
         return;
       }
-      parts.hide();
-      perPortion = null;
       if (ui.search.value === query) ui.options.scrollTop = optionsAt;
     });
   }
@@ -1320,10 +1318,7 @@ export function mountFood(app) {
     });
     amount.input.addEventListener('focus', () => {
       if (!pending || isFromSearch) return;
-      glideSheet(() => {
-        ui.sheet.classList.add('is-typing');
-        ui.set.classList.toggle('is-part', amount === partAmount);
-      });
+      glideSheet(() => ui.sheet.classList.add('is-typing'));
     });
     // The buttons stay under a finger that is on its way to them: nothing moves back before the keyboard has gone
     amount.input.addEventListener('blur', () => {
@@ -1437,7 +1432,7 @@ export function mountFood(app) {
     const parts = options.map((option) => option.part);
     const query = ui.search.value;
     ui.search.value = typedParts.length > 1 ? typedParts.filter((_, n) => !parts.includes(n)).map((part) => part.raw).join(' ') : '';
-    const isLogged = logFoods(options.map(({ id, a, r }) => ({ f: id, a, r })));
+    const isLogged = logFoods(options.map(({ id, a }) => ({ f: id, a })));
     if (!isLogged) ui.search.value = query;
     return isLogged;
   }
