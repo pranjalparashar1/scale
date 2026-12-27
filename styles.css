@@ -1852,6 +1852,19 @@ html[data-kbd] :focus-visible {
   color: var(--sun);
 }
 
+/* "Goal achieved", for a moment in the place of the value (goal-words.js) */
+.day-row-goal {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 56px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* What sets a tapped row, in its place under it */
 .day-panel {
   padding: 4px 8px 0;

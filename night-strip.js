@@ -1,6 +1,7 @@
 // The night as a strip with a moon and a sun to drag, in the menu of a day (day-menu.js). At rest all of it
 // is in view; a finger that holds still stretches it round itself until 5 minutes are wide enough to land on.
-import { MINUTES_PER_DAY, formatClock, formatSleep, minutesAsleep, sleepBarColour } from './scale-core.js';
+import { TURNED_MS, coinAt, drawWords, isOver, outBack } from './goal-words.js';
+import { MINUTES_PER_DAY, formatClock, formatSleep, getSleepStatus, minutesAsleep, sleepBarColour } from './scale-core.js';
 
 const STEP = 5; // minutes
 const SHORTEST = 15;
@@ -13,6 +14,9 @@ const EDGE_PX = 26; // so close to an end the strip runs on by itself
 const RUN = 0.2; // px a ms at most
 const BAR = 40; // px high, the hours under it
 const GRIP = 14;
+const REST_PX = 12; // of finger for which an end rests on the sleep target
+const REST_MS = 350; // and for which the strip doesn't run on by itself there
+const DIP_MS = 460;
 
 /* The rules, with no DOM. A night is { bed, wake } in minutes after the midnight before waking, so bed is
    mostly below 0 and nothing jumps at midnight. */
@@ -27,6 +31,24 @@ export function moveNight({ bed, wake }, part, minute) {
   if (part === 'bed') return { bed: Math.max(wake - MINUTES_PER_DAY + SHORTEST, Math.min(wake - SHORTEST, to)), wake };
   if (part === 'wake') return { bed, wake: Math.max(bed + SHORTEST, Math.min(bed + MINUTES_PER_DAY - SHORTEST, to)) };
   return { bed: to, wake: wake + to - bed };
+}
+
+// Where a dragged end goes that comes from too short a night: it rests on the target for `room` minutes of
+// finger. A target between two steps counts from the first step that meets it
+export function restOnTarget({ bed, wake }, part, minute, target, room) {
+  if (part === 'both') return minute;
+  const isWake = part === 'wake';
+  const goal = isWake ? Math.ceil((bed + target) / STEP) * STEP : Math.floor((wake - target) / STEP) * STEP;
+  const past = isWake ? minute - goal : goal - minute;
+  if (past <= 0) return minute;
+  const kept = Math.max(0, past - room);
+  return isWake ? goal + kept : goal - kept;
+}
+
+// How far the night is pushed in as it meets the target, 0 to 1, ms after it did
+export function dipAt(ms) {
+  if (ms <= 0 || ms >= DIP_MS) return 0;
+  return ms < 220 ? 1 - (1 - Math.min(1, ms / 180)) ** 3 : Math.max(0, 1 - outBack((ms - 220) / (DIP_MS - 220)));
 }
 
 // What a strip of this width shows at rest: the night with an hour and a half on both sides.
@@ -72,10 +94,14 @@ export function createNightStrip(host, app, on) {
   let night = { bed: 0, wake: 0 };
   let view = null;
   let frame = 0;
-  let drag = null; // the finger: { part, x, x0, off, scale, share, isStretching, stillX, stillAt, then, hasMoved, haptics }
+  let drag = null; // the finger: { part, x, x0, off, scale, share, isStretching, stillX, stillAt, then, hasMoved, wasMet, restUntil, haptics }
+  let metAt = -Infinity; // when the night last met the target under a finger
+  let words = null; // "Goal achieved" in the place of the hours: { at, end }
+  let wordsFrame = 0;
 
   const place = (minute) => (minute - view.from) * view.scale;
   const minuteAt = (x) => view.from + x / view.scale;
+  const isMet = () => getSleepStatus((night.wake - night.bed) / 60, app.sleepTarget()) === 'met';
 
   function draw() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -99,6 +125,16 @@ export function createNightStrip(host, app, on) {
       c.roundRect(from, 0, to - from, BAR, Math.min(12, (to - from) / 2));
       c.fill();
     };
+    const now = performance.now();
+    const said = words && { t: now - words.at, end: words.end, isStill: app.reduceMotion() };
+    const dip = app.reduceMotion() ? 0 : dipAt(now - metAt);
+    c.save();
+    if (dip) {
+      const middle = (Math.max(bedX, 0) + Math.min(wakeX, w)) / 2;
+      c.translate(middle, BAR / 2 + dip * 0.6);
+      c.scale(1 - 0.014 * dip, 1 - 0.052 * dip);
+      c.translate(-middle, -BAR / 2);
+    }
     // Where the night would end with the target met, then the night, in the colour of its bar on the graph
     bar(bedX, place(night.bed + target * 60), 'rgba(255, 255, 255, 0.09)');
     const short = sleepBarColour(hours, target);
@@ -106,7 +142,9 @@ export function createNightStrip(host, app, on) {
     if (wakeX - bedX > 170) {
       c.fillStyle = short ? '#ffffff' : '#000000';
       c.font = `700 17px ${style.fontFamily}`;
-      c.fillText(formatSleep(hours), Math.max(50, Math.min(w - 50, (Math.max(bedX, 0) + Math.min(wakeX, w)) / 2)), BAR / 2 + 1);
+      const x = Math.max(50, Math.min(w - 50, (Math.max(bedX, 0) + Math.min(wakeX, w)) / 2));
+      if (said) drawWords(c, formatSleep(hours), x, BAR / 2 + 1, { ...said, high: BAR, room: Math.min(wakeX, w) - Math.max(bedX, 0) - 74 });
+      else c.fillText(formatSleep(hours), x, BAR / 2 + 1);
     }
     const inset = Math.min(GRIP + 6, (wakeX - bedX) / 2);
     for (const [part, x, color] of [['bed', bedX + inset, blue], ['wake', wakeX - inset, yellow]]) {
@@ -124,15 +162,30 @@ export function createNightStrip(host, app, on) {
       if (part === 'bed') {
         c.fill(moon);
       } else {
+        const coin = said ? coinAt(said.t, said) : { width: 1, isTick: false };
+        c.translate(12, 12);
+        c.scale(coin.width, 1);
+        c.translate(-12, -12);
+        c.lineCap = 'round';
         c.beginPath();
+        if (coin.isTick) {
+          c.lineWidth = 3.4;
+          c.lineJoin = 'round';
+          c.moveTo(4.6, 12.8);
+          c.lineTo(9.8, 18);
+          c.lineTo(19.6, 7);
+          c.stroke();
+          c.restore();
+          continue;
+        }
         c.arc(12, 12, 4.4, 0, 2 * Math.PI);
         c.fill();
         c.lineWidth = 2.4;
-        c.lineCap = 'round';
         c.stroke(sun);
       }
       c.restore();
     }
+    c.restore();
     c.font = `600 12px ${style.fontFamily}`;
     const { step, named } = marksFor(view.scale);
     for (let at = Math.ceil(view.from / step) * step; place(at) <= w; at += step) {
@@ -165,8 +218,15 @@ export function createNightStrip(host, app, on) {
   }
 
   function follow() {
-    if (!move(drag.part, minuteAt(drag.x - drag.off))) return;
+    let minute = minuteAt(drag.x - drag.off);
+    if (!drag.wasMet) minute = restOnTarget(night, drag.part, minute, app.sleepTarget() * 60, REST_PX / view.scale);
+    const wasMet = isMet();
+    if (!move(drag.part, minute)) return;
     drag.hasMoved = true;
+    if (!wasMet && isMet()) {
+      metAt = performance.now();
+      if (!drag.wasMet) drag.restUntil = metAt + REST_MS;
+    }
     drag.haptics.tick();
   }
 
@@ -186,7 +246,7 @@ export function createNightStrip(host, app, on) {
     }
     const right = canvas.clientWidth - EDGE_PX;
     const over = drag.x > right && drag.x > drag.x0 + 6 ? drag.x - right : drag.x < EDGE_PX && drag.x < drag.x0 - 6 ? drag.x - EDGE_PX : 0;
-    if (over) {
+    if (over && now > drag.restUntil) {
       view.from += (Math.max(-1, Math.min(1, over / 40)) * RUN * ms) / view.scale;
       follow();
     }
@@ -212,6 +272,23 @@ export function createNightStrip(host, app, on) {
     frame = requestAnimationFrame(back);
   }
 
+  // "Goal achieved" in the place of the hours for a moment, and a tick on the sun
+  function sayGoal() {
+    words = { at: performance.now() };
+    cancelAnimationFrame(wordsFrame);
+    const next = () => {
+      if (!frame && view) draw();
+      if (words && isOver(performance.now() - words.at, words.end)) words = null;
+      wordsFrame = words ? requestAnimationFrame(next) : 0;
+    };
+    next();
+  }
+
+  // The hours come back, as a finger needs them
+  function endWords() {
+    if (words) words.end ??= Math.max(TURNED_MS, performance.now() - words.at);
+  }
+
   function letGo() {
     if (!drag) return;
     const { hasMoved } = drag;
@@ -231,7 +308,8 @@ export function createNightStrip(host, app, on) {
       cancelAnimationFrame(frame);
       const now = performance.now();
       // The end moves as far as the finger does, so it never jumps to it
-      drag = { part, x, x0: x, off: x - place(part === 'wake' ? night.wake : night.bed), scale: view.scale, share: 0, isStretching: false, stillX: x, stillAt: now, then: now, isMoving: false, hasMoved: false, haptics };
+      drag = { part, x, x0: x, off: x - place(part === 'wake' ? night.wake : night.bed), scale: view.scale, share: 0, isStretching: false, stillX: x, stillAt: now, then: now, isMoving: false, hasMoved: false, wasMet: isMet(), restUntil: 0, haptics };
+      endWords();
       frame = requestAnimationFrame(step);
       return true;
     },
@@ -260,6 +338,10 @@ export function createNightStrip(host, app, on) {
 
   return {
     letGo,
+    sayGoal,
+    hushGoal() {
+      words = null;
+    },
     // Shows a night, but never takes it from under a finger
     show(bed, wake) {
       if (drag) return;
