@@ -6317,6 +6317,19 @@ p.align-more {
   display: none;
 }
 
+/* What is in the meal stands on a tile, apart from the foods to add */
+#maker-parts:not(:empty) {
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+}
+
+#maker-parts .part-panel {
+  margin: 0 -4px 8px;
+  background: var(--surface);
+}
+
 .is-finding #maker-parts {
   display: none;
 }
