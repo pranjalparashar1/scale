@@ -1649,7 +1649,12 @@ export function mountFood(app) {
       save(id, meal) {
         if (app.guard('Save meal')) return;
         const own = id ?? `m:${newId()}`;
-        if (!keepFoods(putMeal(log, own, meal))) return;
+        const next = putMeal(log, own, meal);
+        if (next === log) {
+          app.showToast('A portion can have 5,000 kcal at most.', { duration: 4000 });
+          return;
+        }
+        if (!keepFoods(next)) return;
         maker.close();
         closeSub();
         showTab('meals');

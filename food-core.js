@@ -179,12 +179,14 @@ export function scaleParts(parts, by) {
   return parts.map(([f, a]) => [f, Math.min(MAX_AMOUNT, Math.max(0.01, round2(a * by)))]);
 }
 
-// Keeps a meal of your own with the log, and with it the foods in it, so it can be read without Scale's own list
+// Keeps a meal of your own with the log, and with it the foods in it, so it can be read without Scale's own list.
+// The log itself comes back if it can't be kept, as with more than 5,000 kcal in a portion
 export function putMeal(log, id, { name, parts, portions }) {
   const foods = { ...log.foods };
   for (const [f] of parts) if (!Object.hasOwn(foods, f)) foods[f] = { ...getFood(log, f) };
   const { k, p } = partsSum(log, parts);
-  return putFood({ ...log, foods }, id, { n: name, u: PORTION, k: k / portions, p: p / portions, a: 1, s: 0.25, r: parts, q: portions });
+  const next = putFood({ ...log, foods }, id, { n: name, u: PORTION, k: k / portions, p: p / portions, a: 1, s: 0.25, r: parts, q: portions });
+  return next.foods[id]?.r === parts ? next : log;
 }
 
 // Takes a meal off the list. What was logged of it stays

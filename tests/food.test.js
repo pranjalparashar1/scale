@@ -391,6 +391,14 @@ test('1.202.0: a logged meal keeps its own foods, whatever happens to the meal l
   assert.deepEqual(changeItem(log, DAY, half.i, { m: 2 }).days[DAY][0], { ...half, m: 2 });
 });
 
+test('1.221.1: a meal with more than 5,000 kcal in a portion is not kept, and the log says so by staying itself', () => {
+  const log = pancakes();
+  const big = { name: 'Feast', parts: [['oil', 600]], portions: 1 };
+  assert.equal(putMeal(log, 'm:9', big), log);
+  assert.equal(putMeal(log, 'm:1', big), log);
+  assert.equal(putMeal(log, 'm:9', { ...big, portions: 2 }).foods['m:9'].n, 'Feast');
+});
+
 test('1.202.0: your meals have a list of their own, one just made first, and a deleted one is nowhere', () => {
   let log = putMeal(pancakes(), 'm:2', { name: 'Porridge', parts: [['oats', 50]], portions: 1 });
   log = logWith([entry('m:2', 1), entry('egg', 2)], '2026-12-19', log);
