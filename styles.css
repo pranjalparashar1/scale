@@ -4851,16 +4851,30 @@ p.align-more {
   line-height: calc(18px * var(--type-bar));
 }
 
-/* Which meal the foods under it are, said as quietly as it can be read */
+/* Which meal the foods under it are and what they come to, said as quietly as it can be read */
 .food-meal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 10px;
   padding: 14px 0 2px;
   font-size: calc(13px * var(--type));
   line-height: calc(18px * var(--type));
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .food-meal:first-child {
   padding-top: 0;
+}
+
+.food-meal-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 10px;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .food-row {
