@@ -47,7 +47,7 @@ import {
 } from './food-core.js';
 import { attachDayPicker } from './day-picker.js';
 import { createDial } from './food-dial.js';
-import { attachRowTouch } from './food-rows.js';
+import { attachRowTouch, createRowSwipe } from './food-rows.js';
 import { findFoods, findPacket, loadTables } from './food-table.js';
 import { parseTyped, plainCalories, plainNumbers, typedAmount } from './food-typed.js';
 import { mountMaker, mountParts } from './own-meals.js';
@@ -1226,7 +1226,7 @@ export function mountFood(app) {
 
   // The list moves only when the open food isn't to be seen whole, and no further than that takes
   function revealSet() {
-    const top = ui.set.offsetTop - ui.options.offsetTop - ui.options.scrollTop;
+    const top = ui.set.offsetTop - ui.options.scrollTop;
     const under = top + ui.set.offsetHeight + 14 - ui.options.clientHeight;
     if (top < 0) ui.options.scrollTop += top;
     else if (under > 0) ui.options.scrollTop += Math.min(under, top);
@@ -1367,9 +1367,23 @@ export function mountFood(app) {
     else openSet(shown);
   });
 
-  // Hold a food in the list or search results and slide sideways to set its amount before logging
-  let optionTouch = null; // { id, row, shown, x, y, now, state: 'wait' | 'slide', timer, slide }
+  // Hold a food in the list or search results and slide sideways to set its amount before logging. A meal on My
+  // meals is pulled left for its Delete button, as a food of the day is
+  let optionTouch = null; // { id, row, shown, x, y, now, landed, canPull, state: 'wait' | 'slide' | 'swipe' | 'shut', timer, slide }
   const optionAt = (row) => shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)];
+
+  const optionSwipe = createRowSwipe(ui.options, {
+    name: (row) => getFood(log, optionAt(row).id).n,
+    deleted: (row) => deleteMeal(optionAt(row).id),
+  }, app, 4);
+
+  function beginOptionSwipe(x) {
+    clearTimeout(optionTouch.timer);
+    optionTouch.state = 'swipe';
+    optionTouch.row.setPointerCapture?.(optionTouch.id);
+    app.clearPress();
+    optionSwipe.begin(optionTouch.row, x, optionTouch.landed);
+  }
 
   function beginOptionSlide() {
     if (!optionTouch || !optionTouch.row.isConnected) {
@@ -1383,11 +1397,16 @@ export function mountFood(app) {
     optionTouch.slide = openSlide(optionTouch.shown.id, optionTouch.shown.a, optionTouch.row, optionTouch.now.x, optionTouch.now.y);
   }
 
-  function endOptionSlide(cancelled) {
+  function endOptionTouch(cancelled, time) {
     if (!optionTouch) return;
     clearTimeout(optionTouch.timer);
     const t = optionTouch;
     optionTouch = null;
+    if (t.state === 'shut') optionSwipe.shut(); // the open row itself was touched
+    if (t.state === 'swipe') {
+      optionSwipe.end(cancelled, time);
+      app.swallowClicks(60);
+    }
     if (t.state !== 'slide') return;
     t.slide.close();
     app.swallowClicks(60);
@@ -1402,22 +1421,28 @@ export function mountFood(app) {
     const row = main?.closest('.food-option');
     const shown = row && optionAt(row);
     if (!shown?.id) return;
-    optionTouch = { id: e.pointerId, row, shown, x: e.clientX, y: e.clientY, now: { x: e.clientX, y: e.clientY }, state: 'wait', timer: 0, slide: null };
-    optionTouch.timer = setTimeout(beginOptionSlide, OPTION_HOLD_MS);
+    const canPull = tab === 'meals' && !pending && ui.search.value.trim() === '';
+    const landed = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+    optionTouch = { id: e.pointerId, row, shown, x: e.clientX, y: e.clientY, now: landed, landed, canPull, state: 'wait', timer: 0, slide: null };
+    if (optionSwipe.isShutting()) optionTouch.state = 'shut';
+    else optionTouch.timer = setTimeout(beginOptionSlide, OPTION_HOLD_MS);
   });
   ui.options.addEventListener('touchmove', (e) => {
-    if (optionTouch?.state === 'slide' && e.cancelable) e.preventDefault();
+    if (['slide', 'swipe'].includes(optionTouch?.state) && e.cancelable) e.preventDefault();
   }, { passive: false });
   ui.options.addEventListener('pointermove', (e) => {
     if (!optionTouch || e.pointerId !== optionTouch.id) return;
     optionTouch.now = { x: e.clientX, y: e.clientY };
-    if (optionTouch.state === 'wait') {
-      if (Math.hypot(e.clientX - optionTouch.x, e.clientY - optionTouch.y) >= OPTION_START_PX) {
-        clearTimeout(optionTouch.timer);
-        optionTouch = null;
+    if (optionTouch.state === 'wait' || optionTouch.state === 'shut') {
+      const [dx, dy] = [e.clientX - optionTouch.x, e.clientY - optionTouch.y];
+      if (Math.hypot(dx, dy) < OPTION_START_PX) return;
+      if (!optionTouch.canPull || Math.abs(dy) > Math.abs(dx) || (dx > 0 && !optionSwipe.isOpenAt(optionTouch.row))) {
+        endOptionTouch(true); // a scroll, or sideways where there is nothing
+        return;
       }
-      return;
+      beginOptionSwipe(optionTouch.x + Math.sign(dx) * OPTION_START_PX);
     }
+    if (optionTouch.state === 'swipe') optionSwipe.to(e.clientX, e.timeStamp);
     if (optionTouch.state === 'slide' && optionTouch.slide.move(e.clientX, e.clientY)) {
       const food = getFood(log, optionTouch.shown.id);
       const amount = optionTouch.row.querySelector('.food-amount');
@@ -1426,10 +1451,10 @@ export function mountFood(app) {
     }
   });
   ui.options.addEventListener('pointerup', (e) => {
-    if (e.pointerId === optionTouch?.id) endOptionSlide(false);
+    if (e.pointerId === optionTouch?.id) endOptionTouch(false, e.timeStamp);
   });
   ui.options.addEventListener('pointercancel', (e) => {
-    if (e.pointerId === optionTouch?.id) endOptionSlide(true);
+    if (e.pointerId === optionTouch?.id) endOptionTouch(true);
   });
   ui.options.addEventListener('contextmenu', (e) => {
     if (optionTouch) e.preventDefault();
@@ -1635,6 +1660,20 @@ export function mountFood(app) {
     return false;
   }
 
+  // Days it was logged on keep it. closeForm: what has to go before the list is drawn again
+  function deleteMeal(id, closeForm = () => {}) {
+    const order = mealIds;
+    if (app.guard('Delete meal') || !keepFoods(dropMeal(log, id))) return;
+    closeForm();
+    glideOptions(renderOptions);
+    app.offerUndo(`${getFood(log, id).n} deleted`, () => {
+      const { z, ...meal } = log.foods[id];
+      keepFoods({ ...log, foods: { ...log.foods, [id]: meal } });
+      if (tab === 'meals') mealIds = order; // back in its own place
+      glideOptions(renderOptions);
+    }, 3000);
+  }
+
   // A new meal is seen taking its place on the list
   function showLanding(id) {
     const row = ui.options.querySelectorAll('.food-option')[shownOptions.findIndex((shown) => shown.id === id)];
@@ -1674,16 +1713,10 @@ export function mountFood(app) {
         else showLanding(own);
       },
       remove(id) {
-        if (app.guard('Delete meal') || !keepFoods(dropMeal(log, id))) return;
-        const { n } = getFood(log, id);
-        maker.close();
-        closeSub();
-        renderOptions();
-        app.offerUndo(`${n} deleted`, () => {
-          const { z, ...meal } = log.foods[id];
-          keepFoods({ ...log, foods: { ...log.foods, [id]: meal } });
-          renderOptions();
-        }, 3000);
+        deleteMeal(id, () => {
+          maker.close();
+          closeSub();
+        });
       },
     },
   });
@@ -2622,7 +2655,7 @@ export function mountFood(app) {
     hasOpen: () => opened !== null,
     cancelOpened: () => shutOpened(),
     // A finger is setting an amount or holding a food, or may still turn out to
-    holdsFinger: () => amountSheet.isHeld() || openAmount.isHeld() || setAmount.isHeld() || partAmount.isHeld() || optionTouch?.state === 'slide' || rowTouch.holdsFinger(),
+    holdsFinger: () => amountSheet.isHeld() || openAmount.isHeld() || setAmount.isHeld() || partAmount.isHeld() || ['slide', 'swipe'].includes(optionTouch?.state) || rowTouch.holdsFinger(),
     sheet: ui.sheet,
     getLog: () => log,
     // Already stored, by a restored backup or another open copy of Scale
