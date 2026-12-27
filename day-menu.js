@@ -933,7 +933,7 @@ export function mountDayMenu(menu, page, corner, app) {
     app.setMenuOpen(menu, null);
     cell.classList.remove('is-lifted');
     cell = null;
-    app.closed({ isSaved: saved !== null, metOn });
+    app.closed({ dateKey, saved: saved && patch, metOn });
     saveBtn.close(); // after the page knows whether today still needs its plus
     if (saved) app.offerUndo('Saved.', saved.undo);
     else if (Object.keys(patch).length) app.offerBack(dateKey, patch, isFromCorner); // it may have been tapped by mistake
