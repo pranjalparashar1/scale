@@ -143,9 +143,9 @@ export const HOLD_TIERS = [
   { fromMs: 4000, everyMs: 150 },
 ];
 
-export function holdTier(elapsedMs) {
+export function holdTier(elapsedMs, tiers = HOLD_TIERS) {
   let tier = 0;
-  HOLD_TIERS.forEach((t, i) => { if (elapsedMs >= t.fromMs) tier = i; });
+  tiers.forEach((t, i) => { if (elapsedMs >= t.fromMs) tier = i; });
   return tier;
 }
 

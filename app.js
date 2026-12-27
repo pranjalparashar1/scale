@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.206.0';
+const APP_VERSION = '1.207.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -4272,7 +4272,7 @@ function endTargetHold() {
   if (value !== null) set(value);
 }
 
-function attachSteps(buttons, { sizes, min, max }, { begin, read, show, set }) {
+function attachSteps(buttons, { sizes, min, max, tiers = HOLD_TIERS }, { begin, read, show, set }) {
   buttons.forEach((btn, n) => {
     const dir = n === 0 ? -1 : 1;
     let hasRepeated = false;
@@ -4290,12 +4290,12 @@ function attachSteps(buttons, { sizes, min, max }, { begin, read, show, set }) {
       const repeat = () => {
         if (hold.value === null) begin?.();
         hasRepeated = true;
-        const tier = holdTier(performance.now() - startedAt);
+        const tier = holdTier(performance.now() - startedAt, tiers);
         const from = hold.value ?? read();
         if (from === null && dir < 0) return;
         hold.value = stepValue(from ?? min, dir, sizes[tier], tier > 0, min, max);
         show(hold.value);
-        if (hold.value !== from) hold.timer = setTimeout(repeat, HOLD_TIERS[tier].everyMs);
+        if (hold.value !== from) hold.timer = setTimeout(repeat, tiers[tier].everyMs);
       };
       hold.timer = setTimeout(repeat, HOLD_FIRST_REPEAT_MS);
       targetHold = hold;
