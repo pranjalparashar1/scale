@@ -5090,6 +5090,7 @@ p.align-more {
 .open-meal .drop-btn {
   gap: 7px;
   height: 44px;
+  font-size: inherit; /* as large as the food's name, which a button isn't by itself */
   font-weight: 500;
 }
 
@@ -5126,8 +5127,9 @@ p.align-more {
 
 .open-done {
   height: 44px;
-  min-width: 60px;
+  min-width: 64px;
   color: var(--accent);
+  font-size: inherit;
   font-weight: 650;
   text-align: right;
 }
