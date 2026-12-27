@@ -675,7 +675,8 @@
           <button id="label-cancel-btn" class="food-set-cancel" type="button" data-part="Cancel New Food Button">Cancel</button>
           <h3 id="label-title" class="sheet-title">New food</h3>
         </div>
-        <input id="label-name" class="label-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Name" aria-label="Name" data-part="New Food Name" />
+        <!-- A field called "Name" gets AutoFill Contact over the iPhone's keyboard, whatever autocomplete says; Safari leaves one named search alone -->
+        <input id="label-name" name="search" class="label-name" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="Name" aria-label="Name" data-part="New Food Name" />
         <div id="label-units" class="seg-control seg-mode label-units" role="tablist" aria-label="The values are for" data-active="0" data-part="Label Unit Switcher">
           <span class="seg-thumb" aria-hidden="true"></span>
           <button type="button" class="seg-btn" role="tab" data-per="0" aria-selected="true" data-part="Label Unit Tab">Per 100 g</button>
@@ -701,7 +702,7 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.8 12.2h9.4L17.5 7M10 10.5v5.5M14 10.5v5.5" /></svg>
           </button>
         </div>
-        <input id="maker-name" class="label-name" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Name" aria-label="Name" data-part="Meal Maker Name" />
+        <input id="maker-name" name="search" class="label-name" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="Name" aria-label="Name" data-part="Meal Maker Name" />
         <div class="food-search-box maker-find">
           <svg class="food-search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" /></svg>
           <input id="maker-search" class="food-search" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Add a food" aria-label="Add a food" data-part="Meal Maker Search" />
@@ -931,7 +932,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.218.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.218.1</button>
       </div>
     </section>
     </div>

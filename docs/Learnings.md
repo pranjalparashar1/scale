@@ -126,3 +126,6 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 
 ## 2026-12-26: A card knocked off the screen by the keyboard (`v1.192.1`)
 - **On an iPhone Safari centres a tapped field even if it is in sight already** (`_zoomToFocusRect` in WebKit's `WKWebViewIOS.mm`, read 2026-12-26: `forceScroll` is set when the keyboard has its bar). A sheet that also raises itself by the keyboard's height moves twice. Focus the field yourself in `mousedown` with `preventScroll: true`, which WebKit honours, and work out the sheet's place from the row being typed in, less `visualViewport.offsetTop`.
+
+## 2026-12-27: AutoFill Contact over a field that isn't about a person (`v1.218.1`)
+- **Safari ignores `autocomplete="off"`** (Apple's "Improving AutoFill experiences for your forms") and guesses from the words on and around a field, so a meal's "Name" got the iPhone's contacts. A field with `name="search"` and `autocomplete="off"` is left alone: found in Safari's own script and seen to work in the iPhone simulator by another project (github.com/block/builderbot/pull/1104), not yet by us on an iPhone. Any new text field that says "name", "address", "phone" or "email" and means something else needs it.
