@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.199.1';
+const APP_VERSION = '1.200.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -909,7 +909,9 @@ let dropAt = null; // where the dropping point lands, in the graph's px; set by 
 let drop = null; // { layer, timer } while a drop plays
 
 const DROP_DELAY_MS = 90; // the entry sheet has begun to slide away
+const DROP_AFTER_MENU_MS = 260; // a day's menu, which can stand over the graph, has faded
 const DROP_FALL_MS = 240;
+const DROP_SEEN_MS = 700; // from landing until the rings have spread and gone
 
 function endDrop() {
   if (!drop) return;
@@ -918,7 +920,7 @@ function endDrop() {
   drop = null;
 }
 
-function dropStone() {
+function dropStone(delay = DROP_DELAY_MS) {
   endDrop();
   const { x, y } = dropAt;
   const layer = document.createElement('div');
@@ -930,13 +932,13 @@ function dropStone() {
   const [ring1, ring2, stone] = layer.children;
   const trail = stone.firstElementChild;
   const cover = els.chartSvg.querySelector('#drop-cover');
-  const land = DROP_DELAY_MS + DROP_FALL_MS;
+  const land = delay + DROP_FALL_MS;
   const fall = y + 16; // from just above the top of the graph
 
-  // Falls with growing speed, as a dropped thing does (an ease-in close to t²)
+  // Falls with growing speed, as a dropped thing does (an ease-in close to t²). Unseen until it does
   stone.animate(
-    [{ transform: `translateY(${-fall}px)` }, { transform: 'translateY(0)' }],
-    { duration: DROP_FALL_MS, delay: DROP_DELAY_MS, easing: 'cubic-bezier(0.11, 0, 0.5, 0)', fill: 'backwards' },
+    [{ transform: `translateY(${-fall}px)`, opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: 'translateY(0)', opacity: 1 }],
+    { duration: DROP_FALL_MS, delay, easing: 'cubic-bezier(0.11, 0, 0.5, 0)', fill: 'backwards' },
   );
   trail.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, delay: land, fill: 'forwards' });
   // Rests a moment on the line, then sinks into it
@@ -2886,12 +2888,13 @@ window.addEventListener('click', (e) => {
 }, { capture: true });
 
 /* A night that met the sleep target: the calendar turns to sleep, if it showed something else, and its good
-   nights become a constellation (constellation.js). Any touch ends it. */
+   nights become a constellation (constellation.js). after: ms until then, while a weight saved with it drops
+   onto the graph. Any touch ends it. */
 const STARS_AFTER_RIPPLE_MS = 700;
 let endStars = null; // ends the constellation, or the wait for it
 let afterStarsDo = null; // what is said once it is over: it would lie over the last week
 
-function celebrateNight(dateKey) {
+function celebrateNight(dateKey, after) {
   if (reduceMotion() || document.hidden || yearShown !== null || !els.calendarGrid.querySelector(`[data-date="${dateKey}"]:not(.is-outside)`)) return;
   const onEnd = () => {
     endStars = null;
@@ -2899,7 +2902,10 @@ function celebrateNight(dateKey) {
     afterStarsDo = null;
     say?.();
   };
+  const waiting = new AbortController();
+  let timer = 0;
   const begin = () => {
+    waiting.abort();
     endStars = showConstellation({
       grid: els.calendarGrid,
       count: els.monthCount,
@@ -2910,23 +2916,22 @@ function celebrateNight(dateKey) {
     });
     if (!endStars) onEnd();
   };
-  if (persisted.settings.calendarView === 'sleep') {
-    begin();
-    return;
-  }
-  switchCalendarView('sleep');
-  const waiting = new AbortController();
-  const stop = () => {
+  const turn = () => {
+    if (persisted.settings.calendarView === 'sleep') {
+      begin();
+      return;
+    }
+    switchCalendarView('sleep');
+    timer = setTimeout(begin, STARS_AFTER_RIPPLE_MS);
+  };
+  endStars = () => {
     waiting.abort();
     clearTimeout(timer);
     onEnd();
   };
-  const timer = setTimeout(() => {
-    waiting.abort();
-    begin();
-  }, STARS_AFTER_RIPPLE_MS);
-  endStars = stop;
-  window.addEventListener('pointerdown', stop, { capture: true, passive: true, signal: waiting.signal });
+  window.addEventListener('pointerdown', endStars, { capture: true, passive: true, signal: waiting.signal });
+  if (after) timer = setTimeout(turn, after);
+  else turn();
 }
 
 function afterStars(say) {
@@ -3006,13 +3011,16 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   setMenuOpen,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
-  // Back to the calendar as it was before the day was held, with no day lit, and with what was saved.
-  // metOn: the day whose night newly met the sleep target with that, or null
-  closed({ isSaved, metOn }) {
+  // Back to the calendar as it was before the day was held, with no day lit, and with what was saved: the patch,
+  // or null. A new weight drops onto the graph. metOn: the day whose night newly met the sleep target, or null
+  closed({ dateKey, saved, metOn }) {
     const isPicked = !isLogShown && selectedDateKey !== null;
     if (isPicked) releaseDay();
-    if (isPicked || isSaved) renderAll();
-    if (isPicked && metOn) celebrateNight(metOn);
+    const dropping = isPicked && typeof saved?.weightKg === 'number' && !reduceMotion();
+    if (isPicked || saved) renderAll(dropping ? dateKey : null);
+    const isDropping = dropping && dropAt !== null;
+    if (isDropping) dropStone(DROP_AFTER_MENU_MS);
+    if (isPicked && metOn) celebrateNight(metOn, isDropping ? DROP_AFTER_MENU_MS + DROP_FALL_MS + DROP_SEEN_MS : 0);
   },
 });
 document.addEventListener('keydown', (e) => {
