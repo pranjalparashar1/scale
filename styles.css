@@ -212,10 +212,20 @@ html[data-updating="1"] .update-curtain {
   transform: translate3d(0, calc(var(--toast-drop, 0px) - var(--toast-raise, 0px)), 0);
 }
 
-/* What a day's menu says: under the calendar, level with the plus in the corner and 10 px beside it */
+/* What a day's menu says: under the calendar, level with where the plus stands in the corner */
 .toast.is-low {
   --toast-drop: 69px;
+}
+
+/* 10 px beside the plus only while there is one: today's, or on the other pages the plus of the foods */
+body:has(.plus-today:is(.is-due, .is-open)) .toast.is-low,
+body:has(.cal-page[inert]) .toast.is-low {
   right: calc(max(8px, env(safe-area-inset-right)) + 78px);
+}
+
+/* An Undo can bring the plus back: the message fades away at the width it had */
+.toast.is-low:not(.is-visible) {
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1), right 0s linear 180ms;
 }
 
 .toast[hidden] {
