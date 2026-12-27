@@ -33,12 +33,10 @@ test('1.180.0: steps are the day’s own, never the last day’s', () => {
 });
 
 test('every reading comes back from its place on the ruler as it was', () => {
-  for (const [name, value] of [['weight', 70.25], ['weight', 104.07], ['bed', 1385], ['wake', 3]]) {
+  for (const [name, value] of [['weight', 70.25], ['weight', 104.07]]) {
     const ruler = RULERS[name];
     assert.equal(ruler.value(ruler.place(value)), value, `${name} ${value}`);
   }
-  assert.equal(RULERS.bed.value(-1), 23 * 60 + 55, 'past midnight, backwards');
-  assert.equal(RULERS.bed.value(288), 0, 'and forwards');
 });
 
 test('the value it opened with stays though it is between two lines, and the ends hold', () => {
