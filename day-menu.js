@@ -1,11 +1,12 @@
 // The menu of a day on the calendar, which is also its form: a row each for the weight, the sleep and the
 // calories, set by sliding it sideways or, after a tap, in its own place under it, and a row with the
-// day's two photos. The day's steps are only typed, so a tap on their row brings up the keyboard. app.js opens and closes it,
-// saves, and passes in what the two share, so the two files never import each other.
+// day's two photos. The day's steps are only typed, so a tap on their row brings up the keyboard. What is
+// set stays in the menu until the button in the corner is pressed; closed any other way, nothing of it is
+// stored. app.js opens the menu, stores, and passes in what the two share, so the two files never import each other.
 import { sayInRow } from './goal-words.js';
 import { createNightStrip } from './night-strip.js';
 import { SAVE_ROOM, mountSaveButton } from './save-button.js';
-import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput } from './scale-core.js';
+import { DIAL_GLIDE_MS, MINUTES_PER_DAY, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput, upsertEntry } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
@@ -13,7 +14,7 @@ const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the day and its menu
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 export const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
-const SAID_MS = 4000; // how long the top says what was saved, with Undo beside it
+const SAID_MS = 4000; // how long the top says why a typed number wasn't kept
 // As the save button is pressed, the rows are ticked off one after another
 const TICK_WAIT_MS = 120;
 const TICK_STEP_MS = 150;
@@ -62,11 +63,18 @@ export function patchFor(kind, { weight, calories, bed, wake, steps }) {
   return asleep === 0 ? null : { sleepHours: Math.round((asleep / 60) * 100) / 100, sleepBed: bed, sleepWake: wake };
 }
 
-// The rows that differ from how the menu found the day, stored already or still under a finger or the keys
+// The rows that differ from how the menu found the day, set already or still under a finger or the keys
 export function changedKinds(entry, entryAtOpen, values, opened) {
   const fields = { ...FIELDS, bed: 'sleepBed', wake: 'sleepWake' };
   const isChanged = (name) => (entry?.[fields[name]] ?? null) !== (entryAtOpen?.[fields[name]] ?? null) || values[name] !== opened[name];
   return Object.keys(FIELDS).filter((kind) => (kind === 'sleep' ? ['sleep', 'bed', 'wake'] : [kind]).some(isChanged));
+}
+
+// What to store for a day to become as the menu has it, with null for what was cleared. The time of a
+// weigh-in is given as it is stored
+export function patchBetween(entryAtOpen, entry) {
+  const fields = ['weightKg', 'calories', 'sleepHours', 'sleepBed', 'sleepWake', 'steps'];
+  return Object.fromEntries(fields.filter((field) => entry?.[field] !== entryAtOpen?.[field]).map((field) => [field, entry?.[field] ?? null]));
 }
 
 /* The ruler, drawn on a canvas under a yellow needle. on.changed(value) is called as another line comes
@@ -205,7 +213,8 @@ export function mountDayMenu(menu, page, corner, app) {
   let cell = null; // and its tile
   let values = null; // { weight, calories, bed, wake, steps } as the rows show them
   let opened = null; // the same when the menu opened
-  let entryAtOpen; // and what was stored for the day then, for the cross
+  let entryAtOpen; // and what was stored for the day then
+  let entries = null; // all days, with this one as the menu has set it so far; none of that is stored yet
   let isKnown = null;
   let touch = null; // the finger on a row: { x, y, name of the ruler it slides, isOff }
   let live = null; // the ruler in view: 'weight', 'calories', 'bed' or 'wake'
@@ -217,9 +226,10 @@ export function mountDayMenu(menu, page, corner, app) {
   let isSet = false; // and has brought another value
   let typing = null; // what the iPhone's keyboard or time wheel is on: { kind, name, input, before, isChanged, isRefused }
   let hasKeyboard = false; // whether that is the keyboard, which covers the lower part of the screen
-  let undo = null; // takes the last save back, while the top offers it
-  let said = ''; // what the top says was saved
+  let undo = null; // takes the last change in the menu back
+  let said = ''; // what the top says in place of the day
   let saidTimer = 0;
+  let saved = null; // once the button was pressed: { message, undo } from app.js
   let savingTimer = 0; // runs while the rows are ticked off, and then closes the menu
   let ticksTimer = 0; // takes the ticks off once the menu has faded
   let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
@@ -246,7 +256,7 @@ export function mountDayMenu(menu, page, corner, app) {
       const { kind } = RULERS[live];
       live = null;
       renderLive();
-      if (hasMoved) save(kind);
+      if (hasMoved) keep(kind);
       else render();
       if (isRaised) rearrange(() => {}); // the slide put the keyboard away; the row stayed under the finger
     },
@@ -261,7 +271,7 @@ export function mountDayMenu(menu, page, corner, app) {
     },
     rested(isMoved) {
       for (const name of ['bed', 'wake']) partOf(name).classList.remove('is-live');
-      if (isMoved) save('sleep');
+      if (isMoved) keep('sleep');
     },
   });
 
@@ -303,11 +313,11 @@ export function mountDayMenu(menu, page, corner, app) {
     partOf(kind).classList.remove('is-live');
     if (!isSet) return;
     isSet = false;
-    save(kind);
+    keep(kind);
   }
 
   /* Typing, with the iPhone's own keyboard for a weight or calories and its own wheel for a time. The value
-     follows every key; it is saved once the keyboard or the wheel is put away. */
+     follows every key; the menu keeps it once the keyboard or the wheel is put away. */
   function begin(kind, name, input) {
     ruler.settle();
     openRulers[kind]?.settle();
@@ -332,10 +342,11 @@ export function mountDayMenu(menu, page, corner, app) {
     const { kind, isChanged, isRefused } = typing;
     Object.assign(typing, { isChanged: false, isRefused: false });
     if (isRefused) {
-      offer({ undo: null, message: REFUSED[kind] });
+      undo = null;
+      sayAtTop(REFUSED[kind]);
       render();
     } else if (isChanged) {
-      save(kind);
+      keep(kind);
     }
     typing.before = { ...values };
   }
@@ -385,7 +396,7 @@ export function mountDayMenu(menu, page, corner, app) {
     rearrange(() => {
       if (openKind !== kind) {
         setOpen(kind);
-        render(); // what the row before it still had to save
+        render(); // what the row before it still had to keep
       }
       begin(kind, kind, input);
       hasKeyboard = true;
@@ -448,7 +459,7 @@ export function mountDayMenu(menu, page, corner, app) {
 
   function renderRow(kind) {
     const row = rowOf(kind);
-    const logged = isLogged(app.entries()[day], kind);
+    const logged = isLogged(entries[day], kind);
     row.classList.toggle('is-new', !logged);
     if (kind === 'sleep') {
       partOf('bed').innerHTML = clockMarkup(values.bed);
@@ -492,7 +503,7 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   function render() {
-    ({ values, isKnown } = readDay(app.entries(), day, app.targets()));
+    ({ values, isKnown } = readDay(entries, day, app.targets()));
     for (const row of rows) renderRow(row.dataset.kind);
     renderPanel();
     renderTitle();
@@ -500,40 +511,36 @@ export function mountDayMenu(menu, page, corner, app) {
     renderSave();
   }
 
-  const changed = () => changedKinds(app.entries()[day], entryAtOpen, values, opened);
+  const changed = () => changedKinds(entries[day], entryAtOpen, values, opened);
 
   function renderSave() {
     if (day && opened) saveBtn.render(changed().length > 0);
   }
 
-  function forgetUndo() {
-    clearTimeout(saidTimer);
-    undo = null;
-    said = '';
+  // Sets the day in the menu, and only there, with a step back
+  function change(patch) {
+    const before = entries;
+    entries = upsertEntry(entries, day, patch);
+    undo = () => { entries = before; };
+    forgetSaid();
   }
 
-  function save(kind) {
+  function keep(kind) {
     hasMoved = false;
     const patch = patchFor(kind, values);
-    const stored = app.entries()[day];
-    if (!patch || Object.entries(patch).every(([field, value]) => stored?.[field] === value)) {
+    const before = entries[day];
+    if (!patch || Object.entries(patch).every(([field, value]) => before?.[field] === value)) {
       render(); // a night with no sleep in it goes back to what it was
       return;
     }
-    const wasMet = isSleepMet(stored);
-    const saved = app.save(day, patch);
-    if (!saved) {
-      render();
-      return;
-    }
-    offer(saved);
+    change(patch);
     render();
-    if (!wasMet && isSleepMet(app.entries()[day])) sayGoal();
+    if (!isSleepMet(before) && isSleepMet(entries[day])) sayGoal();
   }
 
   const isSleepMet = (entry) => getSleepStatus(entry?.sleepHours, app.targets().sleepTarget) === 'met';
 
-  // A night that meets the target says so once it is saved, so only after the finger has let go
+  // A night that meets the target says so once the finger has let go
   function sayGoal() {
     hushGoal();
     if (openKind === 'sleep') {
@@ -550,12 +557,16 @@ export function mountDayMenu(menu, page, corner, app) {
     endGoalRow = null;
   }
 
-  // Says at the top what was saved or cleared, with Undo beside it
-  function offer(done) {
+  function forgetSaid() {
     clearTimeout(saidTimer);
-    ({ undo, message: said } = done);
+    said = '';
+  }
+
+  function sayAtTop(message) {
+    forgetSaid();
+    said = message;
     saidTimer = setTimeout(() => {
-      forgetUndo();
+      forgetSaid();
       renderTitle();
     }, SAID_MS);
   }
@@ -568,26 +579,19 @@ export function mountDayMenu(menu, page, corner, app) {
       return;
     }
     undo?.();
+    undo = null;
     hushGoal();
-    forgetUndo();
+    forgetSaid();
     render();
     if (typing) typing.before = { ...values };
   });
 
-  // The cross leaves the day as it was when the menu opened, however much was changed since. The photos stay.
-  // What it takes back can be had again for a moment, as it may have been tapped only to close the menu
-  menu.querySelector('.day-menu-cross').addEventListener('click', () => {
-    ruler.settle();
-    finishPanel();
-    const takenBack = app.restore(day, entryAtOpen);
-    forgetUndo();
-    close();
-    if (takenBack) app.offerUndo('Changes taken back.', takenBack.undo, 5000);
-  });
+  // As a tap beside the menu: nothing that was set is stored. The photos stay
+  menu.querySelector('.day-menu-cross').addEventListener('click', close);
 
-  /* The button in the corner. A change is stored as it is made, as before; this keeps what is still being
-     typed or slid too, ticks off each row that changed and closes the menu. With nothing changed it only
-     closes. Returns whether it saved. */
+  /* The button in the corner, the one thing that stores. It takes what is still being typed or slid too,
+     ticks off each row that changed and closes the menu. With nothing changed it only closes. Returns
+     whether it saved. */
   function saveAll() {
     if (!day || savingTimer) return false;
     const isRefused = typing?.isRefused;
@@ -602,14 +606,13 @@ export function mountDayMenu(menu, page, corner, app) {
       return false;
     }
     // The menu says what can be typed, or the page that the phone is full; a tick must never be wrong
-    if (isRefused || !app.store()) {
+    if (!isRefused) saved = app.save(day, patchBetween(entryAtOpen, entries[day]));
+    if (!saved) {
       saveBtn.refuse();
       return false;
     }
-    const [dateKey, before] = [day, entryAtOpen];
-    clearTimeout(saidTimer);
-    undo = () => app.restore(dateKey, before); // one step for all of it, offered as the menu closes
-    said = 'Saved.';
+    undo = null;
+    sayAtTop('Saved.');
     renderTitle();
     menu.classList.add('is-saving');
     kinds.forEach((kind, n) => tickOff(rowOf(kind), TICK_WAIT_MS + n * TICK_STEP_MS));
@@ -646,7 +649,7 @@ export function mountDayMenu(menu, page, corner, app) {
      make room. Tapped again, or as another opens, it closes. */
   function renderPanel() {
     if (!openKind || openKind === 'photos') return;
-    panels[openKind].querySelector('.day-panel-clear').hidden = !app.canClear(day, openKind);
+    panels[openKind].querySelector('.day-panel-clear').hidden = !isLogged(entries[day], openKind);
     renderLine();
     if (openKind === 'sleep') strip.show(values.bed, values.wake);
     else if (!isSetting) openRulers[openKind]?.show(openKind, values[openKind], opened[openKind]);
@@ -656,7 +659,7 @@ export function mountDayMenu(menu, page, corner, app) {
   function renderLine() {
     const line = panels[openKind]?.querySelector('.day-panel-line');
     if (!line) return;
-    line.textContent = app.lineFor(openKind, day, values[openKind]);
+    line.textContent = app.lineFor(openKind, day, values[openKind], entries);
     line.hidden = line.textContent === '';
   }
 
@@ -721,8 +724,7 @@ export function mountDayMenu(menu, page, corner, app) {
       rearrange(() => {
         finishPanel();
         hushGoal();
-        const cleared = app.clear(day, kind);
-        if (cleared) offer(cleared);
+        change({ [FIELDS[kind]]: null });
         if (kind === 'steps') setOpen(null);
         render();
       });
@@ -744,7 +746,7 @@ export function mountDayMenu(menu, page, corner, app) {
     ruler.settle();
     rearrange(() => {
       finishPanel();
-      save(kind);
+      keep(kind);
     });
   }
 
@@ -865,16 +867,24 @@ export function mountDayMenu(menu, page, corner, app) {
     if (hasKeyboard) rearrange(() => {});
   }
 
-  function open(tile) {
+  // patch: what was set before the menu closed without the button, to go on from
+  function open(tile, patch = null) {
     close();
     clearTicks();
     cell = tile;
     day = tile.dataset.date;
     opened = null; // until the rows are filled
+    saved = null;
+    undo = null;
+    entries = app.entries();
+    entryAtOpen = entries[day];
     for (const btn of photoBtns) delete btn.dataset.state;
     render();
     opened = { ...values };
-    entryAtOpen = app.entries()[day];
+    if (patch) {
+      entries = upsertEntry(entries, day, patch);
+      render();
+    }
     // Measured from the layout, not the tile's box, which the press has made smaller. Above the day, where
     // the hand doesn't cover it, unless there is no room; and never past the edge of the graph and calendar
     const [pageBox, box] = [page.getBoundingClientRect(), tile.getBoundingClientRect()];
@@ -905,13 +915,15 @@ export function mountDayMenu(menu, page, corner, app) {
     clearTimeout(savingTimer);
     savingTimer = 0;
     ticksTimer = setTimeout(clearTicks, 200);
-    ruler.settle(); // saves what a glide was going to rest on
-    if (touch?.name && hasMoved) save(RULERS[touch.name].kind);
+    ruler.settle(); // keeps what a glide was going to rest on
+    if (touch?.name && hasMoved) keep(RULERS[touch.name].kind);
     setOpen(null); // and what is under a finger on an open row
     hushGoal();
-    const [takeBack, message] = [undo, said];
-    const metOn = !isSleepMet(entryAtOpen) && isSleepMet(app.entries()[day]) ? day : null;
-    forgetUndo();
+    const [dateKey, message, isFromCorner] = [day, said, corner.contains(cell)];
+    const patch = patchBetween(entryAtOpen, entries[day]);
+    const metOn = saved && !isSleepMet(entryAtOpen) && isSleepMet(entries[day]) ? day : null;
+    forgetSaid();
+    undo = null;
     touch = null;
     live = null;
     renderLive();
@@ -921,11 +933,12 @@ export function mountDayMenu(menu, page, corner, app) {
     app.setMenuOpen(menu, null);
     cell.classList.remove('is-lifted');
     cell = null;
-    app.closed(metOn);
+    app.closed({ isSaved: saved !== null, metOn });
     saveBtn.close(); // after the page knows whether today still needs its plus
-    if (takeBack) app.offerUndo(message, takeBack); // there is still a moment to take it back
+    if (saved) app.offerUndo('Saved.', saved.undo);
+    else if (Object.keys(patch).length) app.offerBack(dateKey, patch, isFromCorner); // it may have been tapped by mistake
     else if (message) app.say(message); // why a typed number wasn't kept
   }
 
-  return { open, close, saveAll, renderPhotos, makeRoom, keepTyped, isOpen: () => day !== null, isTyping: () => typing !== null };
+  return { open, close, saveAll, renderPhotos, makeRoom, isOpen: () => day !== null, isTyping: () => typing !== null };
 }

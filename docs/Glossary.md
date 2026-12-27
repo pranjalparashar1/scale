@@ -56,9 +56,9 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Log Today Button | Yellow plus on a grey circle at the bottom right of the Calendar Page, where the Add Food Button is on the next, until today's weight and sleep are in; a tap or a hold opens today's Day Menu. While any day's Day Menu is open it is the save button: a tick, grey until something was changed and then yellow | `#plus-today-btn` in `index.html`, `save-button.js` |
 | Day Menu Tick | Yellow round tick on each row that changed, as the save button is pressed | `.day-row-tick`, made by `tickOff` in `day-menu.js` |
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
-| Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a save, what was saved | `.day-menu-title` in `index.html` |
-| Day Menu Undo | Yellow word beside it while it says what was saved; takes that back | `.day-menu-undo` in `index.html` |
-| Day Menu Cross | Grey round cross at the top right; closes the menu and leaves the day's weight, sleep and calories as they were when it opened | `.day-menu-cross` in `index.html` |
+| Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a typed number that can't be stored, what can be | `.day-menu-title` in `index.html` |
+| Day Menu Undo | Yellow word beside it once something was changed; takes the last change back | `.day-menu-undo` in `index.html` |
+| Day Menu Cross | Grey round cross at the top right; closes the menu and stores nothing of what was set in it, as a tap beside the menu does | `.day-menu-cross` in `index.html` |
 | Day Menu Row | Weight, Sleep, Calories, Steps or Photos in the Day Menu; a tap on Steps brings up the iPhone's keyboard; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu; on a day with foods Calories only shows its value | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row not logged yet; logs the grey value, the last one logged, as it stands | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
@@ -70,7 +70,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Calories Input | The same for calories | `.day-typed` in `index.html` |
 | Day Menu Steps Input | The day's steps in their row while they are typed | `.day-typed` in `index.html` |
 | Day Menu Time Input | The iPhone's own time field, unseen over "Set bedtime" and "Set wake-up" in the open Sleep row; a tap opens its wheel | `.day-time` in `index.html` |
-| Day Menu Clear Button | Takes the open row's value off that day; the title then offers Undo | `.day-panel-clear` in `index.html` |
+| Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once there is a green tick | `.day-photo` in `index.html` |
 

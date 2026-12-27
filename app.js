@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.199.0';
+const APP_VERSION = '1.199.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -454,8 +454,9 @@ function getActiveEntries() {
 // The calories a day has to eat: the target, more after a long walk and less after a short one (walking.js).
 // Saving always makes new entries, so what was worked out holds for as long as they are the same ones
 let walking = { changes: new Map() };
-function getDayTarget(dateKey) {
-  const { entries, settings: { heightCm, calorieTarget } } = persisted;
+// entries: others than those stored, for a day still being set in its menu
+function getDayTarget(dateKey, entries = persisted.entries) {
+  const { heightCm, calorieTarget } = persisted.settings;
   if (walking.entries !== entries || walking.heightCm !== heightCm || walking.today !== todayKey) {
     walking = { entries, heightCm, today: todayKey, changes: listWalking(entries, heightCm, todayKey) };
   }
@@ -1843,26 +1844,31 @@ function commitLogSheet() {
   saveLogPatch(logSheetDateKey, patch);
 }
 
-// Stores what was entered for a day and shows it. Returns what to say, and what takes it back
-function saveEntry(dateKey, patch) {
+// Stores what was entered for a day, null for what was cleared. Returns what takes it back
+function storeEntry(dateKey, patch) {
   if ('weightKg' in patch) patch.weighedAt = timeWeighIn(persisted.entries, dateKey, new Date());
   // What the day held before, field by field (null for nothing), so the save can be undone
   const before = Object.fromEntries(Object.keys(patch).map((field) => [field, persisted.entries[dateKey]?.[field] ?? null]));
   persisted.entries = upsertEntry(persisted.entries, dateKey, patch);
-  const isSaved = saveState(persisted);
-  // A new or changed weight on a day the graph shows drops onto the line
-  const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
-  renderAll(dropping ? dateKey : null);
-  if (dropAt) dropStone();
   return {
-    isSaved,
-    message: `${listFieldNames(Object.keys(patch))} saved.`,
+    isSaved: saveState(persisted),
+    before,
     undo() {
       persisted.entries = upsertEntry(persisted.entries, dateKey, before);
       saveState(persisted);
       renderAll();
     },
   };
+}
+
+// The same, and shows it. Returns also what to say
+function saveEntry(dateKey, patch) {
+  const { isSaved, before, undo } = storeEntry(dateKey, patch);
+  // A new or changed weight on a day the graph shows drops onto the line
+  const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
+  renderAll(dropping ? dateKey : null);
+  if (dropAt) dropStone();
+  return { isSaved, undo, message: `${listFieldNames(Object.keys(patch))} saved.` };
 }
 
 function saveLogPatch(dateKey, patch) {
@@ -2941,15 +2947,31 @@ function pickDay(dateKey) {
   renderAll();
 }
 
-// cell: the day's tile, or the plus in the corner
-function openDayMenu(cell) {
+// cell: the day's tile, or the plus in the corner; patch: what the menu was closed with, to go on from
+function openDayMenu(cell, patch) {
   dayMenu.close(); // it lets go of the day it was about, so before the next is picked
   endStars?.();
   pickDay(cell.dataset.date);
   holdDay();
   hideToast(); // it could lie over the menu and take its taps
   clearActivePress();
-  dayMenu.open(cell);
+  dayMenu.open(cell, patch);
+}
+
+// Brings back a day's menu that was closed without its button, with what was set in it
+function reopenDayMenu(dateKey, patch, isFromCorner) {
+  if (isLogShown) {
+    showPage('calendar', false);
+    requestAnimationFrame(() => reopenDayMenu(dateKey, patch, isFromCorner)); // a page that moves closes the menu
+    return;
+  }
+  if (yearShown !== null) closeYear(viewYear, viewMonth);
+  const tile = () => els.calendarGrid.querySelector(`[data-date="${dateKey}"]:not(.is-outside)`);
+  if (!isFromCorner && !tile()) {
+    [viewYear, viewMonth] = [Number(dateKey.slice(0, 4)), Number(dateKey.slice(5, 7)) - 1];
+    renderAll();
+  }
+  openDayMenu(isFromCorner ? els.plusTodayBtn : tile(), patch);
 }
 
 dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement, {
@@ -2957,41 +2979,25 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   entries: getActiveEntries,
   targets: () => ({ sleepTarget: persisted.settings.sleepTargetHours, calorieTarget: persisted.settings.calorieTarget }),
   hasFoods: (dateKey) => foodCalories(dateKey) !== null,
-  // Returns what to say and what takes it back, or null if nothing was stored
+  // Stores a day as the menu has set it; the page shows it once the menu has closed. Returns what takes it
+  // back, or null if the phone didn't store it, and then the day is as it was
   save(dateKey, patch) {
     if (guardDomainMutation('Save entry')) return null;
-    const saved = saveEntry(dateKey, patch);
-    if (!saved.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
-    return saved.isSaved ? saved : null;
+    const { entries } = persisted;
+    const stored = storeEntry(dateKey, patch);
+    if (stored.isSaved) return stored;
+    persisted.entries = entries;
+    showToast(UNSAVED_TEXT, { duration: 4000 });
+    return null;
   },
-  store: () => saveState(persisted), // whether all of it is on the phone; says so itself if not
-  canClear: (dateKey, kind) => canClearField(dateKey, LOG_FIELDS[kind]),
-  clear(dateKey, kind) {
-    if (guardDomainMutation(`Clear ${kind} entry`)) return null;
-    const cleared = clearEntry(dateKey, LOG_FIELDS[kind]);
-    if (!cleared.isSaved) showToast(UNSAVED_TEXT, { duration: 4000 });
-    return cleared.isSaved ? cleared : null;
-  },
-  // Puts a day back to an entry it had before, or to none. Returns what undoes that, or null if nothing changed
-  restore(dateKey, entry = {}) {
-    const now = persisted.entries[dateKey] ?? {};
-    const fields = [...new Set([...Object.keys(entry), ...Object.keys(now)])].filter((field) => entry[field] !== now[field]);
-    if (!fields.length || guardDomainMutation('Restore entry')) return null;
-    const put = (from) => {
-      persisted.entries = upsertEntry(persisted.entries, dateKey, Object.fromEntries(fields.map((field) => [field, from[field] ?? null])));
-      const isSaved = saveState(persisted);
-      renderAll();
-      return isSaved;
-    };
-    if (!put(entry)) showToast(UNSAVED_TEXT, { duration: 4000 });
-    return { undo: () => put(now) };
-  },
-  offerUndo: (message, undo, ms = 3000) => afterStars(() => offerUndo(message, undo, ms)),
+  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000)),
+  // The menu closed without its button, perhaps by mistake
+  offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes taken back.', () => reopenDayMenu(dateKey, patch, isFromCorner), 5000),
   say: (message) => afterStars(() => showToast(message, { duration: 4000 })),
   // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
-  lineFor(kind, dateKey, value) {
+  lineFor(kind, dateKey, value, entries) {
     if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
-    return computeBudgetMeter(value, getDayTarget(dateKey)).statusText;
+    return computeBudgetMeter(value, getDayTarget(dateKey, entries)).statusText;
   },
   photoState,
   tapPhoto,
@@ -3000,13 +3006,13 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   setMenuOpen,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
-  // Back to the calendar as it was before the day was held, with no day lit. metOn: the day whose night
-  // newly met the sleep target while the menu was open, or null
-  closed(metOn) {
-    if (isLogShown || !selectedDateKey) return;
-    releaseDay();
-    renderAll();
-    if (metOn) celebrateNight(metOn);
+  // Back to the calendar as it was before the day was held, with no day lit, and with what was saved.
+  // metOn: the day whose night newly met the sleep target with that, or null
+  closed({ isSaved, metOn }) {
+    const isPicked = !isLogShown && selectedDateKey !== null;
+    if (isPicked) releaseDay();
+    if (isPicked || isSaved) renderAll();
+    if (isPicked && metOn) celebrateNight(metOn);
   },
 });
 document.addEventListener('keydown', (e) => {
@@ -3017,9 +3023,6 @@ els.pages.addEventListener('scroll', () => {
   if (!dayMenu.isTyping()) dayMenu.close();
 }, { passive: true });
 for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, () => dayMenu.makeRoom());
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) dayMenu.keepTyped();
-});
 
 // Tapping a part of the screen that does nothing else lets go of the picked day, like tapping away
 els.mainStage.addEventListener('click', (e) => {
