@@ -1,6 +1,6 @@
 // The menu of a day on the calendar, which is also its form: a row each for the weight, the sleep and the
 // calories, set by sliding it sideways or, after a tap, in its own place under it, and a row with the
-// day's two photos. The day's steps are only typed, so a tap on their row brings up the keyboard. What is
+// day's two photos. The day's steps have a minus and a plus in place of a ruler. What is
 // set stays in the menu until the button in the corner is pressed; closed any other way, nothing of it is
 // stored. app.js opens the menu, stores, and passes in what the two share, so the two files never import each other.
 import { sayInRow } from './goal-words.js';
@@ -14,6 +14,8 @@ const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the day and its menu
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 export const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
+// What the minus and plus of the steps go by: a tap, then held. The same as the steps target in Settings
+const STEPS_BY = { sizes: [500, 1000, 1000], min: 0, max: STEPS_MAX };
 const SAID_MS = 4000; // how long the top says why a typed number wasn't kept
 // As the save button is pressed, the rows are ticked off one after another
 const TICK_WAIT_MS = 120;
@@ -377,7 +379,6 @@ export function mountDayMenu(menu, page, corner, app) {
       rearrange(() => {
         endTyping();
         showField(kind, false);
-        if (kind === 'steps') setOpen(null); // nothing in it but the typing
         render();
       });
     });
@@ -389,7 +390,7 @@ export function mountDayMenu(menu, page, corner, app) {
     row.classList.toggle('is-typing', isOn);
     row.querySelector('.day-typed').hidden = !isOn;
     button.classList.toggle('is-done', isOn);
-    button.textContent = isOn || kind === 'steps' ? 'Done' : 'Type it';
+    button.textContent = isOn ? 'Done' : 'Type it';
   }
 
   function type(kind) {
@@ -408,6 +409,29 @@ export function mountDayMenu(menu, page, corner, app) {
     });
     input.focus({ preventScroll: true }); // within the tap, or the iPhone brings up no keyboard
   }
+
+  // While the keyboard is up they change the number in it, which is kept with the typing
+  function showSteps(steps) {
+    if (typing) {
+      typing.input.value = formatCalories(steps);
+      take(steps);
+      return;
+    }
+    isSet = true;
+    values.steps = steps;
+    renderRow('steps');
+    renderSave();
+  }
+
+  app.attachSteps([...panels.steps.querySelectorAll('.step-pair button')], STEPS_BY, {
+    read: () => values.steps,
+    show: showSteps,
+    set(steps) {
+      showSteps(steps);
+      isSet = false;
+      if (!typing) keep('steps');
+    },
+  });
 
   const timeFields = [...menu.querySelectorAll('[data-time]')];
   for (const input of timeFields) {
@@ -437,6 +461,7 @@ export function mountDayMenu(menu, page, corner, app) {
   // Whatever was being set in the open row is kept, wherever a glide or the typing has got to
   function finishPanel() {
     strip.letGo();
+    app.endSteps();
     for (const kind of Object.keys(openRulers)) {
       openRulers[kind].settle();
       endSetting(kind);
@@ -463,7 +488,7 @@ export function mountDayMenu(menu, page, corner, app) {
     const isValueSet = isLogged(entries[day], kind);
     const logged = isValueSet && isIn.has(kind);
     // The last value logged is only grey until the row is taken up; then it is white, with the plus that puts it in
-    const isTakenUp = isValueSet || openKind === kind || (live !== null && RULERS[live].kind === kind);
+    const isTakenUp = isValueSet || (openKind === kind && values[kind] !== null) || (live !== null && RULERS[live].kind === kind);
     const hasPlus = isTakenUp && !logged && (isValueSet || isKnown[kind]);
     row.classList.toggle('is-new', !isTakenUp);
     row.classList.toggle('has-plus', hasPlus);
@@ -540,7 +565,7 @@ export function mountDayMenu(menu, page, corner, app) {
       return;
     }
     change(patch);
-    if (kind === 'steps') isIn.add(kind); // only ever typed, so it has no plus
+    if (kind === 'steps') isIn.add(kind); // nothing is there to begin with, so the row has no plus
     render();
     if (!isSleepMet(before) && isSleepMet(entries[day])) sayGoal();
   }
@@ -712,10 +737,6 @@ export function mountDayMenu(menu, page, corner, app) {
   function toggle(kind) {
     ruler.settle();
     if (kind === 'sleep') hushGoal();
-    if (kind === 'steps' && openKind !== kind) {
-      type(kind);
-      return;
-    }
     rearrange(() => {
       setOpen(openKind === kind ? null : kind);
       render();
@@ -733,7 +754,6 @@ export function mountDayMenu(menu, page, corner, app) {
         hushGoal();
         change({ [FIELDS[kind]]: null });
         isIn.delete(kind);
-        if (kind === 'steps') setOpen(null);
         render();
       });
     });
@@ -782,7 +802,7 @@ export function mountDayMenu(menu, page, corner, app) {
   // A finger lands on an iPhone switch over the row (see attachDrag in app.js), so taps are read here too
   for (const row of rows) {
     const { kind } = row.dataset;
-    // From a keyboard or VoiceOver, and for the steps from a finger too: nothing slides there
+    // From a keyboard or VoiceOver, and for the steps from a finger too: their row doesn't slide
     row.querySelector('.day-row-open').addEventListener('click', () => toggle(kind));
     if (kind === 'steps') continue;
     row.querySelector('.day-row-log').addEventListener('click', () => log(kind));

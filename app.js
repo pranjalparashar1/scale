@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.204.1';
+const APP_VERSION = '1.205.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3010,6 +3010,8 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   tapPhoto,
   openLapse: () => lapse.openLapse(),
   attachDrag,
+  attachSteps,
+  endSteps: endTargetHold,
   setMenuOpen,
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
@@ -4260,9 +4262,10 @@ function keepTypedTarget(input, name, min, set) {
   return keep;
 }
 
-// − and + beside a target. A tap is one step; held, they go on faster and faster, as on the entry sheet. Nothing
-// changes before that, so a swipe that starts on a button only moves the card. While held only the number runs:
-// it is stored, and the page behind drawn again, once the finger lifts.
+// − and + of a target in Settings, and of the steps in a day's menu. A tap is one step; held, they go on faster and
+// faster, as on the entry sheet. Nothing changes before that, so a swipe that starts on a button only moves the card.
+// While held only the number runs (show): it is kept (set), and the page behind drawn again, once the finger lifts.
+// read: the number to go on from, or null while there is none; begin: called before the first step
 let targetHold = null; // { pointerId, btn, timer, value: null until it begins to repeat, set }
 
 function endTargetHold() {
@@ -4273,13 +4276,14 @@ function endTargetHold() {
   if (value !== null) set(value);
 }
 
-function attachTargetSteps(input, name, buttons, { sizes, min, max }, keepTyped, set) {
+function attachSteps(buttons, { sizes, min, max }, { begin, read, show, set }) {
   buttons.forEach((btn, n) => {
     const dir = n === 0 ? -1 : 1;
     let hasRepeated = false;
     btn.addEventListener('click', () => {
-      keepTyped(); // a number still being typed comes first
-      set(stepValue(persisted.settings[name], dir, sizes[0], false, min, max));
+      begin?.();
+      const from = read();
+      if (from !== null || dir > 0) set(stepValue(from ?? min, dir, sizes[0], false, min, max));
     });
     btn.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
@@ -4288,12 +4292,13 @@ function attachTargetSteps(input, name, buttons, { sizes, min, max }, keepTyped,
       const startedAt = performance.now();
       const hold = { pointerId: e.pointerId, btn, timer: 0, value: null, set };
       const repeat = () => {
-        if (hold.value === null) keepTyped();
+        if (hold.value === null) begin?.();
         hasRepeated = true;
         const tier = holdTier(performance.now() - startedAt);
-        const from = hold.value ?? persisted.settings[name];
-        hold.value = stepValue(from, dir, sizes[tier], tier > 0, min, max);
-        input.value = formatCalories(hold.value);
+        const from = hold.value ?? read();
+        if (from === null && dir < 0) return;
+        hold.value = stepValue(from ?? min, dir, sizes[tier], tier > 0, min, max);
+        show(hold.value);
         if (hold.value !== from) hold.timer = setTimeout(repeat, HOLD_TIERS[tier].everyMs);
       };
       hold.timer = setTimeout(repeat, HOLD_FIRST_REPEAT_MS);
@@ -4303,6 +4308,15 @@ function attachTargetSteps(input, name, buttons, { sizes, min, max }, keepTyped,
     btn.addEventListener('touchmove', (e) => {
       if (hasRepeated && e.cancelable) e.preventDefault();
     }, { passive: false });
+  });
+}
+
+function attachTargetSteps(input, name, buttons, limits, keepTyped, set) {
+  attachSteps(buttons, limits, {
+    begin: keepTyped, // a number still being typed comes first
+    read: () => persisted.settings[name],
+    show: (value) => { input.value = formatCalories(value); },
+    set,
   });
 }
 

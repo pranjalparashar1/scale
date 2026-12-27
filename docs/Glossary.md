@@ -59,15 +59,16 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a typed number that can't be stored, what can be | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it once something was changed; takes the last change back | `.day-menu-undo` in `index.html` |
 | Day Menu Cross | Grey round cross at the top right; closes the menu and stores nothing of what was set in it, as a tap beside the menu does | `.day-menu-cross` in `index.html` |
-| Day Menu Row | Weight, Sleep, Calories, Steps or Photos in the Day Menu; a tap on Steps brings up the iPhone's keyboard; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu; on a day with foods Calories only shows its value | `.day-row` in `index.html` |
+| Day Menu Row | Weight, Sleep, Calories, Steps or Photos in the Day Menu; a tap on Steps opens its minus and plus; the first three are grey until logged; slid sideways it sets the value (on Sleep the left part sets the bedtime, the right part the waking time), and a tap opens it in its own place in the menu; on a day with foods Calories only shows its value | `.day-row` in `index.html` |
 | Day Menu Log Button | Small yellow plus on a grey circle on a row that was tapped or slid and is not logged yet; a tap puts in the value the row shows, and the tick in the corner stores it | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
 | Night Strip | The night as a blue strip with a moon and a sun to drag, or its middle to move both; held still, it stretches round the finger; behind it, in grey, the length of the sleep target; once a saved night meets it, "Goal achieved" for two seconds in place of the hours, and a tick in place of the sun | `.night-strip` in `index.html`, `night-strip.js` |
 | Day Menu Open Ruler | The ruler of the open Weight or Calories row, the same as for a slide | `.day-ruler` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Calories Line | Over the open Calories row's ruler: how far the day is from the target | `.day-panel-line` in `index.html`, written by `lineFor` in `app.js` |
-| Day Menu Type Button | On an open Weight or Calories row: brings up the iPhone's keyboard, and reads Done while it is up; under Steps it always reads Done | `.day-panel-type` in `index.html` |
+| Day Menu Type Button | On an open Weight, Calories or Steps row: brings up the iPhone's keyboard, and reads Done while it is up | `.day-panel-type` in `index.html` |
 | Day Menu Weight Input | The weight in its row while it is typed on the iPhone's keyboard | `.day-typed` in `index.html`, `type` in `day-menu.js` |
 | Day Menu Calories Input | The same for calories | `.day-typed` in `index.html` |
+| Day Menu Steps Buttons | Minus and plus under the open Steps row, one tile: a tap is 500 steps, held they run | `.step-pair` in `index.html` |
 | Day Menu Steps Input | The day's steps in their row while they are typed | `.day-typed` in `index.html` |
 | Day Menu Time Input | The iPhone's own time field, unseen over "Set bedtime" and "Set wake-up" in the open Sleep row; a tap opens its wheel | `.day-time` in `index.html` |
 | Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
