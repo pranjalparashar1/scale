@@ -5917,8 +5917,10 @@ p.align-more {
   transform: rotate(180deg);
 }
 
+/* Close under their line, whose 44 px are for the finger, and set in as the foods of a logged meal are */
 .set-inside > div {
-  padding: 0 4px;
+  margin-top: -6px;
+  padding: 0 4px 0 18px;
 }
 
 .set-inside > div > div {
