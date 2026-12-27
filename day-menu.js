@@ -1,6 +1,6 @@
-// The menu of a day on the calendar, which is also its form: a row each for the weight, the sleep and the
-// calories, set by sliding it sideways or, after a tap, in its own place under it, and a row with the
-// day's two photos. The day's steps have a minus and a plus in place of a ruler. What is
+// The menu of a day on the calendar, which is also its form: a row each for the weight and the
+// sleep, set by sliding it sideways or, after a tap, in its own place under it, one for the steps, with a
+// minus and a plus, and one with the day's two photos. The day's calories are logged as food. What is
 // set stays in the menu until the button in the corner is pressed; closed any other way, nothing of it is
 // stored. app.js opens the menu, stores, and passes in what the two share, so the two files never import each other.
 import { sayInRow } from './goal-words.js';
@@ -28,38 +28,36 @@ const wrapClock = (minutes) => ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) %
 const time = { kind: 'sleep', tall: 12, middle: 6, min: -Infinity, max: Infinity, value: (at) => wrapClock(Math.round(at * 5)), place: (minutes) => minutes / 5, label: (minutes) => formatClock(minutes).replace(':00', '') };
 export const RULERS = {
   weight: { kind: 'weight', tall: 10, middle: 5, min: 2000, max: 40000, value: (at) => Math.round(at) / 100, place: (kg) => Math.round(kg * 100), label: (kg) => kg.toFixed(1) },
-  calories: { kind: 'calories', tall: 10, middle: 5, min: 0, max: 2500, value: (at) => Math.round(at * 10), place: (kcal) => kcal / 10, label: formatCalories },
   bed: time,
   wake: time,
 };
 
-// The line a place stands for. The value it opened with need not be on a line: 2,045 kcal stays 2,045
+// The line a place stands for. The value it opened with need not be on a line: a bedtime of 23:07 stays 23:07
 export function lineAt(at, anchor, min, max) {
   if (at === anchor) return anchor;
   return Math.max(min, Math.min(max, Math.round(at)));
 }
 
-const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', calories: 'calories', steps: 'steps' };
+const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', steps: 'steps' };
 // As a time field holds it: 23:05
 const fieldTime = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
-const REFUSED = { weight: 'Enter 20 to 400 kg.', calories: 'Enter 0 to 25,000 kcal.', steps: `Enter 0 to ${formatCalories(STEPS_MAX)} steps.` }; // said to a typed number that can't be stored
+const REFUSED = { weight: 'Enter 20 to 400 kg.', steps: `Enter 0 to ${formatCalories(STEPS_MAX)} steps.` }; // said to a typed number that can't be stored
 export const isLogged = (entry, kind) => typeof entry?.[FIELDS[kind]] === 'number';
 
 // What the rows show: the day's own reading, or else the last one, and which of them were ever logged.
 // Another day's steps say nothing about this one's, so only its own count
-export function readDay(entries, dateKey, { sleepTarget, calorieTarget }) {
+export function readDay(entries, dateKey, { sleepTarget }) {
   const last = (kind) => getStartingValue(entries, FIELDS[kind], dateKey);
   const steps = entries?.[dateKey]?.steps ?? null;
   return {
-    values: { weight: last('weight') ?? 74, calories: last('calories') ?? calorieTarget, ...getSleepTimes(entries, dateKey, sleepTarget), steps },
-    isKnown: { weight: last('weight') !== null, calories: last('calories') !== null, sleep: last('sleep') !== null, steps: steps !== null },
+    values: { weight: last('weight') ?? 74, ...getSleepTimes(entries, dateKey, sleepTarget), steps },
+    isKnown: { weight: last('weight') !== null, sleep: last('sleep') !== null, steps: steps !== null },
   };
 }
 
 // What to store for a row, or null for a night with no sleep in it
-export function patchFor(kind, { weight, calories, bed, wake, steps }) {
+export function patchFor(kind, { weight, bed, wake, steps }) {
   if (kind === 'weight') return { weightKg: weight };
-  if (kind === 'calories') return { calories };
   if (kind === 'steps') return { steps };
   const asleep = minutesAsleep(bed, wake);
   return asleep === 0 ? null : { sleepHours: Math.round((asleep / 60) * 100) / 100, sleepBed: bed, sleepWake: wake };
@@ -75,7 +73,7 @@ export function changedKinds(entry, entryAtOpen, values, opened) {
 // What to store for a day to become as the menu has it, with null for what was cleared. The time of a
 // weigh-in is given as it is stored
 export function patchBetween(entryAtOpen, entry) {
-  const fields = ['weightKg', 'calories', 'sleepHours', 'sleepBed', 'sleepWake', 'steps'];
+  const fields = ['weightKg', 'sleepHours', 'sleepBed', 'sleepWake', 'steps'];
   return Object.fromEntries(fields.filter((field) => entry?.[field] !== entryAtOpen?.[field]).map((field) => [field, entry?.[field] ?? null]));
 }
 
@@ -213,14 +211,14 @@ export function mountDayMenu(menu, page, corner, app) {
 
   let day = null; // the day it is open for
   let cell = null; // and its tile
-  let values = null; // { weight, calories, bed, wake, steps } as the rows show them
+  let values = null; // { weight, bed, wake, steps } as the rows show them
   let opened = null; // the same when the menu opened
   let entryAtOpen; // and what was stored for the day then
   let entries = null; // all days, with this one as the menu has set it so far; none of that is stored yet
   let isKnown = null;
   let isIn = new Set(); // the rows that count as logged: found so, or put in with their plus. A value only set is not
   let touch = null; // the finger on a row: { x, y, name of the ruler it slides, isOff }
-  let live = null; // the ruler in view: 'weight', 'calories', 'bed' or 'wake'
+  let live = null; // the ruler in view: 'weight', 'bed' or 'wake'
   let hasMoved = false; // whether the slide brought another value
   let openKind = null; // the row that is open
   let isRaised = false; // the menu stands higher than its place, for the keyboard
@@ -237,12 +235,8 @@ export function mountDayMenu(menu, page, corner, app) {
   let ticksTimer = 0; // takes the ticks off once the menu has faded
   let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
 
-  // Calories that foods were logged for are set in the food log, and only shown here
-  const isFixed = (kind) => kind === 'calories' && app.hasFoods(day);
-
   const say = {
     weight: () => formatWeight(values.weight),
-    calories: () => `${formatCalories(values.calories)} kcal`,
     sleep: () => formatSleep(minutesAsleep(values.bed, values.wake) / 60),
     steps: () => formatCalories(values.steps),
   };
@@ -279,7 +273,7 @@ export function mountDayMenu(menu, page, corner, app) {
   });
 
   // The same ruler as for a slide, in the place of a row that is open
-  const openRulers = Object.fromEntries(['weight', 'calories'].map((kind) => {
+  const openRulers = Object.fromEntries(['weight'].map((kind) => {
     const host = panels[kind].querySelector('.day-ruler');
     const own = createRuler(host.querySelector('canvas'), {
       changed(value) {
@@ -319,7 +313,7 @@ export function mountDayMenu(menu, page, corner, app) {
     keep(kind);
   }
 
-  /* Typing, with the iPhone's own keyboard for a weight or calories and its own wheel for a time. The value
+  /* Typing, with the iPhone's own keyboard for a weight or steps and its own wheel for a time. The value
      follows every key; the menu keeps it once the keyboard or the wheel is put away. */
   function begin(kind, name, input) {
     ruler.settle();
@@ -363,9 +357,9 @@ export function mountDayMenu(menu, page, corner, app) {
     input.blur();
   }
 
-  const fields = Object.fromEntries(['weight', 'calories', 'steps'].map((kind) => {
+  const fields = Object.fromEntries(['weight', 'steps'].map((kind) => {
     const input = rowOf(kind).querySelector('.day-typed input');
-    if (kind !== 'weight') groupWhileTyping(input);
+    if (kind === 'steps') groupWhileTyping(input);
     input.addEventListener('input', () => {
       if (!typing) return;
       const read = parseLogInput(kind, input.value);
@@ -501,8 +495,7 @@ export function mountDayMenu(menu, page, corner, app) {
     const name = row.querySelector('.day-row-name').textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
     const opener = row.querySelector('.day-row-open');
-    if (kind === 'calories') opener.disabled = isFixed(kind);
-    opener.setAttribute('aria-label', opener.disabled ? `${name}, ${text}, from the food log` : `${name}, ${logged ? text : 'not logged'}. Edit`);
+    opener.setAttribute('aria-label', `${name}, ${logged ? text : 'not logged'}. Edit`);
     const add = row.querySelector('.day-row-log');
     if (add) {
       add.hidden = !hasPlus;
@@ -691,7 +684,7 @@ export function mountDayMenu(menu, page, corner, app) {
   function renderLine() {
     const line = panels[openKind]?.querySelector('.day-panel-line');
     if (!line) return;
-    line.textContent = app.lineFor(openKind, day, values[openKind], entries);
+    line.textContent = app.weighInLine(day);
     line.hidden = line.textContent === '';
   }
 
@@ -808,7 +801,7 @@ export function mountDayMenu(menu, page, corner, app) {
     row.querySelector('.day-row-log').addEventListener('click', () => log(kind));
     app.attachDrag(row, row.querySelector('.hx'), {
       start(x, y) {
-        if (touch || isFixed(kind)) return false;
+        if (touch) return false;
         strip.letGo();
         touch = { x, y, name: null, isOff: false };
         row.classList.add('is-pressed');

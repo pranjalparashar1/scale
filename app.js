@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.205.0';
+const APP_VERSION = '1.206.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -456,8 +456,8 @@ function getActiveEntries() {
 // The calories a day has to eat: the target, more after a long walk and less after a short one (walking.js).
 // Saving always makes new entries, so what was worked out holds for as long as they are the same ones
 let walking = { changes: new Map() };
-// entries: others than those stored, for a day still being set in its menu
-function getDayTarget(dateKey, entries = persisted.entries) {
+function getDayTarget(dateKey) {
+  const { entries } = persisted;
   const { heightCm, calorieTarget } = persisted.settings;
   if (walking.entries !== entries || walking.heightCm !== heightCm || walking.today !== todayKey) {
     walking = { entries, heightCm, today: todayKey, changes: listWalking(entries, heightCm, todayKey) };
@@ -2941,7 +2941,7 @@ function afterStars(say) {
   else say();
 }
 
-/* Holding a day opens a menu that grows out of it, with that day's weight, sleep, calories and photos to
+/* Holding a day opens a menu that grows out of it, with that day's weight, sleep, steps and photos to
    set and take (day-menu.js). A tap only picks the day, to read it. Nothing else on the page moves, so the day stays under the finger. The day
    is picked, and stands a little raised for as long as the menu is open. */
 const DAY_HOLD_MS = 360;
@@ -2984,8 +2984,7 @@ function reopenDayMenu(dateKey, patch, isFromCorner) {
 dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement, {
   todayKey: () => todayKey,
   entries: getActiveEntries,
-  targets: () => ({ sleepTarget: persisted.settings.sleepTargetHours, calorieTarget: persisted.settings.calorieTarget }),
-  hasFoods: (dateKey) => foodCalories(dateKey) !== null,
+  targets: () => ({ sleepTarget: persisted.settings.sleepTargetHours }),
   // Stores a day as the menu has set it; the page shows it once the menu has closed. Returns what takes it
   // back, or null if the phone didn't store it, and then the day is as it was
   save(dateKey, patch) {
@@ -3001,11 +3000,8 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   // The menu closed without its button, perhaps by mistake
   offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, patch, isFromCorner), 3000, true, true),
   say: (message) => afterStars(() => showToast(message, { duration: 4000, isLow: true })),
-  // What an open row says over its ruler: when the last weigh-in was, or what the calories come to
-  lineFor(kind, dateKey, value, entries) {
-    if (kind === 'weight') return describeWeighIn(persisted.entries, dateKey, todayKey);
-    return computeBudgetMeter(value, getDayTarget(dateKey, entries)).statusText;
-  },
+  // What the open weight says over its ruler: when the last weigh-in was
+  weighInLine: (dateKey) => describeWeighIn(persisted.entries, dateKey, todayKey),
   photoState,
   tapPhoto,
   openLapse: () => lapse.openLapse(),
