@@ -5840,6 +5840,19 @@ p.align-more {
   text-align: left;
 }
 
+/* In the day all of the line is the name's, and as high as a finger, though it looks as low as a row */
+.food-open .set-name {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.food-open .set-name::before {
+  position: absolute;
+  inset: -8px 0 -4px;
+  content: '';
+}
+
 .set-top {
   display: flex;
   align-items: center;
