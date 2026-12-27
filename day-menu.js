@@ -676,7 +676,7 @@ export function mountDayMenu(menu, page, corner, app) {
     if (!openKind || openKind === 'photos') return;
     panels[openKind].querySelector('.day-panel-clear').hidden = !isLogged(entries[day], openKind) || !isIn.has(openKind);
     renderLine();
-    if (openKind === 'sleep') strip.show(values.bed, values.wake);
+    if (openKind === 'sleep') strip.show(values.bed, values.wake, typing?.kind === 'sleep' && typing.isChanged ? typing.name : null);
     else if (!isSetting) openRulers[openKind]?.show(openKind, values[openKind], opened[openKind]);
   }
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { marksFor, moveNight, nightOf, partAt, restView, stretchView, wrapClock } from '../night-strip.js';
+import { besideNight, marksFor, moveNight, nightOf, partAt, restView, stretchView, wheelView, wrapClock } from '../night-strip.js';
 
 test('a night runs up to its waking time, whichever side of midnight it began on', () => {
   assert.deepEqual(nightOf(23 * 60, 7 * 60), { bed: -60, wake: 420 });
@@ -43,4 +43,25 @@ test('a finger takes the nearer end, the middle, or nothing beside the night', (
 
 test('names of hours never stand closer than they are wide', () => {
   for (const scale of [0.2, 0.3, 0.5, 0.7, 1, 1.5]) assert.ok(marksFor(scale).named * scale >= 31, `${scale}`);
+});
+
+test('on the time wheel the other end stays where it is, and the one being set stays in view', () => {
+  const width = 310;
+  const night = { bed: -45, wake: 405 };
+  const view = restView(night, width);
+  const place = (v, minute) => (minute - v.from) * v.scale;
+  assert.equal(wheelView(view, { bed: 0, wake: 405 }, 'bed', width), view, 'the bar itself moves');
+  for (const [part, still, set] of [['bed', 'wake', { bed: -900, wake: 405 }], ['wake', 'bed', { bed: -45, wake: 1300 }]]) {
+    const wider = wheelView(view, set, part, width);
+    assert.ok(Math.abs(place(wider, night[still]) - place(view, night[still])) < 1e-9, part);
+    const x = place(wider, set[part]);
+    assert.ok(x > 5.9 && x < width - 5.9, `${part} at ${x}`);
+  }
+});
+
+test('on the time wheel the night keeps the day of the end that is not being set', () => {
+  const night = { bed: -45, wake: 405 };
+  assert.deepEqual(besideNight(nightOf(1395, 1410), night, 'wake'), { bed: -45, wake: -30 });
+  assert.deepEqual(besideNight(nightOf(1395, 1125), night, 'wake'), { bed: -45, wake: 1125 });
+  assert.deepEqual(besideNight(nightOf(60, 405), night, 'bed'), { bed: 60, wake: 405 });
 });
