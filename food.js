@@ -105,6 +105,7 @@ export function mountFood(app) {
     protein: $('day-protein'),
     proteinValue: $('day-protein-value'),
     steps: $('day-steps'),
+    stepsKcal: $('steps-kcal'),
     stepsValue: $('day-steps-value'),
     none: $('food-none'),
     more: $('food-more'),
@@ -548,7 +549,10 @@ export function mountFood(app) {
     for (const el of ui.leftWords) el.textContent = el.classList.contains('in-list') ? word : `calories ${word}`;
     ui.total.classList.toggle('is-over', getCalorieStatus(eaten, target) === 'over');
     ui.total.classList.toggle('is-long', text.length > 5);
-    ui.total.setAttribute('aria-label', `${text} calories ${word}`);
+    // It changes at once, never animated (the owner)
+    const walked = app.dayWalking(day);
+    ui.stepsKcal.textContent = walked === 0 ? '' : `${walked < 0 ? '−' : '+'}${formatCalories(Math.abs(walked))} from steps`;
+    ui.total.setAttribute('aria-label', `${text} calories ${word}${walked === 0 ? '' : `, ${walked < 0 ? 'minus' : 'plus'} ${Math.abs(walked)} from steps`}`);
     if (isNew && !isLive && !app.reduceMotion()) ui.left.animate?.([{ opacity: 0.2, transform: 'translate3d(0, 0.1em, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
   }
 

@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.234.2';
+const APP_VERSION = '1.235.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -453,16 +453,20 @@ function getActiveEntries() {
   return persisted.entries;
 }
 
-// The calories a day has to eat: the target, more after a long walk and less after a short one (walking.js).
+// The calories a day's steps add to its target or take off it (walking.js), and the target with them.
 // Saving always makes new entries, so what was worked out holds for as long as they are the same ones
 let walking = { changes: new Map() };
-function getDayTarget(dateKey) {
+function getDayWalking(dateKey) {
   const { entries } = persisted;
-  const { heightCm, calorieTarget } = persisted.settings;
+  const { heightCm } = persisted.settings;
   if (walking.entries !== entries || walking.heightCm !== heightCm || walking.today !== todayKey) {
     walking = { entries, heightCm, today: todayKey, changes: listWalking(entries, heightCm, todayKey) };
   }
-  return calorieTarget + (walking.changes.get(dateKey) ?? 0);
+  return walking.changes.get(dateKey) ?? 0;
+}
+
+function getDayTarget(dateKey) {
+  return persisted.settings.calorieTarget + getDayWalking(dateKey);
 }
 
 function guardDomainMutation(actionLabel) {
@@ -4129,6 +4133,7 @@ food = mountFood({
   todayKey: () => todayKey,
   activeDay: () => getActiveDateKey() || todayKey,
   dayTarget: getDayTarget,
+  dayWalking: getDayWalking,
   activeSheet: () => activeSheet,
   isListShown: () => pageShown === 'list',
   // A day's calories count its foods, so the two are stored together or not at all
