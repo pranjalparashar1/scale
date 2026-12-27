@@ -352,17 +352,70 @@ export function mountFood(app) {
     row.dataset.id = item.i;
     const circle = buildButton('food-pick', 'Food Circle', `Select ${food.n}`);
     circle.disabled = true; // until foods are picked
-    row.append(circle, span('food-name', name), buildBadge(isRich), buildAmount(food, item.a), span('food-kcal', formatCalories(item.k)));
+    row.append(circle, span('food-name', name), ...(item.r ? [buildFold(item, food)] : []), buildBadge(isRich), buildAmount(food, item.a), span('food-kcal', formatCalories(item.k)));
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
     return row;
   }
 
+  /* The foods in a meal of your own are folded away behind an arrow beside its name, until Scale starts again.
+     Folded ones aren't in the list at all, so nothing that measures the rows has to know of them. */
+  const unfolded = new Set(); // the ids of the meals that show their foods
+
+  function buildFold(item, food) {
+    const button = buildButton('food-fold', 'Meal Arrow', `Foods in ${food.n}`);
+    button.setAttribute('aria-expanded', String(unfolded.has(item.i)));
+    button.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4l4 4 4-4" /></svg>';
+    return button;
+  }
+
+  function toggleFold(row) {
+    const { day, id } = row.dataset;
+    const { item } = findLogged(day, id);
+    if (!item) return;
+    const isShown = !unfolded.delete(id);
+    if (isShown) unfolded.add(id);
+    row.querySelector('.food-fold').setAttribute('aria-expanded', String(isShown));
+    const kids = isShown ? buildKids(day, item) : kidsOf(id);
+    glide(() => {
+      if (isShown) row.after(...kids);
+      else kids.forEach((kid) => kid.remove());
+    });
+    if (!isShown) return;
+    if (!app.reduceMotion()) for (const kid of kids) kid.animate?.([{ opacity: 0, transform: 'translate3d(0, -10px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: EASE });
+    showLogged(kids.at(-1));
+  }
+
+  /* The arrows stand in one line, as if every meal's name were in a box as wide as the longest one (the owner). The
+     box ends where the narrowest row still has room for the arrow, and a longer name is cut there. */
+  const ARROW_ROOM = 28; // px, for the arrow and the room around it
+
+  function alignFolds() {
+    const rows = [...ui.list.querySelectorAll('.food-row:has(> .food-fold)')].filter((row) => row.offsetWidth > 0);
+    if (rows.length === 0) return;
+    for (const row of rows) row.style.removeProperty('--name-box');
+    const range = document.createRange();
+    const boxes = rows.map((row) => {
+      const name = row.querySelector('.food-name');
+      const badge = row.querySelector('.protein-badge');
+      range.selectNodeContents(name);
+      const end = badge.hidden ? row.querySelector('.food-amount').offsetLeft : badge.offsetLeft;
+      return { width: Math.ceil(range.getBoundingClientRect().width) + 1, room: end - name.offsetLeft - ARROW_ROOM };
+    });
+    const box = Math.min(Math.max(...boxes.map(({ width }) => width)), ...boxes.map(({ room }) => room));
+    for (const row of rows) row.style.setProperty('--name-box', `${box}px`);
+  }
+
+  // The phone was turned
+  window.addEventListener('resize', () => {
+    if (!opened) alignFolds();
+  });
+
   /* The foods in a meal of your own, set in a little under its row. Each is touched as a row of its own; its id is
      the meal's and its place there. */
   function buildKids(day, item) {
-    return (item.r ?? []).map(([f, a], n) => {
+    return item.r.map(([f, a], n) => {
       const food = getFood(log, f);
       const kcal = foodKcal(food, a);
       const isRich = isHighProtein(kcal, foodProtein(food, a));
@@ -400,6 +453,7 @@ export function mountFood(app) {
       writeAmount(kid.querySelector('.food-amount'), getFood(log, f), a);
       kid.querySelector('.food-kcal').textContent = formatCalories(foodKcal(getFood(log, f), a));
     });
+    if (item.r && !opened) alignFolds(); // a longer amount takes from the room of the names
   }
 
   const formatSum = (kcal, protein) => `${formatCalories(kcal)} kcal, ${Math.round(protein)} g protein`;
@@ -527,7 +581,7 @@ export function mountFood(app) {
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
     ui.top.classList.toggle('has-food', items.length > 0);
     const names = namesOn(items);
-    const rows = (list) => list.flatMap((item) => [buildRow(day, item, names.get(getFood(log, item.f).n)), ...buildKids(day, item)]);
+    const rows = (list) => list.flatMap((item) => [buildRow(day, item, names.get(getFood(log, item.f).n)), ...(item.r && unfolded.has(item.i) ? buildKids(day, item) : [])]);
     mealHeads = [];
     const group = (key, name, list) => {
       const head = buildMealHead(key, name, list);
@@ -549,6 +603,7 @@ export function mountFood(app) {
     }
     if (items.length > 0) parts.push(daySum);
     ui.list.replaceChildren(...parts);
+    alignFolds();
     placeOpened();
     keepPicking();
     if (compared) drawCompare();
@@ -2380,6 +2435,8 @@ export function mountFood(app) {
       if (id) pick(ids);
     } else if (row.dataset.typed) {
       app.openCalories(row.dataset.typed);
+    } else if (e.target.closest('.food-fold')) {
+      toggleFold(row);
     } else if (e.target.closest('.food-amount')) {
       openFood(row.dataset.day, row.dataset.id);
     }

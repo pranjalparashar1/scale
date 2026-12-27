@@ -4995,6 +4995,51 @@ p.align-more {
   color: var(--text-muted);
 }
 
+/* The arrow that shows and hides the foods of a meal of your own. It stands right after the box all the meals' names
+   share (--name-box, alignFolds in food.js) and takes a finger from 8 px before it, as high as the row */
+.food-row > .food-fold {
+  grid-row: 1;
+  grid-column: 1 / 3;
+  align-self: center;
+  justify-self: start;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: calc(28px * var(--type));
+  margin: -4px 0 -4px calc(var(--name-box, 0px) - 8px);
+  color: var(--text-dim);
+  touch-action: pan-y;
+}
+
+.food-row:has(> .food-fold) > .food-name {
+  max-width: var(--name-box);
+}
+
+/* Each has its place by name here, since the arrow shares the name's */
+.food-row > .food-fold ~ .food-amount {
+  grid-column: 3;
+}
+
+.food-row:has(> .food-fold) > .food-name {
+  grid-column-start: 1;
+}
+
+html:not([data-type]) .food-row:has(> .food-fold) > * {
+  grid-row: 1;
+}
+
+.food-fold svg {
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.food-fold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.food-fold.is-pressed {
+  opacity: 0.6;
+}
+
 /* The foods in a meal of your own, under its row and as high as one, so each is as easily touched. They are set in
    only a little, and stay readable (the owner). Their calories are part of the meal's, so they are quieter */
 .food-kid {
@@ -5413,7 +5458,7 @@ p.align-more {
   transform: translate3d(30px, 0, 0);
 }
 
-.is-picking :is(.food-row, .food-kid) > :is(.protein-badge, .food-amount) {
+.is-picking :is(.food-row, .food-kid) > :is(.food-fold, .protein-badge, .food-amount) {
   opacity: 0;
 }
 
@@ -7018,7 +7063,7 @@ label.panel-amount::before {
   row-gap: 0;
 }
 
-[data-type] .food-row[data-id] > :is(.food-name, .protein-badge) {
+[data-type] .food-row[data-id] > :is(.food-name, .food-fold, .protein-badge) {
   grid-row: 1 / 3;
 }
 
