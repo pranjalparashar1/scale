@@ -140,7 +140,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Maker Name | The meal's name | `#maker-name` in `index.html` |
 | Meal Maker Search | Finds a food to put in, also with its amount, as in "100 rice" | `#maker-search` in `index.html` |
 | Foods For Meal | Under the meal's foods: the ones logged most, or what the search found | `#maker-more` in `index.html` |
-| Food For Meal | One of them; a tap puts it in the meal | `.maker-more` built in `own-meals.js` |
+| Food For Meal | The plus of one of them, which puts it in the meal and opens its amount; its name does nothing | `.maker-plus` built in `own-meals.js` |
 | Portions Stepper | How many portions the foods make | `.maker-makes` in `index.html` |
 | Fewer Portions Button | One portion fewer | `#maker-fewer-btn` in `index.html` |
 | More Portions Button | One portion more | `#maker-further-btn` in `index.html` |
