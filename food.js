@@ -986,13 +986,20 @@ export function mountFood(app) {
     return el;
   };
 
+  // Makes a food with the name that was searched. Under a search here and in the form of a meal
+  function newFoodButton(name) {
+    const el = button('new-btn', 'New Food Button', 'New food');
+    el.setAttribute('aria-label', `New food, “${name}”`);
+    return el;
+  }
+
   // Tapping the food opens it, wherever the finger lands on it: nothing is logged before its amount was seen
   function buildOption(shown) {
     const row = document.createElement('div');
     row.className = 'food-option';
     if (shown.make) {
       row.classList.add('is-new');
-      row.append(button('food-option-main', 'New Food Row', span('food-name', 'New food'), span('food-option-note', `“${shown.make}”`)));
+      row.append(newFoodButton(shown.make));
       return row;
     }
     if (shown.kcal) {
@@ -1002,7 +1009,7 @@ export function mountFood(app) {
     }
     if (shown.isNewMeal) {
       row.classList.add('is-new');
-      row.append(button('new-meal-btn', 'New Meal Button', 'New meal'));
+      row.append(button('new-btn', 'New Meal Button', 'New meal'));
       return row;
     }
     if (!shown.id) {
@@ -1800,6 +1807,7 @@ export function mountFood(app) {
     getLog: () => log,
     span,
     button,
+    newFoodButton,
     on: {
       find: (query, max) => findFoods(log, tables, query, max),
       usual: () => usualFoods(log, sheetMeal),
