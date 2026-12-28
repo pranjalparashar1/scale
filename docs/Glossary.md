@@ -73,6 +73,10 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
 | Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once its icon is on green | `.day-photo` in `index.html` |
+| Weigh-in Time Line | Over the open Weight row's ruler in the Day Menu: when the last weigh-in was, or, once that day has a weight, when it was taken | `.day-panel-line` in `index.html` |
+| Haptic Switch | Invisible real iOS switch over the rulers, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
+| Time-lapse Button | Opens the Photo Card as the time-lapse; in the Photos row of the Day Menu, once it is open | `.lapse-btn` in `index.html` |
+| Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu, for an earlier day or from Align | `#photo-input` in `index.html` |
 
 ## Food
 
@@ -201,49 +205,12 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Amount Dial | Ruler dragged sideways for the amount, a tick for each step of the food; it glides on after a flick, rests on an amount, and holds for a moment at the amount it opened with and at amounts logged before | `#amount-dial` in `index.html`, `food-dial.js` |
 | Save Amount Button | Saves the amount and meal | `#amount-save-btn` in `index.html` |
 
-## Log Entry Sheet
-
-| Plain name | What it is | In code |
-| :--- | :--- | :--- |
-| Log Entry Sheet | Bottom sheet for logging weight and calories | `#log-sheet` in `index.html` |
-| Entry Close Button | A button VoiceOver reads first on the entry sheet; closes it, as swiping down does; never seen | `#log-close-btn` in `index.html` |
-| Entry Date Switcher | Previous/next day switcher inside Log Entry Sheet | `.date-switcher` in `index.html` |
-| Previous Day Button | Moves entry date back one day | `#sheet-prev-day` in `index.html` |
-| Next Day Button | Moves entry date forward one day | `#sheet-next-day` in `index.html` |
-| Log Mode Switcher | 4-way Weight / Calories / Sleep / Photos tab switcher | `.seg-mode` in `index.html` |
-| Weight Tab | Switches Log Entry Sheet to Weight pane | `#tab-weight` in `index.html` |
-| Calories Tab | Switches Log Entry Sheet to Calories pane | `#tab-calories` in `index.html` |
-| Sleep Tab | Switches Log Entry Sheet to Sleep pane | `#tab-sleep` in `index.html` |
-| Photos Tab | Switches Log Entry Sheet to the daily check-in photos | `#tab-photos` in `index.html` |
-| Weight Input Pane | Weight numeric input with the weight dial under it | `#pane-weight` in `index.html` |
-| Weigh-in Time Line | Over the number: when the last weigh-in was, or, once that day has a weight, when it was taken; also over the open Weight row's ruler in the Day Menu | `#weigh-in-line` and `.day-panel-line` in `index.html` |
-| Weight Numeric Input | Direct decimal weight input field, two decimals | `#weight-input` in `index.html` |
-| Weight Dial | Ruler dragged sideways, one tick per 0.01 kg, gliding on after a flick and resting on a tick; it holds at the weight the sheet opened on (the day's own or the last one), which a white dot marks | `.dial` in `index.html` |
-| Haptic Switch | Invisible real iOS switch over the weight dial, the bedtime ring, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
-| Calories Input Pane | Calorie numeric input and budget meter | `#pane-calories` in `index.html` |
-| Calories Numeric Input | Direct integer calorie input field | `#cal-input` in `index.html` |
-| Calories Minus Button | Takes away 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="-1"]` in `index.html` |
-| Calories Plus Button | Adds 10 kcal; held, it repeats and speeds up | `[data-step="calories"][data-dir="1"]` in `index.html` |
-| Calorie Status Line | Shows how far under, on, or over the daily calorie target the entered number is | `#budget-meter-label` in `index.html` |
-| Foods In Calories Line | Says how much of the day the logged foods add up to, once another total is typed; red when a lower one is saved | `#cal-foods-line` in `index.html` |
-| Sleep Input Pane | Bedtime ring with the bed and wake times beside it | `#pane-sleep` in `index.html` |
-| Bedtime Ring | 24-hour ring (12 AM at the top, 12 PM at the bottom) whose blue arc runs from bed to wake; the hours slept sit in the middle | `#bed-ring` in `index.html` |
-| Bedtime Handle | Moon on the ring, dragged to the time of going to bed; arrow keys move it 5 minutes | `#bed-ring-bed` in `index.html` |
-| Wake Handle | Sun on the ring, dragged to the time of waking; arrow keys move it 5 minutes | `#bed-ring-wake` in `index.html` |
-| Photos Input Pane | Body and Face tiles for the day's optional check-in photos | `#pane-photos` in `index.html` |
-| Body Photo Tile | Opens Align for today's body photo, or the Photo Picker for an earlier day's; once taken, shows a tick and opens the photo | `#photo-slot-body` in `index.html` |
-| Face Photo Tile | Opens Align for today's face photo, or the Photo Picker for an earlier day's; once taken, shows a tick and opens the photo | `#photo-slot-face` in `index.html` |
-| Time-lapse Button | Opens the Photo Card as the time-lapse; under Photos on the Log Entry Sheet and, once its row is open, in the Day Menu | `.lapse-btn` in `index.html` |
-| Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu, for an earlier day or from Align | `#photo-input` in `index.html` |
-| Clear Entry Button | Clears active weight or calorie value for the chosen date | `#sheet-clear-btn` in `index.html` |
-| Save Entry Button | Commits weight or calorie entry | `#sheet-save-btn` in `index.html` |
-
 ## Photo Card
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | Photo Card | Card that opens either to take a check-in photo (Align) or to see one kind day by day (Time-lapse); swipe down to close | `#lapse-sheet` in `index.html`, `lapse.js`, `align.js` |
-| Close Photo Card Button | Goes back to the Photos tab | `#lapse-close` in `index.html` |
+| Close Photo Card Button | Goes back to the day's menu | `#lapse-close` in `index.html` |
 | Photo Kind Menu | Says Body or Face and opens the Photo Kind Popover | `#lapse-kind-btn` in `index.html` |
 | Photo Kind Popover | Solid dark grey menu under Photo Kind Menu, with a tick at the kind shown | `#lapse-kind-list` in `index.html` |
 | Photo Kind Option | Body or Face inside Photo Kind Popover | `#lapse-kind-list .drop-option` in `index.html` |

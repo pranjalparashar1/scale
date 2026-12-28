@@ -122,12 +122,6 @@ export function formatWeight(weightKg) {
   return `${roundTo(weightKg, 2).toFixed(2)} kg`;
 }
 
-// The weight in the entry field always has two decimals, so a 0.01 kg step is visible
-export function formatWeightEntry(weightKg) {
-  if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return '';
-  return roundTo(weightKg, 2).toFixed(2);
-}
-
 export function formatWeightValue(weightKg) {
   if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) return '—';
   return roundTo(weightKg, 1).toFixed(1);
@@ -200,7 +194,7 @@ export function clockMarkup(minutes) {
   return `${digits}<small class="clock-half">\u00a0${half}</small>`;
 }
 
-// Where the bedtime ring opens for a day: its own bed and wake times; else its hours ending at
+// Where the Sleep row of a day's menu opens: its own bed and wake times; else its hours ending at
 // the usual wake time; else the last night with times before it; else the last hours logged, or
 // the sleep target, ending at 7:00 AM
 export function getSleepTimes(entries, dateKey, targetHours = DEFAULT_SETTINGS.sleepTargetHours) {
@@ -219,19 +213,6 @@ export function getSleepTimes(entries, dateKey, targetHours = DEFAULT_SETTINGS.s
   return fromHours(getStartingValue(entries, 'sleepHours', dateKey) ?? targetHours);
 }
 
-// What the ring says over each time, for the night that ends on dateKey
-export function describeSleepTimes(bed, wake, dateKey, todayKey) {
-  const isToday = dateKey === todayKey;
-  const day = FULL_WEEKDAYS[parseDateKey(dateKey).getDay()];
-  const dayBefore = FULL_WEEKDAYS[parseDateKey(addDays(dateKey, -1)).getDay()];
-  const morning = wake < 12 * 60;
-  const wakeDay = isToday ? (morning ? 'This morning' : 'Today') : `${day}${morning ? ' morning' : ''}`;
-  // Bed after 6 in the morning and before waking is a sleep in the day, not the night before
-  const daytime = bed >= 6 * 60 && bed < wake;
-  const bedDay = daytime ? (isToday ? 'Today' : day) : isToday ? 'Last night' : `${dayBefore} night`;
-  return { bedDay, wakeDay };
-}
-
 // The time to store with a weight saved now for dateKey, in minutes after midnight, or null when it
 // isn't known. The first weight saved on the day itself sets it; correcting that weight keeps it, and
 // a past day filled in later has none.
@@ -241,7 +222,7 @@ export function timeWeighIn(entries, dateKey, now) {
   return formatDateKey(now) === dateKey ? now.getHours() * 60 + now.getMinutes() : null;
 }
 
-// What the Weight tab says over the number: when that day's weight was taken or, before today's, when
+// What the open Weight row says over its ruler: when that day's weight was taken or, before today's, when
 // the last one was, so it can be the same time again. Empty when no time is known.
 export function describeWeighIn(entries, dateKey, todayKey) {
   const own = entries?.[dateKey];
@@ -335,36 +316,6 @@ export function calorieColour(calories, target) {
 export function getSleepStatus(hours, target) {
   if (typeof hours !== 'number' || !Number.isFinite(hours)) return 'none';
   return Math.round(hours * 60) >= Math.round(target * 60) ? 'met' : 'missed';
-}
-
-export function computeBudgetMeter(calories, target = DEFAULT_SETTINGS.calorieTarget) {
-  const safeTarget = Number.isFinite(target) && target > 0 ? Math.round(target) : DEFAULT_SETTINGS.calorieTarget;
-
-  if (calories === null || calories === undefined || !Number.isFinite(calories)) {
-    return {
-      isOver: false,
-      isEmpty: true,
-      statusText: '',
-    };
-  }
-
-  const val = Math.max(0, Math.round(calories));
-  const diff = val - safeTarget;
-  const isOver = getCalorieStatus(val, safeTarget) === 'over';
-  let statusText;
-  if (diff < 0) {
-    statusText = `${formatCalories(Math.abs(diff))} kcal under`;
-  } else if (diff === 0) {
-    statusText = 'Right on target';
-  } else {
-    statusText = `${formatCalories(diff)} kcal over`;
-  }
-
-  return {
-    isOver,
-    isEmpty: false,
-    statusText,
-  };
 }
 
 export function sanitizeSettings(raw) {
@@ -901,8 +852,6 @@ export function dialGain(speed) {
 export const DIAL_GLIDE_MS = 325;
 
 // Daily check-in photos are stored under one key per day and kind, such as 2026-12-22/body
-export const PHOTO_KINDS = Object.freeze(['body', 'face']);
-
 export function photoKey(dateKey, kind) {
   return `${dateKey}/${kind}`;
 }

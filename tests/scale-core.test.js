@@ -7,7 +7,6 @@ import {
   buildWeightScale,
   buildWeightSeries,
   clampSleepTarget,
-  computeBudgetMeter,
   calorieColour,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
@@ -19,7 +18,6 @@ import {
   formatSleep,
   formatWeight,
   formatWeightValue,
-  formatWeightEntry,
   holdTier,
   isPulledShut,
   readPull,
@@ -37,7 +35,6 @@ import {
   groupBars,
   yearIfOld,
   getLatestReading,
-  describeSleepTimes,
   describeWeighIn,
   formatClock,
   detentValue,
@@ -56,7 +53,6 @@ import {
   toFeet,
   splitWeightRuns,
   upsertEntry,
-  PHOTO_KINDS,
   fitWithin,
   photoKey,
   readJpegCameraInfo,
@@ -76,9 +72,6 @@ test('weight formatting and rounding work cleanly in kg', () => {
   assert.equal(formatWeight(74.2), '74.20 kg');
   assert.equal(formatWeight(74), '74.00 kg');
   assert.equal(formatWeight(74.256), '74.26 kg');
-  assert.equal(formatWeightEntry(74.2), '74.20');
-  assert.equal(formatWeightEntry(74.256), '74.26');
-  assert.equal(formatWeightEntry(null), '');
   assert.equal(parseLogInput('weight', '74.25').patch.weightKg, 74.25);
   assert.equal(parseLogInput('weight', '74,25').patch.weightKg, 74.25);
   assert.equal(formatWeight(null), '—');
@@ -244,24 +237,6 @@ test('sleep formatting, upsertEntry sleepHours, and sleep counts work cleanly', 
 
   entries = upsertEntry(entries, '2026-12-18', { sleepHours: null });
   assert.equal(entries['2026-12-18'], undefined);
-});
-
-test('computeBudgetMeter maps under, exact, and over states accurately', () => {
-  const empty = computeBudgetMeter(null, 2000);
-  assert.deepEqual(empty, { isEmpty: true, isOver: false, statusText: '' });
-
-  const half = computeBudgetMeter(1000, 2000);
-  assert.deepEqual(half, { isEmpty: false, isOver: false, statusText: '1,000 kcal under' });
-
-  const exact = computeBudgetMeter(2000, 2000);
-  assert.deepEqual(exact, { isEmpty: false, isOver: false, statusText: 'Right on target' });
-
-  // On target is within 100 kcal either way, so this stays green
-  const close = computeBudgetMeter(2100, 2000);
-  assert.deepEqual(close, { isEmpty: false, isOver: false, statusText: '100 kcal over' });
-
-  const over = computeBudgetMeter(2250, 2000);
-  assert.deepEqual(over, { isEmpty: false, isOver: true, statusText: '250 kcal over' });
 });
 
 test('computeCalorieBalanceBar scales surplus upward and deficit downward proportionally', () => {
@@ -551,7 +526,7 @@ test('1.38.0: the bedtime ring keeps bed and wake times beside the hours', () =>
   assert.deepEqual(merged.entries['2026-12-22'], entries['2026-12-22']);
 });
 
-test('1.38.0: the bedtime ring opens on the night before when the day has none', () => {
+test('1.38.0: sleep opens on the night before when the day has none', () => {
   const entries = {
     '2026-12-18': { sleepHours: 6.5 },
     '2026-12-20': { sleepHours: 7.75, sleepBed: 1410, sleepWake: 435 },
@@ -565,13 +540,9 @@ test('1.38.0: the bedtime ring opens on the night before when the day has none',
   // Before any times: the last hours logged, ending at 07:00
   assert.deepEqual(getSleepTimes({ '2026-12-18': { sleepHours: 6.5 } }, '2026-12-19'), { bed: 30, wake: 420 });
   assert.deepEqual(getSleepTimes({}, '2026-12-19', 8), { bed: 1380, wake: 420 });
-  assert.deepEqual(describeSleepTimes(1410, 435, '2026-12-23', '2026-12-23'), { bedDay: 'Last night', wakeDay: 'This morning' });
-  assert.deepEqual(describeSleepTimes(30, 480, '2026-12-22', '2026-12-23'), { bedDay: 'Monday night', wakeDay: 'Tuesday morning' });
-  assert.deepEqual(describeSleepTimes(780, 900, '2026-12-23', '2026-12-23'), { bedDay: 'Today', wakeDay: 'Today' });
 });
 
 test('1.21.0: photos are keyed by day and kind, and shrink to 1080 px without enlarging', () => {
-  assert.deepEqual([...PHOTO_KINDS], ['body', 'face']);
   assert.equal(photoKey('2026-12-22', 'face'), '2026-12-22/face');
   assert.deepEqual(fitWithin(3024, 4032, 1080), { width: 810, height: 1080 });
   assert.deepEqual(fitWithin(4032, 3024, 1080), { width: 1080, height: 810 });

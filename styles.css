@@ -283,8 +283,6 @@ html[data-kbd] :focus-visible {
   outline-offset: 2px;
 }
 
-
-
 /* Top Bar */
 .top-bar {
   position: relative;
@@ -326,14 +324,12 @@ html[data-kbd] :focus-visible {
   text-wrap: balance;
 }
 
-
 .top-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-right: 2px; /* on the line of what is under it */
 }
-
 
 .icon-btn {
   position: relative;
@@ -355,7 +351,6 @@ html[data-kbd] :focus-visible {
   position: absolute;
   inset: 0 -3px -6px;
 }
-
 
 .icon-btn.is-pressed {
   transform: scale(0.92);
@@ -909,7 +904,6 @@ html[data-kbd] :focus-visible {
   font-size: 14px;
 }
 
-
 /* Weight SVG Chart — Fills Hero Stage */
 .chart-wrap {
   position: relative;
@@ -1160,7 +1154,6 @@ html[data-kbd] :focus-visible {
 #next-month-btn::before {
   inset: -11px -10px -7px -4px;
 }
-
 
 .month-btn:disabled {
   opacity: 0.3;
@@ -2419,7 +2412,6 @@ body {
   transition: transform 280ms ease, visibility 0s linear 280ms;
 }
 
-
 .sheet.is-open {
   visibility: visible;
   pointer-events: auto;
@@ -2550,19 +2542,6 @@ body {
   font-weight: 600;
 }
 
-.date-switcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  transition: opacity 160ms ease;
-}
-
-.sheet-date-label {
-  min-width: 118px;
-  text-align: center;
-  white-space: nowrap;
-}
-
 .mini-nav-btn {
   position: relative;
   width: 34px;
@@ -2596,164 +2575,19 @@ body {
   transform: translate(-50%, -50%);
 }
 
-
 .mini-nav-btn:disabled {
   opacity: 0.3;
   cursor: default;
 }
 
-/* Stacked Log Panes — Zero Height Shift Between Weight & Calories */
-.sheet-panes {
-  display: grid;
-  /* minmax(0, …): the weight dial's long track must not widen the panes */
-  grid-template-columns: minmax(0, 1fr);
-  margin-bottom: 16px;
-}
-
-.sheet-pane {
-  grid-area: 1 / 1;
-  display: flex;
-  flex-direction: column;
-  /* The tallest pane (Weight, with its dial) sets the height; the others sit in the middle of it */
-  justify-content: center;
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 150ms ease, visibility 0s linear 0s;
-}
-
-.sheet-pane.is-hidden {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 120ms ease, visibility 0s linear 120ms;
-}
-
-/* Input Hero */
-.input-hero-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 0;
-}
-
-/* − and + sit in fixed columns either side of the number, so a held button never moves as the number grows */
-.input-hero-row.has-steps {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 52px;
-  align-items: center;
-  gap: 8px;
-}
-
-.step-value {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 6px;
-}
-
-/* A 44 px rounded square, no border. Settings has its − and + on one tile with the number */
-.step-btn {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: var(--radius-tile);
-  background: var(--surface-2);
-  border: none;
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* A held button repeats, so iOS must not take the touch for scrolling, selecting or its press-and-hold menu */
-  touch-action: none;
-  -webkit-touch-callout: none;
-  user-select: none;
-  -webkit-user-select: none;
-  transition: transform 150ms ease;
-}
-
-.has-steps > .step-btn:last-child {
-  justify-self: end;
-}
-
-/* Icon drawn at the size of the Settings − and + characters */
-.step-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-.step-btn.is-pressed {
-  transform: scale(0.96);
-  transition: none;
-}
-
-.pane-aux-slot {
-  min-height: 32px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.hero-input {
-  min-width: 0;
-  max-width: 220px;
-  min-height: 52px;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid var(--border-strong);
-  text-align: center;
-  font-size: 44px;
-  font-weight: 650;
-  letter-spacing: var(--number-spacing);
-  font-variant-numeric: tabular-nums;
-  padding: 2px 0 4px;
-}
-
 /* Narrow phones keep the smaller number, so six figures (174.30, 12345) still fit between − and + */
-@media (max-width: 360px) {
-  .hero-input {
-    font-size: 40px;
-  }
-}
-
-.hero-input:focus {
-  border-bottom-color: var(--accent);
-}
-
-.hero-input::placeholder {
-  color: var(--text-muted);
-}
 
 /* The number itself stands in the middle, over its dial and its line, and the unit hangs beside it */
-@media (min-width: 350px) {
-  .step-value .input-unit {
-    width: 0;
-    margin-right: -6px;
-    white-space: nowrap;
-  }
-}
 
 .input-unit {
   font-size: 18px;
   font-weight: 600;
   color: var(--text-dim);
-}
-
-/* When the day's weight was taken or, before today's, the last one. It stands in the row's own top
-   padding, so the sheet is no taller for it, and its space stays when no time is known. */
-.weigh-in-line {
-  margin: 0;
-  min-height: 18px;
-  text-align: center;
-  font-size: calc(13px * var(--type));
-  line-height: calc(18px * var(--type));
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-}
-
-.weigh-in-line + .input-hero-row {
-  padding-top: 0;
 }
 
 /* Weight dial: a ruler dragged sideways under the number. Each tick is 8 px (0.01 kg). The finger
@@ -2775,25 +2609,6 @@ body {
   outline: none;
 }
 
-.dial-track {
-  display: flex;
-  width: max-content;
-  height: 100%;
-  will-change: transform;
-  /* Half the dial's width either side, so the first and last tick can rest under the needle */
-  padding-inline: calc(50% - 4px);
-  background-origin: content-box;
-  background-clip: content-box;
-  background-repeat: repeat-x;
-  background-position: 0 4px;
-  /* Every tenth of a kilogram, every twentieth, then every hundredth; each line is centred on its 8 px stop */
-  background-image:
-    linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.85) 3px, rgba(255, 255, 255, 0.85) 5px, transparent 5px),
-    linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.5) 3px, rgba(255, 255, 255, 0.5) 5px, transparent 5px),
-    linear-gradient(90deg, transparent 3.25px, rgba(255, 255, 255, 0.28) 3.25px, rgba(255, 255, 255, 0.28) 4.75px, transparent 4.75px);
-  background-size: 80px 24px, 40px 17px, 8px 11px;
-}
-
 /* An invisible real iOS switch over a control: the phone ticks when the finger drags it past its
    middle (see hapticSwitch in app.js). Never appearance: none, or iOS drops the tick. */
 .hx {
@@ -2812,26 +2627,6 @@ body {
   user-select: none;
 }
 
-.dial-stop {
-  position: relative;
-  flex: none;
-  width: 8px;
-}
-
-.dial-stop[data-label]::after {
-  content: attr(data-label);
-  position: absolute;
-  top: 43px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 /* The ruler for a food's amount (food-dial.js): --tick is one step, with a taller line at every --every of them.
    It is drawn 160 steps at a time, with the lines of the ruler a held food shows (.food-slide-ticks). */
 .dial-ruler {
@@ -2845,19 +2640,6 @@ body {
     linear-gradient(90deg, transparent 3px, rgba(255, 255, 255, 0.85) 3px, rgba(255, 255, 255, 0.85) 5px, transparent 5px),
     linear-gradient(90deg, transparent 3.25px, rgba(255, 255, 255, 0.28) 3.25px, rgba(255, 255, 255, 0.28) 4.75px, transparent 4.75px);
   background-size: calc(var(--tick) * var(--every)) 20px, var(--tick) 11px;
-}
-
-/* The weight it opened on, where the dial holds */
-.dial-stop.is-anchor::before {
-  content: '';
-  position: absolute;
-  top: 33px;
-  left: 1px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text);
-  opacity: 0.8;
 }
 
 .dial-needle {
@@ -2893,224 +2675,14 @@ body {
   background: linear-gradient(270deg, var(--surface), transparent);
 }
 
-/* The ruler is the way in; the line under the number shows only while typing */
-#pane-weight .hero-input:not(:focus) {
-  border-bottom-color: transparent;
-}
-
 .dial-scroller:focus-visible + .dial-needle {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text-dim);
-}
-
-/* Bedtime ring: a 24-hour clock with midnight at the top. The blue arc runs from the moon (bed)
-   to the sun (wake); dragging either handle, or the arc to move both, changes the night. */
-.bed-ring-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 2px 0;
-}
-
-.bed-ring {
-  position: relative;
-  flex: none;
-  width: 144px;
-  height: 144px;
-}
-
-.bed-ring svg {
-  display: block;
-  overflow: visible;
-  /* A drag on the ring belongs to the ring, never to the page or the sheet */
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-
-.bed-ring-track {
-  fill: none;
-  stroke: var(--surface-2);
-  stroke-width: 20;
-}
-
-.bed-ring-arc {
-  fill: none;
-  stroke: var(--sleep);
-  stroke-width: 20;
-  stroke-linecap: round;
-}
-
-.bed-ring-face line {
-  stroke: rgba(255, 255, 255, 0.28);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-}
-
-.bed-ring-face line.is-quarter {
-  stroke: rgba(255, 255, 255, 0.55);
-  stroke-width: 2;
-}
-
-.bed-ring-face text {
-  fill: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.bed-ring-handle > circle {
-  fill: var(--text);
-}
-
-.bed-ring-handle {
-  outline: none;
-}
-
-.bed-ring-handle:focus-visible > circle {
-  stroke: var(--accent);
-  stroke-width: 3;
-}
-
-.bed-ring-total {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-/* As wide as a time, so ring and times together stand in the middle, and stay there from day to day.
-   A long day's name may reach past it */
-.bed-times {
-  flex: 0 1 120px;
-  white-space: nowrap;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-@media (max-width: 349px) {
-  .bed-ring-row {
-    gap: 16px;
-  }
-}
-
-.bed-time {
-  display: flex;
-  flex-direction: column;
-}
-
-.bed-time-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-dim);
-}
-
-.bed-time-value {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: var(--number-spacing);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Plain calorie status line inside the Calories tab */
-.budget-meter-label {
-  margin: 0;
-  min-height: 18px;
-  text-align: center;
-  font-size: calc(13px * var(--type));
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-}
-
-.budget-meter-label.is-ok {
-  color: var(--ok);
-}
-
-.budget-meter-label.is-over {
-  color: var(--over);
 }
 
 /* Save fills the sheet; Clear is a quiet text button beside Close */
 .sheet-footer {
   display: grid;
 }
-
-.reset-btn {
-  position: relative;
-  isolation: isolate;
-  flex: none;
-  width: 38px;
-  height: 38px;
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: var(--text-dim);
-  background: var(--surface-2);
-  font-size: 13px;
-  font-weight: 650;
-  transition: transform 160ms ease;
-}
-
-.reset-btn::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
-
-.reset-btn.is-hidden {
-  visibility: hidden;
-}
-
-/* Asking "Tap again to reset": a red pill grows out to the left of the button, under its icon,
-   and the day fades back. Only opacity animates. */
-.reset-hint {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  right: 0;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  padding: 0 40px 0 14px;
-  border-radius: 19px;
-  background: var(--over);
-  color: #ffffff;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 160ms ease;
-}
-
-.is-reset-armed .reset-btn {
-  background: var(--over);
-  color: #ffffff;
-}
-
-.is-reset-armed .reset-hint {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-.is-reset-armed .date-switcher {
-  opacity: 0.25;
-}
-
 
 .primary-btn {
   min-height: 44px;
@@ -3134,7 +2706,6 @@ body {
 }
 
 .primary-btn.is-pressed,
-.reset-btn.is-pressed,
 .month-btn.is-pressed,
 .month-title.is-pressed,
 .mini-nav-btn.is-pressed {
@@ -3239,7 +2810,6 @@ body {
   background: none;
   border: none;
 }
-
 
 /* The sleep target is set with − and + only, in quarter hours */
 .compact-num-value {
@@ -3496,77 +3066,9 @@ body {
   }
 }
 
-/* Photos Pane: two tiles that show a tick once taken; the photo itself opens only on tap */
-/* The tiles take the pane's full height, which the other tabs set, so the sheet never changes size */
-.photo-slots {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.photo-slot {
-  position: relative;
-  min-height: 86px;
-  border-radius: 14px;
-  background: var(--surface-2);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--text-dim);
-  transition: transform 150ms ease;
-}
-
-.photo-slot.is-pressed {
-  transform: scale(0.96);
-  transition: none;
-}
-
-.photo-glyph {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.photo-tick {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: #000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.photo-slot.is-new .photo-tick {
-  animation: photo-tick-in 360ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
 @keyframes photo-tick-in {
   from { opacity: 0; transform: scale(0.5); }
   to { opacity: 1; transform: scale(1); }
-}
-
-.photo-slot-label {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--text);
-}
-
-.photo-slot-sub {
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--text-muted);
-}
-
-.photo-slot-sub[hidden] {
-  display: none;
 }
 
 /* Off screen but still clickable from script; display: none can stop iOS opening the picker */
@@ -6867,7 +6369,7 @@ label.panel-amount::before {
   font-weight: 600;
 }
 
-/* One line every 10 px, a longer one every 50, as on the weight dial */
+/* One line every 10 px, a longer one every 50 */
 .food-slide-ticks {
   position: absolute;
   top: 0;
@@ -7067,23 +6569,6 @@ label.panel-amount::before {
 }
 
 .label-line.is-over {
-  color: var(--over);
-}
-
-.cal-foods-line {
-  margin: 4px 0 0;
-  text-align: center;
-  font-size: calc(13px * var(--type));
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Its space stays, so nothing moves while a number is typed */
-.cal-foods-line.is-same {
-  visibility: hidden;
-}
-
-.cal-foods-line.is-over {
   color: var(--over);
 }
 
