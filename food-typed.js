@@ -7,7 +7,12 @@ const SPOONS = { tbsp: 15, tablespoon: 15, tablespoons: 15, tsp: 5, teaspoon: 5,
 const COUNTS = ['slice', 'cup', 'piece', 'packet', 'pack', 'bowl', 'glass', 'scoop', 'bar'];
 const NUMBER = /^(\d+(?:\.\d+)?|\.\d+)([a-z]*)$/;
 const NUMBER_WORDS = { half: 0.5, quarter: 0.25, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
-const FRACTIONS = { '½': '0.5', '¼': '0.25', '¾': '0.75' };
+const FRACTIONS = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3 };
+const WHOLE = `\\d+|${Object.keys(NUMBER_WORDS).filter((word) => NUMBER_WORDS[word] >= 1).join('|')}`;
+// "1 1/2", "1-1/2", "1 ½", "1 and 1/2"
+const MIXED = new RegExp(`(?<![\\p{L}\\d.,/])(${WHOLE})(?:\\s+(?:(?:and|&)\\s+)?|-)(?:(\\d)/([1-9])(?![\\d/])|([½¼¾⅓⅔]))`, 'gu');
+// "one and a half", "2 and quarter"
+const AND_HALF = new RegExp(`(?<![\\p{L}\\d.,/])(${WHOLE})\\s+(?:and|&)\\s+(?:an?\\s+|one\\s+)?(half|quarter)(?!\\p{L})`, 'gu');
 
 // "1,000" is a thousand and "2,5" is two and a half, whichever way the phone's keyboard writes it. Commas
 // between other things, as in "2 eggs, 3 bread", stay.
@@ -16,6 +21,14 @@ export function plainNumbers(text) {
     if (/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(number)) return number.replaceAll(',', '');
     return /^\d+,\d+$/.test(number) ? number.replace(',', '.') : number;
   });
+}
+
+// A whole number and a part said after it are one amount: "1 1/2" and "one and a half" are "1.5"
+function mixedNumbers(text) {
+  const sum = (whole, part) => String(Math.round(((NUMBER_WORDS[whole] ?? Number(whole)) + part) * 10000) / 10000);
+  return text
+    .replace(MIXED, (_, whole, over, under, sign) => sum(whole, sign ? FRACTIONS[sign] : over / under))
+    .replace(AND_HALF, (_, whole, part) => sum(whole, NUMBER_WORDS[part]));
 }
 
 const singular = (word) => (/(ss|x|ch|sh)es$/.test(word) ? word.slice(0, -2) : word.replace(/(?<!s)s$/, ''));
@@ -37,7 +50,7 @@ export function plainCalories(line) {
 // The foods in the line, each { amount, unit, text, raw }, raw being the words it was typed with, or an empty list if it isn't such a line. A
 // number with no food after it yet is left out: it is still being typed.
 export function parseTyped(line) {
-  const tokens = plainNumbers(line).toLowerCase().split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
+  const tokens = mixedNumbers(plainNumbers(line).toLowerCase()).split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
   // "half a cup of rice": the article after a number says nothing more
   for (let n = tokens.length - 2; n > 0; n -= 1) if (/^an?$/.test(tokens[n]) && Object.hasOwn(NUMBER_WORDS, tokens[n - 1])) tokens.splice(n, 1);
   const numbers = tokens.map((typed) => {
@@ -45,7 +58,7 @@ export function parseTyped(line) {
     const fraction = typed.match(/^(\d)\/(\d)$/);
     if (fraction && fraction[2] !== '0') return { amount: fraction[1] / fraction[2], unit: null };
     // "½" and "1½"
-    const token = typed.replace(/^(\d*)([½¼¾])/, (_, whole, part) => String(Number(whole) + Number(FRACTIONS[part])));
+    const token = typed.replace(/^(\d*)([½¼¾⅓⅔])/, (_, whole, part) => String(Number(whole) + FRACTIONS[part]));
     const m = token.match(NUMBER);
     const unit = m && m[2] ? readUnit(m[2]) : null;
     return m && (!m[2] || unit) ? { amount: Number(m[1]), unit } : null;
