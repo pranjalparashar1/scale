@@ -6,7 +6,7 @@
 // import each other.
 import { sayInRow } from './goal-words.js';
 import { mountSaveButton } from './save-button.js';
-import { DIAL_GLIDE_MS, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseLogInput, upsertEntry } from './scale-core.js';
+import { DIAL_GLIDE_MS, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseDateKey, parseLogInput, upsertEntry } from './scale-core.js';
 
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
@@ -22,6 +22,16 @@ export const STEPS_BY = {
   min: 0,
   max: STEPS_MAX,
 };
+// When a new number is far enough from the usual for the save button to ask about it first
+export const UNUSUAL = {
+  kg: 3, // from the nearest weigh-in, and more for each day between the two, up to kgMost
+  kgPerDay: 0.1,
+  kgMost: 8,
+  steps: 30000, // fewer are never asked about, and more only over this many times a usual day
+  timesUsual: 3,
+  usualDays: 28, // the usual day is the middle one of these, so that one wrong number doesn't move it
+};
+const SURE_AFTER_MS = 600; // a second press sooner than this is a double tap and no answer
 const SAID_MS = 4000; // how long the top says why a typed number wasn't kept
 // As the save button is pressed, the rows are ticked off one after another
 const TICK_WAIT_MS = 120;
@@ -85,6 +95,28 @@ export function changedKinds(entry, entryAtOpen, values, opened) {
 export function patchBetween(entryAtOpen, entry) {
   const fields = ['weightKg', 'sleepHours', 'sleepBed', 'sleepWake', 'steps'];
   return Object.fromEntries(fields.filter((field) => entry?.[field] !== entryAtOpen?.[field]).map((field) => [field, entry?.[field] ?? null]));
+}
+
+// The numbers a day has newly got that look mistyped: [{ kind, value }]
+export function findUnusual(entries, dateKey, entryAtOpen) {
+  const { weightKg, steps } = entries[dateKey] ?? {};
+  const isNew = (field, value) => typeof value === 'number' && value !== entryAtOpen?.[field];
+  const daysTo = (key) => Math.round(Math.abs(parseDateKey(key) - parseDateKey(dateKey)) / 864e5);
+  const others = (field) => Object.keys(entries).filter((key) => key !== dateKey && typeof entries[key][field] === 'number').sort();
+  const found = [];
+
+  if (isNew('weightKg', weightKg)) {
+    const keys = others('weightKg');
+    const nearest = keys.findLast((key) => key < dateKey) ?? keys[0];
+    const allowed = nearest && Math.min(UNUSUAL.kgMost, UNUSUAL.kg + UNUSUAL.kgPerDay * (daysTo(nearest) - 1));
+    if (nearest && Math.abs(weightKg - entries[nearest].weightKg) > allowed + 1e-9) found.push({ kind: 'weight', value: weightKg });
+  }
+  if (isNew('steps', steps)) {
+    const recent = others('steps').filter((key) => key < dateKey && daysTo(key) <= UNUSUAL.usualDays).map((key) => entries[key].steps).sort((a, b) => a - b);
+    const usual = recent[Math.floor(recent.length / 2)] ?? 0;
+    if (steps > Math.max(UNUSUAL.steps, UNUSUAL.timesUsual * usual)) found.push({ kind: 'steps', value: steps });
+  }
+  return found;
 }
 
 /* The ruler, drawn on a canvas under a yellow needle. on.changed(value) is called as another line comes
@@ -246,6 +278,7 @@ export function mountDayMenu(menu, page, corner, app) {
   let savingTimer = 0; // runs while the rows are ticked off, and then closes the menu
   let ticksTimer = 0; // takes the ticks off once the menu has faded
   let night = {}; // the times set for a night that isn't in yet, { bed } or { wake }: it goes in once it has both
+  let asked = { about: '', at: 0 }; // the unusual numbers the save button has asked about, and when
   let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
 
   const say = {
@@ -621,7 +654,31 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   function renderSave() {
-    if (day && opened) saveBtn.render(changed().length > 0 || timeLeft(night) !== null);
+    if (!day || !opened) return;
+    saveBtn.render(changed().length > 0 || timeLeft(night) !== null);
+    renderQuestion();
+  }
+
+  /* The question is about the very numbers in the menu, so changing one takes it away. It is away too while a
+     number is being set */
+  const nameAll = (list) => list.map(({ kind, value }) => `${kind} ${value}`).join();
+  const isBeingSet = () => typing !== null || live !== null || isSetting;
+
+  function renderQuestion() {
+    const list = asked.about && !isBeingSet() ? findUnusual(entries, day, entryAtOpen) : [];
+    const isAsking = list.length > 0 && nameAll(list) === asked.about;
+    for (const row of rows) row.classList.toggle('is-asked', isAsking && list.some(({ kind }) => kind === row.dataset.kind));
+    saveBtn.ask(isAsking ? (list.length > 1 ? 'Save both?' : `Save ${say[list[0].kind]()}?`) : '');
+  }
+
+  // Whether the button has to ask about a number, or still waits for the answer. Pressed again, it saves
+  function mustAsk() {
+    const about = nameAll(findUnusual(entries, day, entryAtOpen));
+    if (!about) return false;
+    if (about === asked.about) return performance.now() - asked.at < SURE_AFTER_MS;
+    asked = { about, at: performance.now() };
+    renderSave();
+    return true;
   }
 
   // What is in the menu now becomes what Undo goes back to
@@ -701,8 +758,8 @@ export function mountDayMenu(menu, page, corner, app) {
   menu.querySelector('.day-menu-cross').addEventListener('click', close);
 
   /* The button in the corner, the one thing that stores. It takes what is still being typed or slid too,
-     ticks off each row that changed and closes the menu. With nothing changed it only closes. Returns
-     whether it saved. */
+     ticks off each row that changed and closes the menu. A number that looks mistyped it asks about first, and
+     saves when pressed again. With nothing changed it only closes. Returns whether it saved. */
   function saveAll() {
     if (!day || savingTimer) return false;
     const isRefused = typing?.isRefused;
@@ -725,6 +782,7 @@ export function mountDayMenu(menu, page, corner, app) {
       close();
       return false;
     }
+    if (!isRefused && mustAsk()) return false;
     // The menu says what can be typed, or the page that the phone is full; a tick must never be wrong
     if (!isRefused) saved = app.save(day, patchBetween(entryAtOpen, entries[day]));
     if (!saved) {
@@ -732,6 +790,8 @@ export function mountDayMenu(menu, page, corner, app) {
       return false;
     }
     undo = null;
+    asked = { about: '', at: 0 };
+    renderQuestion();
     sayAtTop('Saved');
     renderTitle();
     menu.classList.add('is-saving');
@@ -994,6 +1054,7 @@ export function mountDayMenu(menu, page, corner, app) {
     opened = null; // until the rows are filled
     saved = null;
     undo = null;
+    asked = { about: '', at: 0 };
     night = {};
     entries = app.entries();
     entryAtOpen = entries[day];
@@ -1048,6 +1109,7 @@ export function mountDayMenu(menu, page, corner, app) {
     touch = null;
     live = null;
     renderLive();
+    for (const row of rows) row.classList.remove('is-asked');
     day = null;
     menu.classList.remove('is-open');
     menu.inert = true;

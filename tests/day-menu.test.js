@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD, RULERS, STEPS_BY, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay, timeLeft } from '../day-menu.js';
+import { HOLD, RULERS, STEPS_BY, changedKinds, findUnusual, isLogged, lineAt, patchBetween, patchFor, readDay, timeLeft } from '../day-menu.js';
 import { detentRaw, detentValue, dialGain, holdTier, stepValue } from '../scale-core.js';
 
 const targets = { sleepTarget: 8 };
@@ -114,4 +114,24 @@ test('1.235.1: a night with one time set still needs the other, and midnight cou
   assert.equal(timeLeft({ bed: 0 }), 'wake');
   assert.equal(timeLeft({ wake: 390 }), 'bed');
   assert.equal(timeLeft({ bed: 1400, wake: 390 }), null);
+});
+
+test('1.237.0: a slipped digit in a weight or the steps is found, a usual number and an old one are not', () => {
+  const kinds = (day, before, key = '2026-01-31') => findUnusual({ ...past, [key]: day }, key, before).map(({ kind }) => kind);
+  const past = Object.fromEntries([7000, 8200, 9100, 8000, 150000].map((steps, n) => [`2026-01-2${n + 5}`, { steps }]));
+  past['2026-01-30'] = { weightKg: 71.6 };
+  assert.deepEqual(kinds({ weightKg: 171.4 }), ['weight']);
+  assert.deepEqual(kinds({ weightKg: 71.4 }), []);
+  assert.deepEqual(kinds({ weightKg: 74.6 }), []); // 3 kg exactly
+  assert.deepEqual(kinds({ weightKg: 74.61 }), ['weight']);
+  assert.deepEqual(kinds({ weightKg: 171.4 }, { weightKg: 171.4 }), []); // stored before
+  assert.deepEqual(kinds({ steps: 74930 }), ['steps']); // also with one wrong day among the last
+  assert.deepEqual(kinds({ steps: 29000 }), []);
+  assert.deepEqual(kinds({ weightKg: 17.4 + 20, steps: 74930 }), ['weight', 'steps']);
+  // After a break more is allowed, up to 8 kg, and a day before all others goes by the first weigh-in
+  assert.deepEqual(kinds({ weightKg: 66 }, undefined, '2026-02-28'), []);
+  assert.deepEqual(kinds({ weightKg: 63.5 }, undefined, '2027-01-30'), ['weight']);
+  assert.deepEqual(kinds({ weightKg: 171.4 }, undefined, '2026-01-29'), ['weight']);
+  // Nothing to go by
+  assert.deepEqual(findUnusual({ '2026-01-31': { weightKg: 171.4 } }, '2026-01-31'), []);
 });

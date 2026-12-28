@@ -1,5 +1,6 @@
 // The button in the corner of the calendar page while a day's menu is open: its plus has turned into a
-// tick, grey until something was changed and then yellow, and away while the iPhone's keyboard is up. day-menu.js says what it shows and does the saving.
+// tick, grey until something was changed and then yellow, and away while the iPhone's keyboard is up. It widens to
+// ask about a number that looks mistyped. day-menu.js says what it shows and does the saving.
 
 const TURN_MS = 380;
 const FADE_MS = 200; // as .plus-today in styles.css
@@ -18,6 +19,7 @@ export function strokeAt([plus, tick], at) {
 /* root: the #plus-today element */
 export function mountSaveButton(root, { reduceMotion }) {
   const button = root.querySelector('button');
+  const words = root.querySelector('.save-ask');
   const paths = [...root.querySelectorAll('path')];
   let at = 0;
   let to = 0;
@@ -53,7 +55,7 @@ export function mountSaveButton(root, { reduceMotion }) {
     clearTimeout(fadeTimer);
     fadeTimer = 0;
     cancelAnimationFrame(frame);
-    root.classList.remove('is-ready');
+    root.classList.remove('is-ready', 'is-asking');
     to = 0;
     draw(0);
   }
@@ -69,6 +71,12 @@ export function mountSaveButton(root, { reduceMotion }) {
       root.classList.toggle('is-ready', isReady);
       button.setAttribute('aria-label', isReady ? 'Save' : 'Close');
     },
+    // question: "Save 171.40 kg?", or nothing for the tick alone. Called after render
+    ask(question) {
+      if (question) words.textContent = question; // the last one stays in it, out of sight
+      root.classList.toggle('is-asking', question !== '');
+      if (question) button.setAttribute('aria-label', question);
+    },
     // Not there while the iPhone's keyboard is up, which has a tick of its own
     setAway(isAway) {
       root.classList.toggle('is-away', isAway);
@@ -83,7 +91,7 @@ export function mountSaveButton(root, { reduceMotion }) {
     },
     // A plus again, if today still lacks something. Otherwise it fades away as it is
     close() {
-      root.classList.remove('is-open', 'is-away');
+      root.classList.remove('is-open', 'is-away', 'is-asking');
       button.setAttribute('aria-label', 'Log today');
       if (!root.classList.contains('is-due')) {
         fadeTimer = setTimeout(reset, FADE_MS);
