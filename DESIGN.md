@@ -28,7 +28,7 @@ Components use the custom properties on `:root` in `styles.css`:
 - `--accent`, `--accent-text`
 - `--sun` (`#ffc233`, v1.169.1): the sun beside a waking time, and nothing else. Warmer than `--accent`, which means a control or the value being changed; the moon stays `--sleep`.
 - `--steps`, and `--steps-1` to `--steps-5` for a day's steps on the calendar
-- `--ok`, `--over`, `--sleep`, and `--ok-dark`, `--over-dark`, `--over-mid` for calorie days off the target
+- `--ok`, `--over`, `--sleep`, and `--ok-dark`, `--over-dark`, `--over-mid` for calorie days off the target; `--over-mid` is also the ground of Delete under white (v1.235.10, 6.2 to 1; `--over` gives 3.55)
 
 ### Layouts
 - **Side margin** (v1.170.0, the owner's choice): text and buttons start 16 px from both sides of the screen on every page and sheet. Only a carried food's tile and the dial reach further.
