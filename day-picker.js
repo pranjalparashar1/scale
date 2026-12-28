@@ -1,7 +1,7 @@
 // The small calendar that opens from a day's name: one month in the colours of the calendar page, and a tap on a
 // day chooses it. A tap on the month's name shows the year, as on the calendar page. It is a menu like the others (.drop in styles.css), so attachDropdown opens and closes it.
 import { buildCalendarMonth, formatCalories, formatShortDate } from './scale-core.js';
-import { createYearZoom, fillYear } from './year-grid.js';
+import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const SLIDE = { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
@@ -157,6 +157,7 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
     title.setAttribute('aria-label', `${yearShown}, back to ${buildCalendarMonth({}, year, month, today).title}`);
     before.setAttribute('aria-label', 'Previous year');
     after.setAttribute('aria-label', 'Next year');
+    before.disabled = yearShown <= firstYear(app.persisted.entries, year);
     after.disabled = yearShown >= Number(last().slice(0, 4));
   }
 
@@ -172,6 +173,7 @@ export function attachDayPicker(root, { app, shown, onPick, last = app.todayKey 
     title.setAttribute('aria-label', `${name}, show the whole year`);
     before.setAttribute('aria-label', 'Previous month');
     after.setAttribute('aria-label', 'Next month');
+    before.disabled = false;
     after.disabled = days.at(-1).dateKey >= last();
     grid.replaceChildren(...days.map(buildDay));
     grid.firstElementChild.style.gridColumnStart = cells.indexOf(days[0]) + 1;
