@@ -512,8 +512,8 @@ export function mountLapse(app) {
     setView(next);
     ui.sheet.style.transition = '';
     ui.backdrop.style.transition = '';
-    ui.sheet.inert = false;
     ui.sheet.setAttribute('aria-hidden', 'false');
+    app.reachTopLayer();
     ui.backdrop.classList.add('is-open');
     ui.sheet.classList.add('is-open');
     if (view === 'lapse') playSoon(900);
@@ -540,7 +540,7 @@ export function mountLapse(app) {
     app.swallowClicks();
     ui.sheet.classList.remove('is-open');
     ui.sheet.setAttribute('aria-hidden', 'true');
-    ui.sheet.inert = true;
+    app.reachTopLayer();
     ui.backdrop.classList.remove('is-open');
     setTimeout(() => {
       if (!isOpen) dropFrames();

@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.16';
+const APP_VERSION = '1.235.17';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1305,6 +1305,14 @@ function clearFlingTiming() {
 const sheetEls = { log: els.logSheet, settings: els.settingsSheet, food: $('food-sheet') };
 // What moves when a sheet opens or closes: the sheet itself, or the scroller Settings sits in
 const sheetMover = (which) => (which === 'settings' ? els.settingsScroller : sheetEls[which]);
+/* The page and the sheets, each lying over the ones before it. Only the open one on top can be reached; the rest
+   are inert, so that VoiceOver and the keyboard can't get behind a sheet. Called after a sheet's aria-hidden has changed */
+const layers = [document.querySelector('.app-shell'), ...document.querySelectorAll('[aria-modal]')];
+function reachTopLayer() {
+  const top = layers.findLast((layer) => layer.getAttribute('aria-hidden') === 'false') ?? layers[0];
+  for (const layer of layers) layer.inert = layer !== top;
+}
+
 let settingsTouched = false; // the finger has moved Settings since it opened
 
 function openSheet(which) {
@@ -1317,7 +1325,6 @@ function openSheet(which) {
     clearSheetDragInline(otherEl);
     sheetMover(other).classList.remove('is-open');
     otherEl.setAttribute('aria-hidden', 'true');
-    otherEl.inert = true;
   }
 
   releaseDimFromScroll();
@@ -1335,8 +1342,8 @@ function openSheet(which) {
   }
 
   clearSheetDragInline(sheetEl);
-  sheetEl.inert = false;
   sheetEl.setAttribute('aria-hidden', 'false');
+  reachTopLayer();
   els.backdrop.setAttribute('aria-hidden', 'false');
   els.backdrop.classList.toggle('is-light', which === 'food');
   els.backdrop.classList.add('is-open');
@@ -1379,9 +1386,9 @@ function closeSheets() {
     clearSheetDragInline(sheetEl);
     sheetMover(which).classList.remove('is-open');
     sheetEl.setAttribute('aria-hidden', 'true');
-    sheetEl.inert = true;
     if (sheetEl.contains(document.activeElement)) document.activeElement.blur();
   }
+  reachTopLayer();
   if (activeSheet === 'food') food.closed();
   activeSheet = null;
   food?.stopPicking();
@@ -2143,8 +2150,8 @@ async function openPhotoViewer(kind, dateKey, tile) {
   await showViewerRecord(record);
   if (viewerKey !== key) return;
 
-  els.photoViewer.inert = false;
   els.photoViewer.setAttribute('aria-hidden', 'false');
+  reachTopLayer();
   els.photoViewer.classList.add('is-open');
   const quick = reduceMotion();
   const from = tileTransform();
@@ -2202,7 +2209,7 @@ function closePhotoViewer(from = null) {
     if (viewerKind) return;
     els.photoViewer.classList.remove('is-open');
     els.photoViewer.setAttribute('aria-hidden', 'true');
-    els.photoViewer.inert = true;
+    reachTopLayer();
     holdViewerAnimations();
     els.photoViewerImg.style.transform = '';
     els.photoViewerImg.style.opacity = '';
@@ -4174,6 +4181,7 @@ food = mountFood({
   typeOver,
   clearPress: clearActivePress,
   syncKeyboard: syncKeyboardLift,
+  reachTopLayer,
   swallowClicks: (ms = 280) => { swallowClicksUntil = performance.now() + ms; },
   // A sheet of its own has closed: the time the day in view has left starts again, and a waiting update may load
   settle: () => {
@@ -4224,6 +4232,7 @@ function offerOldPhoto(kind, key, before) {
 
 /* The photo card: a new photo taken in an outline, and all of them as a time-lapse (lapse.js) */
 const lapse = mountLapse({
+  reachTopLayer,
   todayKey: () => todayKey,
   entries: getActiveEntries,
   photoKeys: () => photoIndex,
