@@ -173,7 +173,7 @@
               <div class="cal-weekdays" aria-hidden="true" data-part="Calendar Weekday Row">
                 <span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span>
               </div>
-              <div id="calendar-grid" class="calendar-grid" role="grid" aria-label="Monthly calorie ledger" data-part="Calorie Calendar Grid"></div>
+              <div id="calendar-grid" class="calendar-grid" role="group" aria-label="Monthly calorie ledger" data-part="Calorie Calendar Grid"></div>
               <input id="cal-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
             </div>
             <button id="day-open-btn" class="spoken-btn" type="button" tabindex="-1" hidden data-part="Spoken Day Button"></button>
@@ -287,6 +287,7 @@
           </div>
         </div>
         <section class="page number-page" id="number-page" aria-label="Today" data-part="Number Page">
+          <h1 id="number-heading" class="spoken-heading">Today</h1>
           <button class="spoken-btn" type="button" data-to="calendar" data-part="Spoken Page Button">Calendar and graph</button>
           <button class="spoken-btn" type="button" data-to="list" data-part="Spoken Page Button">Foods</button>
         </section>
@@ -936,7 +937,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.235.15</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.235.16</button>
       </div>
     </section>
     </div>

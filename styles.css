@@ -620,8 +620,10 @@ html[data-kbd] :focus-visible {
 }
 
 /* Read by VoiceOver, never seen */
-.spoken-btn {
+.spoken-btn,
+.spoken-heading {
   position: absolute;
+  margin: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
