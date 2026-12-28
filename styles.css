@@ -4689,7 +4689,7 @@ p.align-more {
 
 .food-none {
   margin: 0;
-  padding: 14px 4px;
+  padding: 14px 8px;
   font-size: calc(16px * var(--type));
   line-height: 1.4;
   color: var(--text-dim);
@@ -5729,7 +5729,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 
 .food-empty {
   margin: 0;
-  padding: 12px 0;
+  padding: 12px 4px;
   font-size: calc(15px * var(--type));
   color: var(--text-muted);
 }
