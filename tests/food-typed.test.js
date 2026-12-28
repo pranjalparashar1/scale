@@ -57,6 +57,19 @@ test('numbers may be words or fractions', () => {
   assert.deepEqual(parseTyped('1/0 banana'), []);
 });
 
+test('a whole number and a part of one are one amount', () => {
+  for (const line of ['1 1/2 roti', '1-1/2 roti', '1 ½ roti', '1 and 1/2 roti', 'one and a half roti', '1 and half roti', 'One & a half roti', 'roti 1 1/2']) assert.equal(read(line), 'roti 1.5', line);
+  assert.equal(read('2 1/2 eggs'), 'egg 2.5');
+  assert.equal(read('1 1/2 cups rice'), 'rice 90');
+  assert.equal(read('two and a quarter banana'), 'banana 2.25');
+  assert.equal(read('1⅓ banana'), 'banana 1.33');
+  assert.equal(read('3 eggs 1 1/2 roti 28 oil'), 'egg 3, roti 1.5, oil 28');
+  assert.equal(read('1 1/2 kg potato'), 'potato 1500');
+  // Two foods stay two foods
+  assert.equal(read('2 eggs and half banana'), 'egg 2, banana 0.5');
+  assert.equal(read('1 1/2 roti and 1/2 banana'), 'roti 1.5, banana 0.5');
+});
+
 test('one, two or three of a weighed food means portions, unless it is used by the gram', () => {
   assert.equal(read('1 mango'), 'mango 150');
   assert.equal(read('2 burger'), 'burger 290');
