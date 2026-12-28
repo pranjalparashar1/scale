@@ -636,8 +636,9 @@ html[data-kbd] :focus-visible {
   padding-bottom: calc(var(--plus-bottom) + 66px - var(--week));
 }
 
-/* The plus that logs today, until its weight and sleep are in: in the corner, just where the plus of the
-   foods stands on the next page */
+/* "Log today", until its weight and sleep are in: in the corner, with its plus just where the plus of the foods
+   stands on the next page. While a day's menu is open it is only the round tick, and while a message stands beside
+   it, which it would lie under, only the round plus */
 .plus-today {
   position: absolute;
   right: calc(max(8px, env(safe-area-inset-right)) + 8px);
@@ -648,6 +649,90 @@ html[data-kbd] :focus-visible {
   visibility: hidden;
   opacity: 0;
   transition: opacity 200ms ease, visibility 0s linear 200ms;
+}
+
+/* The grey under the words slides to the right behind the round end, so that only transforms move */
+.log-pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  height: 100%;
+  border-radius: 30px;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s linear 320ms;
+}
+
+.log-pill i {
+  position: absolute;
+  inset: 0;
+  border-radius: 30px;
+  background: var(--plus);
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.log-pill b {
+  position: relative;
+  display: block;
+  padding: 0 55px 0 24px;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 60px;
+  white-space: nowrap;
+  transition: opacity 200ms ease 120ms;
+}
+
+.plus-today.is-due {
+  width: max-content;
+}
+
+.plus-today.is-due .log-pill {
+  position: relative;
+  visibility: inherit;
+  transition: transform 150ms ease;
+}
+
+.plus-today.is-due:not(.is-open):has(.is-pressed) .log-pill {
+  transform: scale(0.96);
+  transition: none;
+}
+
+.plus-today.is-due .add-food-btn {
+  position: absolute;
+  inset: 0;
+  justify-content: end;
+  width: 100%;
+  padding-right: 15px;
+  background: none;
+}
+
+.plus-today.is-open,
+body:has(.toast.is-low:not([hidden])) .plus-today {
+  width: 60px;
+}
+
+.plus-today.is-open .log-pill,
+body:has(.toast.is-low:not([hidden])) .plus-today .log-pill {
+  position: absolute;
+  visibility: hidden;
+  transition: visibility 0s linear 320ms;
+}
+
+.plus-today.is-open .log-pill i,
+body:has(.toast.is-low:not([hidden])) .plus-today .log-pill i {
+  transform: translateX(calc(100% - 60px));
+}
+
+.plus-today.is-due.is-open .add-food-btn,
+body:has(.toast.is-low:not([hidden])) .plus-today.is-due:not(.is-open) .add-food-btn {
+  background: var(--plus);
+}
+
+.plus-today.is-open .log-pill b,
+body:has(.toast.is-low:not([hidden])) .plus-today .log-pill b {
+  opacity: 0;
+  transition: opacity 100ms ease;
 }
 
 .plus-today .add-food-btn {
@@ -666,7 +751,13 @@ html[data-kbd] :focus-visible {
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
 }
 
-.plus-today.is-ready .add-food-btn {
+/* Its shadow would show on the grey that still draws together behind it */
+.plus-today.is-due.is-open .add-food-btn {
+  transition: transform 150ms ease, background 180ms ease, color 180ms ease, box-shadow 160ms ease 320ms;
+}
+
+.plus-today.is-open.is-ready .add-food-btn,
+.plus-today.is-ready:not(.is-due) .add-food-btn {
   background: var(--accent);
   color: var(--accent-text);
 }
@@ -682,7 +773,7 @@ html[data-kbd] :focus-visible {
   width: auto;
 }
 
-.plus-today.is-asking .add-food-btn {
+.plus-today.is-open.is-asking .add-food-btn {
   position: relative;
   z-index: 0;
   display: flex;
@@ -1210,8 +1301,7 @@ html[data-kbd] :focus-visible {
   transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
 }
 
-.drop.is-open .drop-list,
-.day-menu.is-open {
+.drop.is-open .drop-list {
   visibility: inherit;
   pointer-events: auto;
   opacity: 1;
@@ -1763,7 +1853,53 @@ html[data-kbd] :focus-visible {
   padding: 0;
 }
 
-/* The menu of a day, which is also its form (day-menu.js places it over the day and has it grow from there) */
+/* What a held day brings up first (day-pop.js): made as "Log today" is, over the day, and it grows out of it */
+.day-pop {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 18px 0 22px;
+  border-radius: 27px;
+  background: var(--plus);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.7);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 650;
+  white-space: nowrap;
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 140ms ease, transform 180ms ease, visibility 0s linear 180ms;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.day-pop svg {
+  color: var(--accent);
+}
+
+.day-pop.is-open {
+  visibility: inherit;
+  opacity: 1;
+  transform: none;
+  transition: opacity 120ms ease, transform 300ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}
+
+.day-pop.is-pressed {
+  background: #3a3a3a;
+}
+
+/* Tapped: it fades where it is, over the menu that grows from there */
+.day-pop.is-taken {
+  transform: none;
+  transition: opacity 140ms ease, visibility 0s linear 140ms;
+}
+
+/* The menu of a day, which is also its form (day-menu.js puts it over the button in the corner and has it grow) */
 .day-menu {
   position: absolute;
   z-index: 4;
@@ -1771,10 +1907,20 @@ html[data-kbd] :focus-visible {
   visibility: hidden;
   pointer-events: none;
   opacity: 0;
-  transform: scale(0.8);
+  transform: translateY(14px) scale(0.97);
+  transform-origin: 50% 100%;
   transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 200ms;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* All there at once: its grey and its rows come up by themselves */
+.day-menu.is-open {
+  visibility: inherit;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
 /* Its grey, a layer of its own so that it can grow without its rows */

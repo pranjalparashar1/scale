@@ -64,6 +64,7 @@ const requiredAssets = [
   'day-picker.js',
   'year-grid.js',
   'day-menu.js',
+  'day-pop.js',
   'save-button.js',
   'goal-words.js',
   'constellation.js',

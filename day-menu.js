@@ -11,7 +11,8 @@ import { DIAL_GLIDE_MS, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain
 const LINE_PX = 8; // between two lines of the ruler
 export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
 const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
-const GAP = 10; // px between the day and its menu
+const GAP = 10; // px between the menu and the save button
+const GROW_MS = 440; // the menu out of what was tapped
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 export const KEYBOARD_BAR = 60; // px iOS draws over the page on top of the keyboard, whose height it doesn't report
 // What the minus and plus of the steps go by. A tap is one step, and a day has thousands: held, they speed up
@@ -265,7 +266,6 @@ export function mountDayMenu(menu, page, corner, app) {
   let hasMoved = false; // whether the slide brought another value
   let openKind = null; // the row that is open
   let isRaised = false; // the menu stands higher than its place, for the keyboard
-  let spot = null; // where the day is on the page: { x, y, reach, isAbove, top }
   let isSetting = false; // the ruler of an open row is under a finger, or glides after one
   let isSet = false; // and has brought another value
   let isStanding = false; // the weight's row was opened, so the number in it counts as set though it is still last time's
@@ -1003,20 +1003,32 @@ export function mountDayMenu(menu, page, corner, app) {
     });
   }
 
-  // Stays on the side of the day it opened on. With a row open there may be no room for that, and the
-  // menu lies over the day; it keeps the place over it for the number of a row being slid, if it had that
+  // Where the menu ends beside the save button, which may just be wide to ask something, on a page that lies on its
+  // side and has the room
+  const endBeside = () => corner.offsetLeft + corner.offsetWidth - 60 - GAP;
+  const isBeside = () => page.clientWidth > page.clientHeight && endBeside() - menu.offsetWidth >= 16;
+
+  // One place for every day: it ends over the save button or, on its side, stands beside it. A row that opens
+  // makes it reach further up
   function place() {
-    const h = menu.offsetHeight;
-    const lowest = page.clientHeight - h - GAP;
-    const free = spot.y - spot.reach - h;
-    const least = spot.top === null ? 0 : Math.max(0, Math.min(-reading.offsetTop, spot.top, lowest));
-    // Under its day it ends over the save button, unless it stands beside it
-    const under = menu.offsetLeft + menu.offsetWidth > corner.offsetLeft ? corner.offsetTop - h - GAP : lowest;
-    const top = Math.round(spot.isAbove ? Math.max(least, free) : Math.max(0, Math.min(under, spot.y + spot.reach)));
-    spot.top ??= top;
+    const foot = isBeside() ? page.clientHeight : corner.offsetTop;
+    const top = Math.max(0, foot - GAP - menu.offsetHeight);
     const raised = hasKeyboard ? topOverKeyboard() : Infinity;
     isRaised = raised < top;
     menu.style.top = `${Math.min(top, raised)}px`;
+  }
+
+  // Its grey grows out of what was tapped, and then the rows come up in it. box: where that is on the screen
+  function growFrom(box) {
+    if (app.reduceMotion()) return;
+    const to = menu.getBoundingClientRect();
+    const shift = [(box.left + box.right - to.left - to.right) / 2, box.top - to.top].map((px) => `${px}px`);
+    ground.animate([{ transform: `translate(${shift}) scale(${box.width / to.width}, ${box.height / to.height})` }, { transform: 'none' }], { duration: GROW_MS, easing: EASE, id: 'rearrange' });
+    ground.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, id: 'rearrange' }); // so small its corners are square
+    const parts = [...menu.children].filter((el) => el !== ground && el !== reading && el.offsetHeight > 0);
+    parts.forEach((el, n) => {
+      el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 130 + n * 28, easing: 'ease-out', fill: 'backwards', id: 'rearrange' });
+    });
   }
 
   // Where on the page the bar over the keyboard starts, or Infinity without a keyboard on the screen.
@@ -1045,8 +1057,9 @@ export function mountDayMenu(menu, page, corner, app) {
     if (hasKeyboard) rearrange(() => {});
   }
 
-  // draft: what was set before the menu closed without the button, to go on from: { patch, night }
-  function open(tile, draft = null) {
+  // draft: what was set before the menu closed without the button, to go on from: { patch, night }.
+  // box: where on the screen it grows from
+  function open(tile, draft = null, box = tile.getBoundingClientRect()) {
     close();
     clearTicks();
     cell = tile;
@@ -1067,26 +1080,13 @@ export function mountDayMenu(menu, page, corner, app) {
       night = draft.night;
       render();
     }
-    // Measured from the layout, not the tile's box, which the press has made smaller. Above the day, where
-    // the hand doesn't cover it, unless there is no room; and never past the edge of the graph and calendar
-    const [pageBox, box] = [page.getBoundingClientRect(), tile.getBoundingClientRect()];
-    const x = (box.left + box.right) / 2 - pageBox.left;
-    const y = (box.top + box.bottom) / 2 - pageBox.top;
-    const w = menu.offsetWidth;
-    // Its sides stand where the days' do, 2 px inside the page's own edge
-    const { paddingLeft, paddingRight } = getComputedStyle(page);
-    const first = parseFloat(paddingLeft) + 2;
-    const beside = pageBox.width > pageBox.height ? corner.offsetLeft - GAP - w : 0; // clear of the save button on its side
-    const left = Math.max(first, Math.min(beside >= first ? beside : pageBox.width - parseFloat(paddingRight) - 2 - w, x - w / 2));
-    const reach = tile.offsetHeight / 2 + GAP;
-    spot = { y, reach, isAbove: y - reach - menu.offsetHeight >= 0, top: null };
-    menu.style.left = `${Math.round(left)}px`;
+    saveBtn.open(); // round again, and the menu is placed by it
+    menu.style.left = `${Math.round(isBeside() ? endBeside() - menu.offsetWidth : (page.clientWidth - menu.offsetWidth) / 2)}px`;
     place();
-    menu.style.transformOrigin = `${Math.round(x - left)}px ${spot.isAbove ? '100%' : '0'}`;
     menu.setAttribute('aria-label', `Log for ${formatRelativeDay(day, app.todayKey())}`);
     menu.inert = false;
     menu.classList.add('is-open');
-    saveBtn.open();
+    growFrom(box);
     renderSave();
     app.setMenuOpen(menu, close);
     tile.classList.add('is-lifted');

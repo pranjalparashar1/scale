@@ -1,5 +1,5 @@
-// The button in the corner of the calendar page while a day's menu is open: its plus has turned into a
-// tick, grey until something was changed and then yellow, and away while the iPhone's keyboard is up. It widens to
+// The button in the corner of the calendar page while a day's menu is open: "Log today" has drawn together into
+// its plus (styles.css), which has turned into a tick, grey until something was changed and then yellow, and away while the iPhone's keyboard is up. It widens to
 // ask about a number that looks mistyped. day-menu.js says what it shows and does the saving.
 
 const TURN_MS = 380;
