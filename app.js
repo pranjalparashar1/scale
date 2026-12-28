@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.8';
+const APP_VERSION = '1.235.9';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -248,7 +248,7 @@ function showToast(message, { duration = 2600, onClick = null, action = '', isLo
   toastAction = onClick;
   const text = document.createElement('span');
   text.className = 'toast-text';
-  text.textContent = message;
+  text.textContent = onClick && action ? message.replace(/\.$/, '') : message;
   if (onClick && action) {
     const act = document.createElement('button');
     act.type = 'button';
@@ -272,7 +272,8 @@ function showToast(message, { duration = 2600, onClick = null, action = '', isLo
 // Says what a change did, with one tap to take it back, or that it couldn't be saved. Foods are added
 // one after another, so theirs goes sooner. A new change replaces any undo still showing, also one that
 // needs none itself (no message): the older undo would take the new change back with it.
-function offerUndo(message, undo, ms = 2000, isSaved = true, isLow = false) {
+// action: "Reopen" where it brings back a form that was left, and takes nothing away.
+function offerUndo(message, undo, ms = 2000, { isSaved = true, isLow = false, action = 'Undo' } = {}) {
   if (!message && isSaved) {
     hideToast();
     return;
@@ -282,7 +283,7 @@ function offerUndo(message, undo, ms = 2000, isSaved = true, isLow = false) {
   showToast(isSaved ? message : UNSAVED_TEXT, {
     duration,
     isLow,
-    action: 'Undo',
+    action,
     onClick: () => {
       undo();
       refreshLogSheet();
@@ -1883,7 +1884,7 @@ function saveLogPatch(dateKey, patch) {
   if (!isLogShown) releaseDay();
   closeSheets();
   const { message, undo, isSaved } = saveEntry(dateKey, patch);
-  offerUndo(message, undo, 3000, isSaved);
+  offerUndo(message, undo, 3000, { isSaved });
 }
 
 // "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
@@ -1915,7 +1916,7 @@ function clearLogSheetField() {
     closeSheets();
   }
   renderAll();
-  if (hadValue) offerUndo(message, undo, 3000, isSaved);
+  if (hadValue) offerUndo(message, undo, 3000, { isSaved });
 }
 
 // Takes a value off a day and shows it. Returns what to say, and what brings it back
@@ -3000,9 +3001,9 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
     showToast(UNSAVED_TEXT, { duration: 4000 });
     return null;
   },
-  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000, true, true)),
+  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000, { isLow: true })),
   // The menu closed without its button, perhaps by mistake
-  offerBack: (dateKey, draft, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, draft, isFromCorner), 3000, true, true),
+  offerBack: (dateKey, draft, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, draft, isFromCorner), 3000, { isLow: true, action: 'Reopen' }),
   say: (message) => afterStars(() => showToast(message, { duration: 4000, isLow: true })),
   // What the open weight says over its ruler: when the last weigh-in was
   weighInLine: (dateKey) => describeWeighIn(persisted.entries, dateKey, todayKey),

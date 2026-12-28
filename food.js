@@ -240,7 +240,7 @@ export function mountFood(app) {
       setDayCalories(day, before.calories);
       save();
       glide(app.renderAll);
-    }, 2000, isSaved);
+    }, 2000, { isSaved });
   }
 
   // Rows and meal names that end up elsewhere after a change glide there from where they were.
@@ -282,7 +282,7 @@ export function mountFood(app) {
     const what = added.length === 1
       ? `${getFood(next, added[0].f).n}, ${formatAmount(getFood(next, added[0].f), added[0].a)}, added`
       : `${added.length} foods added`;
-    change(sheetDay, next, `${what}.`);
+    change(sheetDay, next, what);
     showLogged(ui.list.querySelector(`[data-id="${added.at(-1).i}"]`));
     return true;
   }
@@ -1761,7 +1761,7 @@ export function mountFood(app) {
       showTab('meals');
       renderOptions();
       openMaker(unsaved.meal, unsaved.was);
-    }, 5000), 0); // after what closes it, which clears the last message
+    }, 5000, { action: 'Reopen' }), 0); // after what closes it, which clears the last message
   }
 
   // Keeps a log in which only foods or meals of your own changed. False if there is no room for it

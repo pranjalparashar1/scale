@@ -142,7 +142,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Add To Meal Button | Under that ruler: puts the food in the meal. For a food that is in it already it says Done, in gray, and closes the ruler | `#part-keep-btn` in `index.html` |
 | Remove Meal Food Button | Beside the open one: takes it out of the meal | `.meal-part-remove` built in `own-meals.js` |
 | Meal Maker | Inline form inside Add Food Screen that makes a meal of your own or changes one | `#food-maker` in `index.html` |
-| Cancel Meal Button | Closes the Meal Maker with nothing kept; Undo brings it back | `#maker-cancel-btn` in `index.html` |
+| Cancel Meal Button | Closes the Meal Maker with nothing kept; Reopen in the message brings it back | `#maker-cancel-btn` in `index.html` |
 | Delete Meal Button | The bin across from it, for a meal that exists; days it was logged on keep it | `#maker-delete-btn` in `index.html` |
 | Meal Tile | The slate tile of the meal: its name on top, its foods under it | `.maker-card` in `index.html` |
 | Meal Maker Name | The meal's name | `#maker-name` in `index.html` |
