@@ -522,13 +522,28 @@ export function fillFoodCalories(entries, log) {
 // The words of a name or a search, in any script. The vowel signs of Hindi and other scripts are marks (\p{M}), part of the word
 export const words = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{M}\p{Nd}%]+/u).filter(Boolean);
 
-// A word that may be the plural of another, with that other word: "bananas" is also "banana". A plural
-// is a whole word, so what it stands for has to be a whole word of the name as well.
-export function singulars(word) {
-  if (word.length < 4 || !word.endsWith('s') || word.endsWith('ss')) return [];
-  const forms = [word.slice(0, -1)];
-  if (word.endsWith('es')) forms.push(word.slice(0, -2));
-  if (word.endsWith('ies')) forms.push(`${word.slice(0, -3)}y`);
+// Everyday spellings, and the one the foods have. Here and not among a food's other words (x), since a
+// logged food keeps the words it had
+const SPELLINGS = {
+  omelette: 'omelet', omlette: 'omelet', omlet: 'omelet', panneer: 'paneer', panner: 'paneer', chapatti: 'chapati', chapathi: 'chapati',
+  chilli: 'chili', dhal: 'dal', cornflour: 'cornstarch', yoghurt: 'yogurt', yougurt: 'yogurt', brocolli: 'broccoli', broccolli: 'broccoli',
+  bannana: 'banana', mayonaise: 'mayonnaise', courgette: 'zucchini', rajmah: 'rajma', channa: 'chana', soyabean: 'soybean',
+};
+
+// And two words written as one
+const COMPOUNDS = { cornflakes: 'corn flakes', cornflake: 'corn flakes', peanutbutter: 'peanut butter', gulabjamun: 'gulab jamun' };
+export const partCompounds = (text) => text.toLowerCase().replace(/\p{L}+/gu, (word) => (Object.hasOwn(COMPOUNDS, word) ? COMPOUNDS[word] : word));
+
+// The other words a typed one may stand for: "bananas" is also "banana", and "omelette" is "omelet". It is
+// a whole word, so what it stands for has to be a whole word of the name as well.
+export function otherForms(word) {
+  const forms = [];
+  if (word.length >= 4 && word.endsWith('s') && !word.endsWith('ss')) {
+    forms.push(word.slice(0, -1));
+    if (word.endsWith('es')) forms.push(word.slice(0, -2));
+    if (word.endsWith('ies')) forms.push(`${word.slice(0, -3)}y`);
+  }
+  for (const form of [word, ...forms]) if (Object.hasOwn(SPELLINGS, form)) forms.push(SPELLINGS[form]);
   return forms;
 }
 
@@ -544,7 +559,7 @@ export function litParts(name, text) {
   const inName = [...name.matchAll(/[\p{L}\p{M}\p{Nd}%]+/gu)].map((match) => ({ at: match.index, raw: match[0], word: words(match[0])[0] ?? '' }));
   const lit = new Array(name.length).fill(false);
   for (const token of words(text)) {
-    const one = singulars(token);
+    const one = otherForms(token);
     const hit = inName.find(({ word }) => word.startsWith(token) || one.includes(word));
     if (!hit) continue;
     // Counted without accents, which the name may have and the typed word not
@@ -574,7 +589,7 @@ function scoreFood(food, tokens, used) {
   let score = 0;
   let isLoose = false;
   for (const token of tokens) {
-    const one = singulars(token);
+    const one = otherForms(token);
     const isWhole = (w) => w === token || one.includes(w);
     const at = name.findIndex((w) => w.startsWith(token) || isWhole(w));
     if (at >= 0) score += 10 - Math.min(at, 4) + (isWhole(name[at]) ? 4 : 0);

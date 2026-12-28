@@ -3,7 +3,7 @@
 //   food-data/packets-2.txt  15,587 packets sold in India, barcode, name, kcal, protein, grams in a serving
 // Values are per 100 g. Each table stays text and only the lines shown become foods, so opening
 // them takes no time that shows. No DOM, so the tests can run it.
-import { getFood, rankFoods, rememberFood, singulars, words } from './food-core.js';
+import { getFood, otherForms, partCompounds, rankFoods, rememberFood, words } from './food-core.js';
 
 const FILES = { usda: './food-data/usda-2.txt', packets: './food-data/packets-2.txt' };
 
@@ -57,8 +57,8 @@ function findWord(line, token, from, to) {
   return -1;
 }
 
-// Where a word is, or the word it is the plural of, and whether it is there whole. A plural only
-// counts for a whole word (see singulars in food-core.js).
+// Where a word is, or another form of it, and whether it is there whole. Another form only
+// counts for a whole word (see otherForms in food-core.js).
 function findToken(line, token, one, from, to) {
   const isWholeAt = (at, length) => at + length >= to || !isLetter(line.charCodeAt(at + length));
   const at = findWord(line, token, from, to);
@@ -74,7 +74,7 @@ function findToken(line, token, one, from, to) {
 // The best foods for a query: every word must begin a word of the name. Early words, whole words
 // and short names come first.
 export function searchTables(tables, query, max) {
-  const tokens = words(query).map((token) => ({ token, one: singulars(token) }));
+  const tokens = words(query).map((token) => ({ token, one: otherForms(token) }));
   if (!tables || tokens.length === 0 || max <= 0) return [];
   const hits = [];
   for (const kind of ['usda', 'packets']) {
@@ -115,6 +115,16 @@ export function searchTables(tables, query, max) {
 // The ids of the foods a search shows: yours and the everyday ones first, then the tables'. A food that
 // fits only loosely comes after the table's foods with that very word: kheer before "kheera", cucumber.
 export function findFoods(log, tables, query, max) {
+  const parted = partCompounds(query);
+  if (parted !== query.toLowerCase()) {
+    // Both ways of writing it, each with room for its best
+    const [apart, joined] = [parted, query].map((text) => findSpelled(log, tables, text, max));
+    return [...new Set([...apart.slice(0, Math.ceil(max / 2)), ...joined, ...apart])].slice(0, max);
+  }
+  return findSpelled(log, tables, query, max);
+}
+
+function findSpelled(log, tables, query, max) {
   const known = rankFoods(log, query);
   const [near, loose] = [known.filter((hit) => !hit.isLoose), known.filter((hit) => hit.isLoose)];
   if (near.length >= max) return near.slice(0, max).map((hit) => hit.id);

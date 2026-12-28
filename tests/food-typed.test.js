@@ -70,6 +70,19 @@ test('a whole number and a part of one are one amount', () => {
   assert.equal(read('1 1/2 roti and 1/2 banana'), 'roti 1.5, banana 0.5');
 });
 
+test('a number without a space after it, and "a" or "an" for one', () => {
+  assert.equal(read('2eggs'), 'egg 2');
+  assert.equal(read('3eggs 28oil 1½roti'), 'egg 3, oil 28, roti 1.5');
+  assert.equal(read('an apple'), 'apple 1');
+  assert.equal(read('an egg and a banana'), 'egg 1, banana 1');
+  assert.equal(read('2 eggs, a roti'), 'egg 2, roti 1');
+  assert.equal(read('a cup of rice'), 'rice 60');
+  // A weighed food has no one of it, so it is the usual amount and not 1 g
+  assert.equal(read('a ghee'), 'ghee 5');
+  assert.equal(read('250ml milk'), 'milk 250');
+  for (const line of ['7up', 'a', 'an', 'vitamin a', 'a2 milk']) assert.deepEqual(parseTyped(line), [], line);
+});
+
 test('one, two or three of a weighed food means portions, unless it is used by the gram', () => {
   assert.equal(read('1 mango'), 'mango 150');
   assert.equal(read('2 burger'), 'burger 290');

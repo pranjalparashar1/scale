@@ -23,6 +23,13 @@ export function plainNumbers(text) {
   });
 }
 
+// "2eggs" is "2 eggs". Two letters are too few to tell, as in 7up, and a unit is read with its number
+const partNumbers = (text) => text.replace(/(?<![\p{L}\d.,/])(\d*[½¼¾⅓⅔]|\d+(?:\.\d+)?)(\p{L}{3,})/gu, (all, number, word) => (readUnit(word) ? all : `${number} ${word}`));
+
+// "an apple, a banana": the article before a food is written "an", which counts as one
+const ARTICLE = 'an';
+const markArticles = (text) => text.replace(/(^|[,;+&]|(?<!\p{L})and\s)\s*an?\s+(?=\p{L})/gu, `$1 ${ARTICLE} `);
+
 // A whole number and a part said after it are one amount: "1 1/2" and "one and a half" are "1.5"
 function mixedNumbers(text) {
   const sum = (whole, part) => String(Math.round(((NUMBER_WORDS[whole] ?? Number(whole)) + part) * 10000) / 10000);
@@ -50,10 +57,11 @@ export function plainCalories(line) {
 // The foods in the line, each { amount, unit, text, raw }, raw being the words it was typed with, or an empty list if it isn't such a line. A
 // number with no food after it yet is left out: it is still being typed.
 export function parseTyped(line) {
-  const tokens = mixedNumbers(plainNumbers(line).toLowerCase()).split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
+  const tokens = markArticles(mixedNumbers(partNumbers(plainNumbers(line).toLowerCase()))).split(/[\s,;+&]+/).filter((token) => token && token !== 'and' && token !== 'of');
   // "half a cup of rice": the article after a number says nothing more
   for (let n = tokens.length - 2; n > 0; n -= 1) if (/^an?$/.test(tokens[n]) && Object.hasOwn(NUMBER_WORDS, tokens[n - 1])) tokens.splice(n, 1);
-  const numbers = tokens.map((typed) => {
+  const numbers = tokens.map((typed, n) => {
+    if (typed === ARTICLE && (n > 0 || tokens.length > 1)) return { amount: 1, unit: null, isArticle: true };
     if (Object.hasOwn(NUMBER_WORDS, typed)) return { amount: NUMBER_WORDS[typed], unit: null };
     const fraction = typed.match(/^(\d)\/(\d)$/);
     if (fraction && fraction[2] !== '0') return { amount: fraction[1] / fraction[2], unit: null };
@@ -100,7 +108,7 @@ export function parseTyped(line) {
     else part.text.push(token);
   });
   return parts
-    .map(({ amount, unit, text, raw }) => ({ amount, unit: unit ?? null, text: text.join(' '), raw: raw.join(' ') }))
+    .map(({ amount, unit, text, raw, isArticle }) => ({ amount, unit: unit ?? null, text: text.join(' '), raw: raw.join(' '), ...(isArticle && { isArticle }) }))
     .filter(({ amount, text }) => text && amount > 0);
 }
 
@@ -109,7 +117,7 @@ const PORTION_GRAMS = 40; // a food usually eaten in at least this much is count
 // How much of a food that is, in the food's own unit. A bare small number of a food that comes in
 // pieces means pieces: "2 bread" is two slices, "50 bread" is 50 g. Up to 3 of any other food with a
 // usual amount that size means portions, since nobody weighs out 1 g of mango.
-export function typedAmount(food, { amount, unit }) {
+export function typedAmount(food, { amount, unit, isArticle }) {
   const isWeighed = food.u === 'g' || food.u === 'ml';
   let a = amount;
   if (unit?.grams) {
@@ -118,6 +126,8 @@ export function typedAmount(food, { amount, unit }) {
     else a = food.w ? grams / food.w : amount;
   } else if (unit?.word) {
     if (isWeighed) a = amount * (food.w && singular(food.o ?? '') === unit.word ? food.w : food.a);
+  } else if (isArticle && isWeighed) {
+    a = food.w && food.o ? food.w : food.a; // "a curd" is the usual one, not 1 g
   } else if (isWeighed && food.w && food.o && amount <= 6) {
     a = amount * food.w;
   } else if (isWeighed && food.a >= PORTION_GRAMS && amount <= 3) {
