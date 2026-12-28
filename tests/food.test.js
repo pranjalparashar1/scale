@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { findFoods } from '../food-table.js';
 import { COMMON_FOODS } from '../food-common.js';
 import {
   addItems,
@@ -37,7 +38,7 @@ import {
   removeItem,
   sanitizeFoodLog,
   rankFoods,
-  singulars,
+  otherForms,
   slideAmount, stepOf,
   startingMeal,
   sumItems,
@@ -274,9 +275,9 @@ test('a plural finds the food it is the plural of', () => {
   const log = emptyFoodLog();
   const first = (query) => getFood(log, searchFoods(log, query, 1)[0])?.n;
   for (const [query, name] of [['bananas', 'Banana'], ['rotis', 'Roti'], ['idlis', 'Idli'], ['dosas', 'Dosa'], ['potatoes', 'Potato'], ['eggs', 'Egg'], ['almonds', 'Almonds']]) assert.equal(first(query), name, query);
-  assert.deepEqual(singulars('berries'), ['berrie', 'berri', 'berry']);
-  assert.deepEqual(singulars('bus'), []);
-  assert.deepEqual(singulars('glass'), []);
+  assert.deepEqual(otherForms('berries'), ['berrie', 'berri', 'berry']);
+  assert.deepEqual(otherForms('bus'), []);
+  assert.deepEqual(otherForms('glass'), []);
 });
 
 test('a number can be part of a name', () => {
@@ -390,6 +391,15 @@ test('1.202.0: a logged meal keeps its own foods, whatever happens to the meal l
   assert.deepEqual(twice.r, [['maida', 50], ['milk', 75], ['egg', 0.5]]);
   assert.equal(twice.k, Math.round(50 * 3.64 + 75 * 0.61 + 0.5 * 71.5));
   assert.deepEqual(changeItem(log, DAY, half.i, { m: 2 }).days[DAY][0], { ...half, m: 2 });
+});
+
+test('1.235.7: everyday spellings find the food, also one logged before they were known', () => {
+  const first = (query, log = emptyFoodLog()) => rankFoods(log, query)[0]?.id;
+  assert.deepEqual(['panneer', 'chapatti', 'chapattis', 'dhal', 'broccolli', 'bannana', 'black coffee'].map((query) => first(query)), ['paneer', 'roti', 'roti', 'dal', 'broccoli', 'banana', 'coffee-black']);
+  assert.deepEqual(otherForms('omelettes'), ['omelette', 'omelett', 'omelet']);
+  assert.equal(findFoods(emptyFoodLog(), null, 'cornflakes', 1)[0], 'corn-flakes');
+  const { log } = addItems(emptyFoodLog(), '2026-12-01', [{ i: 'a', f: 'roti', a: 2, m: 0 }]);
+  assert.equal(first('chapatti', log), 'roti');
 });
 
 test('1.235.6: a food in a shared meal is shown in whole grams and in thirds, halves and quarters', () => {

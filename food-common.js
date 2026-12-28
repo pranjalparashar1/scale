@@ -125,6 +125,7 @@ export const COMMON_FOODS = {
   ketchup: { n: 'Ketchup', u: 'g', k: 1.09, p: 0.011, a: 15, s: 5, x: 'tomato sauce' },
   hummus: { n: 'Hummus', u: 'g', k: 2.43, p: 0.073, a: 30, s: 10 },
   'coffee-instant': { n: 'Instant coffee', u: 'g', k: 3.53, p: 0.122, a: 2, s: 1, x: 'powder nescafe' },
+  'coffee-black': { n: 'Black coffee', u: 'ml', k: 0.01, p: 0.001, a: 200, s: 50, x: 'americano brewed' },
   'coffee-milk': { n: 'Milk coffee', u: 'ml', k: 0.43, p: 0.028, a: 200, s: 50, x: 'latte white' },
   'tea-milk': { n: 'Tea with milk', u: 'ml', k: 0.51, p: 0.016, a: 150, s: 50, x: 'chai' },
   cola: { n: 'Cola', u: 'ml', k: 0.42, p: 0, a: 330, s: 50, x: 'coke pepsi soft drink' },
