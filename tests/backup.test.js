@@ -44,6 +44,15 @@ test('1.83.0: a backup holds the time of each weigh-in', async () => {
   assert.deepEqual(back.state.entries, entries);
 });
 
+test('1.235.5: a backup holds the angle of each photo, and drops one that makes no sense', async () => {
+  const bytes = new Uint8Array([1, 2, 3]);
+  const photo = (day, tilt) => ({ key: `${day}/body`, record: { bytes: bytes.buffer, type: 'image/jpeg', width: 3, height: 4, savedAt: 5, ...(tilt && { tilt }) } });
+  const photos = [photo('2026-12-01', [12.5, -3]), photo('2026-12-02'), photo('2026-12-03', [400, 'x'])];
+  const back = await readBackup(join(buildBackup({ state: { settings: {}, entries: {} }, photos, appVersion: '1.235.5' })));
+  assert.deepEqual(back.photos.map(({ record }) => record.tilt), [[12.5, -3], undefined, undefined]);
+  assert.equal('tilt' in back.photos[1].record, false);
+});
+
 test('1.94.0: a backup holds the photo outlines, and one from before them restores with none', async () => {
   const outlines = { face: { head: [150, 70], chin: [150, 280], eyeL: [120, 170] } };
   const state = { settings: {}, entries: {} };

@@ -4,7 +4,7 @@
 // version 1 file kept in tests/fixtures; never change that file, add a new one instead.
 // No DOM here, so the same code runs in the app and in the tests.
 import { emptyFoodLog, sanitizeFoodLog } from './food-core.js';
-import { sanitizeOutlines } from './outline.js';
+import { cleanTilt, sanitizeOutlines } from './outline.js';
 import { parseSavedState } from './scale-core.js';
 
 export const BACKUP_FORMAT = 'scale-backup';
@@ -179,6 +179,7 @@ export function buildBackup({ state, food, outlines, photos, appVersion, now = n
       width: record.width,
       height: record.height,
       savedAt: record.savedAt,
+      ...(record.tilt && { tilt: record.tilt }), // how the phone was held, since 1.235.5
     })),
   };
   const files = [
@@ -235,6 +236,7 @@ export async function readBackup(buffer) {
       photosLost += 1;
       continue;
     }
+    const tilt = cleanTilt(photo.tilt);
     photos.push({
       key: photo.key,
       record: {
@@ -243,6 +245,7 @@ export async function readBackup(buffer) {
         width: Number(photo.width) || 1080,
         height: Number(photo.height) || 1080,
         savedAt: Number(photo.savedAt) || Date.parse(manifest.savedAt) || 0,
+        ...(tilt && { tilt }),
       },
     });
   }
