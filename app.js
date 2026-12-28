@@ -1,20 +1,16 @@
 import {
   DEFAULT_SETTINGS,
-  addDays,
   buildCalendarMonth,
   buildStepsHills,
   CALENDAR_VIEWS,
   nextCalendarView,
   buildWeightSeries,
-  computeBudgetMeter,
   calorieColour,
   computeCalorieBalanceBar,
   computeSleepBarHeight,
   sleepBarColour,
-  formatAxisDate,
   yearIfOld,
   groupBars,
-  getCalorieStatus,
   formatCalories,
   formatDateKey,
   formatRelativeDay,
@@ -24,7 +20,6 @@ import {
   formatSleepShort,
   formatWeight,
   formatWeightValue,
-  formatWeightEntry,
   HOLD_FIRST_REPEAT_MS,
   HOLD_TIERS,
   holdTier,
@@ -33,27 +28,14 @@ import {
   stepValue,
   getGraphWindow,
   getLatestReading,
-  describeSleepTimes,
   describeWeighIn,
-  clockMarkup,
-  formatClock,
-  detentValue,
-  detentRaw,
-  dialGain,
-  DIAL_GLIDE_MS,
-  getSleepTimes,
-  MINUTES_PER_DAY,
-  minutesAsleep,
-  getStartingValue,
   mergeMissingEntries,
   mergeSettings,
   parseHeight,
   toFeet,
   HEIGHT_MAX_CM,
   HEIGHT_MIN_CM,
-  parseLogInput,
   groupWhileTyping,
-  PHOTO_KINDS,
   photoKey,
   readJpegCameraInfo,
   shouldMirrorSelfie,
@@ -73,14 +55,14 @@ import {
 import { describeBurn, estimateBurn } from './burn.js';
 import { listWalking } from './walking.js';
 import { FOOD_KEY, mountFood } from './food.js';
-import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-core.js';
+import { fillFoodCalories, mergeFoodLog, parseFoodLog } from './food-core.js';
 import { KEYBOARD_BAR, mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.236.0';
+const APP_VERSION = '1.236.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -138,20 +120,6 @@ const els = {
   graphRange: $('graph-range'),
   calViewBtn: $('cal-view-btn'),
   backdrop: $('sheet-backdrop'),
-  logSheet: $('log-sheet'),
-  sheetPrevDay: $('sheet-prev-day'),
-  sheetNextDay: $('sheet-next-day'),
-  sheetDateLabel: $('sheet-date-label'),
-  modeSeg: document.querySelector('.seg-mode'),
-  tabWeight: $('tab-weight'),
-  tabCalories: $('tab-calories'),
-  tabSleep: $('tab-sleep'),
-  tabPhotos: $('tab-photos'),
-  paneWeight: $('pane-weight'),
-  paneCalories: $('pane-calories'),
-  paneSleep: $('pane-sleep'),
-  panePhotos: $('pane-photos'),
-  photoSlots: { body: $('photo-slot-body'), face: $('photo-slot-face') },
   photoInput: $('photo-input'),
   photoViewer: $('photo-viewer'),
   photoViewerBg: $('photo-viewer-bg'),
@@ -168,27 +136,6 @@ const els = {
   backupBtn: $('backup-btn'),
   restoreBtn: $('restore-btn'),
   restoreInput: $('restore-input'),
-  weighInLine: $('weigh-in-line'),
-  weightInput: $('weight-input'),
-  weightDial: $('weight-dial'),
-  weightDialTrack: $('weight-dial-track'),
-  weightDialHx: $('weight-dial-hx'),
-  calInput: $('cal-input'),
-  bedRing: $('bed-ring'),
-  bedRingSvg: $('bed-ring-svg'),
-  bedRingFace: $('bed-ring-face'),
-  bedRingArc: $('bed-ring-arc'),
-  bedRingBed: $('bed-ring-bed'),
-  bedRingWake: $('bed-ring-wake'),
-  bedRingTotal: $('bed-ring-total'),
-  bedRingHx: $('bed-ring-hx'),
-  bedTime: $('bed-time'),
-  bedTimeDay: $('bed-time-day'),
-  wakeTime: $('wake-time'),
-  wakeTimeDay: $('wake-time-day'),
-  budgetMeterLabel: $('budget-meter-label'),
-  sheetClearBtn: $('sheet-clear-btn'),
-  sheetSaveBtn: $('sheet-save-btn'),
   settingsSheet: $('settings-sheet'),
   settingsScroller: $('settings-scroller'),
   targetDec: $('target-dec'),
@@ -284,10 +231,7 @@ function offerUndo(message, undo, ms = 2000, { isSaved = true, isLow = false, ac
     duration,
     isLow,
     action,
-    onClick: () => {
-      undo();
-      refreshLogSheet();
-    },
+    onClick: undo,
   });
 }
 
@@ -418,11 +362,7 @@ let lastChartH = 0;
 let swRegistration = null;
 
 // Sheet state
-let activeSheet = null; // 'log' | 'settings' | 'food' | null
-let logSheetMode = 'weight'; // 'weight' | 'calories' | 'sleep' | 'photos'
-let logSheetDateKey = todayKey;
-const draftModes = new Set(); // fields typed in but not saved yet
-const suggestedInputs = new Set(); // inputs showing a starting value; the first key typed replaces it
+let activeSheet = null; // 'settings' | 'food' | null
 
 if (els.settingsVersion) {
   els.settingsVersion.textContent = `Scale v${APP_VERSION} ${BUILD_TAG}`;
@@ -915,7 +855,6 @@ function renderWeightChart(series, dropDateKey = null) {
 let dropAt = null; // where the dropping point lands, in the graph's px; set by renderWeightChart
 let drop = null; // { layer, timer } while a drop plays
 
-const DROP_DELAY_MS = 90; // the entry sheet has begun to slide away
 const DROP_AFTER_MENU_MS = 260; // a day's menu, which can stand over the graph, has faded
 const DROP_FALL_MS = 240;
 const DROP_SEEN_MS = 700; // from landing until the rings have spread and gone
@@ -927,7 +866,7 @@ function endDrop() {
   drop = null;
 }
 
-function dropStone(delay = DROP_DELAY_MS) {
+function dropStone(delay) {
   endDrop();
   const { x, y } = dropAt;
   const layer = document.createElement('div');
@@ -1305,7 +1244,7 @@ function clearFlingTiming() {
   els.backdrop.style.transition = '';
 }
 
-const sheetEls = { log: els.logSheet, settings: els.settingsSheet, food: $('food-sheet') };
+const sheetEls = { settings: els.settingsSheet, food: $('food-sheet') };
 // What moves when a sheet opens or closes: the sheet itself, or the scroller Settings sits in
 const sheetMover = (which) => (which === 'settings' ? els.settingsScroller : sheetEls[which]);
 /* The page and the sheets, each lying over the ones before it. Only the open one on top can be reached; the rest
@@ -1379,7 +1318,6 @@ function triggerPendingReload() {
 
 function closeSheets() {
   if (!activeSheet) return;
-  disarmReset();
   swallowClicksUntil = performance.now() + 280;
 
   releaseDimFromScroll();
@@ -1431,8 +1369,7 @@ function syncKeyboardLift() {
     setKeyboardLift(hasKeyboard ? settingsLift() : 0);
     return;
   }
-  const sheetEl = over ?? sheetEls[activeSheet ?? 'log'];
-  const room = activeSheet === 'food' && !over ? 0 : coverHeight() - sheetEl.offsetHeight;
+  const room = over ? coverHeight() - over.offsetHeight : 0; // Add food makes its own
   setKeyboardLift(hasKeyboard ? Math.max(0, Math.round(Math.min(covered, room))) : 0);
 }
 
@@ -1486,10 +1423,9 @@ els.settingsScroller.addEventListener('scroll', () => {
   }
 }, { passive: true });
 
-// Tapping the dim above Settings closes it, as the dim does for the entry sheet
+// Tapping the dim above Settings closes it
 els.settingsScroller.firstElementChild.addEventListener('click', closeSheets);
 $('settings-done-btn').addEventListener('click', closeSheets);
-$('log-close-btn').addEventListener('click', () => dismissSheets());
 
 window.visualViewport?.addEventListener('resize', syncKeyboardLift);
 window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
@@ -1500,8 +1436,8 @@ window.visualViewport?.addEventListener('scroll', syncKeyboardLift);
 const FIELD_HOLD_MS = 250; // a finger resting this long in the field being typed in moves the cursor
 const PULL_CLICK_MS = 60; // a mouse let go on the button it pulled by still sends a click
 
-// A finger that is already turning the dial or the ring, holding a stepper, on a food, or going through photos
-const isFingerTaken = () => Boolean(dialDrag || ringDrag || stepTouch?.isHeld || food.holdsFinger() || lapse.holdsFinger());
+// A finger that is already on a food or going through photos
+const isFingerTaken = () => food.holdsFinger() || lapse.holdsFinger();
 
 function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) {
   let pull = null; // { x, y, t where the finger landed, isHeader, isField, isOn, from, base, dy, trail, height }
@@ -1531,7 +1467,6 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
     pull.height = sheetEl.offsetHeight || 360;
     pull.isOn = true;
     clearActivePress();
-    takeBackStep();
     sheetEl.classList.add('is-dragging');
     backdrop.classList.add('is-dragging');
   }
@@ -1626,151 +1561,13 @@ function attachSheetDrag(sheetEl, backdrop = els.backdrop, close = closeSheets) 
   }
 }
 
-attachSheetDrag(els.logSheet, els.backdrop, () => dismissSheets());
 attachSheetDrag(sheetEls.food);
-
-function updateBudgetMeter() {
-  const target = getDayTarget(logSheetDateKey);
-  const raw = els.calInput.value.replace(/[^\d]/g, '');
-  const val = raw === '' ? null : Number(raw);
-  const meter = computeBudgetMeter(val, target);
-  els.budgetMeterLabel.textContent = meter.statusText;
-  els.budgetMeterLabel.classList.toggle('is-ok', !meter.isEmpty && !meter.isOver);
-  els.budgetMeterLabel.classList.toggle('is-over', meter.isOver);
-  food?.renderCaloriesLine(logSheetDateKey, val);
-}
-
-function syncLogSheetFields() {
-  const entry = persisted.entries[logSheetDateKey];
-
-  els.sheetDateLabel.textContent = formatRelativeDay(logSheetDateKey, todayKey);
-  els.sheetNextDay.disabled = logSheetDateKey >= todayKey;
-
-  if (!draftModes.has('weight')) {
-    const logged = typeof entry?.weightKg === 'number';
-    const startKg = logged ? entry.weightKg : getStartingValue(persisted.entries, 'weightKg', logSheetDateKey);
-    els.weightInput.value = startKg === null ? '' : formatWeightEntry(startKg);
-    suggestedInputs.delete(els.weightInput);
-    if (!logged && startKg !== null) suggestedInputs.add(els.weightInput);
-  }
-  // The dial holds at, and its dot marks, the weight the sheet opened on: the day's own or the last one
-  dialAnchor = toHundredths(getStartingValue(persisted.entries, 'weightKg', logSheetDateKey));
-  setDial(readWeightHundredths());
-  els.weighInLine.textContent = describeWeighIn(persisted.entries, logSheetDateKey, todayKey);
-
-  if (!draftModes.has('calories')) {
-    els.calInput.value = typeof entry?.calories === 'number' ? formatCalories(entry.calories) : '';
-  }
-  updateBudgetMeter();
-
-  if (!draftModes.has('sleep')) {
-    const times = getSleepTimes(persisted.entries, logSheetDateKey, persisted.settings.sleepTargetHours);
-    ringBed = times.bed;
-    ringWake = times.wake;
-  }
-  renderRing();
-  syncClearButton();
-  renderPhotoSlots();
-  fitInputs();
-}
-
-// After an undo, an entry sheet that is open shows what is stored now. Numbers typed but not saved stay.
-function refreshLogSheet() {
-  if (activeSheet === 'log') syncLogSheetFields();
-}
-
-const LOG_FIELDS = { weight: 'weightKg', calories: 'calories', sleep: 'sleepHours', steps: 'steps' };
-
-// Foods are deleted one by one; clearing the calories clears what was typed beside them
-function canClearField(dateKey, field) {
-  const saved = persisted.entries[dateKey]?.[field];
-  return typeof saved === 'number' && !(field === 'calories' && saved === foodCalories(dateKey));
-}
-
-// Reset is offered only when the tab in view has something saved for this day
-function syncClearButton() {
-  disarmReset();
-  const canClear = canClearField(logSheetDateKey, LOG_FIELDS[logSheetMode]);
-  els.sheetClearBtn.classList.toggle('is-hidden', !canClear);
-  els.sheetClearBtn.disabled = !canClear;
-}
-
-// The kcal of the foods logged on a day, or null when there are none
-function foodCalories(dateKey) {
-  const items = food?.itemsOn(dateKey) ?? [];
-  return items.length > 0 ? sumItems(items).kcal : null;
-}
-
-// Reset takes two taps: the first asks "Tap again to reset" for 3 seconds, the second clears
-let resetArmedTimer = 0;
-
-function disarmReset() {
-  clearTimeout(resetArmedTimer);
-  resetArmedTimer = 0;
-  els.logSheet.classList.remove('is-reset-armed');
-}
-
-function onResetTap() {
-  if (els.logSheet.classList.contains('is-reset-armed')) {
-    disarmReset();
-    clearLogSheetField();
-    return;
-  }
-  els.logSheet.classList.add('is-reset-armed');
-  resetArmedTimer = setTimeout(disarmReset, 3000);
-}
-
-const LOG_MODES = ['weight', 'calories', 'sleep', 'photos'];
-
-function setLogSheetMode(mode) {
-  logSheetMode = mode;
-  const tabs = [els.tabWeight, els.tabCalories, els.tabSleep, els.tabPhotos];
-  const panes = [els.paneWeight, els.paneCalories, els.paneSleep, els.panePhotos];
-  const index = LOG_MODES.indexOf(mode);
-  els.modeSeg.dataset.active = String(index);
-  tabs.forEach((tab, i) => {
-    tab.classList.toggle('is-active', i === index);
-    tab.setAttribute('aria-selected', String(i === index));
-  });
-  panes.forEach((pane, i) => {
-    pane.classList.toggle('is-hidden', i !== index);
-    pane.setAttribute('aria-hidden', String(i !== index));
-    pane.inert = i !== index;
-  });
-  // Photos save as soon as they are taken, so there is nothing left to save on that tab
-  els.sheetSaveBtn.textContent = mode === 'photos' ? 'Done' : 'Save';
-  if (mode === 'photos' && els.logSheet.contains(document.activeElement)) document.activeElement.blur();
-  syncClearButton();
-}
-
-function openLogSheet(mode, dateKey = todayKey) {
-  logSheetDateKey = dateKey;
-  draftModes.clear();
-  setLogSheetMode(mode);
-  syncLogSheetFields();
-  openSheet('log');
-}
 
 function shakeElement(el) {
   el.classList.remove('is-shaking');
   void el.offsetWidth;
   el.classList.add('is-shaking');
 }
-
-// Keeps the unit right beside the number, whatever its length
-function fitInput(input) {
-  // A comma is about a third as wide as a digit
-  const digits = (input.value.length || input.placeholder.length) - 0.7 * (input.value.split(',').length - 1);
-  input.style.width = `${Math.max(2, digits) + 0.6}ch`;
-}
-
-function fitInputs() {
-  [els.weightInput, els.calInput].forEach(fitInput);
-}
-
-document.addEventListener('input', (e) => {
-  if (e.target.classList?.contains('hero-input')) fitInput(e.target);
-});
 
 // The first key typed takes the place of the number already there, so nobody has to delete it first.
 // The key is put in by hand: Safari's engine loses it if the value is only emptied here.
@@ -1781,87 +1578,7 @@ function typeOver(input, e) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-const logInputs = { weight: els.weightInput, calories: els.calInput };
-// What shakes when a tab has nothing to save, or something it can't
-const shakeTargets = { ...logInputs, sleep: els.bedRing };
-
-for (const input of [els.calInput, els.targetInput, els.stepsTargetInput]) groupWhileTyping(input);
-
-for (const [mode, input] of Object.entries(logInputs)) {
-  input.addEventListener('beforeinput', (e) => {
-    if (suggestedInputs.delete(input)) typeOver(input, e);
-  });
-  input.addEventListener('input', () => draftModes.add(mode));
-}
-
-
-// What was changed on the entry sheet but not saved, leaving out what can't be saved or is stored already
-function readUnsavedPatch() {
-  settleDial();
-  const stored = persisted.entries[logSheetDateKey];
-  let patch = {};
-  for (const mode of draftModes) {
-    const result = mode === 'sleep' ? readSleepRing() : parseLogInput(mode, logInputs[mode].value);
-    if (result.status !== 'ok') continue;
-    if (mode === 'calories' && result.patch.calories < (foodCalories(logSheetDateKey) ?? 0)) continue;
-    if (Object.entries(result.patch).some(([field, value]) => stored?.[field] !== value)) patch = { ...patch, ...result.patch };
-  }
-  return patch;
-}
-
-// Pulled down, tapped away or closed from the keyboard: a sheet that goes without Save offers to keep what was changed
-function dismissSheets() {
-  const patch = activeSheet === 'log' ? readUnsavedPatch() : {};
-  const dateKey = logSheetDateKey;
-  closeSheets();
-  if (Object.keys(patch).length === 0) return;
-  offerSave(`${listFieldNames(Object.keys(patch))} not saved`, () => {
-    if (!guardDomainMutation('Save entry')) saveLogPatch(dateKey, patch);
-  });
-}
-
-function commitLogSheet() {
-  settleDial();
-  // Done on the Photos tab still saves anything typed on the other tabs
-  if (logSheetMode === 'photos' && draftModes.size === 0) {
-    closeSheets();
-    return;
-  }
-  const saveAction = logSheetMode === 'weight' ? 'Save weight' : logSheetMode === 'calories' ? 'Save calories' : 'Save sleep';
-  if (guardDomainMutation(saveAction)) {
-    closeSheets();
-    return;
-  }
-
-  // Save everything typed for this day, not only the tab in view
-  const typedModes = [...draftModes].filter((mode) => mode !== logSheetMode);
-  const modes = logSheetMode === 'photos' ? typedModes : [logSheetMode, ...typedModes];
-  let patch = {};
-  for (const mode of modes) {
-    const result = mode === 'sleep' ? readSleepRing() : parseLogInput(mode, logInputs[mode].value);
-    // The total typed includes the foods logged, so it can't be less than they add up to
-    const foodsKcal = mode === 'calories' ? foodCalories(logSheetDateKey) : null;
-    if (foodsKcal !== null && result.status === 'ok' && result.patch.calories < foodsKcal) {
-      setLogSheetMode(mode);
-      shakeElement(shakeTargets[mode]);
-      food.renderCaloriesLine(logSheetDateKey, result.patch.calories, true);
-      return;
-    }
-    if (result.status === 'ok') {
-      patch = { ...patch, ...result.patch };
-    } else if (result.status === 'invalid') {
-      setLogSheetMode(mode);
-      shakeElement(shakeTargets[mode]);
-      return;
-    }
-  }
-  if (Object.keys(patch).length === 0) {
-    if (logSheetMode === 'photos') closeSheets();
-    else shakeElement(shakeTargets[logSheetMode]);
-    return;
-  }
-  saveLogPatch(logSheetDateKey, patch);
-}
+for (const input of [els.targetInput, els.stepsTargetInput]) groupWhileTyping(input);
 
 // Stores what was entered for a day, null for what was cleared. Returns what takes it back
 function storeEntry(dateKey, patch) {
@@ -1880,115 +1597,20 @@ function storeEntry(dateKey, patch) {
   };
 }
 
-// The same, and shows it. Returns also what to say
-function saveEntry(dateKey, patch) {
-  const { isSaved, before, undo } = storeEntry(dateKey, patch);
-  // A new or changed weight on a day the graph shows drops onto the line
-  const dropping = typeof patch.weightKg === 'number' && patch.weightKg !== before.weightKg && !reduceMotion();
-  renderAll(dropping ? dateKey : null);
-  if (dropAt) dropStone();
-  return { isSaved, undo, message: `${listFieldNames(Object.keys(patch))} saved` };
-}
-
-function saveLogPatch(dateKey, patch) {
-  if (!isLogShown) releaseDay();
-  closeSheets();
-  const { message, undo, isSaved } = saveEntry(dateKey, patch);
-  offerUndo(message, undo, 3000, { isSaved });
-}
-
-// "Weight", "Weight and calories", "Weight, calories and sleep", for the fields a save or clear touched
-function listFieldNames(fields) {
-  const names = [['weightKg', 'weight'], ['calories', 'calories'], ['sleepHours', 'sleep'], ['steps', 'steps']]
-    .filter(([field]) => fields.includes(field))
-    .map(([, name]) => name);
-  const text = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? 'entry';
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-function clearLogSheetField() {
-  const clearAction =
-    logSheetMode === 'weight' ? 'Clear weight entry' : logSheetMode === 'calories' ? 'Clear calories entry' : 'Clear sleep entry';
-  if (guardDomainMutation(clearAction)) {
-    closeSheets();
-    return;
-  }
-  const field = LOG_FIELDS[logSheetMode];
-  const { isSaved, message, undo, hadValue } = clearEntry(logSheetDateKey, field);
-  // A number typed on another tab is not saved yet, so the sheet stays open on it
-  draftModes.delete(logSheetMode);
-  const [unsaved] = draftModes;
-  if (unsaved) {
-    setLogSheetMode(unsaved);
-    syncLogSheetFields();
-  } else {
-    if (!isLogShown) releaseDay();
-    closeSheets();
-  }
-  renderAll();
-  if (hadValue) offerUndo(message, undo, 3000, { isSaved });
-}
-
-// Takes a value off a day and shows it. Returns what to say, and what brings it back
-function clearEntry(dateKey, field) {
-  // The time of a weigh-in goes with its weight, a night's bed and wake times with its hours, and
-  // they come back with them on undo
-  const times = { weightKg: ['weighedAt'], sleepHours: ['sleepBed', 'sleepWake'] }[field] ?? [];
-  const previous = Object.fromEntries([field, ...times].map((f) => [f, persisted.entries[dateKey]?.[f] ?? null]));
-  // The calories of the day's foods stay
-  persisted.entries = upsertEntry(persisted.entries, dateKey, { [field]: field === 'calories' ? foodCalories(dateKey) : null });
-  const isSaved = saveState(persisted);
-  renderAll();
-  return {
-    isSaved,
-    hadValue: previous[field] !== null,
-    message: `${listFieldNames([field])} cleared`,
-    undo() {
-      persisted.entries = upsertEntry(persisted.entries, dateKey, previous);
-      saveState(persisted);
-      renderAll();
-    },
-  };
-}
-
 /* Daily check-in photos: a tick on the tile once taken; the photo opens only when tapped */
 const PHOTO_NAMES = { body: 'Body', face: 'Face' };
 const PHOTO_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-const CAMERA_ICON =
-  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg>';
-const TICK_ICON =
-  '<span class="photo-tick"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 
 const photoSaving = new Set(); // keys being shrunk and stored
 let undoPhotoKey = null; // the photo deleted last, which Undo brings back
 let photoPick = null; // { kind, dateKey } waiting for the picker
-
-function renderPhotoSlots(freshKind = null) {
-  for (const kind of PHOTO_KINDS) {
-    const slot = els.photoSlots[kind];
-    const state = photoState(kind, logSheetDateKey);
-    if (slot.dataset.state !== state || kind === freshKind) {
-      slot.dataset.state = state;
-      slot.querySelector('.photo-glyph').innerHTML = state === 'done' ? TICK_ICON : CAMERA_ICON;
-      const sub = slot.querySelector('.photo-slot-sub');
-      sub.textContent = state === 'saving' ? 'Saving…' : '';
-      sub.hidden = state !== 'saving';
-    }
-    slot.classList.toggle('is-new', kind === freshKind);
-    slot.setAttribute(
-      'aria-label',
-      `${PHOTO_NAMES[kind]} photo. ${state === 'done' ? 'Taken. Tap to view.' : state === 'saving' ? 'Saving.' : 'Not taken. Tap to take.'}`,
-    );
-  }
-  dayMenu?.renderPhotos();
-}
 
 function photoState(kind, dateKey) {
   const key = photoKey(dateKey, kind);
   return photoSaving.has(key) ? 'saving' : photoIndex.has(key) ? 'done' : 'empty';
 }
 
-function pickPhoto(kind, dateKey = logSheetDateKey) {
+function pickPhoto(kind, dateKey) {
   if (guardDomainMutation(`Save ${kind} photo`)) return;
   photoPick = { kind, dateKey };
   els.photoInput.value = '';
@@ -2006,7 +1628,7 @@ els.photoInput.addEventListener('change', async () => {
   if (key === undoPhotoKey) hideToast();
   undoPhotoKey = null;
   photoSaving.add(key);
-  renderPhotoSlots();
+  dayMenu?.renderPhotos();
   try {
     // The EXIF block sits at the start of the file; a selfie taken just now is turned to match its preview
     const info = readJpegCameraInfo(await file.slice(0, 256 * 1024).arrayBuffer());
@@ -2017,12 +1639,12 @@ els.photoInput.addEventListener('change', async () => {
     requestDurableStorage();
     if (viewerKey === key) await showViewerRecord(record);
     photoSaving.delete(key);
-    renderPhotoSlots(pick.dateKey === logSheetDateKey ? pick.kind : null);
+    dayMenu?.renderPhotos();
     lapse.onPicked();
     if (before) offerOldPhoto(pick.kind, key, before);
   } catch (err) {
     photoSaving.delete(key);
-    renderPhotoSlots();
+    dayMenu?.renderPhotos();
     showPhotoProblem(err, 'That photo couldn’t be opened. Try another one.');
     lapse.onPickCancel();
   }
@@ -2041,10 +1663,6 @@ function takePhoto(kind, dateKey) {
   else pickPhoto(kind, dateKey);
 }
 
-for (const kind of PHOTO_KINDS) {
-  els.photoSlots[kind].addEventListener('click', () => tapPhoto(kind, logSheetDateKey, els.photoSlots[kind]));
-}
-
 // Shows the photo, growing out of what was tapped, or takes it
 function tapPhoto(kind, dateKey, tile) {
   const state = photoState(kind, dateKey);
@@ -2055,7 +1673,7 @@ function tapPhoto(kind, dateKey, tile) {
 listPhotoKeys()
   .then((keys) => {
     photoIndex = new Set(keys);
-    renderPhotoSlots();
+    dayMenu?.renderPhotos();
   })
   .catch(() => {});
 navigator.storage
@@ -2066,7 +1684,7 @@ navigator.storage
 /* Photo Viewer: grows out of its tile, follows the finger down, and settles back into the tile */
 let viewerKind = null;
 let viewerKey = null;
-let viewerTile = null; // what it grew out of: a tile on the Photos tab or a button in a day's menu
+let viewerTile = null; // what it grew out of: a button in a day's menu
 let viewerUrl = null;
 let viewerSize = null;
 let viewerFit = null;
@@ -2141,7 +1759,7 @@ async function openPhotoViewer(kind, dateKey, tile) {
     viewerKind = null;
     viewerKey = null;
     photoIndex.delete(key);
-    renderPhotoSlots();
+    dayMenu?.renderPhotos();
     return;
   }
   els.photoViewerKind.textContent = PHOTO_NAMES[kind];
@@ -2185,8 +1803,7 @@ function closePhotoViewer(from = null) {
   const startBg = from?.bg ?? 1;
   const quick = reduceMotion();
   const duration = quick ? 1 : 340;
-  const isInMenu = els.dayMenu.contains(viewerTile);
-  const tileShowing = (isInMenu ? dayMenu.isOpen() : activeSheet === 'log' && logSheetMode === 'photos') && photoIndex.has(key);
+  const tileShowing = dayMenu.isOpen() && photoIndex.has(key);
   if (tileShowing) {
     const to = tileTransform();
     els.photoViewerImg.animate(
@@ -2335,7 +1952,7 @@ els.photoDeleteBtn.addEventListener('click', async () => {
     return;
   }
   photoIndex.delete(key);
-  renderPhotoSlots();
+  dayMenu?.renderPhotos();
   closePhotoViewer();
   if (!record) return;
   undoUntil = performance.now() + 6000;
@@ -2348,7 +1965,7 @@ els.photoDeleteBtn.addEventListener('click', async () => {
       try {
         await writePhoto(key, record);
         photoIndex.add(key);
-        renderPhotoSlots();
+        dayMenu?.renderPhotos();
       } catch {
         showToast('Couldn’t bring the photo back.', { duration: 3000 });
       }
@@ -2530,7 +2147,7 @@ els.restoreInput.addEventListener('change', async () => {
     const outlinesAdded = lapse.addOutlines(backup.outlines);
     requestDurableStorage();
     renderAll();
-    renderPhotoSlots();
+    dayMenu?.renderPhotos();
     requestAnimationFrame(syncChartSize);
     const foodDays = restoredFood.daysAdded;
     const added = [
@@ -2555,7 +2172,7 @@ els.restoreInput.addEventListener('change', async () => {
               : 'That backup couldn’t be read.';
     showToast(message, { duration: 4000 });
     renderAll();
-    renderPhotoSlots();
+    dayMenu?.renderPhotos();
   } finally {
     setBackupBusy(false, els.restoreBtn, 'Restore');
   }
@@ -2574,7 +2191,7 @@ document.addEventListener('keydown', (e) => {
   }
   else if (e.key === 'Escape' && food?.overSheet()) food.dismissOver();
   else if (e.key === 'Escape' && food?.hasSub()) food.closeSub();
-  else if (e.key === 'Escape' && activeSheet) dismissSheets();
+  else if (e.key === 'Escape' && activeSheet) closeSheets();
   else if (e.key === 'Escape' && food?.hasOpen()) food.cancelOpened();
   else if (e.key === 'Escape' && food?.isComparing()) food.stopComparing();
 });
@@ -2641,7 +2258,7 @@ window.addEventListener('pointercancel', clearActivePress);
 window.addEventListener('blur', clearActivePress);
 
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest?.('.dock-btn, .primary-btn, .reset-btn, .icon-btn');
+  const btn = e.target.closest?.('.dock-btn, .primary-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   if (!reduceMotion() && btn.animate) {
     btn.animate(
@@ -3276,31 +2893,7 @@ els.calViewBtn.addEventListener('click', () => {
 });
 
 els.settingsBtn.addEventListener('click', () => openSheet('settings'));
-els.backdrop.addEventListener('click', dismissSheets);
-
-els.tabWeight.addEventListener('click', () => setLogSheetMode('weight'));
-els.tabCalories.addEventListener('click', () => setLogSheetMode('calories'));
-els.tabSleep.addEventListener('click', () => setLogSheetMode('sleep'));
-els.tabPhotos.addEventListener('click', () => setLogSheetMode('photos'));
-
-els.sheetPrevDay.addEventListener('click', () => {
-  logSheetDateKey = addDays(logSheetDateKey, -1);
-  syncLogSheetFields();
-});
-
-els.sheetNextDay.addEventListener('click', () => {
-  if (logSheetDateKey >= todayKey) return;
-  logSheetDateKey = addDays(logSheetDateKey, 1);
-  syncLogSheetFields();
-});
-
-els.calInput.addEventListener('input', updateBudgetMeter);
-els.weightInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') commitLogSheet();
-});
-els.calInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') commitLogSheet();
-});
+els.backdrop.addEventListener('click', closeSheets);
 
 /* Haptics the way Owl does them (Owl 2.2.2 to 2.7.4, its Learnings 38, 45, 57 and 58). A web page
    on an iPhone can't ask for a vibration, but the phone ticks when a finger drags a real iOS switch
@@ -3688,456 +3281,6 @@ els.dayOpenBtn.addEventListener('click', () => {
   openDayMenuSpoken(els.calendarGrid.querySelector(`[data-date="${els.dayOpenBtn.dataset.date}"]`));
 });
 
-/* The weight dial: a ruler under the number, dragged sideways. Each tick is 0.01 kg. The finger
-   moves it by script (a haptic switch lies over it, so it can't scroll natively); let go, it
-   glides on at the finger's speed and slows onto a tick, moved by transform only. It holds 10 kg
-   at a time around the weight in view and moves that window when the weight nears either end. */
-const DIAL_TICK_PX = 8;
-const DIAL_TICKS = 1001; // 10 kg in hundredths, plus the last tick
-const DIAL_EDGE = 150; // ticks from either end where the window moves
-const DIAL_MIN = 2000; // hundredths of a kg, the range a typed weight accepts
-const DIAL_MAX = 40000;
-const DIAL_START = 7400; // where the dial rests when no weight was ever logged
-const DIAL_DETENT = 3; // hundredths (24 px of finger) either side of the anchor where the value holds
-const DIAL_PULL = 4; // a flick that would come to rest this close to the anchor rests on it
-
-let dialBase = null; // hundredths of a kg at the first tick, always a whole tenth
-let dialShown = null; // hundredths under the needle now
-let dialAnchor = null; // hundredths of the weight the sheet opened on, where the dial holds
-let dialPos = 0; // hundredths under the needle, not rounded while moving
-let dialGlide = 0; // the glide's animation frame
-let dialRest = 0; // hundredths the glide will come to rest on
-let dialDrag = null; // { x, t, speed, raw, samples: [{ t, pos }], from: where it landed and what the dial showed, until it is sure to be a turn }
-
-function toHundredths(kg) {
-  return typeof kg === 'number' && Number.isFinite(kg) ? Math.round(kg * 100) : null;
-}
-
-function readWeightHundredths() {
-  const text = els.weightInput.value.trim();
-  const kg = Number(text.replace(',', '.'));
-  if (text === '' || !Number.isFinite(kg)) return null;
-  const h = Math.round(kg * 100);
-  return h >= DIAL_MIN && h <= DIAL_MAX ? h : null;
-}
-
-// Labels every tenth and moves the dot, for the window that starts at dialBase
-function labelDial() {
-  const stops = els.weightDialTrack.children;
-  if (stops.length === 0) {
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < DIAL_TICKS; i += 1) {
-      const stop = document.createElement('span');
-      stop.className = 'dial-stop';
-      frag.appendChild(stop);
-    }
-    els.weightDialTrack.appendChild(frag);
-  }
-  for (let i = 0; i < DIAL_TICKS; i += 10) stops[i].dataset.label = ((dialBase + i) / 100).toFixed(1);
-  els.weightDialTrack.querySelector('.is-anchor')?.classList.remove('is-anchor');
-  const anchor = dialAnchor === null ? -1 : dialAnchor - dialBase;
-  if (anchor >= 0 && anchor < DIAL_TICKS) stops[anchor].classList.add('is-anchor');
-}
-
-// Draws the ruler at dialPos, moving the 10 kg window first if dialPos is near either end
-function placeDial() {
-  const idx = dialPos - (dialBase ?? 0);
-  if (dialBase === null || idx < DIAL_EDGE || idx > DIAL_TICKS - 1 - DIAL_EDGE || els.weightDialTrack.childElementCount === 0) {
-    const centred = Math.round((dialPos - (DIAL_TICKS - 1) / 2) / 10) * 10;
-    const base = Math.max(DIAL_MIN, Math.min(DIAL_MAX - (DIAL_TICKS - 1), centred));
-    if (base !== dialBase || els.weightDialTrack.childElementCount === 0) {
-      dialBase = base;
-      labelDial();
-    }
-  }
-  els.weightDialTrack.style.transform = `translate3d(${(-(dialPos - dialBase) * DIAL_TICK_PX).toFixed(2)}px, 0, 0)`;
-}
-
-function stopDialGlide() {
-  cancelAnimationFrame(dialGlide);
-  dialGlide = 0;
-}
-
-// Ends a glide where it was going to rest, for a Save tapped before it got there
-function settleDial() {
-  if (!dialGlide) return;
-  stopDialGlide();
-  moveDial(dialRest);
-}
-
-// Rests the dial on a weight in hundredths (null: nothing typed), without writing the number
-function setDial(h) {
-  stopDialGlide();
-  const value = h ?? DIAL_START;
-  dialPos = value;
-  placeDial();
-  labelDial(); // the dot moves when the sheet's day changes, even if the window doesn't
-  dialShown = value;
-  els.weightDial.setAttribute('aria-valuenow', (value / 100).toFixed(2));
-  els.weightDial.setAttribute('aria-valuetext', h === null ? 'No weight' : formatWeight(value / 100));
-}
-
-// The number follows the dial; a value typed in already (such as 77.9 for 77.90) is left as typed
-function showDialValue(h) {
-  dialShown = h;
-  els.weightDial.setAttribute('aria-valuenow', (h / 100).toFixed(2));
-  els.weightDial.setAttribute('aria-valuetext', formatWeight(h / 100));
-  if (readWeightHundredths() === h) return;
-  els.weightInput.value = formatWeightEntry(h / 100);
-  suggestedInputs.delete(els.weightInput);
-  draftModes.add('weight');
-  fitInput(els.weightInput);
-}
-
-// Moves the ruler to a position in hundredths and shows the tick under the needle; true if that tick changed
-function moveDial(pos) {
-  dialPos = Math.max(DIAL_MIN, Math.min(DIAL_MAX, pos));
-  placeDial();
-  const h = Math.round(dialPos);
-  if (h === dialShown) return false;
-  showDialValue(h);
-  return true;
-}
-
-// Let go: carries on at the finger's speed and slows to rest exactly on a tick
-function glideDial(velocity) {
-  stopDialGlide();
-  const from = dialPos;
-  let to = Math.max(DIAL_MIN, Math.min(DIAL_MAX, Math.round(from + velocity * DIAL_GLIDE_MS)));
-  // It comes back to the weight it opened on, if a flick nearly does
-  if (dialAnchor !== null && Math.abs(velocity) > 0.02 && Math.abs(to - dialAnchor) <= DIAL_PULL) to = dialAnchor;
-  if (to === from) return;
-  // An ease-out cubic starts at 3 x its average speed: timed so it starts at the finger's speed
-  const speed = Math.abs(velocity);
-  const ms = Math.max(140, Math.min(1000, speed > 0.001 ? (3 * Math.abs(to - from)) / speed : 140));
-  const t0 = performance.now();
-  dialRest = to;
-  const step = (now) => {
-    const t = Math.min(1, (now - t0) / ms);
-    moveDial(from + (to - from) * (1 - (1 - t) ** 3));
-    dialGlide = t < 1 ? requestAnimationFrame(step) : 0;
-  };
-  dialGlide = requestAnimationFrame(step);
-}
-
-// The finger went down, not sideways: it pulls the sheet, so the weight is what it was
-function letDialGo() {
-  const { text, isDraft, isSuggested } = dialDrag.from;
-  dialDrag = null;
-  els.weightInput.value = text;
-  if (!isDraft) draftModes.delete('weight');
-  if (isSuggested) suggestedInputs.add(els.weightInput);
-  fitInput(els.weightInput);
-  setDial(readWeightHundredths());
-}
-
-attachDrag(els.weightDial.parentElement, els.weightDialHx, {
-  start(x, y) {
-    if (dialBase === null) return false;
-    stopDialGlide();
-    const raw = detentRaw(Math.round(dialPos) === dialAnchor ? dialAnchor : dialPos, dialAnchor, DIAL_DETENT);
-    const t = performance.now();
-    const from = { x, y, text: els.weightInput.value, isDraft: draftModes.has('weight'), isSuggested: suggestedInputs.has(els.weightInput) };
-    dialDrag = { x, t, speed: 0, raw, samples: [{ t, pos: dialPos }], from };
-    return true;
-  },
-  move(x, y, haptics) {
-    if (!dialDrag) return;
-    const { from } = dialDrag;
-    if (from && readPull(x - from.x, y - from.y) !== 'wait') {
-      if (y - from.y > 2 * Math.abs(x - from.x)) {
-        letDialGo();
-        return;
-      }
-      dialDrag.from = null;
-    }
-    const now = performance.now();
-    const dx = x - dialDrag.x;
-    // The finger's speed, smoothed over a few moves so one jumpy event doesn't fling the weight
-    dialDrag.speed += (Math.abs(dx) / Math.max(1, now - dialDrag.t) - dialDrag.speed) * 0.5;
-    dialDrag.x = x;
-    dialDrag.t = now;
-    dialDrag.raw = Math.max(DIAL_MIN, Math.min(DIAL_MAX, dialDrag.raw - (dx / DIAL_TICK_PX) * dialGain(dialDrag.speed)));
-    if (moveDial(detentValue(dialDrag.raw, dialAnchor, DIAL_DETENT))) haptics.tick();
-    dialDrag.samples.push({ t: now, pos: dialPos });
-    while (dialDrag.samples.length > 2 && now - dialDrag.samples[0].t > 80) dialDrag.samples.shift();
-  },
-  end(cancelled) {
-    if (!dialDrag) return;
-    const { samples } = dialDrag;
-    dialDrag = null;
-    const a = samples[0];
-    const b = samples[samples.length - 1];
-    // A finger held still before letting go has no speed left
-    const fresh = performance.now() - b.t < 60;
-    const velocity = !cancelled && fresh && b.t > a.t ? (b.pos - a.pos) / (b.t - a.t) : 0;
-    glideDial(velocity);
-  },
-});
-
-// Arrow keys move one tick, Page Up and Page Down a tenth
-els.weightDial.addEventListener('keydown', (e) => {
-  const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10 }[e.key];
-  if (!step) return;
-  e.preventDefault();
-  const from = readWeightHundredths() ?? dialShown ?? DIAL_START;
-  const next = Math.max(DIAL_MIN, Math.min(DIAL_MAX, from + step));
-  showDialValue(next);
-  setDial(next);
-});
-
-// A typed weight moves the dial to it
-els.weightInput.addEventListener('input', () => {
-  const h = readWeightHundredths();
-  if (h !== null && h !== dialShown) setDial(h);
-});
-
-/* The bedtime ring: bed and wake times on a 24-hour clock, midnight at the top. Drag the moon or
-   the sun, or the arc between them to move both; the hours slept are what lies between. */
-const RING_R = 56; // radius of the track, in px (the ring's viewBox is its size in px)
-const RING_STEP = 5; // minutes
-const RING_GRAB_PX = 26; // a touch this close to a handle's centre takes the handle
-
-let ringBed = 23 * 60;
-let ringWake = 7 * 60;
-let ringDrag = null; // { part: 'bed' | 'wake' | 'both', lastMin, bed, wake }
-
-const wrapMinutes = (m) => ((m % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-const snapMinutes = (m) => wrapMinutes(Math.round(m / RING_STEP) * RING_STEP);
-
-function ringPoint(minutes, r = RING_R) {
-  const a = (minutes / MINUTES_PER_DAY) * 2 * Math.PI;
-  return { x: r * Math.sin(a), y: -r * Math.cos(a) };
-}
-
-// Hour marks, drawn once: longer at 0, 6, 12 and 18
-(() => {
-  const ns = 'http://www.w3.org/2000/svg';
-  for (let h = 0; h < 24; h += 1) {
-    if (h === 0 || h === 12) continue;
-    const quarter = h % 6 === 0;
-    const a = ringPoint(h * 60, 42);
-    const b = ringPoint(h * 60, quarter ? 35 : 39);
-    const line = document.createElementNS(ns, 'line');
-    line.setAttribute('x1', a.x.toFixed(2));
-    line.setAttribute('y1', a.y.toFixed(2));
-    line.setAttribute('x2', b.x.toFixed(2));
-    line.setAttribute('y2', b.y.toFixed(2));
-    if (quarter) line.setAttribute('class', 'is-quarter');
-    els.bedRingFace.appendChild(line);
-  }
-})();
-
-function renderRing() {
-  const asleep = minutesAsleep(ringBed, ringWake);
-  // The arc starts at the moon and runs clockwise to the sun
-  els.bedRingArc.setAttribute('stroke-dasharray', `${asleep} ${MINUTES_PER_DAY}`);
-  els.bedRingArc.setAttribute('transform', `rotate(${(ringBed / 4 - 90).toFixed(2)})`);
-  for (const [handle, minutes] of [[els.bedRingBed, ringBed], [els.bedRingWake, ringWake]]) {
-    const p = ringPoint(minutes);
-    handle.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
-    handle.setAttribute('aria-valuetext', formatClock(minutes));
-  }
-  els.bedRingTotal.textContent = formatSleep(asleep / 60);
-  els.bedTime.innerHTML = clockMarkup(ringBed);
-  els.wakeTime.innerHTML = clockMarkup(ringWake);
-  const days = describeSleepTimes(ringBed, ringWake, logSheetDateKey, todayKey);
-  els.bedTimeDay.textContent = days.bedDay;
-  els.wakeTimeDay.textContent = days.wakeDay;
-}
-
-function readSleepRing() {
-  const asleep = minutesAsleep(ringBed, ringWake);
-  if (asleep === 0) return { status: 'invalid' };
-  return { status: 'ok', patch: { sleepHours: Math.round((asleep / 60) * 100) / 100, sleepBed: ringBed, sleepWake: ringWake } };
-}
-
-// The clock time under a point on the screen, in minutes (not yet rounded)
-function ringMinutesAt(e) {
-  const box = els.bedRingSvg.getBoundingClientRect();
-  const x = e.clientX - (box.left + box.width / 2);
-  const y = e.clientY - (box.top + box.height / 2);
-  return { minutes: wrapMinutes((Math.atan2(x, -y) / (2 * Math.PI)) * MINUTES_PER_DAY), x, y };
-}
-
-function moveRing(part, deltaMinutes) {
-  if (part !== 'wake') ringBed = wrapMinutes(ringBed + deltaMinutes);
-  if (part !== 'bed') ringWake = wrapMinutes(ringWake + deltaMinutes);
-  draftModes.add('sleep');
-  renderRing();
-}
-
-// A haptic switch lies over the ring, so the phone ticks at each 5 minute step (see hapticSwitch)
-attachDrag(els.bedRing, els.bedRingHx, {
-  start(x, y) {
-    const at = ringMinutesAt({ clientX: x, clientY: y });
-    const near = (minutes) => {
-      const p = ringPoint(minutes);
-      return Math.hypot(at.x - p.x, at.y - p.y);
-    };
-    const dBed = near(ringBed);
-    const dWake = near(ringWake);
-    let part = null;
-    if (Math.min(dBed, dWake) <= RING_GRAB_PX) part = dBed <= dWake ? 'bed' : 'wake';
-    else if (Math.abs(Math.hypot(at.x, at.y) - RING_R) <= 18 && minutesAsleep(ringBed, at.minutes) <= minutesAsleep(ringBed, ringWake)) part = 'both';
-    if (!part) return false;
-    // Each part moves by how far the finger turns, so a handle never jumps to the finger, and the
-    // raw turn is kept so slow drags still pass each 5 minute step
-    ringDrag = { part, lastMin: at.minutes, bed: ringBed, wake: ringWake };
-    els.bedRing.classList.add('is-dragging');
-    return true;
-  },
-  move(x, y, haptics) {
-    if (!ringDrag) return;
-    const { minutes } = ringMinutesAt({ clientX: x, clientY: y });
-    // The shortest way round from the last point, so crossing midnight carries on smoothly
-    const turn = wrapMinutes(minutes - ringDrag.lastMin + MINUTES_PER_DAY / 2) - MINUTES_PER_DAY / 2;
-    ringDrag.lastMin = minutes;
-    if (ringDrag.part !== 'wake') ringDrag.bed += turn;
-    if (ringDrag.part !== 'bed') ringDrag.wake += turn;
-    const bed = snapMinutes(ringDrag.bed);
-    const wake = snapMinutes(ringDrag.wake);
-    if (bed === ringBed && wake === ringWake) return;
-    ringBed = bed;
-    ringWake = wake;
-    draftModes.add('sleep');
-    renderRing();
-    haptics.tick();
-  },
-  end() {
-    if (!ringDrag) return;
-    ringDrag = null;
-    els.bedRing.classList.remove('is-dragging');
-  },
-});
-
-// Arrow keys move a handle 5 minutes, Page Up and Page Down an hour
-for (const [handle, part] of [[els.bedRingBed, 'bed'], [els.bedRingWake, 'wake']]) {
-  handle.addEventListener('keydown', (e) => {
-    const step = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 60, PageDown: -60 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    moveRing(part, step);
-  });
-}
-
-/* − and + beside the number: hold to step faster and faster, like delete on the iPhone keyboard */
-// Calories step in whole kcal
-const STEPPERS = {
-  calories: {
-    sizes: [10, 100, 500],
-    min: 0,
-    max: 25000,
-    read: () => {
-      const raw = els.calInput.value.replace(/[^\d]/g, '');
-      return raw === '' ? null : Number(raw);
-    },
-    write: (kcal) => {
-      els.calInput.value = formatCalories(kcal);
-      updateBudgetMeter();
-    },
-    input: els.calInput,
-  },
-};
-
-// Returns false when the value can go no further, so a held button stops
-function stepField(name, dir, tier) {
-  const s = STEPPERS[name];
-  const current = s.read();
-  if (current === null && s.start === undefined && dir < 0) return false;
-  const from = current ?? s.start ?? s.min;
-  const next = stepValue(from, dir, s.sizes[tier], tier > 0, s.min, s.max);
-  if (next === current) return false;
-  s.write(next);
-  suggestedInputs.delete(s.input);
-  draftModes.add(name);
-  fitInputs();
-  return true;
-}
-
-let activeHold = null;
-let stepTouch = null; // the finger on a stepper: { pointerId, isHeld: it has begun to repeat, undo }
-
-// The press turned out to pull the sheet, so its one step is taken back
-function takeBackStep() {
-  stopHold();
-  stepTouch?.undo();
-  stepTouch = null;
-}
-
-function stopHold() {
-  if (!activeHold) return;
-  clearTimeout(activeHold.timer);
-  activeHold = null;
-}
-
-document.querySelectorAll('.step-btn').forEach((btn) => {
-  const name = btn.dataset.step;
-  const dir = Number(btn.dataset.dir);
-  btn.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
-    // Keeps the keyboard up and the field focused while stepping
-    e.preventDefault();
-    stopHold();
-    stepTouch = null;
-    const startedAt = performance.now();
-    const { input } = STEPPERS[name];
-    const text = input.value;
-    const wasDraft = draftModes.has(name);
-    if (!stepField(name, dir, 0)) return;
-    const press = {
-      pointerId: e.pointerId,
-      isHeld: false,
-      undo() {
-        input.value = text;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        if (!wasDraft) draftModes.delete(name);
-      },
-    };
-    stepTouch = press;
-    const hold = { pointerId: e.pointerId, btn, timer: 0 };
-    const repeat = () => {
-      press.isHeld = true;
-      const tier = holdTier(performance.now() - startedAt);
-      if (activeHold !== hold || !stepField(name, dir, tier)) return stopHold();
-      hold.timer = setTimeout(repeat, HOLD_TIERS[tier].everyMs);
-    };
-    hold.timer = setTimeout(repeat, HOLD_FIRST_REPEAT_MS);
-    activeHold = hold;
-  });
-  // A touch is handled from pointerdown alone: no click after it, no blur of the field, no iOS hold menu
-  btn.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-  btn.addEventListener('mousedown', (e) => e.preventDefault());
-  // Keyboard presses arrive as a click with no pointer behind them
-  btn.addEventListener('click', (e) => {
-    if (e.detail === 0) stepField(name, dir, 0);
-  });
-});
-
-function endStep() {
-  stepTouch = null;
-  stopHold();
-}
-
-window.addEventListener('pointerup', (e) => {
-  if (e.pointerId === stepTouch?.pointerId) endStep();
-});
-window.addEventListener('pointercancel', endStep);
-window.addEventListener('pointermove', (e) => {
-  // Sliding off the button lets go, as it does for any iOS button
-  if (!activeHold || e.pointerId !== activeHold.pointerId) return;
-  if (!isInsideWithSlop(activeHold.btn.getBoundingClientRect(), e.clientX, e.clientY)) stopHold();
-}, { passive: true });
-window.addEventListener('blur', endStep);
-document.addEventListener('visibilitychange', endStep);
-
-els.sheetSaveBtn.addEventListener('click', commitLogSheet);
-els.sheetClearBtn.addEventListener('click', onResetTap);
-// Touching anything else in the sheet takes the question back
-els.logSheet.addEventListener('pointerdown', (e) => {
-  if (!e.target.closest('#sheet-clear-btn')) disarmReset();
-});
-
 /* The food log: the logbook, the Add food screen and the sheet for one food (food.js) */
 food = mountFood({
   persisted,
@@ -4170,7 +3313,6 @@ food = mountFood({
   shareFile,
   openSheet,
   closeSheets,
-  openCalories: (day) => openLogSheet('calories', day),
   // On its own page the number opens the foods it stands for. Over them it is their heading, and does nothing
   tapNumber() {
     if (pageShown === 'number') showPage('list');
@@ -4210,7 +3352,7 @@ async function saveCameraPhoto(kind, dateKey, record) {
   }
   photoIndex.add(key);
   requestDurableStorage();
-  renderPhotoSlots(dateKey === logSheetDateKey ? kind : null);
+  dayMenu?.renderPhotos();
   if (before) offerOldPhoto(kind, key, before);
   return true;
 }
@@ -4258,7 +3400,6 @@ const lapse = mountLapse({
   say: (message) => showToast(message, { duration: 4000 }),
   swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
 });
-$('lapse-btn').addEventListener('click', lapse.openLapse);
 
 /* Settings Actions */
 // Keeps a typed target on the keyboard's tick or when the field is left; one outside the limits is put back, with a word on them.
@@ -4281,7 +3422,7 @@ function keepTypedTarget(input, name, { min, max, unit }, set) {
 }
 
 // − and + of a target in Settings, and of the steps in a day's menu. A tap is one step; held, they go on faster and
-// faster, as on the entry sheet. Nothing changes before that, so a swipe that starts on a button only moves the card.
+// faster. Nothing changes before that, so a swipe that starts on a button only moves the card.
 // While held only the number runs (show): it is kept (set), and the page behind drawn again, once the finger lifts.
 // read: the number to go on from, or null while there is none; begin: called before the first step
 let targetHold = null; // { pointerId, btn, timer, value: null until it begins to repeat, set }
@@ -4511,7 +3652,6 @@ function syncToday() {
   const now = new Date();
   const nextKey = formatDateKey(now);
   if (nextKey === todayKey) return;
-  const previousKey = todayKey;
   today = now;
   todayKey = nextKey;
   viewYear = today.getFullYear();
@@ -4520,11 +3660,6 @@ function syncToday() {
   releaseDay();
   // A logged food that is open stays so, on its own day, and so does Add food
   if (openDay && openDay !== todayKey) selectedDateKey = openDay;
-  if (activeSheet === 'log') {
-    // An untouched sheet moves to the new day; typed values stay with the day they were typed for
-    if (logSheetDateKey === previousKey && draftModes.size === 0) logSheetDateKey = todayKey;
-    syncLogSheetFields();
-  }
   nameViewerDay();
   lapse.syncToday();
   food.syncToday();
@@ -4579,7 +3714,6 @@ window.addEventListener('storage', (e) => {
   const incoming = parseSavedState(e.newValue);
   if (!incoming) return;
   Object.assign(persisted, incoming);
-  refreshLogSheet();
   renderAll();
 });
 

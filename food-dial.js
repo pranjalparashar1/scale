@@ -1,11 +1,11 @@
-// The ruler that sets a food's amount, dragged sideways like the weight dial: left is more, a flick
+// The ruler that sets a food's amount, dragged sideways: left is more, a flick
 // glides on, and it always comes to rest on an amount. It holds for a moment at the amount it opened
 // with and at amounts logged before, which the finger feels; nothing marks them (the owner, v1.137.2).
 import { MAX_AMOUNT, isMeasured, nextAmount, stepOf } from './food-core.js';
 import { readPull } from './scale-core.js';
 
 export const HOLD_PX = 22; // extra finger travel to leave an amount logged before
-const GLIDE_MS = 325; // how far a flick carries on: the finger's speed times this, as on the weight dial
+const GLIDE_MS = 325; // how far a flick carries on: the finger's speed times this, as in a day's menu
 const TICKS = 160; // drawn at a time, around the one under the needle
 const LINE_AT = 4; // a tick's line stands this far into its place, as in styles.css
 
