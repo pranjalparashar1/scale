@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.12';
+const APP_VERSION = '1.235.13';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -825,12 +825,12 @@ function renderWeightChart(series, dropDateKey = null) {
     }
     for (const p of alone) {
       lineParts.push(
-        `<rect x="${(p.x - 2).toFixed(1)}" y="${(p.y - 2).toFixed(1)}" width="4" height="4" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
+        `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.2" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
       );
     }
   } else if (pts.length === 1) {
     lineParts.push(
-      `<rect x="${(pts[0].x - 3).toFixed(1)}" y="${(pts[0].y - 3).toFixed(1)}" width="6" height="6" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
+      `<circle cx="${pts[0].x.toFixed(1)}" cy="${pts[0].y.toFixed(1)}" r="4" fill="var(--accent)" data-part="Lone Weigh-In Point" />`,
     );
   }
 
