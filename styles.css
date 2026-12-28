@@ -5535,7 +5535,6 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   inset: 0;
   display: flex;
   gap: 6px;
-  background: var(--surface);
 }
 
 .pick-bar:not(.is-moving) .pick-meals,
@@ -5569,7 +5568,6 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 .pick-text {
   flex: 1;
   align-self: center;
-  padding-left: 8px;
   min-width: 0;
   font-size: 15px;
   font-weight: 600;
