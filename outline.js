@@ -208,8 +208,8 @@ export function sanitizeOutlines(raw) {
   return clean;
 }
 
-// How the phone was held for the outline: [lean, roll] in degrees (level.js), since v1.171.0
-function cleanTilt(raw) {
+// How the phone was held for an outline or a photo: [lean, roll] in degrees (level.js), since v1.171.0
+export function cleanTilt(raw) {
   const isSound = Array.isArray(raw) && raw.length === 2 && raw.every(Number.isFinite) && Math.abs(raw[0]) <= 90 && Math.abs(raw[1]) <= 180;
   return isSound ? raw : null;
 }
