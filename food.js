@@ -191,6 +191,7 @@ export function mountFood(app) {
 
   let log = loadFoodLog(app.keepCopy);
   let sheetDay = app.todayKey(); // the day and meal the Add food screen adds to
+  let isSheetForToday = true; // whether that day was today when the screen opened
   let sheetMeal = 0;
   let freshIds = new Set(); // rows to bring in with a movement at the next render
   let serial = 0;
@@ -1146,6 +1147,7 @@ export function mountFood(app) {
     closeSet();
     closeAllSubs();
     sheetDay = app.activeDay();
+    isSheetForToday = sheetDay === app.todayKey();
     heldAtOpen = dayHolds();
     chooseMeal();
     showTab('foods');
@@ -2798,7 +2800,8 @@ export function mountFood(app) {
     isComparing: () => compared !== null,
     stopComparing,
     hasOpen: () => opened !== null,
-    openDay: () => opened?.day ?? null,
+    // The day of the logged food that is open, or of Add food
+    openDay: () => opened?.day ?? (isOpen() ? sheetDay : null),
     cancelOpened: () => shutOpened(),
     // A finger is setting an amount or holding a food, or may still turn out to
     holdsFinger: () => amountSheet.isHeld() || openAmount.isHeld() || setAmount.isHeld() || partAmount.isHeld() || ['slide', 'swipe'].includes(optionTouch?.state) || rowTouch.holdsFinger(),
@@ -2812,12 +2815,18 @@ export function mountFood(app) {
     isUnsaved: () => isUnsaved,
     save,
     itemsOn,
-    // The day changed while the app stayed open
-    syncToday(previous) {
-      if (sheetDay !== previous) return;
+    // Midnight has passed: Add food stays on the day and meal it was on, which now goes by another name
+    syncToday() {
+      if (isOpen()) renderSheet();
+    },
+    // Scale was away until the morning, so Add food left open on what was today moves on to the new day
+    startDay() {
+      if (!isOpen() || !isSheetForToday || sheetDay === app.todayKey()) return;
       sheetDay = app.todayKey();
       heldAtOpen = dayHolds();
       chooseMeal();
+      app.showDay(sheetDay);
+      renderSheet();
     },
     // Scale was away for a while with Add food open, so today's meal may be another one by now
     syncMeal() {

@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.18';
+const APP_VERSION = '1.235.19';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -4518,7 +4518,7 @@ function syncToday() {
   viewMonth = today.getMonth();
   const openDay = food.openDay();
   releaseDay();
-  // A logged food that is open stays so, on its own day
+  // A logged food that is open stays so, on its own day, and so does Add food
   if (openDay && openDay !== todayKey) selectedDateKey = openDay;
   if (activeSheet === 'log') {
     // An untouched sheet moves to the new day; typed values stay with the day they were typed for
@@ -4527,13 +4527,13 @@ function syncToday() {
   }
   nameViewerDay();
   lapse.syncToday();
-  food.syncToday(previousKey);
+  food.syncToday();
   renderAll();
 }
 
 /* A day picked long ago should not quietly receive the next entry, and after a while away Scale is
    on the page it opens on again (homePage in index.html), and also after any time away that 5 in the
-   morning fell in. Add food, if it was left open, is on the meal of the hour again */
+   morning fell in. Add food, if it was left open, is on the meal of the hour again, and after a night on the new day */
 const RELEASE_AFTER_MS = 10 * 60 * 1000;
 let hiddenAt = 0;
 
@@ -4546,6 +4546,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     hiddenAt = Date.now();
   } else if (Date.now() - hiddenAt > RELEASE_AFTER_MS || hasMorningCome(hiddenAt)) {
+    syncToday();
+    if (hasMorningCome(hiddenAt)) food.startDay();
     food.syncMeal();
     if (activeSheet || food.overSheet() || food.hasOpen()) return;
     showPage(window.homePage(), false);
