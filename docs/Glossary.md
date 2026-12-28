@@ -131,7 +131,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Meal Tab | One meal in the Meal Switcher or the Meal Icon Switcher | `.seg-btn` in `index.html` |
 | Foods Or Meals Switcher | On the Add Food Screen: Foods, or your own meals, in the list under it | `#food-tabs` in `index.html` |
 | Foods Or Meals Tab | One half of it: Foods or My meals | `.seg-btn` in `#food-tabs` in `index.html` |
-| New Meal Button | A slate tag with a plus, under the calories of My meals: opens the Meal Maker | `.new-meal-btn` built in `food.js` |
+| New Meal Button | A slate tag with a plus, under the calories of My meals: opens the Meal Maker | `.new-btn` built in `food.js` |
 | Edit Meal Button | Across from the name of a meal of your own while it is added: opens it in the Meal Maker | `#set-edit-btn` in `index.html` |
 | View Ingredients Button | Under the ruler of an open meal of your own: shows its Ingredients or hides them | `#set-inside-btn` in `index.html` |
 | Ingredients | The foods in the portions set on the ruler, only to look at | `#set-parts` in `index.html` |
@@ -168,7 +168,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Barcode Photo Button | Reads the barcode from a photo instead | `#scan-photo-btn` in `index.html` |
 | Barcode Photo Picker | Hidden file input behind it | `#scan-photo` in `index.html` |
 | Plain Calories Row | The first line under a search that is only a number, such as 450: adds that many calories to the day without a food | `.food-option.is-new` built in `food.js` |
-| New Food Row | The last line under a search: makes a food with the typed name | `.food-option.is-new` built in `food.js` |
+| New Food Button | The same slate tag under a search, on Add food and in the Meal Maker: makes a food with the typed name | `.new-btn` built in `food.js` |
 | New Food Sheet | Inline form inside Add Food Screen for a food of your own from its label, logged in the same step | `#food-label` in `index.html` |
 | Cancel New Food Button | Closes the inline New Food Sheet and returns to Add Food | `#label-cancel-btn` in `index.html` |
 | New Food Name | Its name | `#label-name` in `index.html` |

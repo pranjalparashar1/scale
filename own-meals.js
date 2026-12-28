@@ -153,7 +153,7 @@ export function mountParts({ panel, amount, keep, getLog, span, button, badgeFor
 /* The form: a name, the foods, found by searching or picked from the ones you log most, and how many portions they
    make. on: { find(query, max), usual() the foods logged most, amountOf(id), newFood(name), save(id, meal),
    remove(id), cancel() } */
-export function mountMaker({ parts, getLog, span, button, reduceMotion, on }) {
+export function mountMaker({ parts, getLog, span, button, newFoodButton, reduceMotion, on }) {
   const $ = (id) => document.getElementById(id);
   const ui = {
     view: $('food-maker'),
@@ -225,11 +225,15 @@ export function mountMaker({ parts, getLog, span, button, reduceMotion, on }) {
     ui.view.classList.toggle('is-finding', isFinding);
     shownMore = readMore();
     ui.more.replaceChildren(...shownMore.map(({ id, a, make }) => {
-      if (make) return button('maker-more is-new', 'New Food Row', span('food-name', 'New food'), span('food-option-note', `“${make}”`));
-      const food = getFood(getLog(), id);
-      // Only the plus adds it, so a thumb can scroll and rest on the names
       const row = document.createElement('div');
       row.className = 'maker-more';
+      if (make) {
+        row.classList.add('is-new');
+        row.append(newFoodButton(make));
+        return row;
+      }
+      const food = getFood(getLog(), id);
+      // Only the plus adds it, so a thumb can scroll and rest on the names
       const plus = button('maker-plus', 'Food For Meal', span('plus-circle', ''));
       plus.setAttribute('aria-label', `Set how much ${food.n} to add`);
       row.append(span('food-name', food.n), span('food-amount', isFinding ? formatAmount(food, a) : ''), plus);

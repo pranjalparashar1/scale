@@ -74,7 +74,7 @@ Components use the custom properties on `:root` in `styles.css`:
 | Logbook number | `138px` / `700` (`tabular-nums`, `34vw` at most), `52px` over the foods |
 | Meal heading over its foods | `17px` / `650`, its kcal `14px` / `400` dim |
 | Food row | `15px` / `400`, its amount `13px` dim on a tile, its kcal `14px` / `400` dim (`tabular-nums`) |
-| Food to add | `17px` / `400`, its amount dim, its kcal white (`tabular-nums`), `New food` in yellow |
+| Food to add | `17px` / `400`, its amount dim, its kcal white (`tabular-nums`); `New food` under a search is the slate tag of `New meal` (v1.235.12) |
 | Section heading / primary button | `14px` / `650` |
 | Stat value / segment label | `13px` / `650` |
 | Body / supporting text | `12px` / `500` |

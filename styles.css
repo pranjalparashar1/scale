@@ -6081,7 +6081,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   pointer-events: none;
 }
 
-:is(.meal-part-main, .meal-part-remove, .maker-plus, .maker-more.is-new, .set-edit, .set-name, .set-inside > button).is-pressed {
+:is(.meal-part-main, .meal-part-remove, .maker-plus, .set-edit, .set-name, .set-inside > button).is-pressed {
   opacity: 0.6;
 }
 
@@ -6494,8 +6494,13 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   color: var(--text-dim);
 }
 
-.is-finding .maker-more:not(.is-new) {
+.is-finding .maker-more {
   color: var(--text);
+}
+
+/* Its button ends where the search over it does */
+.maker-more.is-new .new-btn {
+  margin-right: -4px;
 }
 
 .maker-more .food-name {
@@ -6526,9 +6531,9 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
     var(--surface-3);
 }
 
-/* Not one of the meals over it: a tag that ends where their calories end. Its slate is Wada's Slate Color, which
+/* New meal under My meals, and New food under a search. Not one of the rows over it: a tag that ends where their calories end. Its slate is Wada's Slate Color, which
    his combination 253 sets beside Lemon Yellow */
-.new-meal-btn {
+.new-btn {
   display: flex;
   align-items: center;
   position: relative;
@@ -6542,7 +6547,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   font-weight: 650;
 }
 
-.new-meal-btn::before {
+.new-btn::before {
   width: 11px;
   height: 11px;
   background:
@@ -6552,13 +6557,13 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 }
 
 /* Smaller to the eye than to a finger, for which it is still 44 px high */
-.new-meal-btn::after {
+.new-btn::after {
   position: absolute;
   inset: -4px 0;
   content: '';
 }
 
-.new-meal-btn.is-pressed {
+.new-btn.is-pressed {
   opacity: 0.6;
 }
 
