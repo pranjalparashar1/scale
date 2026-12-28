@@ -76,7 +76,7 @@ export function formatDateKey(date) {
   return `${y}-${m}-${d}`;
 }
 
-function parseDateKey(dateKey) {
+export function parseDateKey(dateKey) {
   if (!DATE_KEY_RE.test(dateKey)) {
     throw new Error(`Invalid date key: ${dateKey}`);
   }
