@@ -236,6 +236,7 @@ export function mountDayMenu(menu, page, corner, app) {
   let spot = null; // where the day is on the page: { x, y, reach, isAbove, top }
   let isSetting = false; // the ruler of an open row is under a finger, or glides after one
   let isSet = false; // and has brought another value
+  let isStanding = false; // the weight's row was opened, so the number in it counts as set though it is still last time's
   let typing = null; // what the iPhone's keyboard or time wheel is on: { kind, name, input, before, isChanged, isRefused }
   let hasKeyboard = false; // whether that is the keyboard, which covers the lower part of the screen
   let undo = null; // takes the last change in the menu back
@@ -289,6 +290,7 @@ export function mountDayMenu(menu, page, corner, app) {
         if (touch) return false;
         own.settle();
         isSetting = true;
+        isStanding = true;
         partOf(kind).classList.add('is-live');
         own.begin(x);
         return true;
@@ -326,7 +328,7 @@ export function mountDayMenu(menu, page, corner, app) {
     values[name] = value ?? before[name];
     typing.isRefused = isRefused;
     typing.isDropped = false;
-    typing.isChanged = value !== null && value !== before[name];
+    typing.isChanged = value !== null && (value !== before[name] || (kind === 'weight' && !isLogged(entries[day], kind))); // typed is set, also when it is last time's
     renderRow(kind);
     renderPanel();
     renderTitle();
@@ -340,6 +342,7 @@ export function mountDayMenu(menu, page, corner, app) {
     Object.assign(typing, { isChanged: false, isRefused: false });
     if (isRefused) {
       undo = null;
+      isStanding = false;
       sayAtTop(REFUSED[kind]);
       render();
     } else if (kind === 'sleep' && !isLogged(entries[day], kind)) {
@@ -543,7 +546,7 @@ export function mountDayMenu(menu, page, corner, app) {
     const isValueSet = isLogged(entries[day], kind);
     const logged = isValueSet && isIn.has(kind);
     // The last value logged is only grey until the row is taken up; then it is white, with the plus that puts it in
-    const isTakenUp = isValueSet || (openKind === kind && values[kind] !== null) || live === kind || (kind === 'sleep' && timesSet > 0);
+    const isTakenUp = isValueSet || (openKind === kind && (kind === 'weight' ? isStanding : values[kind] !== null)) || live === kind || (kind === 'sleep' && timesSet > 0);
     // While a wheel is open the times stay where they are. Half a night has nothing to put in yet
     const isWheelOpen = kind === 'sleep' && typing?.kind === kind;
     const hasPlus = isWheelOpen ? row.classList.contains('has-plus') : isTakenUp && !logged && (isValueSet || (kind !== 'sleep' && isKnown[kind]));
@@ -609,7 +612,13 @@ export function mountDayMenu(menu, page, corner, app) {
     renderSave();
   }
 
-  const changed = () => changedKinds(entries[day], entryAtOpen, values, opened);
+  // A weight in white that equals last time's: it differs from nothing, but is what the button should store
+  const isWeightStanding = () => isStanding && isKnown.weight && !typing?.isRefused && !isLogged(entries[day], 'weight');
+
+  function changed() {
+    const kinds = changedKinds(entries[day], entryAtOpen, values, opened);
+    return isWeightStanding() && !kinds.includes('weight') ? ['weight', ...kinds] : kinds;
+  }
 
   function renderSave() {
     if (day && opened) saveBtn.render(changed().length > 0 || timeLeft(night) !== null);
@@ -681,6 +690,7 @@ export function mountDayMenu(menu, page, corner, app) {
     }
     undo?.();
     undo = null;
+    isStanding = false;
     hushGoal();
     forgetSaid();
     render();
@@ -697,8 +707,10 @@ export function mountDayMenu(menu, page, corner, app) {
     if (!day || savingTimer) return false;
     const isRefused = typing?.isRefused;
     ruler.settle();
+    const isStillToKeep = isWeightStanding();
     rearrange(() => {
       setOpen(null);
+      if (isStillToKeep && !isLogged(entries[day], 'weight')) keep('weight');
       render();
     });
     const left = timeLeft(night);
@@ -782,6 +794,7 @@ export function mountDayMenu(menu, page, corner, app) {
     finishPanel();
     if (kind !== openKind) settleUnderFinger(...wheels);
     openKind = kind;
+    isStanding = kind === 'weight';
     menu.classList.toggle('has-open', kind !== null);
     for (const [name, panel] of Object.entries(panels)) {
       const row = menu.querySelector(`.day-row[data-kind="${name}"]`);
@@ -832,6 +845,7 @@ export function mountDayMenu(menu, page, corner, app) {
         finishPanel();
         change({ [FIELDS[kind]]: null });
         isIn.delete(kind);
+        isStanding = false; // cleared, so last time's number is only grey again
         render();
       });
     });
