@@ -20,32 +20,7 @@ jobs:
 
       - name: Syntax-check JavaScript modules
         run: |
-          node --check scale-core.js
-          node --check food-core.js
-          node --check food-common.js
-          node --check food.js
-          node --check food-rows.js
-          node --check day-picker.js
-          node --check year-grid.js
-          node --check day-menu.js
-          node --check food-dial.js
-          node --check food-table.js
-          node --check food-typed.js
-          node --check food-scan.js
-          node --check food-ean.js
-          node --check photos.js
-          node --check lapse.js
-          node --check align.js
-          node --check outline.js
-          node --check level.js
-          node --check walking.js
-          node --check backup.js
-          node --check receipt.js
-          node --check app.js
-          node --check dev-mode.js
-          node --check debug-log.js
-          node --check sw.js
-          node --check scripts/check-parts.mjs
+          for file in *.js scripts/*.mjs; do node --check "$file"; done
 
       - name: Run unit tests
         run: node --test tests/*.test.js

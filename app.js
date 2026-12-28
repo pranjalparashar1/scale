@@ -2258,7 +2258,7 @@ window.addEventListener('pointercancel', clearActivePress);
 window.addEventListener('blur', clearActivePress);
 
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest?.('.dock-btn, .primary-btn, .icon-btn');
+  const btn = e.target.closest?.('.primary-btn, .icon-btn');
   if (!btn || btn.closest('#scale-dev-root') || btn.closest('#scale-debug-log')) return;
   if (!reduceMotion() && btn.animate) {
     btn.animate(

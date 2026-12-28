@@ -7,7 +7,7 @@ What was taken out of Scale, so that it can be found and brought back. No code i
 - **What it was.** A sheet from the bottom for one day, with arrows to the day before and after and four tabs: Weight, a number over a ruler of 0.01 kg a line that could be flung; Calories, the day's total between a minus and a plus; Sleep, a 24-hour ring with a moon and a sun to drag; and Photos, a tile each for body and face. A yellow Save stored all of them, and a reset button cleared the tab in view on a second tap.
 - **How it worked.** `openLogSheet` in `app.js` filled `#log-sheet` in `index.html` for a day and `commitLogSheet` read every tab that was changed. The ruler was 1,001 elements moved by `placeDial`, 10 kg at a time; the ring was an SVG that `renderRing` turned; both ticked through `hapticSwitch`. A sheet closed without Save offered to keep what was changed (`readUnsavedPatch`).
 - **Why it went.** Holding a day opens a menu that does all of it in place (v1.131.0 to v1.210.0). Only "Calories typed in" still opened the sheet, and there it showed the day's total in place of the row's own number. Since v1.236.0 that row opens where it stands. The full audit of v1.235.2 proposed to take the sheet out, and the owner agreed.
-- **Built in.** The sheet is older than the pull requests; its photo tiles came with #60 (v1.21.0), the ruler with #112 (v1.37.0) and the ring with #113 (v1.38.0).
+- **Built in.** The sheet itself is older than the pull requests; its photo tiles came with #60 (v1.21.0), the ruler with #112 (v1.37.0) and the ring with #113 (v1.38.0).
 - **Removed in.** #512 (v1.236.1). Last version with it: tag `v1.236.0`.
 
 ## Saving a day while the keyboard is up

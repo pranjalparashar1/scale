@@ -591,7 +591,6 @@ export function buildCalendarMonth(
   stepsTarget = DEFAULT_SETTINGS.stepsTarget,
 ) {
   const firstOfMonth = new Date(year, monthIndex, 1, 12, 0, 0, 0);
-  const daysInMonth = new Date(year, monthIndex + 1, 0, 12, 0, 0, 0).getDate();
   const startOffset = (firstOfMonth.getDay() + 6) % 7;
   const totalCells = 42; // Always 6 rows so switching months never resizes the calendar or graph
 
