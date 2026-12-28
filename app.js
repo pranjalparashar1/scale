@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.7';
+const APP_VERSION = '1.235.8';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -4248,15 +4248,19 @@ const lapse = mountLapse({
 $('lapse-btn').addEventListener('click', lapse.openLapse);
 
 /* Settings Actions */
-// Keeps a typed target on the keyboard's tick or when the field is left; one that is too small is put back.
+// Keeps a typed target on the keyboard's tick or when the field is left; one outside the limits is put back, with a word on them.
 // Not only on `change`: a field whose text a script has touched, as the commas do, may send none
-function keepTypedTarget(input, name, min, set) {
+function keepTypedTarget(input, name, { min, max, unit }, set) {
   const keep = () => {
     const kept = formatCalories(persisted.settings[name]);
     if (input.value === kept) return;
-    const typed = Number(input.value.replace(/\D/g, ''));
-    if (typed >= min) set(typed);
-    else input.value = kept;
+    const digits = input.value.replace(/\D/g, '');
+    if (digits !== '' && Number(digits) >= min && Number(digits) <= max) {
+      set(Number(digits));
+      return;
+    }
+    input.value = kept;
+    if (digits !== '') showToast(`Enter ${formatCalories(min)} to ${formatCalories(max)} ${unit}.`, { duration: 4000 });
   };
   input.addEventListener('change', keep);
   input.addEventListener('blur', keep);
@@ -4353,7 +4357,7 @@ attachTargetSteps(
   'calorieTarget',
   [els.targetDec, els.targetInc],
   { sizes: [50, 100, 100], min: CALORIE_TARGET_MIN, max: CALORIE_TARGET_MAX },
-  keepTypedTarget(els.targetInput, 'calorieTarget', CALORIE_TARGET_MIN, setCalorieTarget),
+  keepTypedTarget(els.targetInput, 'calorieTarget', { min: CALORIE_TARGET_MIN, max: CALORIE_TARGET_MAX, unit: 'kcal' }, setCalorieTarget),
   setCalorieTarget,
 );
 
@@ -4370,7 +4374,7 @@ attachTargetSteps(
   'stepsTarget',
   [els.stepsTargetDec, els.stepsTargetInc],
   { sizes: [500, 1000, 1000], min: STEPS_TARGET_MIN, max: STEPS_TARGET_MAX },
-  keepTypedTarget(els.stepsTargetInput, 'stepsTarget', STEPS_TARGET_MIN, setStepsTarget),
+  keepTypedTarget(els.stepsTargetInput, 'stepsTarget', { min: STEPS_TARGET_MIN, max: STEPS_TARGET_MAX, unit: 'steps' }, setStepsTarget),
   setStepsTarget,
 );
 
