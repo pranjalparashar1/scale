@@ -44,7 +44,7 @@ const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', steps: 'steps' };
 // As a time field holds it: 23:05
 const fieldTime = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
 const REFUSED = { weight: 'Enter 20 to 400 kg.', steps: `Enter 0 to ${formatCalories(STEPS_MAX)} steps.` }; // said to a typed number that can't be stored
-const LEFT = { bed: 'Set your bedtime.', wake: 'Set your wake-up time.' }; // said when only half a night was set
+const LEFT = { bed: 'Set bedtime.', wake: 'Set wake-up time.' }; // said when only half a night was set
 const TIME_NAMES = { bed: 'Went to bed', wake: 'Woke up' };
 export const isLogged = (entry, kind) => typeof entry?.[FIELDS[kind]] === 'number';
 
