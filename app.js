@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.3';
+const APP_VERSION = '1.235.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -4499,7 +4499,10 @@ function syncToday() {
   todayKey = nextKey;
   viewYear = today.getFullYear();
   viewMonth = today.getMonth();
+  const openDay = food.openDay();
   releaseDay();
+  // A logged food that is open stays so, on its own day
+  if (openDay && openDay !== todayKey) selectedDateKey = openDay;
   if (activeSheet === 'log') {
     // An untouched sheet moves to the new day; typed values stay with the day they were typed for
     if (logSheetDateKey === previousKey && draftModes.size === 0) logSheetDateKey = todayKey;
@@ -4527,7 +4530,7 @@ document.addEventListener('visibilitychange', () => {
     hiddenAt = Date.now();
   } else if (Date.now() - hiddenAt > RELEASE_AFTER_MS || hasMorningCome(hiddenAt)) {
     food.syncMeal();
-    if (activeSheet || food.overSheet()) return;
+    if (activeSheet || food.overSheet() || food.hasOpen()) return;
     showPage(window.homePage(), false);
     if (!getActiveDateKey()) return;
     releaseDay();

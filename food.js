@@ -619,6 +619,7 @@ export function mountFood(app) {
     ui.list.replaceChildren(...parts);
     alignFolds();
     placeOpened();
+    if (opened) openAmount.render(); // the totals follow the amount that is being set, not the stored one
     keepPicking();
     if (compared) drawCompare();
   }
@@ -1901,6 +1902,7 @@ export function mountFood(app) {
     return {
       input,
       isHeld: dial.isHeld,
+      render,
       type: () => input.focus({ preventScroll: true }),
       open(id, amount) {
         food = getFood(log, id);
@@ -2770,6 +2772,7 @@ export function mountFood(app) {
     isComparing: () => compared !== null,
     stopComparing,
     hasOpen: () => opened !== null,
+    openDay: () => opened?.day ?? null,
     cancelOpened: () => shutOpened(),
     // A finger is setting an amount or holding a food, or may still turn out to
     holdsFinger: () => amountSheet.isHeld() || openAmount.isHeld() || setAmount.isHeld() || partAmount.isHeld() || ['slide', 'swipe'].includes(optionTouch?.state) || rowTouch.holdsFinger(),
@@ -2785,7 +2788,6 @@ export function mountFood(app) {
     itemsOn,
     // The day changed while the app stayed open
     syncToday(previous) {
-      shutOpened();
       if (sheetDay !== previous) return;
       sheetDay = app.todayKey();
       heldAtOpen = dayHolds();
