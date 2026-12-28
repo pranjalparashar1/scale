@@ -91,6 +91,7 @@ export function mountFood(app) {
     card: $('food-card'),
     top: $('food-top'),
     dayLine: $('log-day'),
+    spokenToday: $('number-heading'), // today's name is only for VoiceOver
     toToday: $('log-today-btn'),
     listToday: $('list-today-btn'),
     day: $('food-day'),
@@ -587,6 +588,7 @@ export function mountFood(app) {
     ui.dayBtn.textContent = shortDay(day);
     ui.dayBtn.setAttribute('aria-label', `${ui.title.textContent}, choose a day`);
     ui.dayLine.hidden = day === today;
+    ui.spokenToday.hidden = day !== today;
     ui.listToday.hidden = day === today;
     renderNumber(day, eaten);
     ui.proteinValue.textContent = `${Math.round(protein)} g`;
