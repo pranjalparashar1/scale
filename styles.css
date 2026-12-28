@@ -5136,7 +5136,8 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   padding-left: 14px;
 }
 
-.food-open.is-kid .open-meal {
+.food-open:is(.is-kid, .is-plain) .open-meal,
+.food-open.is-plain .panel-line {
   visibility: hidden;
 }
 

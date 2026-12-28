@@ -33,6 +33,8 @@ import {
   placeItems,
   parseFoodLog,
   pastAmounts,
+  TYPED_FOOD,
+  TYPED_IN,
   proteinRating,
   putFood,
   putMeal,
@@ -228,11 +230,12 @@ export function mountFood(app) {
     app.persisted.entries = upsertEntry(app.persisted.entries, day, { calories });
   }
 
-  // message is null for a change that needs no Undo. extra is what was typed as plain calories, without a food
+  // message is null for a change that needs no Undo. extra is what the calories typed without a food gain or lose
   function change(day, next, message, dropped, extra = 0) {
     const before = { log, calories: app.persisted.entries[day]?.calories ?? null };
     const foods = caloriesAfter(before.calories, log.days[day], next.days[day]);
-    const calories = extra > 0 ? (foods ?? 0) + extra : foods;
+    const total = (foods ?? 0) + extra;
+    const calories = extra === 0 ? foods : total > 0 || next.days[day]?.length > 0 ? total : null;
     log = next;
     setDayCalories(day, calories);
     const isSaved = save();
@@ -249,7 +252,7 @@ export function mountFood(app) {
   // dropped is the foods let go in mid-air: { ids, top }.
   function glide(update, dropped) {
     // An open food's own row is hidden, and what stands in its place isn't one of these: they only make room
-    const parts = () => [...ui.list.querySelectorAll('[data-id]:not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? 'sum', el]);
+    const parts = () => [...ui.list.querySelectorAll(':is([data-id], [data-typed]):not([hidden]), [data-meal], .food-sum')].map((el) => [el.dataset.id ?? el.dataset.meal ?? ('typed' in el.dataset ? 'typed' : 'sum'), el]);
     glideParts(ui.stage, parts, update, dropped);
   }
 
@@ -602,7 +605,7 @@ export function mountFood(app) {
     ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
 
-    // What was typed on the Calories tab beside the foods, so the logbook adds up to the day's total
+    // What was typed beside the foods, so the logbook adds up to the day's total
     const rest = typedRest(app.persisted.entries[day]?.calories, items);
     ui.top.classList.toggle('has-food', items.length > 0);
     const names = namesOn(items);
@@ -622,8 +625,9 @@ export function mountFood(app) {
       row.type = 'button';
       row.className = 'food-row is-typed';
       row.dataset.part = 'Typed Calories Row';
-      row.dataset.typed = day;
-      row.append(span('food-name', 'Calories typed in'), span('food-kcal', formatCalories(rest)));
+      row.dataset.typed = '';
+      row.dataset.day = day;
+      row.append(span('food-name', TYPED_IN), span('food-kcal', formatCalories(rest)));
       parts.push(row);
     }
     if (items.length > 0) parts.push(daySum);
@@ -1864,7 +1868,7 @@ export function mountFood(app) {
   function mountAmount(name, save, shown = () => undefined) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
     let food = null;
-    const read = () => readNumber(input, 0.01, MAX_AMOUNT);
+    const read = () => readNumber(input, 0.01, food.most ?? MAX_AMOUNT);
     let isShare = false; // it is a counted food in a meal, which has a third or a half of one
     let isFresh = false; // typing has just begun: the first key takes the place of the number there
 
@@ -1926,9 +1930,9 @@ export function mountFood(app) {
       render,
       type: () => input.focus({ preventScroll: true }),
       open(id, amount, isPart = false) {
-        food = getFood(log, id);
+        food = id === null ? TYPED_FOOD : getFood(log, id);
         isShare = isPart && food.u !== 'g' && food.u !== 'ml';
-        dial.open(food, amount, pastAmounts(log, id));
+        dial.open(food, amount, id === null ? [] : pastAmounts(log, id));
         write(amount);
         if (details) renderDetails();
       },
@@ -1944,10 +1948,16 @@ export function mountFood(app) {
   /* One logged food, opened by a tap on its amount, where it stands in the list: its row makes way for the food in large, with its
      amount, its meal and a bin. Done keeps what was changed, and a tap anywhere else leaves it as it was. Only
      the rows' transforms move: they glide to where they end up (see glide). */
-  let opened = null; // { day, item, meal, n: the place of a food in a meal, else null, id of its row }
+  let opened = null; // { day, item, meal, n: the place of a food in a meal, else null, id of its row }, or { day, typed: the day's calories typed in }
   let listHome = null; // { from, to }: how far the foods were scrolled before the open one needed room, and after
   const openAmount = mountAmount('open', () => finishOpened(), (food, amount) => {
     const { day, item } = opened;
+    if (!item) {
+      const { kcal, protein } = sumItems(itemsOn(day));
+      renderNumber(day, kcal + Math.round(amount), true);
+      renderSum(kcal + Math.round(amount), protein);
+      return amount;
+    }
     const next = openedItem(amount);
     const { k, p } = next;
     const eaten = (app.persisted.entries[day]?.calories ?? 0) - item.k + k;
@@ -1982,6 +1992,9 @@ export function mountFood(app) {
     },
   });
 
+  // Its row in the list
+  const openedRow = ({ id, typed: was }) => [...ui.list.querySelectorAll(was === undefined ? '[data-id]' : '[data-typed]')].find((el) => el.dataset.id === id);
+
   // Into the list in place of its row; called again when the list is drawn anew under it
   function placeOpened() {
     ui.list.classList.toggle('has-open', opened !== null);
@@ -1992,7 +2005,7 @@ export function mountFood(app) {
       goHome();
       return;
     }
-    const row = [...ui.list.querySelectorAll('[data-id]')].find((el) => el.dataset.id === opened.id);
+    const row = openedRow(opened);
     if (!row || row.dataset.day !== opened.day) {
       openAmount.close();
       opened = null;
@@ -2002,7 +2015,7 @@ export function mountFood(app) {
     }
     row.after(ui.openFood);
     row.hidden = true;
-    for (const el of blockOf(ui.list.querySelector(`[data-id="${opened.item.i}"]`))) el.classList.add('is-of-open');
+    if (opened.item) for (const el of blockOf(ui.list.querySelector(`[data-id="${opened.item.i}"]`))) el.classList.add('is-of-open');
   }
 
   // Makes room for the open food: the foods move by dy, and remember where they were
@@ -2026,16 +2039,31 @@ export function mountFood(app) {
     const { item, n } = findLogged(day, itemId);
     const row = ui.list.querySelector(`[data-id="${itemId}"]`);
     if (!item || !row || opened) return;
+    const [f, a] = n === null ? [item.f, item.a] : shownPart(item, n);
+    openRow(row, { day, item, meal: item.m, n, id: itemId }, f, a);
+  }
+
+  // The calories typed in open as a food does, but belong to no meal
+  function openTyped(row) {
+    const { day } = row.dataset;
+    const was = typedRest(app.persisted.entries[day]?.calories, itemsOn(day));
+    if (!opened) openRow(row, { day, typed: was }, null, Math.max(0, was));
+  }
+
+  // f: the food's id, or null for the calories typed in; a: its amount
+  function openRow(row, next, f, a) {
     app.hideToast();
     const hadFocus = row.contains(document.activeElement);
-    opened = { day, item, meal: item.m, n, id: itemId };
-    const [f, a] = n === null ? [item.f, item.a] : shownPart(item, n);
+    const { item, n } = next;
+    opened = next;
     ui.openName.textContent = row.querySelector('.food-name').textContent;
-    ui.openFood.classList.toggle('is-kid', n !== null); // it goes to another meal only with the rest of its own
-    if (!row.querySelector('.protein-badge').hidden) ui.openName.append(' ', buildBadge(true));
-    mealMenu.show(String(item.m));
+    ui.openFood.classList.toggle('is-kid', Boolean(item) && n !== null); // it goes to another meal only with the rest of its own
+    ui.openFood.classList.toggle('is-plain', !item);
+    ui.openDelete.setAttribute('aria-label', item ? 'Delete this food' : 'Delete the calories typed in');
+    if (row.querySelector('.protein-badge:not([hidden])')) ui.openName.append(' ', buildBadge(true));
+    if (item) mealMenu.show(String(item.m));
     glide(placeOpened);
-    openAmount.open(f, a, n !== null);
+    openAmount.open(f, a, Boolean(item) && n !== null);
     // A food near the bottom comes up far enough to be seen whole
     const under = ui.openFood.getBoundingClientRect().bottom + 20 - ui.stage.getBoundingClientRect().bottom;
     if (under > 0) moveList(under, app.reduceMotion() ? 'auto' : 'smooth');
@@ -2051,13 +2079,17 @@ export function mountFood(app) {
       app.shake(openAmount.input);
       return;
     }
-    const { day, item, meal, n } = opened;
+    const { day, item, meal, n, typed: was } = opened;
+    if (!item) {
+      shutOpened(() => saveTyped(day, was, Math.round(amount)));
+      return;
+    }
     shutOpened(() => (n === null ? saveItem(day, item, { a: amount, m: meal }) : savePart(day, item, n, amount)));
   }
 
   function shutOpened(then = () => {}) {
     if (!opened) return;
-    const { id } = opened;
+    const closing = opened;
     const hadFocus = ui.openFood.contains(document.activeElement);
     if (hadFocus) document.activeElement.blur();
     mealMenu.close();
@@ -2065,7 +2097,7 @@ export function mountFood(app) {
     opened = null;
     then(); // a change draws the list again, with the row back in it
     if (!ui.openFood.hidden) glide(redraw);
-    if (hadFocus && document.documentElement.dataset.kbd) ui.list.querySelector(`[data-id="${id}"] .food-amount`)?.focus({ preventScroll: true });
+    if (hadFocus && document.documentElement.dataset.kbd) (openedRow(closing)?.querySelector('.food-amount') ?? openedRow(closing))?.focus({ preventScroll: true });
     app.settle();
   }
 
@@ -2073,7 +2105,11 @@ export function mountFood(app) {
   // A tap on its name closes it, as it was
   ui.openNameBtn.addEventListener('click', () => shutOpened());
   ui.openDelete.addEventListener('click', () => {
-    const { day, item, n } = opened;
+    const { day, item, n, typed: was } = opened;
+    if (!item) {
+      shutOpened(() => saveTyped(day, was, 0));
+      return;
+    }
     shutOpened(() => (n === null ? deleteItems(day, [item]) : deletePart(day, item, n)));
   });
   // While typing, the food stands right under the heading, clear of any keyboard. A frame later, as the tap
@@ -2140,6 +2176,12 @@ export function mountFood(app) {
       ? `${food.n} moved to ${MEALS[m].toLowerCase()}`
       : `${food.n} changed to ${formatAmount(food, a)}`;
     change(day, changeItem(log, day, item.i, { a, m }), message, dropped);
+  }
+
+  // The calories typed in: was and now, 0 to take them out. The foods of the day stay as they are
+  function saveTyped(day, was, now) {
+    if (now === was || app.guard('Change calories')) return;
+    change(day, log, now === 0 ? `${TYPED_IN} deleted` : `${TYPED_IN} changed to ${formatCalories(now)}`, undefined, now - was);
   }
 
   function savePart(day, item, n, a) {
@@ -2496,8 +2538,8 @@ export function mountFood(app) {
       const id = row.dataset.id?.split('/')[0];
       if (!ids.delete(id)) ids.add(id);
       if (id) pick(ids);
-    } else if (row.dataset.typed) {
-      app.openCalories(row.dataset.typed);
+    } else if (row.dataset.typed !== undefined) {
+      openTyped(row);
     } else if (e.target.closest('.food-fold')) {
       toggleFold(row);
     } else if (e.target.closest('.food-amount')) {

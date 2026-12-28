@@ -1,7 +1,7 @@
 // The ruler that sets a food's amount, dragged sideways like the weight dial: left is more, a flick
 // glides on, and it always comes to rest on an amount. It holds for a moment at the amount it opened
 // with and at amounts logged before, which the finger feels; nothing marks them (the owner, v1.137.2).
-import { MAX_AMOUNT, nextAmount, stepOf } from './food-core.js';
+import { MAX_AMOUNT, isMeasured, nextAmount, stepOf } from './food-core.js';
 import { readPull } from './scale-core.js';
 
 export const HOLD_PX = 22; // extra finger travel to leave an amount logged before
@@ -11,11 +11,11 @@ const LINE_AT = 4; // a tick's line stands this far into its place, as in styles
 
 /* The rules, with no DOM. Places on the ruler are in px from zero. */
 
-// A tick is one step of the food. Steps in g and ml are close together, with a taller line at every round
+// A tick is one step of the food. Steps in g, ml and kcal are close together, with a taller line at every round
 // amount; eggs and slices are few, so each has room and a tall line of its own.
 export function rulerOf(food) {
   const step = stepOf(food);
-  if (food.u !== 'g' && food.u !== 'ml') return { step, tick: 48, every: Math.max(1, Math.round(1 / step)) };
+  if (!isMeasured(food)) return { step, tick: 48, every: Math.max(1, Math.round(1 / step)) };
   const every = [10, 4, 5].find((n) => [10, 20, 50, 100, 200].includes(step * n)) ?? 5;
   return { step, tick: 10, every };
 }

@@ -143,6 +143,12 @@ export function proteinRating(kcal, protein) {
 }
 
 // The part of a day's calories that was typed as a number, not logged as foods
+export const TYPED_IN = 'Calories typed in';
+const MAX_TYPED = 10000;
+
+// That part as if it were a food, so that it opens in its row as a food does (food.js)
+export const TYPED_FOOD = { n: TYPED_IN, u: 'kcal', k: 1, p: 0, a: 100, s: 10, most: MAX_TYPED };
+
 export function typedRest(calories, items) {
   return typeof calories === 'number' ? calories - sumItems(items).kcal : 0;
 }
@@ -228,9 +234,12 @@ export function plainFractions(text) {
 }
 
 // "50 g", "200 ml", "1 egg", "4 eggs", "½ portion"
+// A number of g, ml or kcal, and not of pieces
+export const isMeasured = ({ u }) => u === 'g' || u === 'ml' || u === 'kcal';
+
 export function formatAmount(food, amount) {
   if (food.u === PORTION) return `${formatPortions(amount)} ${amount > 1 ? 'portions' : 'portion'}`;
-  if (food.u === 'g' || food.u === 'ml') return `${amountText(amount)} ${food.u}`;
+  if (isMeasured(food)) return `${amountText(amount)} ${food.u}`;
   return `${amountText(amount)} ${amount === 1 ? food.u : pluralWord(food.u)}`;
 }
 
