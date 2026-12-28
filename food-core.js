@@ -234,6 +234,25 @@ export function formatAmount(food, amount) {
   return `${amountText(amount)} ${amount === 1 ? food.u : pluralWord(food.u)}`;
 }
 
+/* A food in a meal of your own, as it is shown: a share of a meal is seldom a round amount, so 16.67 g is said as 17 and
+   0.33 bananas as a third. What is stored, and the calories, stay exact. */
+const SHARES = [['⅛', 1 / 8], ['⅙', 1 / 6], ['⅕', 1 / 5], ...FRACTIONS];
+
+// The nearest whole gram or ml, and half ones under 10. A counted food keeps its amount
+export function roundPart(food, amount) {
+  if (food.u !== 'g' && food.u !== 'ml') return amount;
+  return (amount < 10 ? Math.round(amount * 2) / 2 : Math.round(amount)) || amount;
+}
+
+export function formatPart(food, amount) {
+  if (food.u === 'g' || food.u === 'ml') return formatAmount(food, roundPart(food, amount));
+  const whole = Math.floor(amount);
+  const far = (part) => Math.abs(amount - whole - part);
+  const [sign, part] = [...SHARES, ['', 0], ['', 1]].reduce((best, share) => (far(share[1]) < far(best[1]) - 1e-9 ? share : best));
+  const n = whole + part;
+  return n === 0 ? formatAmount(food, amount) : `${sign ? `${whole || ''}${sign}` : n} ${n <= 1 ? food.u : pluralWord(food.u)}`;
+}
+
 // "2 slices" for 50 g of bread, or nothing when the amount isn't a whole number of them
 export function countedAmount(food, amount) {
   if (!food.w || !food.o) return '';
