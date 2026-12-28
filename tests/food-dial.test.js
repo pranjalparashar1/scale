@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HOLD_PX, amountAt, createDial, placeOf, rawOf, rulerOf } from '../food-dial.js';
 import { COMMON_FOODS } from '../food-common.js';
+import { TYPED_FOOD, formatAmount } from '../food-core.js';
 
 test('1.62.0: the ruler has a number at round amounts, far enough apart to read', () => {
   assert.deepEqual(rulerOf({ u: 'g', s: 5 }), { step: 5, tick: 10, every: 10 });
@@ -92,4 +93,9 @@ test('1.140.1: closed while it glides after a flick, the ruler sets nothing any 
   dial.close();
   run();
   assert.equal(amounts.length, atClose);
+});
+
+test('the calories typed in turn by 10 kcal, close together like grams', () => {
+  assert.deepEqual(rulerOf(TYPED_FOOD), { step: 10, tick: 10, every: 10 });
+  assert.equal(formatAmount(TYPED_FOOD, 1200), '1200 kcal');
 });
