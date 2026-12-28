@@ -44,6 +44,8 @@ const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', steps: 'steps' };
 // As a time field holds it: 23:05
 const fieldTime = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
 const REFUSED = { weight: 'Enter 20 to 400 kg.', steps: `Enter 0 to ${formatCalories(STEPS_MAX)} steps.` }; // said to a typed number that can't be stored
+const LEFT = { bed: 'Set your bedtime.', wake: 'Set your wake-up time.' }; // said when only half a night was set
+const TIME_NAMES = { bed: 'Went to bed', wake: 'Woke up' };
 export const isLogged = (entry, kind) => typeof entry?.[FIELDS[kind]] === 'number';
 
 // What the rows show: the day's own reading, or else the last one, and which of them were ever logged.
@@ -63,6 +65,12 @@ export function patchFor(kind, { weight, bed, wake, steps }) {
   if (kind === 'steps') return { steps };
   const asleep = minutesAsleep(bed, wake);
   return asleep === 0 ? null : { sleepHours: Math.round((asleep / 60) * 100) / 100, sleepBed: bed, sleepWake: wake };
+}
+
+// Which time a night of which only one was set still needs: 'bed', 'wake', or null. night: the times set so far
+export function timeLeft(night) {
+  const left = ['bed', 'wake'].filter((name) => typeof night[name] !== 'number');
+  return left.length === 1 ? left[0] : null;
 }
 
 // The rows that differ from how the menu found the day, set already or still under a finger or the keys
@@ -236,7 +244,7 @@ export function mountDayMenu(menu, page, corner, app) {
   let saved = null; // once the button was pressed: { message, undo } from app.js
   let savingTimer = 0; // runs while the rows are ticked off, and then closes the menu
   let ticksTimer = 0; // takes the ticks off once the menu has faded
-  let isNightTakenUp = false; // a time of the night was tapped since the menu opened
+  let night = {}; // the times set for a night that isn't in yet, { bed } or { wake }: it goes in once it has both
   let endGoalRow = null; // takes "Goal achieved" off the sleep row, while it is there
 
   const say = {
@@ -309,7 +317,7 @@ export function mountDayMenu(menu, page, corner, app) {
   function begin(kind, name, input) {
     ruler.settle();
     openRulers[kind]?.settle();
-    typing = { kind, name, input, before: { ...values }, isChanged: false, isRefused: false };
+    typing = { kind, name, input, before: { ...values }, isChanged: false, isRefused: false, isDropped: false };
   }
 
   // A value from the keys or the wheel, or null for none, which is what it was before
@@ -317,6 +325,7 @@ export function mountDayMenu(menu, page, corner, app) {
     const { kind, name, before } = typing;
     values[name] = value ?? before[name];
     typing.isRefused = isRefused;
+    typing.isDropped = false;
     typing.isChanged = value !== null && value !== before[name];
     renderRow(kind);
     renderPanel();
@@ -327,12 +336,14 @@ export function mountDayMenu(menu, page, corner, app) {
   // A number that can't be stored is put back, and the menu says why
   function keepTyped() {
     if (!typing) return;
-    const { kind, isChanged, isRefused } = typing;
+    const { kind, name, isChanged, isRefused, isDropped } = typing;
     Object.assign(typing, { isChanged: false, isRefused: false });
     if (isRefused) {
       undo = null;
       sayAtTop(REFUSED[kind]);
       render();
+    } else if (kind === 'sleep' && !isLogged(entries[day], kind)) {
+      if (!isDropped) setTime(name);
     } else if (isChanged) {
       keep(kind);
     }
@@ -450,7 +461,6 @@ export function mountDayMenu(menu, page, corner, app) {
       hushGoal();
       finishPanel();
       begin('sleep', name, input);
-      isNightTakenUp = true;
       renderRow('sleep');
     });
     input.addEventListener('input', () => {
@@ -460,7 +470,6 @@ export function mountDayMenu(menu, page, corner, app) {
         return;
       }
       const [hour, minute] = input.value.split(':').map(Number);
-      isNightTakenUp = true;
       take(hour * 60 + minute);
     });
     input.addEventListener('blur', () => {
@@ -474,13 +483,30 @@ export function mountDayMenu(menu, page, corner, app) {
     });
   }
 
+  /* A time whose wheel was put away, turned or not: the other one still shows the last night's, in grey, and the
+     night only goes in once that was set too. Two equal times are no sleep, and the second isn't taken. */
+  function setTime(name) {
+    if (minutesAsleep(values.bed, values.wake) > 0) {
+      const both = { ...night, [name]: values[name] };
+      if (!timeLeft(both)) {
+        keep('sleep');
+        return;
+      }
+      step();
+      night = both;
+    }
+    render();
+  }
+
   // Takes the night off the day, or what was just turned to, and shows the last one in grey again
   function clearNight() {
     Object.assign(values, typing.before);
     typing.isChanged = false;
+    typing.isDropped = true;
     if (isLogged(entries[day], 'sleep')) change({ sleepHours: null });
+    else if (timeLeft(night)) step();
+    night = {};
     isIn.delete('sleep');
-    isNightTakenUp = false;
     render();
     typing.before = { ...values };
     typing.input.value = fieldTime(values[typing.name]);
@@ -508,20 +534,25 @@ export function mountDayMenu(menu, page, corner, app) {
     for (const name of Object.keys(RULERS)) partOf(name).classList.toggle('is-live', name === live);
   }
 
+  // A time of the night the owner has set or has the wheel on, not one that is only carried over from the last
+  const isTimeSet = (name) => isLogged(entries[day], 'sleep') || name in night || (typing?.name === name && !typing.isDropped);
+
   function renderRow(kind) {
     const row = rowOf(kind);
+    const timesSet = Object.keys(TIME_NAMES).filter(isTimeSet).length;
     const isValueSet = isLogged(entries[day], kind);
     const logged = isValueSet && isIn.has(kind);
     // The last value logged is only grey until the row is taken up; then it is white, with the plus that puts it in
-    const isTakenUp = isValueSet || (openKind === kind && values[kind] !== null) || live === kind || (kind === 'sleep' && isNightTakenUp);
-    // While a wheel is open the times stay where they are
-    const hasPlus = kind === 'sleep' && typing?.kind === kind ? row.classList.contains('has-plus') : isTakenUp && !logged && (isValueSet || isKnown[kind]);
+    const isTakenUp = isValueSet || (openKind === kind && values[kind] !== null) || live === kind || (kind === 'sleep' && timesSet > 0);
+    // While a wheel is open the times stay where they are. Half a night has nothing to put in yet
+    const isWheelOpen = kind === 'sleep' && typing?.kind === kind;
+    const hasPlus = isWheelOpen ? row.classList.contains('has-plus') : isTakenUp && !logged && (isValueSet || (kind !== 'sleep' && isKnown[kind]));
     row.classList.toggle('is-new', !isTakenUp);
     row.classList.toggle('has-plus', hasPlus);
     if (kind === 'sleep') {
       partOf('bed').innerHTML = clockMarkup(values.bed);
       partOf('wake').innerHTML = clockMarkup(values.wake);
-      partOf('hours').textContent = say.sleep();
+      partOf('hours').textContent = timesSet === 1 ? '\u00a0' : say.sleep(); // one time says nothing about the hours
     } else {
       partOf(kind).textContent = isValueSet || isKnown[kind] || live === kind || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
     }
@@ -539,7 +570,11 @@ export function mountDayMenu(menu, page, corner, app) {
       add.setAttribute('aria-label', `Log ${name.toLowerCase()} as ${text}`);
     }
     if (kind !== 'sleep') return;
-    for (const each of ['bed', 'wake']) partOf(each).classList.toggle('is-typing', typing?.name === each);
+    for (const each of ['bed', 'wake']) {
+      partOf(each).classList.toggle('is-typing', typing?.name === each);
+      partOf(each).parentElement.classList.toggle('is-new', !isTimeSet(each));
+    }
+    for (const input of wheels) input.setAttribute('aria-label', `${TIME_NAMES[input.dataset.time]}${isTimeSet(input.dataset.time) ? '' : ', not set'}`);
     for (const input of wheels) if (typing?.input !== input) input.value = fieldTime(values[input.dataset.time]); // what the wheel opens on
     placeWheels();
   }
@@ -566,6 +601,7 @@ export function mountDayMenu(menu, page, corner, app) {
 
   function render() {
     ({ values, isKnown } = readDay(entries, day, app.targets()));
+    if (!isLogged(entries[day], 'sleep')) Object.assign(values, night);
     for (const row of rows) renderRow(row.dataset.kind);
     renderPanel();
     renderTitle();
@@ -576,15 +612,21 @@ export function mountDayMenu(menu, page, corner, app) {
   const changed = () => changedKinds(entries[day], entryAtOpen, values, opened);
 
   function renderSave() {
-    if (day && opened) saveBtn.render(changed().length > 0);
+    if (day && opened) saveBtn.render(changed().length > 0 || timeLeft(night) !== null);
+  }
+
+  // What is in the menu now becomes what Undo goes back to
+  function step() {
+    const before = [entries, new Set(isIn), night];
+    undo = () => { [entries, isIn, night] = before; };
+    forgetSaid();
   }
 
   // Sets the day in the menu, and only there, with a step back
   function change(patch) {
-    const before = [entries, new Set(isIn)];
+    step();
     entries = upsertEntry(entries, day, patch);
-    undo = () => { [entries, isIn] = before; };
-    forgetSaid();
+    if ('sleepHours' in patch) night = {};
   }
 
   function keep(kind) {
@@ -632,6 +674,8 @@ export function mountDayMenu(menu, page, corner, app) {
     ruler.settle();
     if (typing?.isChanged) { // what is being typed comes first
       take(null);
+      typing.isDropped = true;
+      renderRow(typing.kind);
       typing.input.value = typing.kind === 'sleep' ? fieldTime(values[typing.name]) : '';
       return;
     }
@@ -640,7 +684,7 @@ export function mountDayMenu(menu, page, corner, app) {
     hushGoal();
     forgetSaid();
     render();
-    if (typing) typing.before = { ...values };
+    if (typing) Object.assign(typing, { before: { ...values }, isDropped: true });
   });
 
   // As a tap beside the menu: nothing that was set is stored. The photos stay
@@ -657,6 +701,13 @@ export function mountDayMenu(menu, page, corner, app) {
       setOpen(null);
       render();
     });
+    const left = timeLeft(night);
+    if (left && !isRefused) {
+      sayAtTop(LEFT[left]);
+      renderTitle();
+      saveBtn.refuse();
+      return false;
+    }
     const kinds = changed();
     if (!isRefused && !kinds.length) {
       close();
@@ -920,8 +971,8 @@ export function mountDayMenu(menu, page, corner, app) {
     if (hasKeyboard) rearrange(() => {});
   }
 
-  // patch: what was set before the menu closed without the button, to go on from
-  function open(tile, patch = null) {
+  // draft: what was set before the menu closed without the button, to go on from: { patch, night }
+  function open(tile, draft = null) {
     close();
     clearTicks();
     cell = tile;
@@ -929,15 +980,16 @@ export function mountDayMenu(menu, page, corner, app) {
     opened = null; // until the rows are filled
     saved = null;
     undo = null;
-    isNightTakenUp = false;
+    night = {};
     entries = app.entries();
     entryAtOpen = entries[day];
-    if (!patch) isIn = new Set(Object.keys(FIELDS).filter((kind) => isLogged(entryAtOpen, kind)));
+    if (!draft) isIn = new Set(Object.keys(FIELDS).filter((kind) => isLogged(entryAtOpen, kind)));
     for (const btn of photoBtns) delete btn.dataset.state;
     render();
     opened = { ...values };
-    if (patch) {
-      entries = upsertEntry(entries, day, patch);
+    if (draft) {
+      entries = upsertEntry(entries, day, draft.patch);
+      night = draft.night;
       render();
     }
     // Measured from the layout, not the tile's box, which the press has made smaller. Above the day, where
@@ -991,7 +1043,7 @@ export function mountDayMenu(menu, page, corner, app) {
     app.closed({ dateKey, saved: saved && patch, metOn });
     saveBtn.close(); // after the page knows whether today still needs its plus
     if (saved) app.offerUndo('Saved', saved.undo);
-    else if (Object.keys(patch).length) app.offerBack(dateKey, patch, isFromCorner); // it may have been tapped by mistake
+    else if (Object.keys(patch).length || timeLeft(night)) app.offerBack(dateKey, { patch, night }, isFromCorner); // it may have been tapped by mistake
     else if (message) app.say(message); // why a typed number wasn't kept
   }
 
