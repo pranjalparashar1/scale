@@ -182,15 +182,16 @@
           </div>
         </section>
         </div>
-        <!-- Logs today until its weight and sleep are in; its menu grows out of it. While any day's menu is open it is a tick that saves (save-button.js) -->
+        <!-- "Log today", until its weight and sleep are in; its menu grows out of it. While any day's menu is open it is a tick that saves (save-button.js) -->
         <div id="plus-today" class="plus-today">
+          <span class="log-pill" aria-hidden="true" data-part="Log Today Words"><i></i><b>Log today</b></span>
           <button id="plus-today-btn" class="primary-btn add-food-btn" type="button" aria-label="Log today" data-part="Log Today Button">
             <span class="save-ask" aria-hidden="true" data-part="Save Question"></span>
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5L12 19.5" /><path d="M4.5 12L19.5 12" /></svg>
           </button>
           <input id="plus-today-hx" class="hx" type="checkbox" switch tabindex="-1" aria-hidden="true" data-part="Haptic Switch" />
         </div>
-        <!-- Opened by holding a day on the calendar; it grows out of that day (day-menu.js) -->
+        <!-- Opened by the button above, or the one that a held day brings up; it grows out of that (day-menu.js) -->
         <div id="day-menu" class="day-menu" role="group" inert data-part="Day Menu">
           <i class="day-menu-ground" aria-hidden="true"></i>
           <div class="day-menu-head">
@@ -249,6 +250,8 @@
             <button class="lapse-btn" type="button" data-part="Time-lapse Button">Time-lapse</button>
           </div>
         </div>
+        <!-- What a day held on the calendar brings up, over it: "Edit 24 Dec". A tap opens the menu (day-pop.js) -->
+        <button id="day-pop" class="day-pop" type="button" inert data-part="Day Pop-up"><span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path /></svg></button>
         </div>
 
         <div class="log-pages" id="log-pages">
@@ -779,7 +782,7 @@
       </div>
 
       <div class="setting-version-wrap">
-        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.237.0</button>
+        <button id="settings-version" class="version-footer-btn" type="button" data-part="Version Footer">Scale v1.238.0</button>
       </div>
     </section>
     </div>

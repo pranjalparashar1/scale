@@ -57,12 +57,13 @@ import { listWalking } from './walking.js';
 import { FOOD_KEY, mountFood } from './food.js';
 import { fillFoodCalories, mergeFoodLog, parseFoodLog } from './food-core.js';
 import { KEYBOARD_BAR, mountDayMenu } from './day-menu.js';
+import { mountDayPop, readPop } from './day-pop.js';
 import { mountLapse } from './lapse.js';
 import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.237.0';
+const APP_VERSION = '1.238.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -82,6 +83,7 @@ let debugLogInstance = null;
 let pendingSwReload = false;
 let swallowClicksUntil = 0;
 let food = null; // the food log on screen (food.js), mounted once everything it shares is set up
+let dayPop = null; // what a held day brings up before its menu (day-pop.js), filled in once the page is ready
 let dayMenu = null; // the menu of a day on the calendar (day-menu.js), the same
 
 /* DOM refs */
@@ -102,6 +104,7 @@ const els = {
   foodActions: $('food-actions'),
   calPage: $('cal-page'),
   dayMenu: $('day-menu'),
+  dayPop: $('day-pop'),
   dayOpenBtn: $('day-open-btn'),
   plusTodayBtn: $('plus-today-btn'),
   pageBtn: $('page-btn'),
@@ -428,6 +431,7 @@ function releaseDay() {
   clearTimeout(spotlightTimer);
   selectedDateKey = null;
   scrubbedIndex = null;
+  closeDayPop();
   dayMenu?.close();
 }
 
@@ -1084,7 +1088,7 @@ function renderMonthCount(text, view) {
 
 const VIEW_NAMES = { calories: 'Calories', sleep: 'Sleep', steps: 'Steps' };
 
-// The plus in the corner is there until today's weight and sleep are both in (see homePage in index.html)
+// The button in the corner is there until today's weight and sleep are both in (see homePage in index.html)
 function renderPlusToday() {
   const entry = getActiveEntries()[todayKey];
   els.plusTodayBtn.dataset.date = todayKey;
@@ -1299,7 +1303,7 @@ let undoUntil = 0;
 function triggerPendingReload() {
   if (!pendingSwReload) return;
   const undoShowing = performance.now() < undoUntil;
-  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.hasOpen() || food?.isComparing() || dayMenu.isOpen() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
+  if (activeSheet || food?.overSheet() || food?.isPicking() || food?.hasOpen() || food?.isComparing() || dayPop.isOpen() || dayMenu.isOpen() || (!document.hidden && (!isLogShown || getActiveDateKey() || undoShowing))) {
     clearTimeout(reloadRetryTimer);
     reloadRetryTimer = setTimeout(triggerPendingReload, 3000);
     return;
@@ -2573,9 +2577,10 @@ function afterStars(say) {
   else say();
 }
 
-/* Holding a day opens a menu that grows out of it, with that day's weight, sleep, steps and photos to
-   set and take (day-menu.js). A tap only picks the day, to read it. Nothing else on the page moves, so the day stays under the finger. The day
-   is picked, and stands a little raised for as long as the menu is open. */
+/* Holding a day brings up one button over it (day-pop.js), and that opens the day's menu, with its weight,
+   sleep, steps and photos to set and take (day-menu.js), in the same place for every day. The button in the corner
+   opens today's at once. A tap on a day only picks it, to read it. Nothing else on the page moves, so the day stays
+   under the finger. The day is picked, and stands a little raised for as long as the button or the menu is open. */
 const DAY_HOLD_MS = 360;
 function pickDay(dateKey) {
   selectedDateKey = dateKey;
@@ -2586,15 +2591,49 @@ function pickDay(dateKey) {
   renderAll();
 }
 
-// cell: the day's tile, or the plus in the corner; draft: what the menu was closed with, to go on from
-function openDayMenu(cell, draft) {
+function closeDayPop() {
+  if (!dayPop?.isOpen()) return;
+  dayPop.close();
+  setMenuOpen(els.dayPop, null);
+}
+
+// Closed without a tap on it, no day stays lit
+function dropDayPop() {
+  if (!dayPop.isOpen()) return;
+  releaseDay();
+  renderAll();
+}
+
+dayPop = mountDayPop(els.dayPop, els.calPage);
+els.dayPop.addEventListener('click', () => {
+  if (!dayPop.isOpen()) return;
+  setMenuOpen(els.dayPop, null);
+  const { cell, box } = dayPop.take();
+  openDayMenu(cell, undefined, box);
+});
+
+function openDayPop(cell) {
+  const dateKey = cell.dataset.date;
+  takeUpDay(dateKey);
+  dayPop.open(cell, readPop(getActiveEntries()[dateKey], dateKey, todayKey));
+  setMenuOpen(els.dayPop, dropDayPop);
+}
+
+function takeUpDay(dateKey) {
+  closeDayPop();
   dayMenu.close(); // it lets go of the day it was about, so before the next is picked
   endStars?.();
-  pickDay(cell.dataset.date);
+  pickDay(dateKey);
   holdDay();
   hideToast(); // it could lie over the menu and take its taps
   clearActivePress();
-  dayMenu.open(cell, draft);
+}
+
+// cell: the day's tile, or the button in the corner; draft: what the menu was closed with, to go on from; box: where
+// on the screen the menu grows from, if not from the cell
+function openDayMenu(cell, draft, box) {
+  takeUpDay(cell.dataset.date);
+  dayMenu.open(cell, draft, box);
 }
 
 // Brings back a day's menu that was closed without its button, with what was set in it
@@ -2656,10 +2695,13 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   },
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !viewerKind && !lapse.isOpen()) dayMenu.close();
+  if (e.key !== 'Escape' || viewerKind || lapse.isOpen()) return;
+  dropDayPop();
+  dayMenu.close();
 }, { capture: true });
 // While something is typed iOS may move the page a little to show it, which is no reason to close
 els.pages.addEventListener('scroll', () => {
+  dropDayPop();
   if (!dayMenu.isTyping()) dayMenu.close();
 }, { passive: true });
 for (const type of ['resize', 'scroll']) window.visualViewport?.addEventListener(type, () => dayMenu.makeRoom());
@@ -3014,8 +3056,8 @@ function attachDrag(host, hx, { start, move, end }) {
   }
 }
 
-/* A finger on the month lands on an invisible iOS switch, so the phone can tick when the menu opens and
-   at each choice the finger then slides over (see hapticSwitch). The switch takes the touch from the
+/* A finger on the month lands on an invisible iOS switch, so the phone can tick when a held day's button
+   comes up and when the finger slides onto it (see hapticSwitch). The switch takes the touch from the
    browser, so what the finger does is all read here: a tap, a hold, sliding from the hold to a choice
    and letting go on it, as in the iPhone's own menus, or a swipe up to the number. */
 const PAGE_FLICK = 0.3; // px a ms: a swipe this fast changes the page however short it is
@@ -3033,7 +3075,8 @@ function startDayTouch(x, y, haptics, cell) {
   touch.timer = setTimeout(() => {
     touch.isHeld = true;
     cell.classList.remove('is-pressed');
-    openDayMenu(cell);
+    if (cell === els.plusTodayBtn) openDayMenu(cell);
+    else openDayPop(cell);
     haptics.tick(true);
   }, DAY_HOLD_MS);
 }
@@ -3041,7 +3084,7 @@ function startDayTouch(x, y, haptics, cell) {
 function moveDayTouch(x, y, haptics, t) {
   const touch = dayTouch;
   if (touch.isHeld) {
-    const option = findAt(x, y, '.day-menu.is-open :is(.day-row-open:not(:disabled), .day-photo)') ?? null;
+    const option = findAt(x, y, '.day-pop.is-open, .day-menu.is-open :is(.day-row-open:not(:disabled), .day-photo)') ?? null;
     if (option === touch.option) return;
     touch.option?.classList.remove('is-pressed');
     option?.classList.add('is-pressed');
@@ -3099,8 +3142,9 @@ function restoreSnap() {
 }
 els.pages.addEventListener('scrollend', restoreSnap);
 
-// Tapping a day only lights it, so its numbers can be read; holding it opens its menu. Tapping the lit day
-// again, or beside the days, lets it go. The plus in the corner is there to log, so a tap on it opens the menu
+// Tapping a day only lights it, so its numbers can be read; holding it brings up the button that opens its
+// menu. Tapping the lit day again, or beside the days, lets it go. The one in the corner is there to log, so a tap on it
+// opens today's menu
 function tapDay(cell) {
   const activeKey = getActiveDateKey();
   if (cell === els.plusTodayBtn) {
@@ -3118,7 +3162,7 @@ attachDrag(els.calMonth, $('cal-hx'), {
   move: moveDayTouch,
   end: endDayTouch,
 });
-// The plus under a switch of its own: a tap or a hold opens today's menu, and a swipe up turns the page.
+// The button in the corner under a switch of its own: a tap or a hold opens today's menu, and a swipe up turns the page.
 // While a day's menu is open it is the tick that saves
 let savePress = null; // the finger on the tick: whether it is still over it
 attachDrag(els.plusTodayBtn.parentElement, $('plus-today-hx'), {
