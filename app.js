@@ -80,7 +80,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.0';
+const APP_VERSION = '1.235.1';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2958,22 +2958,22 @@ function pickDay(dateKey) {
   renderAll();
 }
 
-// cell: the day's tile, or the plus in the corner; patch: what the menu was closed with, to go on from
-function openDayMenu(cell, patch) {
+// cell: the day's tile, or the plus in the corner; draft: what the menu was closed with, to go on from
+function openDayMenu(cell, draft) {
   dayMenu.close(); // it lets go of the day it was about, so before the next is picked
   endStars?.();
   pickDay(cell.dataset.date);
   holdDay();
   hideToast(); // it could lie over the menu and take its taps
   clearActivePress();
-  dayMenu.open(cell, patch);
+  dayMenu.open(cell, draft);
 }
 
 // Brings back a day's menu that was closed without its button, with what was set in it
-function reopenDayMenu(dateKey, patch, isFromCorner) {
+function reopenDayMenu(dateKey, draft, isFromCorner) {
   if (isLogShown) {
     showPage('calendar', false);
-    requestAnimationFrame(() => reopenDayMenu(dateKey, patch, isFromCorner)); // a page that moves closes the menu
+    requestAnimationFrame(() => reopenDayMenu(dateKey, draft, isFromCorner)); // a page that moves closes the menu
     return;
   }
   if (yearShown !== null) closeYear(viewYear, viewMonth);
@@ -2982,7 +2982,7 @@ function reopenDayMenu(dateKey, patch, isFromCorner) {
     [viewYear, viewMonth] = [Number(dateKey.slice(0, 4)), Number(dateKey.slice(5, 7)) - 1];
     renderAll();
   }
-  openDayMenu(isFromCorner ? els.plusTodayBtn : tile(), patch);
+  openDayMenu(isFromCorner ? els.plusTodayBtn : tile(), draft);
 }
 
 dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement, {
@@ -3002,7 +3002,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   },
   offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000, true, true)),
   // The menu closed without its button, perhaps by mistake
-  offerBack: (dateKey, patch, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, patch, isFromCorner), 3000, true, true),
+  offerBack: (dateKey, draft, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, draft, isFromCorner), 3000, true, true),
   say: (message) => afterStars(() => showToast(message, { duration: 4000, isLow: true })),
   // What the open weight says over its ruler: when the last weigh-in was
   weighInLine: (dateKey) => describeWeighIn(persisted.entries, dateKey, todayKey),

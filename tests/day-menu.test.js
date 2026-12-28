@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLD, RULERS, STEPS_BY, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay } from '../day-menu.js';
+import { HOLD, RULERS, STEPS_BY, changedKinds, isLogged, lineAt, patchBetween, patchFor, readDay, timeLeft } from '../day-menu.js';
 import { detentRaw, detentValue, dialGain, holdTier, stepValue } from '../scale-core.js';
 
 const targets = { sleepTarget: 8 };
@@ -106,4 +106,12 @@ test('1.207.0: held, the steps go up by one at first and reach a day’s thousan
   assert.equal(sizes[0], 1);
   assert.equal(heldFor(1000), 6);
   assert.deepEqual([3500, 5500].map((ms) => Math.round(heldFor(ms) / 1000)), [1, 10]);
+});
+
+test('1.235.1: a night with one time set still needs the other, and midnight counts as a time', () => {
+  assert.equal(timeLeft({}), null);
+  assert.equal(timeLeft({ bed: 1400 }), 'wake');
+  assert.equal(timeLeft({ bed: 0 }), 'wake');
+  assert.equal(timeLeft({ wake: 390 }), 'bed');
+  assert.equal(timeLeft({ bed: 1400, wake: 390 }), null);
 });
