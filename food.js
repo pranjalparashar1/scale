@@ -16,6 +16,7 @@ import {
   foodKcal,
   foodProtein,
   formatAmount,
+  formatPart,
   formatPortions,
   getFood,
   groupByMeal,
@@ -37,6 +38,7 @@ import {
   putMeal,
   rememberFood,
   removeItem,
+  roundPart,
   partsOf,
   slideAmount, stepOf,
   startingMeal,
@@ -333,14 +335,14 @@ export function mountFood(app) {
   }
 
   // The amount of a logged food, and the only part of its row that opens it: its name is kept free (the owner)
-  function buildAmount(food, amount) {
+  function buildAmount(food, text) {
     const button = buildButton('food-amount', 'Food Row Amount', '');
-    writeAmount(button, food, amount);
+    writeAmount(button, food, text);
     return button;
   }
 
-  function writeAmount(button, food, amount) {
-    button.textContent = formatAmount(food, amount);
+  function writeAmount(button, food, text) {
+    button.textContent = text;
     button.setAttribute('aria-label', `${food.n}, ${button.textContent}, change the amount`);
   }
 
@@ -354,7 +356,7 @@ export function mountFood(app) {
     row.dataset.id = item.i;
     const circle = buildButton('food-pick', 'Food Circle', `Select ${food.n}`);
     circle.disabled = true; // until foods are picked
-    row.append(circle, span('food-name', name), ...(item.r ? [buildFold(item, food)] : []), buildBadge(isRich), buildAmount(food, item.a), span('food-kcal', formatCalories(item.k)));
+    row.append(circle, span('food-name', name), ...(item.r ? [buildFold(item, food)] : []), buildBadge(isRich), buildAmount(food, formatAmount(food, item.a)), span('food-kcal', formatCalories(item.k)));
     if (freshIds.has(item.i) && !app.reduceMotion()) {
       row.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
     }
@@ -426,7 +428,7 @@ export function mountFood(app) {
       kid.dataset.part = 'Food In Meal Row';
       kid.dataset.day = day;
       kid.dataset.id = `${item.i}/${n}`;
-      kid.append(span('food-name', shortName(food.n)), buildBadge(isRich), buildAmount(food, a), span('food-kcal', formatCalories(kcal)));
+      kid.append(span('food-name', shortName(food.n)), buildBadge(isRich), buildAmount(food, formatPart(food, a)), span('food-kcal', formatCalories(kcal)));
       if (freshIds.has(item.i) && !app.reduceMotion()) {
         kid.animate?.([{ opacity: 0, transform: 'translate3d(0, 14px, 0)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
       }
@@ -441,6 +443,12 @@ export function mountFood(app) {
     return { item, n: n === undefined ? null : Number(n) };
   }
 
+  // A food in a meal as it is opened or slid: [id, amount]
+  function shownPart(item, n) {
+    const [f, a] = item.r[n];
+    return [f, roundPart(getFood(log, f), a)];
+  }
+
   const kidsOf = (id) => [...ui.list.querySelectorAll('.food-kid')].filter((kid) => kid.dataset.id.startsWith(`${id}/`));
   const blockOf = (row) => [row, ...kidsOf(row.dataset.id)];
 
@@ -448,11 +456,11 @@ export function mountFood(app) {
   function showLive(item) {
     const row = ui.list.querySelector(`.food-row[data-id="${item.i}"]`);
     if (!row) return;
-    writeAmount(row.querySelector('.food-amount'), getFood(log, item.f), item.a);
+    writeAmount(row.querySelector('.food-amount'), getFood(log, item.f), formatAmount(getFood(log, item.f), item.a));
     row.querySelector('.food-kcal').textContent = formatCalories(item.k);
     kidsOf(item.i).forEach((kid, n) => {
       const [f, a] = item.r[n];
-      writeAmount(kid.querySelector('.food-amount'), getFood(log, f), a);
+      writeAmount(kid.querySelector('.food-amount'), getFood(log, f), formatPart(getFood(log, f), a));
       kid.querySelector('.food-kcal').textContent = formatCalories(foodKcal(getFood(log, f), a));
     });
     if (item.r && !opened) alignFolds(); // a longer amount takes from the room of the names
@@ -1268,7 +1276,7 @@ export function mountFood(app) {
     ui.setParts.replaceChildren(...inside.map(([f, a]) => {
       const food = getFood(log, f);
       const row = document.createElement('div');
-      row.append(span('', food.n), buildBadge(isHighProtein(food.k * 100, food.p * 100)), span('food-amount', formatAmount(food, a)));
+      row.append(span('', food.n), buildBadge(isHighProtein(food.k * 100, food.p * 100)), span('food-amount', formatPart(food, a)));
       return row;
     }));
   }
@@ -1845,18 +1853,19 @@ export function mountFood(app) {
     const [input, unit, line, host, details] = ['input', 'unit', 'line', 'dial', 'details'].map((part) => $(`${name}-${part}`));
     let food = null;
     const read = () => readNumber(input, 0.01, MAX_AMOUNT);
+    let isShare = false; // it is a counted food in a meal, which has a third or a half of one
     let isFresh = false; // typing has just begun: the first key takes the place of the number there
 
     function render() {
       const wide = /[¼⅓½⅔¾]/.test(input.value) ? 0.6 : 0.1;
       input.style.width = `${Math.max(1, input.value.length) + wide}ch`; // the unit stays right beside the number
       const amount = read() ?? 0;
-      unit.textContent = formatAmount(food, amount).split(' ').slice(1).join(' ');
+      unit.textContent = (isShare ? formatPart : formatAmount)(food, amount).split(' ').slice(1).join(' ');
       line.textContent = amountLine(food, amount, shown(food, amount));
     }
 
     function write(amount) {
-      input.value = isMeal(food) ? formatPortions(amount) : String(amount);
+      input.value = isMeal(food) || isShare ? formatPortions(amount) : String(amount);
       render();
     }
 
@@ -1904,8 +1913,9 @@ export function mountFood(app) {
       isHeld: dial.isHeld,
       render,
       type: () => input.focus({ preventScroll: true }),
-      open(id, amount) {
+      open(id, amount, isPart = false) {
         food = getFood(log, id);
+        isShare = isPart && food.u !== 'g' && food.u !== 'ml';
         dial.open(food, amount, pastAmounts(log, id));
         write(amount);
         if (details) renderDetails();
@@ -1934,14 +1944,20 @@ export function mountFood(app) {
     const own = mealHeads.find(({ items }) => items.some(({ i }) => i === item.i));
     if (own) renderMealSum(own.head, own.items.map((other) => (other.i === item.i ? { ...other, k, p } : other)));
     if (item.r && amount > 0) showLive(next);
-    return opened.n === null ? k : foodKcal(food, amount);
+    return opened.n === null ? k : foodKcal(food, next === item ? item.r[opened.n][1] : amount);
   });
 
   // The food that is open, or the meal it is in, with that amount. One left as it was keeps the values it was logged with
   function openedItem(a) {
     const { item, n } = opened;
     if (n === null) return changedItem(log, item, { a });
-    return a === item.r[n][1] ? item : withPart(log, item, n, a);
+    return isSamePart(item, n, a) ? item : withPart(log, item, n, a);
+  }
+
+  // Whether that is the amount a food in a meal has, exactly or as it is shown
+  function isSamePart(item, n, a) {
+    const [f, was] = item.r[n];
+    return a === was || a === roundPart(getFood(log, f), was);
   }
 
   const mealMenu = app.attachDropdown(ui.openMeal, {
@@ -2001,13 +2017,13 @@ export function mountFood(app) {
     app.hideToast();
     const hadFocus = row.contains(document.activeElement);
     opened = { day, item, meal: item.m, n, id: itemId };
-    const [f, a] = n === null ? [item.f, item.a] : item.r[n];
+    const [f, a] = n === null ? [item.f, item.a] : shownPart(item, n);
     ui.openName.textContent = row.querySelector('.food-name').textContent;
     ui.openFood.classList.toggle('is-kid', n !== null); // it goes to another meal only with the rest of its own
     if (!row.querySelector('.protein-badge').hidden) ui.openName.append(' ', buildBadge(true));
     mealMenu.show(String(item.m));
     glide(placeOpened);
-    openAmount.open(f, a);
+    openAmount.open(f, a, n !== null);
     // A food near the bottom comes up far enough to be seen whole
     const under = ui.openFood.getBoundingClientRect().bottom + 20 - ui.stage.getBoundingClientRect().bottom;
     if (under > 0) moveList(under, app.reduceMotion() ? 'auto' : 'smooth');
@@ -2115,10 +2131,10 @@ export function mountFood(app) {
   }
 
   function savePart(day, item, n, a) {
-    const [f, was] = item.r[n];
-    if (a === was || app.guard('Change food')) return;
+    const [f] = item.r[n];
+    if (isSamePart(item, n, a) || app.guard('Change food')) return;
     const food = getFood(log, f);
-    change(day, changePart(log, day, item.i, n, a), `${food.n} changed to ${formatAmount(food, a)}`);
+    change(day, changePart(log, day, item.i, n, a), `${food.n} changed to ${formatPart(food, a)}`);
   }
 
   // Without its last food nothing is left of the meal
@@ -2636,7 +2652,7 @@ export function mountFood(app) {
     claimed: app.clearPress,
     amount(row) {
       const { item, n } = findLogged(row.dataset.day, row.dataset.id);
-      const [f, a] = n === null ? [item.f, item.a] : item.r[n];
+      const [f, a] = n === null ? [item.f, item.a] : shownPart(item, n);
       let slide;
       let isOnAmount; // and not on the kcal beside it, which slides as well but opens nothing
       return {
@@ -2645,7 +2661,7 @@ export function mountFood(app) {
           slide = openSlide(f, a, row, x, y);
         },
         move(x, y) {
-          if (slide.move(x, y)) showLive(n === null ? changedItem(log, item, { a: slide.amount }) : withPart(log, item, n, slide.amount));
+          if (slide.move(x, y)) showLive(n === null ? changedItem(log, item, { a: slide.amount }) : isSamePart(item, n, slide.amount) ? item : withPart(log, item, n, slide.amount));
         },
         end(isKept) {
           slide.close();

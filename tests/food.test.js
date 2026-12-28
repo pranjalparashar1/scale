@@ -13,6 +13,7 @@ import {
   emptyFoodLog,
   fillFoodCalories,
   formatAmount,
+  formatPart,
   formatPortions,
   getFood,
   groupByMeal,
@@ -389,6 +390,15 @@ test('1.202.0: a logged meal keeps its own foods, whatever happens to the meal l
   assert.deepEqual(twice.r, [['maida', 50], ['milk', 75], ['egg', 0.5]]);
   assert.equal(twice.k, Math.round(50 * 3.64 + 75 * 0.61 + 0.5 * 71.5));
   assert.deepEqual(changeItem(log, DAY, half.i, { m: 2 }).days[DAY][0], { ...half, m: 2 });
+});
+
+test('1.235.6: a food in a shared meal is shown in whole grams and in thirds, halves and quarters', () => {
+  const [oats, milk, banana, oil] = ['oats', 'milk', 'banana', 'oil'].map((id) => getFood(emptyFoodLog(), id));
+  assert.deepEqual([16.67, 50, 12.5, 2.5, 1.67, 0.1].map((a) => formatPart(oats, a)), ['17 g', '50 g', '13 g', '2.5 g', '1.5 g', '0.1 g']);
+  assert.equal(formatPart(milk, 83.33), '83 ml');
+  assert.equal(formatPart(oil, 9.9), '10 g');
+  assert.deepEqual([0.33, 0.5, 0.25, 0.67, 0.75, 0.17, 0.2, 0.13].map((a) => formatPart(banana, a)), ['⅓ banana', '½ banana', '¼ banana', '⅔ banana', '¾ banana', '⅙ banana', '⅕ banana', '⅛ banana']);
+  assert.deepEqual([1, 1.33, 2, 2.98, 0.01].map((a) => formatPart(banana, a)), ['1 banana', '1⅓ bananas', '2 bananas', '3 bananas', '0.01 bananas']);
 });
 
 test('1.221.1: a meal with more than 5,000 kcal in a portion is not kept, and the log says so by staying itself', () => {
