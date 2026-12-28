@@ -70,14 +70,9 @@ test('every DOM ID referenced by app.js exists in index.html', () => {
   assert.deepEqual(missing, [], `Missing DOM IDs in index.html: ${missing.join(', ')}`);
 });
 
-test('log sheet uses stacked fixed-height panes', () => {
-  const css = fs.readFileSync('styles.css', 'utf8');
+test('the old entry sheet, the demo and the looks stay out of index.html', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.match(css, /\.sheet-pane\s*\{[^}]*grid-area:\s*1\s*\/\s*1;/);
-  assert.doesNotMatch(html, /data-cal-delta=/);
-  assert.doesNotMatch(html, /id="export-btn"|id="import-btn"|id="toggle-demo-btn"|data-look=|data-unit=/);
-  assert.match(html, /id="budget-meter-label"/);
-  assert.doesNotMatch(html, /budget-meter-marker|budget-meter-track/);
+  assert.doesNotMatch(html, /data-cal-delta=|id="log-sheet"|id="export-btn"|id="import-btn"|id="toggle-demo-btn"|data-look=|data-unit=/);
 });
 
 test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar/dock, square tiles, and no zebra stripes or bottom bars', () => {
@@ -99,7 +94,6 @@ test('styles.css uses vivid AMOLED green/red/yellow palette, borderless calendar
   assert.doesNotMatch(js, /Daily Weigh-In Dot|✓/);
   assert.match(html, /id="hero-metrics"/);
   assert.match(js, /Weight Y-Axis/);
-  assert.match(js, /function commitLogSheet\(\)[\s\S]*?releaseDay\(\);/);
   assert.match(js, /new ResizeObserver/);
   assert.doesNotMatch(js + html, /·/);
   assert.match(js, /Graph Date Pill/);

@@ -188,7 +188,6 @@ export function mountFood(app) {
     labelAmountUnit: $('label-amount-unit'),
     labelLine: $('label-line'),
     labelSave: $('label-save-btn'),
-    calLine: $('cal-foods-line'),
   };
 
   let log = loadFoodLog(app.keepCopy);
@@ -200,15 +199,6 @@ export function mountFood(app) {
 
   const newId = () => `${Date.now().toString(36)}${(serial++ % 1296).toString(36)}`;
   const itemsOn = (day) => log.days[day] ?? [];
-  // How much of a day's calories its foods are; isRefused: said to a total lower than that
-  const describeFoods = (day, isRefused = false) => {
-    const items = itemsOn(day);
-    const kcal = formatCalories(sumItems(items).kcal);
-    const already = isRefused ? ' already' : '';
-    return items.length === 1
-      ? `The food logged is${already} ${kcal} kcal.`
-      : `The ${items.length} foods logged${already} add up to ${kcal} kcal.`;
-  };
   const nowMinutes = () => {
     const now = new Date();
     return now.getHours() * 60 + now.getMinutes();
@@ -1215,7 +1205,7 @@ export function mountFood(app) {
   const amountLine = (food, amount, kcal = foodKcal(food, amount)) => [countedAmount(food, amount), `${formatCalories(kcal)} kcal`].filter(Boolean).join(', ');
 
   /* The number and ruler shown while a finger that is at x0, y0 sets an amount: the ruler goes with
-     the finger, so left is more, as on the weight dial. anchor is what the readout stands above. */
+     the finger, so left is more, as in a day's menu. anchor is what the readout stands above. */
   function openSlide(id, from, anchor, x0, y0) {
     const food = getFood(log, id);
     const stops = pastAmounts(log, id);
@@ -2875,15 +2865,6 @@ export function mountFood(app) {
       if (!isOpen() || sheetDay !== app.todayKey()) return;
       chooseMeal();
       renderSheet();
-    },
-    // The line on the Calories tab that says how much of the day is foods, once the number typed is another
-    renderCaloriesLine(day, typedKcal, isRefused = false) {
-      const items = itemsOn(day);
-      const sum = sumItems(items).kcal;
-      ui.calLine.hidden = items.length === 0;
-      ui.calLine.classList.toggle('is-same', typedKcal === sum);
-      ui.calLine.classList.toggle('is-over', isRefused);
-      ui.calLine.textContent = describeFoods(day, isRefused);
     },
   };
 }
