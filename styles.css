@@ -24,7 +24,8 @@
   --accent-text: #000000;
   --ok: #22c55e;
   --over: #ff3b30;
-  /* The same green and red under a layer of black (50%, 50% and 28%), for calorie days off the target */
+  /* The same green and red under a layer of black (50%, 50% and 28%), for calorie days off the target. The last is also
+     the ground of Delete, where white words need it: 6.2 to 1, and 3.55 on --over */
   --ok-dark: #11632f;
   --over-dark: #801e18;
   --over-mid: #b82a23;
@@ -5228,7 +5229,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   display: grid;
   place-items: center;
   border-radius: 9px;
-  background: var(--over);
+  background: var(--over-mid);
   color: #fff;
   touch-action: pan-y;
 }
@@ -5575,7 +5576,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 }
 
 .pick-bar .pick-delete-btn {
-  background: var(--over);
+  background: var(--over-mid);
   color: #fff;
 }
 
