@@ -64,7 +64,7 @@ Components use the custom properties on `:root` in `styles.css`:
 
 | Role | Size / Weight |
 | :--- | :--- |
-| Sheet numeric input | `44px` / `650` (`tabular-nums`); `40px` on screens up to 360 px wide |
+| Number of an open food | `34px` / `650` (`tabular-nums`) |
 | Reading date and graph range beside the weight | `13px` / `600` and `650`, dim |
 | Letter spacing of every large number (v1.171.2) | `--number-spacing`, `-0.02em`; any tighter and the 7s of 776 run together |
 | Hero weight readout | `32px` / `700` (`tabular-nums`) |
@@ -72,8 +72,8 @@ Components use the custom properties on `:root` in `styles.css`:
 | Brand title | `17px` / `650` |
 | Logbook day | `17px` / `650` |
 | Logbook number | `138px` / `700` (`tabular-nums`, `34vw` at most), `52px` over the foods |
-| Meal heading over its foods | `17px` / `650`, its kcal `14px` / `400` dim |
-| Food row | `15px` / `400`, its amount `13px` dim on a tile, its kcal `14px` / `400` dim (`tabular-nums`) |
+| Meal heading over its foods | `13px`, muted |
+| Food row | `17px` / `400`, its amount `15px` muted, its kcal `17px` (`tabular-nums`) |
 | Food to add | `17px` / `400`, its amount dim, its kcal white (`tabular-nums`); `New food` under a search is the slate tag of `New meal` (v1.235.12) |
 | Section heading / primary button | `14px` / `650` |
 | Stat value / segment label | `13px` / `650` |
