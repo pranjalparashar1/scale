@@ -5,6 +5,11 @@ import { buildCalendarMonth } from './scale-core.js';
 const SHORT_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const YEAR_ZOOM = { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 
+// The earliest year to go back to: the first with anything logged, or the one the month in view is in
+export function firstYear(entries, viewed) {
+  return Object.keys(entries).reduce((first, day) => Math.min(first, Number(day.slice(0, 4))), viewed);
+}
+
 const countText = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 function createMonth(name, m) {

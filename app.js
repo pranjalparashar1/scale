@@ -77,10 +77,10 @@ import { fillFoodCalories, mergeFoodLog, parseFoodLog, sumItems } from './food-c
 import { KEYBOARD_BAR, mountDayMenu } from './day-menu.js';
 import { mountLapse } from './lapse.js';
 import { showConstellation } from './constellation.js';
-import { createYearZoom, fillYear } from './year-grid.js';
+import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.235.17';
+const APP_VERSION = '1.235.18';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1000,6 +1000,7 @@ function renderYear() {
   els.monthTitle.textContent = String(yearShown);
   renderMonthCount(count, calendarView);
   els.monthTitle.setAttribute('aria-label', `${[yearShown, count].filter(Boolean).join(', ')}, back to ${buildCalendarMonth({}, viewYear, viewMonth, todayKey).title}`);
+  els.prevMonthBtn.disabled = yearShown <= firstYear(getActiveEntries(), viewYear);
   els.nextMonthBtn.disabled = yearShown >= today.getFullYear();
 }
 
@@ -1038,6 +1039,7 @@ function closeYear(year, month) {
 
 function showYear(direction) {
   if (direction > 0 && yearShown >= today.getFullYear()) return;
+  if (direction < 0 && yearShown <= firstYear(getActiveEntries(), viewYear)) return;
   yearShown += direction;
   renderYear();
   if (reduceMotion()) return;
@@ -1171,6 +1173,7 @@ function renderCalendar() {
   els.monthTitle.replaceChildren(longTitle, shortTitle);
   renderMonthCount(count, calendarView);
   const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+  els.prevMonthBtn.disabled = false;
   els.nextMonthBtn.disabled = isCurrentMonth;
   // The name opens the whole year, on any month
   els.monthTitle.setAttribute('aria-label', `${[cal.title, count].filter(Boolean).join(', ')}, show the whole year`);
