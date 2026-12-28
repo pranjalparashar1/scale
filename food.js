@@ -1691,8 +1691,8 @@ export function mountFood(app) {
     over = sheet;
     sheet.style.transition = '';
     ui.overBackdrop.style.transition = '';
-    sheet.inert = false;
     sheet.setAttribute('aria-hidden', 'false');
+    app.reachTopLayer();
     ui.overBackdrop.setAttribute('aria-hidden', 'false');
     ui.overBackdrop.classList.add('is-open');
     sheet.classList.add('is-open');
@@ -1706,7 +1706,7 @@ export function mountFood(app) {
     app.swallowClicks();
     sheet.classList.remove('is-open');
     sheet.setAttribute('aria-hidden', 'true');
-    sheet.inert = true;
+    app.reachTopLayer();
     ui.overBackdrop.classList.remove('is-open');
     ui.overBackdrop.setAttribute('aria-hidden', 'true');
     app.settle();
