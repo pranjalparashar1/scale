@@ -825,31 +825,6 @@ export function getStartingValue(entries, field, dateKey) {
   return key ? entries[key][field] : null;
 }
 
-/* A detent at the weight the dial opened on: within `zone` of it either way the finger moves on
-   but the value stays put, like Photos' adjustment dials at zero. `raw` is where the finger alone
-   would have taken the value; both are in the same units. */
-export function detentValue(raw, anchor, zone) {
-  if (anchor === null) return raw;
-  const off = raw - anchor;
-  return Math.abs(off) <= zone ? anchor : raw - Math.sign(off) * zone;
-}
-
-// Where the finger would be for a value, taking the middle of the detent for the anchor itself
-export function detentRaw(value, anchor, zone) {
-  if (anchor === null || value === anchor) return value;
-  return value + Math.sign(value - anchor) * zone;
-}
-
-// A fast finger covers more of a dial per px, like a pointer's acceleration: 1 x up to 0.6 px a ms, rising
-// to 10 x at 2.6 px a ms
-export function dialGain(speed) {
-  const fast = Math.max(0, Math.min(1, (speed - 0.6) / 2));
-  return 1 + 9 * fast * fast;
-}
-
-// How far a flick of a dial carries on: the finger's speed (a ms) times this
-export const DIAL_GLIDE_MS = 325;
-
 // Daily check-in photos are stored under one key per day and kind, such as 2026-12-22/body
 export function photoKey(dateKey, kind) {
   return `${dateKey}/${kind}`;

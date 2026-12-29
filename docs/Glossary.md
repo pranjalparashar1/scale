@@ -62,21 +62,22 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Title | The day's name at the top of the Day Menu; for 4 seconds after a typed number that can't be stored, what can be | `.day-menu-title` in `index.html` |
 | Day Menu Undo | Yellow word beside it once something was changed; takes the last change back | `.day-menu-undo` in `index.html` |
 | Day Menu Cross | Grey round cross at the top right; closes the menu and stores nothing of what was set in it, as a tap beside the menu does | `.day-menu-cross` in `index.html` |
-| Day Menu Row | Weight, Sleep, Steps or Photos in the Day Menu, the first two grey until logged; Weight is set by sliding it sideways, and a tap opens it in its own place; Sleep has the hours slept under its name, and a tap on either half brings up that time's wheel; a tap on Steps opens its minus and plus and brings up the iPhone's keyboard | `.day-row` in `index.html` |
-| Day Menu Log Button | Small yellow plus on a grey circle on a row that was tapped or slid and is not logged yet; a tap puts in the value the row shows, and the tick in the corner stores it | `.day-row-log` in `index.html` |
+| Day Menu Row | Weight, Sleep, Steps or Photos in the Day Menu, the first two grey until logged; a tap on Weight brings up its wheel; Sleep has the hours slept under its name, and a tap on either half brings up that time's wheel; a tap on Steps opens its minus and plus and brings up the iPhone's keyboard | `.day-row` in `index.html` |
+| Day Menu Log Button | Small yellow plus on a grey circle on a row that was set and is not logged yet; a tap puts in the value the row shows, and the tick in the corner stores it | `.day-row-log` in `index.html` |
 | Day Menu Open Row | What sets a row that was tapped, under it in the Day Menu; a second tap on the row closes it | `.day-panel` in `index.html`, opened by `setOpen` in `day-menu.js` |
-| Day Menu Open Ruler | The ruler of the open Weight row, the same as for a slide | `.day-ruler` in `index.html`, drawn by `createRuler` in `day-menu.js` |
-| Day Menu Type Button | On an open Weight row: brings up the iPhone's keyboard, and reads Done while it is up | `.day-panel-type` in `index.html` |
+| Weight Wheel | Comes up over the Weight row on a tap: kilograms and hundredths to turn, as on the iPhone's own wheel for a time; a tap beside it puts it away and the weight it stands on is set | `.weight-wheel` in `index.html`, `weight-wheel.js` |
+| Weight Wheel Column | One of its two columns | `.wheel-column` in `index.html` |
+| Weight Wheel Reset | Under them: takes the weight off that day, or what was just turned to | `.wheel-reset` in `index.html` |
+| Weight Wheel Type Button | Beside Reset: puts the wheel away and brings up the iPhone's keyboard | `.wheel-type` in `index.html` |
 | Day Menu Weight Input | The weight in its row while it is typed on the iPhone's keyboard | `.day-typed` in `index.html`, `type` in `day-menu.js` |
 | Day Menu Steps Buttons | Minus and plus on the left and right of the number under the open Steps row, one tile: a tap is one step, held they run faster and faster | `.step-pair` in `index.html` |
 | Day Menu Steps Number | The day's steps between the minus and the plus once the keyboard is away; a tap brings it back | `.step-number` in `index.html` |
 | Day Menu Steps Input | The day's steps between the minus and the plus while they are typed | `.day-typed` in `index.html` |
 | Day Menu Time | The iPhone's own time field, unseen over each half of the Sleep row: the moon's for the bedtime, the sun's for waking up; a tap brings up its wheel, whose Reset takes the night off the day | `.day-row-wheel` in `index.html`, `placeWheels` in `day-menu.js` |
 | Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
-| Day Menu Ruler | The number and ruler that come up over the Day Menu while a row is slid | `.day-menu-reading` in `index.html`, drawn by `createRuler` in `day-menu.js` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once its icon is on green | `.day-photo` in `index.html` |
-| Weigh-in Time Line | Over the open Weight row's ruler in the Day Menu: when the last weigh-in was, or, once that day has a weight, when it was taken | `.day-panel-line` in `index.html` |
-| Haptic Switch | Invisible real iOS switch over the rulers, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
+| Weigh-in Time Line | At the top of the Weight Wheel: when the last weigh-in was, or, once that day has a weight, when it was taken | `.wheel-line` in `index.html` |
+| Haptic Switch | Invisible real iOS switch over the ruler of a food's amount, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
 | Time-lapse Button | Opens the Photo Card as the time-lapse; in the Photos row of the Day Menu, once it is open | `.lapse-btn` in `index.html` |
 | Photo Picker | Hidden file input that opens the iPhone's Take Photo / Photo Library menu, for an earlier day or from Align | `#photo-input` in `index.html` |
 
