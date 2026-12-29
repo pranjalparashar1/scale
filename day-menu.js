@@ -1,16 +1,14 @@
-// The menu of a day on the calendar, which is also its form: a row for the weight, set by sliding it sideways or,
-// after a tap, in its own place under it, one for the sleep, whose two times each bring up the iPhone's own wheel,
+// The menu of a day on the calendar, which is also its form: a row for the weight, whose tap brings up a wheel
+// (weight-wheel.js), one for the sleep, whose two times each bring up the iPhone's own wheel,
 // one for the steps, typed or counted with a minus and a plus, and one with the day's two photos. The day's calories
 // are logged as food. What is set stays in the menu until the button in the corner is pressed; closed any other way,
 // nothing of it is stored. app.js opens the menu, stores, and passes in what the two share, so the two files never
 // import each other.
 import { sayInRow } from './goal-words.js';
 import { mountSaveButton } from './save-button.js';
-import { DIAL_GLIDE_MS, STEPS_MAX, clockMarkup, detentRaw, detentValue, dialGain, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseDateKey, parseLogInput, upsertEntry } from './scale-core.js';
+import { mountWeightWheel } from './weight-wheel.js';
+import { STEPS_MAX, clockMarkup, formatCalories, formatClock, formatRelativeDay, formatSleep, formatWeight, getSleepStatus, getSleepTimes, getStartingValue, groupWhileTyping, minutesAsleep, parseDateKey, parseLogInput, upsertEntry } from './scale-core.js';
 
-const LINE_PX = 8; // between two lines of the ruler
-export const HOLD = 22 / LINE_PX; // lines of finger travel to leave the value the menu opened with
-const SLIDE_PX = 8; // sideways before a touch on a row becomes a slide
 const GAP = 10; // px between the menu and the save button
 const GROW_MS = 440; // the menu out of what was tapped
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
@@ -39,17 +37,7 @@ const TICK_WAIT_MS = 120;
 const TICK_STEP_MS = 150;
 const TICKED_MS = 690; // from the last row's tick until the menu closes
 
-/* The rules, with no DOM. A place on a ruler is counted in lines, and one line is a step of the reading. */
-
-export const RULERS = {
-  weight: { tall: 10, middle: 5, min: 2000, max: 40000, value: (at) => Math.round(at) / 100, place: (kg) => Math.round(kg * 100), label: (kg) => kg.toFixed(1) },
-};
-
-// The line a place stands for. The value it opened with stays though it is between two lines
-export function lineAt(at, anchor, min, max) {
-  if (at === anchor) return anchor;
-  return Math.max(min, Math.min(max, Math.round(at)));
-}
+/* The rules, with no DOM */
 
 const FIELDS = { weight: 'weightKg', sleep: 'sleepHours', steps: 'steps' };
 // As a time field holds it: 23:05
@@ -120,122 +108,6 @@ export function findUnusual(entries, dateKey, entryAtOpen) {
   return found;
 }
 
-/* The ruler, drawn on a canvas under a yellow needle. on.changed(value) is called as another line comes
-   under the needle, on.rested() once a finger has let go and the ruler stands still. */
-function createRuler(canvas, on) {
-  let ruler = RULERS.weight;
-  let [min, max] = [0, 0];
-  let anchor = 0;
-  let place = 0;
-  let shown = 0; // the line under the needle
-  let frame = 0; // the glide's animation frame
-  let rest = 0; // where it will end
-  let drag = null; // { x, t, speed, raw, samples: [{ t, place }] }
-
-  function draw() {
-    const { clientWidth: w, clientHeight: h } = canvas;
-    if (!w) return;
-    const scale = Math.min(3, window.devicePixelRatio || 1);
-    const [pxW, pxH] = [Math.round(w * scale), Math.round(h * scale)];
-    if (canvas.width !== pxW || canvas.height !== pxH) Object.assign(canvas, { width: pxW, height: pxH });
-    const c = canvas.getContext('2d');
-    const { color, fontFamily } = getComputedStyle(canvas);
-    c.setTransform(scale, 0, 0, scale, 0, 0);
-    c.clearRect(0, 0, w, h);
-    c.textAlign = 'center';
-    c.font = `600 11px ${fontFamily}`;
-    const reach = w / 2 / LINE_PX + ruler.tall;
-    for (let n = Math.ceil(Math.max(min, place - reach)); n <= Math.min(max, place + reach); n += 1) {
-      const x = w / 2 + (n - place) * LINE_PX;
-      const fade = Math.max(0, Math.min(1, Math.min(x, w - x) / 44)); // into the menu at both ends
-      const [tall, light] = n % ruler.tall === 0 ? [24, 0.85] : n % ruler.middle === 0 ? [17, 0.5] : [11, 0.28];
-      c.fillStyle = `rgba(255, 255, 255, ${light * fade})`;
-      c.fillRect(x - 0.75, 0, 1.5, tall);
-      if (tall < 24) continue;
-      c.fillStyle = `rgba(255, 255, 255, ${0.5 * fade})`;
-      c.fillText(ruler.label(ruler.value(n)), x, 42);
-    }
-    const dot = w / 2 + (anchor - place) * LINE_PX;
-    if (dot > 8 && dot < w - 8) {
-      c.fillStyle = '#ffffff';
-      c.beginPath();
-      c.arc(dot, 30, 2.5, 0, 2 * Math.PI);
-      c.fill();
-    }
-    c.fillStyle = color;
-    c.fillRect(w / 2 - 1.5, 0, 3, 26);
-  }
-
-  // Returns whether another line is under the needle now, which is when the phone ticks
-  function moveTo(to) {
-    place = to === anchor ? to : Math.max(min, Math.min(max, to));
-    draw();
-    const line = lineAt(place, anchor, min, max);
-    if (line === shown) return false;
-    shown = line;
-    on.changed(ruler.value(line));
-    return true;
-  }
-
-  // Ends a glide where it was going to rest
-  function settle() {
-    if (!frame) return;
-    cancelAnimationFrame(frame);
-    frame = 0;
-    moveTo(rest);
-    on.rested();
-  }
-
-  return {
-    settle,
-    // name: which ruler; opened: the value the menu opened with, where it holds and has its dot
-    show(name, value, opened) {
-      settle();
-      ruler = RULERS[name];
-      ({ min, max } = ruler);
-      anchor = ruler.place(opened);
-      place = ruler.place(value);
-      shown = place;
-      draw();
-    },
-    begin(x) {
-      const now = performance.now();
-      drag = { x, t: now, speed: 0, raw: detentRaw(place, anchor, HOLD), samples: [{ t: now, place }] };
-    },
-    move(x, haptics) {
-      const now = performance.now();
-      const dx = x - drag.x;
-      drag.speed += (Math.abs(dx) / Math.max(1, now - drag.t) - drag.speed) * 0.5;
-      drag.raw = Math.max(min - HOLD, Math.min(max + HOLD, drag.raw - (dx / LINE_PX) * dialGain(drag.speed)));
-      Object.assign(drag, { x, t: now });
-      if (moveTo(detentValue(drag.raw, anchor, HOLD))) haptics.tick();
-      drag.samples = [...drag.samples.filter((s) => now - s.t <= 80), { t: now, place }];
-    },
-    // Let go: carries on at the finger's speed and slows to rest exactly on a line
-    end(isCancelled) {
-      const [a, b] = [drag.samples[0], drag.samples.at(-1)];
-      drag = null;
-      const isMoving = !isCancelled && b.t > a.t && performance.now() - b.t < 60;
-      const speed = isMoving ? (b.place - a.place) / (b.t - a.t) : 0;
-      const from = place;
-      rest = lineAt(from + speed * DIAL_GLIDE_MS, anchor, min, max);
-      // An ease-out cubic starts at 3 x its average speed: timed so it starts at the finger's speed
-      const ms = Math.max(140, Math.min(1000, speed ? (3 * Math.abs(rest - from)) / Math.abs(speed) : 140));
-      const t0 = performance.now();
-      const step = (now) => {
-        const t = Math.max(0, Math.min(1, (now - t0) / ms));
-        if (t === 1) {
-          settle();
-          return;
-        }
-        moveTo(from + (rest - from) * (1 - (1 - t) ** 3));
-        frame = requestAnimationFrame(step);
-      };
-      frame = requestAnimationFrame(step);
-    },
-  };
-}
-
 /* menu: the #day-menu element; page: the calendar page it stands on; corner: the plus in its corner, which
    saves while the menu is open.
    app: what app.js shares, see where it is mounted. */
@@ -243,11 +115,9 @@ export function mountDayMenu(menu, page, corner, app) {
   const saveBtn = mountSaveButton(corner, app);
   const title = menu.querySelector('.day-menu-title');
   const undoBtn = menu.querySelector('.day-menu-undo');
-  const big = menu.querySelector('.day-menu-reading b');
   const rows = [...menu.querySelectorAll('.day-row[data-kind]:not(.is-photos)')];
   const photoBtns = [...menu.querySelectorAll('.day-photo')];
   const ground = menu.querySelector('.day-menu-ground');
-  const reading = menu.querySelector('.day-menu-reading');
   const panels = Object.fromEntries([...menu.querySelectorAll('.day-panel')].map((el) => [el.dataset.panel, el]));
   const stepNumber = panels.steps.querySelector('.step-number');
   const rowOf = (kind) => rows.find((row) => row.dataset.kind === kind);
@@ -261,15 +131,9 @@ export function mountDayMenu(menu, page, corner, app) {
   let entries = null; // all days, with this one as the menu has set it so far; none of that is stored yet
   let isKnown = null;
   let isIn = new Set(); // the rows that count as logged: found so, or put in with their plus. A value only set is not
-  let touch = null; // the finger on a row: { x, y, isSliding, isOff }
-  let live = null; // the row whose ruler is in view
-  let hasMoved = false; // whether the slide brought another value
   let openKind = null; // the row that is open
-  let isRaised = false; // the menu stands higher than its place, for the keyboard
-  let isSetting = false; // the ruler of an open row is under a finger, or glides after one
-  let isSet = false; // and has brought another value
-  let isStanding = false; // the weight's row was opened, so the number in it counts as set though it is still last time's
-  let typing = null; // what the iPhone's keyboard or time wheel is on: { kind, name, input, before, isChanged, isRefused }
+  let isSet = false; // whether the minus or plus of the steps, still held, has brought another value
+  let typing = null; // what the iPhone's keyboard or a wheel is on: { kind, name, input, before, isChanged, isRefused }
   let hasKeyboard = false; // whether that is the keyboard, which covers the lower part of the screen
   let undo = null; // takes the last change in the menu back
   let said = ''; // what the top says in place of the day
@@ -287,71 +151,63 @@ export function mountDayMenu(menu, page, corner, app) {
     steps: () => formatCalories(values.steps),
   };
 
-  const ruler = createRuler(menu.querySelector('canvas'), {
-    changed(value) {
-      hasMoved = true;
-      values[live] = value;
-      renderReading();
-      renderRow(live);
-      renderSave();
-    },
-    rested() {
-      const kind = live;
-      live = null;
-      renderLive();
-      if (hasMoved) keep(kind);
-      else render();
-      if (isRaised) rearrange(() => {}); // the slide put the keyboard away; the row stayed under the finger
+  const wheel = mountWeightWheel(menu.querySelector('.weight-wheel'), {
+    reduceMotion: app.reduceMotion,
+    changed(kg) {
+      if (isWheelOpen() && kg !== values.weight) take(kg);
     },
   });
+  const isWheelOpen = () => typing?.input === wheel.root;
 
-  // The same ruler as for a slide, in the place of a row that is open
-  const openRulers = Object.fromEntries(['weight'].map((kind) => {
-    const host = panels[kind].querySelector('.day-ruler');
-    const own = createRuler(host.querySelector('canvas'), {
-      changed(value) {
-        isSet = true;
-        values[kind] = value;
-        renderRow(kind);
-        renderLine();
-        renderSave();
-      },
-      rested: () => endSetting(kind),
-    });
-    app.attachDrag(host, host.querySelector('.hx'), {
-      start(x) {
-        if (touch) return false;
-        own.settle();
-        isSetting = true;
-        isStanding = true;
-        partOf(kind).classList.add('is-live');
-        own.begin(x);
-        return true;
-      },
-      move(x, y, haptics) {
-        if (isSetting) own.move(x, haptics);
-      },
-      end(isCancelled) {
-        if (isSetting) own.end(isCancelled);
-      },
-    });
-    return [kind, own];
-  }));
-
-  function endSetting(kind) {
-    if (!isSetting) return;
-    isSetting = false;
-    partOf(kind).classList.remove('is-live');
-    if (!isSet) return;
-    isSet = false;
-    keep(kind);
+  // Beside the menu where that lies beside the save button, or else over the weight's row, which stays in sight
+  function placeWheel() {
+    const row = rowOf('weight');
+    const { offsetWidth: w, offsetHeight: h } = wheel.root;
+    const [left, top] = isBeside() ? [-w - GAP, 0] : [menu.offsetWidth - w, row.offsetTop - h - GAP];
+    const lowest = page.clientHeight - GAP - h - menu.offsetTop;
+    Object.assign(wheel.root.style, { left: `${left}px`, top: `${Math.max(GAP - menu.offsetTop, Math.min(lowest, top))}px` });
   }
 
-  /* Typing, with the iPhone's own keyboard for a weight or steps and its own wheel for a time. The value
+  // Closed again, turned or not, the weight it stands on is set, as a time of the night is
+  function openWheel() {
+    finishPanel();
+    begin('weight', 'weight', wheel.root);
+    wheel.open(values.weight, app.weighInLine(day), placeWheel);
+    app.setMenuOpen(wheel.root, closeWheel);
+    renderRow('weight');
+    renderSave();
+  }
+
+  // Returns whether it was open
+  function closeWheel() {
+    if (!isWheelOpen()) return false;
+    endTyping();
+    render();
+    return true;
+  }
+
+  // Takes the weight off the day, or what was just turned to, and shows the last one in grey again
+  wheel.root.querySelector('.wheel-reset').addEventListener('click', () => {
+    if (!isWheelOpen()) return;
+    Object.assign(values, typing.before);
+    typing.isChanged = false;
+    typing.isDropped = true;
+    if (isLogged(entries[day], 'weight')) change({ weightKg: null });
+    isIn.delete('weight');
+    render();
+    typing.before = { ...values };
+    wheel.show(values.weight);
+  });
+  wheel.root.querySelector('.wheel-type').addEventListener('click', () => {
+    if (!isWheelOpen()) return;
+    if (!typing.isChanged) typing.isDropped = true; // nothing was set yet
+    closeWheel();
+    type('weight');
+  });
+
+  /* Typing, with the iPhone's own keyboard for a weight or steps, a wheel for a weight and its own wheel for a time. The value
      follows every key; the menu keeps it once the keyboard or the wheel is put away. */
   function begin(kind, name, input) {
-    ruler.settle();
-    openRulers[kind]?.settle();
     typing = { kind, name, input, before: { ...values }, isChanged: false, isRefused: false, isDropped: false };
   }
 
@@ -375,12 +231,11 @@ export function mountDayMenu(menu, page, corner, app) {
     Object.assign(typing, { isChanged: false, isRefused: false });
     if (isRefused) {
       undo = null;
-      isStanding = false;
       sayAtTop(REFUSED[kind]);
       render();
     } else if (kind === 'sleep' && !isLogged(entries[day], kind)) {
       if (!isDropped) setTime(name);
-    } else if (isChanged) {
+    } else if (isChanged || (isWheelOpen() && !isDropped && !isLogged(entries[day], kind))) {
       keep(kind);
     }
     typing.before = { ...values };
@@ -399,6 +254,11 @@ export function mountDayMenu(menu, page, corner, app) {
     keepTyped();
     const { input } = typing;
     typing = null;
+    if (input === wheel.root) {
+      wheel.close();
+      app.setMenuOpen(input, null);
+      return;
+    }
     setKeyboard(false);
     input.blur();
   }
@@ -426,20 +286,17 @@ export function mountDayMenu(menu, page, corner, app) {
   }));
 
   function showField(kind, isOn) {
-    const [row, button] = [rowOf(kind), panels[kind].querySelector('.day-panel-type')];
-    row.classList.toggle('is-typing', isOn);
+    rowOf(kind).classList.toggle('is-typing', isOn);
     fields[kind].parentElement.hidden = !isOn;
     if (kind === 'steps') stepNumber.hidden = isOn;
-    if (!button) return;
-    button.classList.toggle('is-done', isOn);
-    button.textContent = isOn ? 'Done' : 'Type it';
   }
 
   function type(kind) {
     const input = fields[kind];
     rearrange(() => {
-      if (openKind !== kind) {
-        setOpen(kind);
+      const panel = panels[kind] ? kind : null; // the weight has none
+      if (openKind !== panel) {
+        setOpen(panel);
         render(); // what the row before it still had to keep
       }
       begin(kind, kind, input);
@@ -548,26 +405,11 @@ export function mountDayMenu(menu, page, corner, app) {
     typing.input.value = fieldTime(values[typing.name]);
   }
 
-  // Whatever was being set in the open row is kept, wherever a glide or the typing has got to
+  // Whatever was being set is kept, wherever the typing or a wheel has got to
   function finishPanel() {
     app.endSteps();
-    for (const kind of Object.keys(openRulers)) {
-      openRulers[kind].settle();
-      endSetting(kind);
-    }
     if (hasKeyboard) showField(typing.kind, false);
     endTyping();
-  }
-
-  function renderReading() {
-    big.textContent = say[live]();
-  }
-
-  // The number and ruler over the row being slid; the other rows step back
-  function renderLive() {
-    menu.classList.toggle('is-live', live !== null);
-    for (const row of rows) row.classList.toggle('is-live', live !== null && row.dataset.kind === live);
-    for (const name of Object.keys(RULERS)) partOf(name).classList.toggle('is-live', name === live);
   }
 
   // A time of the night the owner has set or has the wheel on, not one that is only carried over from the last
@@ -578,11 +420,11 @@ export function mountDayMenu(menu, page, corner, app) {
     const timesSet = Object.keys(TIME_NAMES).filter(isTimeSet).length;
     const isValueSet = isLogged(entries[day], kind);
     const logged = isValueSet && isIn.has(kind);
+    const isWheelOn = isWheelOpen() && !typing.isDropped; // the weight it stands on is as good as set
     // The last value logged is only grey until the row is taken up; then it is white, with the plus that puts it in
-    const isTakenUp = isValueSet || (openKind === kind && (kind === 'weight' ? isStanding : values[kind] !== null)) || live === kind || (kind === 'sleep' && timesSet > 0);
-    // While a wheel is open the times stay where they are. Half a night has nothing to put in yet
-    const isWheelOpen = kind === 'sleep' && typing?.kind === kind;
-    const hasPlus = isWheelOpen ? row.classList.contains('has-plus') : isTakenUp && !logged && (isValueSet || (kind !== 'sleep' && isKnown[kind]));
+    const isTakenUp = isValueSet || (kind === 'steps' && openKind === kind && values.steps !== null) || (kind === 'weight' && isWheelOn) || (kind === 'sleep' && timesSet > 0);
+    // While a wheel is open the values stay where they are. Half a night has nothing to put in yet
+    const hasPlus = typing?.kind === kind && !hasKeyboard ? row.classList.contains('has-plus') : isTakenUp && !logged && (isValueSet || (kind !== 'sleep' && isKnown[kind]));
     row.classList.toggle('is-new', !isTakenUp);
     row.classList.toggle('has-plus', hasPlus);
     if (kind === 'sleep') {
@@ -590,12 +432,16 @@ export function mountDayMenu(menu, page, corner, app) {
       partOf('wake').innerHTML = clockMarkup(values.wake);
       partOf('hours').textContent = timesSet === 1 ? '\u00a0' : say.sleep(); // one time says nothing about the hours
     } else {
-      partOf(kind).textContent = isValueSet || isKnown[kind] || live === kind || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
+      partOf(kind).textContent = isValueSet || isKnown[kind] || (kind === 'weight' && isWheelOpen()) || isSet || typing?.isChanged ? say[kind]() : 'Not logged';
     }
     if (kind === 'steps') {
       stepNumber.textContent = formatCalories(values.steps ?? 0);
       stepNumber.classList.toggle('is-new', values.steps === null);
       stepNumber.setAttribute('aria-label', `${stepNumber.textContent} steps. Type`);
+    }
+    if (kind === 'weight') {
+      partOf(kind).classList.toggle('is-typing', isWheelOpen());
+      row.querySelector('.day-row-open').setAttribute('aria-expanded', String(isWheelOpen()));
     }
     const name = row.querySelector('.day-row-name').firstChild.textContent;
     const text = kind === 'sleep' ? `${formatClock(values.bed)} to ${formatClock(values.wake)}, ${say.sleep()}` : partOf(kind).textContent;
@@ -645,8 +491,8 @@ export function mountDayMenu(menu, page, corner, app) {
     renderSave();
   }
 
-  // A weight in white that equals last time's: it differs from nothing, but is what the button should store
-  const isWeightStanding = () => isStanding && isKnown.weight && !typing?.isRefused && !isLogged(entries[day], 'weight');
+  // The wheel stands on a weight that is still last time's: it differs from nothing, but is what the button should store
+  const isWeightStanding = () => isWheelOpen() && !typing.isDropped && !isLogged(entries[day], 'weight');
 
   function changed() {
     const kinds = changedKinds(entries[day], entryAtOpen, values, opened);
@@ -662,7 +508,7 @@ export function mountDayMenu(menu, page, corner, app) {
   /* The question is about the very numbers in the menu, so changing one takes it away. It is away too while a
      number is being set */
   const nameAll = (list) => list.map(({ kind, value }) => `${kind} ${value}`).join();
-  const isBeingSet = () => typing !== null || live !== null || isSetting;
+  const isBeingSet = () => typing !== null;
 
   function renderQuestion() {
     const list = asked.about && !isBeingSet() ? findUnusual(entries, day, entryAtOpen) : [];
@@ -696,7 +542,6 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   function keep(kind) {
-    hasMoved = false;
     const patch = patchFor(kind, values);
     const before = entries[day];
     if (!patch || Object.entries(patch).every(([field, value]) => before?.[field] === value)) {
@@ -737,7 +582,6 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   undoBtn.addEventListener('click', () => {
-    ruler.settle();
     if (typing?.isChanged) { // what is being typed comes first
       take(null);
       typing.isDropped = true;
@@ -747,7 +591,6 @@ export function mountDayMenu(menu, page, corner, app) {
     }
     undo?.();
     undo = null;
-    isStanding = false;
     hushGoal();
     forgetSaid();
     render();
@@ -757,17 +600,14 @@ export function mountDayMenu(menu, page, corner, app) {
   // As a tap beside the menu: nothing that was set is stored. The photos stay
   menu.querySelector('.day-menu-cross').addEventListener('click', close);
 
-  /* The button in the corner, the one thing that stores. It takes what is still being typed or slid too,
+  /* The button in the corner, the one thing that stores. It takes what is still being typed or turned to too,
      ticks off each row that changed and closes the menu. A number that looks mistyped it asks about first, and
      saves when pressed again. With nothing changed it only closes. Returns whether it saved. */
   function saveAll() {
     if (!day || savingTimer) return false;
     const isRefused = typing?.isRefused;
-    ruler.settle();
-    const isStillToKeep = isWeightStanding();
     rearrange(() => {
       setOpen(null);
-      if (isStillToKeep && !isLogged(entries[day], 'weight')) keep('weight');
       render();
     });
     const left = timeLeft(night);
@@ -831,17 +671,6 @@ export function mountDayMenu(menu, page, corner, app) {
     if (!openKind || openKind === 'photos') return;
     const clear = panels[openKind].querySelector('.day-panel-clear');
     clear.disabled = !isLogged(entries[day], openKind) || !isIn.has(openKind);
-    clear.hidden = clear.disabled && openKind !== 'steps'; // there it is all of its line, which must not come and go
-    renderLine();
-    if (!isSetting) openRulers[openKind]?.show(openKind, values[openKind], opened[openKind]);
-  }
-
-  // What the open row says over its ruler or keys
-  function renderLine() {
-    const line = panels[openKind]?.querySelector('.day-panel-line');
-    if (!line) return;
-    line.textContent = app.weighInLine(day);
-    line.hidden = line.textContent === '';
   }
 
   // The tap that opened or closed a row can end on what has just moved under the finger, and would set it off
@@ -854,7 +683,6 @@ export function mountDayMenu(menu, page, corner, app) {
     finishPanel();
     if (kind !== openKind) settleUnderFinger(...wheels);
     openKind = kind;
-    isStanding = kind === 'weight';
     menu.classList.toggle('has-open', kind !== null);
     for (const [name, panel] of Object.entries(panels)) {
       const row = menu.querySelector(`.day-row[data-kind="${name}"]`);
@@ -867,7 +695,7 @@ export function mountDayMenu(menu, page, corner, app) {
 
   // Changes what is in the menu, and has what stays glide from its old place, with transforms only
   function rearrange(change) {
-    const parts = () => [...menu.children].filter((el) => el !== ground && el !== reading && el.offsetHeight > 0);
+    const parts = () => [...menu.children].filter((el) => el !== ground && el !== wheel.root && el.offsetHeight > 0);
     const topOf = (el) => el.getBoundingClientRect().top;
     const before = new Map(parts().map((el) => [el, topOf(el)]));
     const was = ground.getBoundingClientRect();
@@ -885,7 +713,11 @@ export function mountDayMenu(menu, page, corner, app) {
   }
 
   function toggle(kind) {
-    ruler.settle();
+    if (kind === 'weight') {
+      if (hasKeyboard && typing.kind === kind) typing.input.blur();
+      else if (!closeWheel()) openWheel();
+      return;
+    }
     if (kind === 'steps' && openKind !== kind) {
       type(kind); // the keyboard at once: typing must not be a step of its own
       return;
@@ -899,20 +731,13 @@ export function mountDayMenu(menu, page, corner, app) {
   for (const [kind, panel] of Object.entries(panels)) {
     panel.querySelector('.day-panel-clear')?.addEventListener('click', () => {
       if (openKind !== kind) return;
-      openRulers[kind]?.settle();
       if (typing) typing.isChanged = typing.isRefused = false; // cleared too, so not saved
       rearrange(() => {
         finishPanel();
         change({ [FIELDS[kind]]: null });
         isIn.delete(kind);
-        isStanding = false; // cleared, so last time's number is only grey again
         render();
       });
-    });
-    panel.querySelector('.day-panel-type')?.addEventListener('click', () => {
-      if (openKind !== kind) return;
-      if (typing) fields[kind].blur();
-      else type(kind);
     });
   }
   // A button pressed while typing must not put the keyboard away before it hears of the tap
@@ -924,7 +749,6 @@ export function mountDayMenu(menu, page, corner, app) {
 
   // The row's plus: puts in the value the row shows. The button in the corner stores it with the rest
   function log(kind) {
-    ruler.settle();
     rearrange(() => {
       finishPanel();
       keep(kind);
@@ -933,64 +757,10 @@ export function mountDayMenu(menu, page, corner, app) {
     });
   }
 
-  function startSlide(row, x) {
-    const { kind } = row.dataset;
-    ruler.settle(); // the row before this one may still be gliding
-    finishPanel();
-    live = kind;
-    touch.isSliding = true;
-    hasMoved = false;
-    row.classList.remove('is-pressed');
-    renderLive();
-    renderRow(kind);
-    renderReading();
-    ruler.show(live, values[live], opened[live]);
-    ruler.begin(x);
-  }
-
-  // A finger lands on an iPhone switch over the row (see attachDrag in app.js), so taps are read here too
   for (const row of rows) {
     const { kind } = row.dataset;
-    // From a keyboard or VoiceOver, and for the steps and the night's plus from a finger too: those rows don't slide
     if (kind !== 'sleep') row.querySelector('.day-row-open').addEventListener('click', () => toggle(kind));
     row.querySelector('.day-row-log')?.addEventListener('click', () => log(kind));
-    if (kind !== 'weight') continue;
-    app.attachDrag(row, row.querySelector('.hx'), {
-      start(x, y) {
-        if (touch) return false;
-        touch = { x, y, isSliding: false, isOff: false };
-        row.classList.add('is-pressed');
-        return true;
-      },
-      move(x, y, haptics) {
-        if (!touch || touch.isOff) return;
-        if (!touch.isSliding) {
-          const [dx, dy] = [Math.abs(x - touch.x), Math.abs(y - touch.y)];
-          if (Math.max(dx, dy) < SLIDE_PX) return;
-          if (dy > dx || row.classList.contains('is-open')) { // an open row is set in its own place
-            touch.isOff = true;
-            row.classList.remove('is-pressed');
-            return;
-          }
-          startSlide(row, x);
-        }
-        ruler.move(x, haptics);
-      },
-      end(isCancelled) {
-        const ended = touch;
-        touch = null;
-        row.classList.remove('is-pressed');
-        if (!ended || !day) return;
-        app.swallowClicks(); // the one the browser may still send for this touch
-        if (ended.isSliding) {
-          ruler.end(isCancelled);
-        } else if (!isCancelled && !ended.isOff) {
-          const add = row.querySelector('.day-row-log');
-          if (add.offsetWidth && ended.x > add.getBoundingClientRect().left - 8) log(kind);
-          else toggle(kind);
-        }
-      },
-    });
   }
 
   menu.querySelector('.is-photos .day-row-open').addEventListener('click', () => toggle('photos'));
@@ -998,7 +768,6 @@ export function mountDayMenu(menu, page, corner, app) {
 
   for (const btn of photoBtns) {
     btn.addEventListener('click', () => {
-      ruler.settle();
       app.tapPhoto(btn.dataset.kind, day, btn);
     });
   }
@@ -1014,7 +783,6 @@ export function mountDayMenu(menu, page, corner, app) {
     const foot = isBeside() ? page.clientHeight : corner.offsetTop;
     const top = Math.max(0, foot - GAP - menu.offsetHeight);
     const raised = hasKeyboard ? topOverKeyboard() : Infinity;
-    isRaised = raised < top;
     menu.style.top = `${Math.min(top, raised)}px`;
   }
 
@@ -1025,7 +793,7 @@ export function mountDayMenu(menu, page, corner, app) {
     const shift = [(box.left + box.right - to.left - to.right) / 2, box.top - to.top].map((px) => `${px}px`);
     ground.animate([{ transform: `translate(${shift}) scale(${box.width / to.width}, ${box.height / to.height})` }, { transform: 'none' }], { duration: GROW_MS, easing: EASE, id: 'rearrange' });
     ground.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 100, id: 'rearrange' }); // so small its corners are square
-    const parts = [...menu.children].filter((el) => el !== ground && el !== reading && el.offsetHeight > 0);
+    const parts = [...menu.children].filter((el) => el !== ground && el !== wheel.root && el.offsetHeight > 0);
     parts.forEach((el, n) => {
       el.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 130 + n * 28, easing: 'ease-out', fill: 'backwards', id: 'rearrange' });
     });
@@ -1047,7 +815,8 @@ export function mountDayMenu(menu, page, corner, app) {
     if (lowest === Infinity) return Infinity;
     const pageTop = page.getBoundingClientRect().top;
     const { offsetTop } = window.visualViewport;
-    const [row, panel] = [rowOf(typing.kind), panels[typing.kind]];
+    const row = rowOf(typing.kind);
+    const panel = panels[typing.kind] ?? row;
     const highest = offsetTop - pageTop + 60 - row.offsetTop; // the number just under the top of the screen
     return Math.round(Math.max(highest, lowest - GAP - panel.offsetTop - panel.offsetHeight));
   }
@@ -1097,18 +866,13 @@ export function mountDayMenu(menu, page, corner, app) {
     clearTimeout(savingTimer);
     savingTimer = 0;
     ticksTimer = setTimeout(clearTicks, 200);
-    ruler.settle(); // keeps what a glide was going to rest on
-    if (touch?.isSliding && hasMoved) keep(live);
-    setOpen(null); // and what is under a finger on an open row
+    setOpen(null); // keeps what is still being set
     hushGoal();
     const [dateKey, message, isFromCorner] = [day, said, corner.contains(cell)];
     const patch = patchBetween(entryAtOpen, entries[day]);
     const metOn = saved && !isSleepMet(entryAtOpen) && isSleepMet(entries[day]) ? day : null;
     forgetSaid();
     undo = null;
-    touch = null;
-    live = null;
-    renderLive();
     for (const row of rows) row.classList.remove('is-asked');
     day = null;
     menu.classList.remove('is-open');
@@ -1123,5 +887,5 @@ export function mountDayMenu(menu, page, corner, app) {
     else if (message) app.say(message); // why a typed number wasn't kept
   }
 
-  return { open, close, saveAll, renderPhotos, makeRoom, isOpen: () => day !== null, isTyping: () => typing !== null };
+  return { open, close, saveAll, renderPhotos, makeRoom, closeWheel, isWheelOpen, isOpen: () => day !== null, isTyping: () => typing !== null };
 }

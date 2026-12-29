@@ -37,8 +37,6 @@ import {
   getLatestReading,
   describeWeighIn,
   formatClock,
-  detentValue,
-  detentRaw,
   getSleepTimes,
   minutesAsleep,
   getStartingValue,
@@ -489,16 +487,6 @@ test('1.16.0: an empty day starts from the last value before it', () => {
   assert.equal(getStartingValue(entries, 'weightKg', '2026-12-12'), 75);
   assert.equal(getStartingValue(entries, 'weightKg', '2026-12-01'), 75);
   assert.equal(getStartingValue(entries, 'sleepHours', '2026-12-22'), null);
-});
-
-test('1.41.1: the weight dial holds at the weight it opened on', () => {
-  assert.equal(detentValue(7870, 7870, 2.5), 7870);
-  assert.equal(detentValue(7872.5, 7870, 2.5), 7870);
-  assert.equal(detentValue(7867.5, 7870, 2.5), 7870);
-  assert.equal(detentValue(7874, 7870, 2.5), 7871.5);
-  assert.equal(detentValue(7864, 7870, 2.5), 7866.5);
-  assert.equal(detentValue(7864, null, 2.5), 7864);
-  for (const v of [7860, 7869, 7870, 7871, 7900]) assert.equal(detentValue(detentRaw(v, 7870, 2.5), 7870, 2.5), v);
 });
 
 test('1.38.0: the bedtime ring keeps bed and wake times beside the hours', () => {

@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## The weight's ruler in a day's menu
+
+- **What it was.** The Weight row could be slid sideways: its number came up large over the menu with a ruler of 0.01 kg a line under a yellow needle. A tap on the row opened the same ruler in place, with "Type it" and Clear under it. It ticked under the finger, ran faster under a faster finger, glided on after a flick, and held for a moment at the weight it opened with, marked by a white dot.
+- **How it worked.** `createRuler` in `day-menu.js` drew it on a canvas, once for the slide (`.day-menu-reading`) and once for the open row (`.day-ruler`). `attachDrag` in `app.js` gave it the finger and the ticks; `detentValue`, `detentRaw` and `dialGain` in `scale-core.js` were its hold and its speed.
+- **Why it went.** The owner wants the weight entered the way sleep is: a tap, then a wheel. The wheel is `weight-wheel.js`.
+- **Built in.** #112 (v1.37.0, the ruler on the entry sheet), #329 (v1.131.0, sliding the row) and #394 (v1.174.0, the open row).
+- **Removed in.** #518 (v1.239.0). Last version with it: tag `v1.238.2`.
+
 ## The entry sheet with its four tabs
 
 - **What it was.** A sheet from the bottom for one day, with arrows to the day before and after and four tabs: Weight, a number over a ruler of 0.01 kg a line that could be flung; Calories, the day's total between a minus and a plus; Sleep, a 24-hour ring with a moon and a sun to drag; and Photos, a tile each for body and face. A yellow Save stored all of them, and a reset button cleared the tab in view on a second tap.

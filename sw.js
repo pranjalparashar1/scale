@@ -15,6 +15,7 @@ const PRECACHE_URLS = [
   './day-picker.js',
   './year-grid.js',
   './day-menu.js',
+  './weight-wheel.js',
   './day-pop.js',
   './save-button.js',
   './goal-words.js',

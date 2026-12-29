@@ -63,7 +63,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.238.2';
+const APP_VERSION = '1.239.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -2503,7 +2503,8 @@ window.addEventListener('pointerdown', (e) => {
   if (e.isPrimary) endAwayPress();
   for (const [root, close] of [...openMenus]) {
     if (root.contains(e.target)) continue;
-    if (root === els.dayMenu && e.target.closest(OVER_DAY_MENU)) continue;
+    if (els.dayMenu.contains(root) && e.target.closest(OVER_DAY_MENU)) continue;
+    if (root === els.dayMenu && dayMenu.isWheelOpen()) continue; // only the wheel closes, as the iPhone's own does
     // Not for a second finger: the first one's movements must still be heard
     if (e.isPrimary) isAwayPress = true;
     close();
@@ -2671,16 +2672,14 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
   // The menu closed without its button, perhaps by mistake
   offerBack: (dateKey, draft, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, draft, isFromCorner), 3000, { isLow: true, action: 'Reopen' }),
   say: (message) => afterStars(() => showToast(message, { duration: 4000, isLow: true })),
-  // What the open weight says over its ruler: when the last weigh-in was
+  // What the weight's wheel says over it: when the last weigh-in was
   weighInLine: (dateKey) => describeWeighIn(persisted.entries, dateKey, todayKey),
   photoState,
   tapPhoto,
   openLapse: () => lapse.openLapse(),
-  attachDrag,
   attachSteps,
   endSteps: endTargetHold,
   setMenuOpen,
-  swallowClicks: () => { swallowClicksUntil = performance.now() + 280; },
   reduceMotion,
   // Back to the calendar as it was before the day was held, with no day lit, and with what was saved: the patch,
   // or null. A new weight drops onto the graph. metOn: the day whose night newly met the sleep target, or null
@@ -2697,7 +2696,7 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || viewerKind || lapse.isOpen()) return;
   dropDayPop();
-  dayMenu.close();
+  if (!dayMenu.closeWheel()) dayMenu.close();
 }, { capture: true });
 // While something is typed iOS may move the page a little to show it, which is no reason to close
 els.pages.addEventListener('scroll', () => {
