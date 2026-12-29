@@ -2376,6 +2376,7 @@ body:has(.toast.is-low:not([hidden])) .plus-today .log-pill b {
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   touch-action: pan-y;
+  outline: none; /* it has the focus as the wheel opens; with a keyboard it still gets its ring */
 }
 
 .wheel-column::-webkit-scrollbar {
