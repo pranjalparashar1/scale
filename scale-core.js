@@ -941,3 +941,16 @@ const RIPPLE_FEW_DAYS = 7;
 export function rippleCrossMs(changed) {
   return RIPPLE_CROSS_MS * (RIPPLE_FEW_DAYS / Math.max(RIPPLE_FEW_DAYS, changed)) ** 0.25;
 }
+
+/* How much of the screen's height the keyboard covers, from what iOS says is left over it. Right after its keys
+   change, an iPhone seems to say (inferred from a screenshot) that twice the keyboard is gone. No keyboard covers
+   more than KEYBOARD_MOST of an upright screen, so such a number is not believed: the last good one (lastGood, for
+   the same screen height, else 0) stands in for it, or a usual height. On its side a keyboard does cover most. */
+const KEYBOARD_MOST = 0.58;
+const KEYBOARD_USUAL = 0.4;
+
+export function readKeyboard(screenHeight, screenWidth, seenHeight, lastGood = 0) {
+  const covered = Math.max(0, screenHeight - seenHeight);
+  if (screenWidth > screenHeight || covered <= screenHeight * KEYBOARD_MOST) return { height: covered, isBelieved: true };
+  return { height: lastGood || Math.round(screenHeight * KEYBOARD_USUAL), isBelieved: false };
+}
