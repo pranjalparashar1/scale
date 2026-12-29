@@ -21,6 +21,7 @@ import {
   holdTier,
   isPulledShut,
   readPull,
+  readKeyboard,
   nextCalendarView,
   rippleCrossMs,
   buildStepsHills,
@@ -686,4 +687,14 @@ test('a number gets its commas while it is typed, and the cursor stays by its di
   assert.equal(typed('2000', 1), '2|,000', 'another first digit');
   assert.equal(typed('0'), '0|');
   assert.equal(typed('19.5'), null, 'left for the field to refuse');
+});
+
+test('a keyboard said to cover more of the screen than one can is not believed', () => {
+  const read = (...a) => { const { height, isBelieved } = readKeyboard(...a); return [height, isBelieved]; };
+  assert.deepEqual(read(874, 402, 573), [301, true]);
+  assert.deepEqual(read(874, 402, 874), [0, true]);
+  assert.deepEqual(read(568, 320, 270), [298, true], 'a tall one on the smallest phone');
+  assert.deepEqual(read(874, 402, 272, 301), [301, false], 'counted twice');
+  assert.deepEqual(read(874, 402, 272), [350, false], 'none seen before');
+  assert.deepEqual(read(402, 874, 150), [252, true], 'on its side');
 });

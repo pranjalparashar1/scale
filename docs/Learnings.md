@@ -129,3 +129,6 @@ Numbered root-cause lessons from real bugs and on-device testing. Cite by number
 
 ## 2026-12-27: AutoFill Contact over a field that isn't about a person (`v1.218.1`)
 - **Safari ignores `autocomplete="off"`** (Apple's "Improving AutoFill experiences for your forms") and guesses from the words on and around a field, so a meal's "Name" got the iPhone's contacts. A field with `name="search"` and `autocomplete="off"` is left alone: found in Safari's own script and seen to work in the iPhone simulator by another project (github.com/block/builderbot/pull/1104), not yet by us on an iPhone. Any new text field that says "name", "address", "phone" or "email" and means something else needs it.
+
+## 2026-12-29: A list crushed by a keyboard counted twice (`v1.239.4`)
+- **Don't build a layout on `visualViewport.height` unchecked.** On the owner's iPhone the Add food list had no height left after the keys went from digits back to letters. A height of two keyboards missing gives exactly that in Chromium; that iOS really said so is inferred from the screenshot. Refuse a height no keyboard can have, keep the last good one, and ask again on a timer, since the right one may come without an event.

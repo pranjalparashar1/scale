@@ -25,6 +25,7 @@ import {
   holdTier,
   isPulledShut,
   readPull,
+  readKeyboard,
   stepValue,
   getGraphWindow,
   getLatestReading,
@@ -63,7 +64,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.239.3';
+const APP_VERSION = '1.239.4';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1358,17 +1359,31 @@ function coverHeight() {
   return els.backdrop.clientHeight || document.documentElement.clientHeight;
 }
 
+// The keyboard's height, passing over a number no keyboard can have (readKeyboard in scale-core.js)
+const lastKeyboard = { height: 0, on: 0 }; // and the height of the screen it was on
+let keyboardAgain = 0;
+
+function keyboardNow() {
+  const screenHeight = coverHeight();
+  const { height, isBelieved } = readKeyboard(screenHeight, window.innerWidth, window.visualViewport.height, lastKeyboard.on === screenHeight ? lastKeyboard.height : 0);
+  if (isBelieved && height > 80) Object.assign(lastKeyboard, { height, on: screenHeight });
+  // The right number may come without an event, so it is asked for again while the wrong one stands
+  clearTimeout(keyboardAgain);
+  if (!isBelieved) keyboardAgain = setTimeout(syncKeyboardLift, 300);
+  return height;
+}
+
 function syncKeyboardLift() {
   const vv = window.visualViewport;
   const over = food?.overSheet() ?? null;
-  const keyboardHeight = activeSheet || over ? coverHeight() - vv.height : 0;
+  const keyboardHeight = activeSheet || over ? keyboardNow() : 0;
   const covered = Math.max(0, keyboardHeight - vv.offsetTop);
   // Under 80 px is a browser toolbar moving, not a keyboard. Check total keyboard height so
   // iOS scrolling the visual viewport down (large vv.offsetTop) never zeroes out Add food's lift.
   const hasKeyboard = keyboardHeight > 80;
   // The Add food screen is nearly as tall as the phone, so it makes room within itself
   const isTyping = hasKeyboard && activeSheet === 'food' && !over;
-  food?.setLift(isTyping ? Math.round(covered) : 0, isTyping ? Math.round(vv.offsetTop) : 0, isTyping);
+  food?.setLift(isTyping ? Math.round(covered) : 0, isTyping ? Math.round(vv.offsetTop) : 0, isTyping, isTyping ? Math.round(keyboardHeight) : 0);
   if (activeSheet === 'settings' && !over) {
     setKeyboardLift(hasKeyboard ? settingsLift() : 0);
     return;
@@ -1390,7 +1405,8 @@ function settingsLift() {
   const sheetEl = els.settingsSheet;
   const row = sheetEl.contains(document.activeElement) ? document.activeElement.closest('.setting-row') : null;
   if (!row) return keyboardLift; // the keyboard is on its way out
-  const { height, offsetTop } = window.visualViewport;
+  const { offsetTop } = window.visualViewport;
+  const height = coverHeight() - keyboardNow();
   const rowBottom = coverHeight() - sheetEl.offsetHeight - sheetEl.scrollTop + row.offsetTop + row.offsetHeight;
   const rise = Math.max(0, rowBottom - (height - KEYBOARD_BAR));
   return Math.round(rise - offsetTop);

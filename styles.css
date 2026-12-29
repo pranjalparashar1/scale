@@ -3232,7 +3232,7 @@ body {
   }
 
   .sheet.is-searching .food-lower {
-    padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 8px));
+    padding-bottom: max(12px, env(safe-area-inset-bottom), calc(var(--keys, 0px) + 8px));
   }
 
   .sheet.is-setting.is-typing.has-lift .food-lower {
@@ -5986,7 +5986,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 
 .is-searching .food-lower {
   padding-top: 0;
-  padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 60px));
+  padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--keys, 0px) + 60px)); /* the card moves with the page, so not by how far that went */
   transform: none;
   transition: none;
 }
@@ -6117,7 +6117,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 
 .food-sheet.is-labeling .food-label,
 .food-sheet.is-making .food-maker {
-  padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--search-lift, 0px) + var(--view-top, 0px) + 12px));
+  padding-bottom: max(20px, env(safe-area-inset-bottom), calc(var(--keys, 0px) + 12px));
 }
 
 /* Cancel at the left, the title in the middle of the screen */
