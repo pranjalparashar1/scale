@@ -592,7 +592,7 @@ export function mountFood(app) {
     ui.stepsValue.textContent = steps === undefined ? '' : steps.toLocaleString('en-US');
     renderSum(eaten ?? 0, protein);
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
-    ui.none.textContent = day === today ? 'Nothing eaten yet today. Tap the plus to add your first food.' : 'No food logged on this day.';
+    ui.none.textContent = day === today ? 'Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
 
     // What was typed beside the foods, so the logbook adds up to the day's total
