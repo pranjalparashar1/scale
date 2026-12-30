@@ -5,6 +5,7 @@
 | `npm run check` | Everything a pull request needs: scripts, unit tests, names and versions, touch flows. GitHub runs the same. `-- fast` leaves out the flows (1 s). | 8 s |
 | `npm run touch -- undo` | Only the touch flows with "undo" in their name, by a real finger in Chromium | 2 to 8 s |
 | `npm run look` | Pictures of every screen, before (main) and after (your files), and which ones changed, with the changed parts in red: `.tmp/look/changes.png`. `-- calendar` for some of them, `-- --size 375x667` for another phone, `-- --against v1.200.0` for an older version, `-- --all` for a sheet of every screen. | 9 s |
+| `npm run safari` | The app's main steps in WebKit, Safari's engine, with a picture of each in `.tmp/safari/`. For anything a Chromium pass can hide: new CSS, animations, layout. | 10 s |
 
 While you change something, run the flow it touches. Before the pull request, run `check` once, and `look` if anything on the screen could have moved.
 
