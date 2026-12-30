@@ -12,9 +12,8 @@ A single-screen, offline web app for logging morning weight, daily calories and 
 
 ## Development & Verification
 ```bash
-node --check scale-core.js app.js dev-mode.js debug-log.js sw.js scripts/check-parts.mjs
-node --test tests/*.test.js
-node scripts/check-parts.mjs
+npm start         # http://localhost:8800, with made-up data
+npm run check     # everything, in about 8 seconds
 ```
 
-See `CLAUDE.md`, `DESIGN.md`, `docs/Glossary.md`, `docs/Learnings.md`, and `PROGRESS.md` for architecture and engineering standards.
+See `dev/README.md`, `CLAUDE.md`, `DESIGN.md`, `docs/Glossary.md`, `docs/Learnings.md`, and `PROGRESS.md` for architecture and engineering standards.
