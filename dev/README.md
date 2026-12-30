@@ -11,5 +11,6 @@ While you change something, run the flow it touches. Before the pull request, ru
 
 - **A new feature or a fixed bug gets a flow** in `app.mjs`, in place of a script in `/tmp` that is gone tomorrow. `phone.mjs` says what a phone can do: `tap`, `hold`, `swipe`, `until`, `stored`, `skip` (its clock).
 - **Wait for something to be so** (`until`), not for a time.
+- **"But only the second time"**: a flow gets a second try, alone, as a busy machine can miss a swipe. If one needs it often, find out why.
 - **What this can't show**: the iPhone's keyboard, its ticks, 120 Hz, and how anything feels. Say so in the pull request.
 - `phone.mjs`, `touch.mjs` and the other tools are the same in Scale and StandBy: change both. Only `app.mjs` is this app's own.

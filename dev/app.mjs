@@ -85,12 +85,12 @@ export const flows = [
     const swipe = async (from, to, page) => {
       await p.still();
       await p.wait(400); // the browser is done with the last swipe
-      await p.swipe(150, from, 150, to);
+      await p.swipe(150, from, 150, to, 300); // over more than half the screen, so that it counts on a slow machine too
       await p.until((name) => document.documentElement.dataset.page === name, page, `the ${page} page`);
     };
-    await swipe(560, 260, 'list');
-    await swipe(560, 800, 'number');
-    await swipe(260, 600, 'calendar');
+    await swipe(800, 200, 'list');
+    await swipe(220, 820, 'number');
+    await swipe(220, 820, 'calendar');
   } },
   { name: 'adds a food from the search', async run(p) {
     const before = (await todays(p)).length;
