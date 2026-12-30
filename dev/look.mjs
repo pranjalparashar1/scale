@@ -26,14 +26,12 @@ const picture = async (screen, url) => {
     return { png: await phone.page.screenshot() };
   } catch (error) { return { error: error.message.split('\n')[0], png: await phone.page.screenshot() }; } finally { await phone.close(); }
 };
-const shots = await sideBySide(chosen.flatMap((s) => [() => picture(s, before.url), () => picture(s, after.url)]), Math.min(6, os.availableParallelism() * 1.5));
+const pair = (s) => sideBySide([() => picture(s, before.url), () => picture(s, after.url)], 2);
+const pairs = await sideBySide(chosen.map((s) => () => pair(s)), Math.min(3, os.availableParallelism()));
 
 const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
 const rows = [];
-for (const [i, screen] of chosen.entries()) {
-  const [a, b] = [shots[i * 2], shots[i * 2 + 1]];
-  fs.writeFileSync(`${folder}/${screen.name}.png`, b.png);
-  const found = await page.evaluate(async (pngs) => {
+const compare = ([a, b]) => page.evaluate(async (pngs) => {
     const [x, y] = await Promise.all(pngs.map(async (p) => {
       const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${p}`)).blob());
       const canvas = new OffscreenCanvas(image.width, image.height), context = canvas.getContext('2d');
@@ -49,9 +47,14 @@ for (const [i, screen] of chosen.entries()) {
     const bytes = new Uint8Array(await (await y.canvas.convertToBlob()).arrayBuffer());
     let text = '';
     for (const byte of bytes) text += String.fromCharCode(byte);
-    return { changed, marked: btoa(text) };
-  }, [a.png.toString('base64'), b.png.toString('base64')]);
-  const isChanged = found.changed > 12;
+    return { isChanged: changed > 12, changed, marked: btoa(text) };
+}, [a.png.toString('base64'), b.png.toString('base64')]);
+for (const [i, screen] of chosen.entries()) {
+  let [a, b] = pairs[i], found = await compare([a, b]);
+  // Something still on its way can differ once by chance: only what differs again is new
+  if (found.isChanged) { [a, b] = await pair(screen); found = await compare([a, b]); }
+  fs.writeFileSync(`${folder}/${screen.name}.png`, b.png);
+  const { isChanged } = found;
   console.log(`${b.error ? 'FAIL ' : isChanged ? 'new  ' : 'same '} ${screen.name}${isChanged ? ` (${found.changed} pixels)` : ''}${b.error ? `: ${b.error}` : a.error ? ` (could not be reached on ${against})` : ''}`);
   rows.push({ ...screen, isChanged, error: b.error, pictures: [a.png.toString('base64'), b.png.toString('base64'), found.marked] });
 }
