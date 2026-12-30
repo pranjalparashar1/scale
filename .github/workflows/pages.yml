@@ -18,35 +18,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: "20"
-
-      - name: Run unit tests & part checks
-        run: |
-          node --test tests/*.test.js
-          node scripts/check-parts.mjs
-
-      - name: Stage Pages artifact and stamp build SHA
-        run: |
-          mkdir -p _site
-          for item in index.html styles.css scale-core.js food-core.js food-common.js food.js food-rows.js day-picker.js year-grid.js day-menu.js weight-wheel.js day-pop.js save-button.js goal-words.js constellation.js food-dial.js food-table.js own-meals.js food-typed.js food-scan.js food-ean.js food-data photos.js lapse.js align.js outline.js level.js backup.js receipt.js burn.js walking.js app.js dev-mode.js debug-log.js sw.js manifest.webmanifest icons; do
-            if [ -e "$item" ]; then
-              cp -r "$item" _site/
-            fi
-          done
-          SHA="${GITHUB_SHA::7}"
-          sed -i "s/__BUILD__/${SHA}/g" _site/index.html _site/sw.js _site/app.js
-          grep -q "$SHA" _site/index.html
-          grep -q "$SHA" _site/sw.js
-          grep -q "$SHA" _site/app.js
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          node-version: 22
+      # The touch flows ran on the pull request, and run again on the live app below
+      - run: npm run check -- fast
+      # Every file that ships, found by looking (dev/build.mjs), stamped with the commit
+      - run: npm run build -- _site "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
 
@@ -57,6 +37,18 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Red here means that the app is online and something in it doesn't work: revert, or fix at once
+  live:
+    runs-on: ubuntu-latest
+    needs: deploy
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.63.0
+      - run: npm run live -- "$GITHUB_SHA"
