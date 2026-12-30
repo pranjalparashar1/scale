@@ -211,6 +211,19 @@ export const flows = [
     await p.tap('#food-day-btn');
     await p.page.locator('#day-picker').waitFor();
   } },
+  { name: 'the keyboard goes into a sheet and back to its button', async run(p) {
+    const has = (id) => p.until((i) => document.activeElement.id === i, id, `the focus is on ${id}`);
+    for (const [page, button, sheet, first] of [['calendar', 'settings-btn', 'settings-sheet', 'settings-done-btn'], ['number', 'add-food-btn', 'food-sheet', null]]) {
+      await go(p, page);
+      await p.page.focus(`#${button}`);
+      await p.page.keyboard.press('Enter');
+      await has(sheet);
+      await p.page.keyboard.press('Tab');
+      if (first) await has(first);
+      await p.page.keyboard.press('Escape');
+      await has(button);
+    }
+  } },
   { name: 'keeps everything when it is opened again', async run(p) {
     const keep = () => p.page.evaluate(([a, b]) => [localStorage.getItem(a), localStorage.getItem(b)].join(), [STATE, FOOD]);
     const before = JSON.parse(`[${await keep()}]`);

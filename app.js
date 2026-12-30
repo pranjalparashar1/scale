@@ -64,7 +64,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.239.4';
+const APP_VERSION = '1.239.5';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1255,9 +1255,23 @@ const sheetMover = (which) => (which === 'settings' ? els.settingsScroller : she
 /* The page and the sheets, each lying over the ones before it. Only the open one on top can be reached; the rest
    are inert, so that VoiceOver and the keyboard can't get behind a sheet. Called after a sheet's aria-hidden has changed */
 const layers = [document.querySelector('.app-shell'), ...document.querySelectorAll('[aria-modal]')];
+// The focus goes into a sheet as it opens and back to the button it came from as it closes
+let reached = layers[0];
+const cameFrom = new Map(); // from each sheet to what had the focus before it
+for (const sheet of layers.slice(1)) sheet.tabIndex = -1;
 function reachTopLayer() {
   const top = layers.findLast((layer) => layer.getAttribute('aria-hidden') === 'false') ?? layers[0];
+  const isDeeper = layers.indexOf(top) > layers.indexOf(reached);
+  const had = document.activeElement; // before the page under the sheet lets go of it
   for (const layer of layers) layer.inert = layer !== top;
+  if (top === reached) return;
+  if (isDeeper) cameFrom.set(top, had);
+  const back = isDeeper ? top : cameFrom.get(reached);
+  reached = top;
+  // Once the caller has shown the sheet, as nothing hidden takes the focus. Not away from a field that has it already
+  queueMicrotask(() => {
+    if (reached === top && !top.contains(document.activeElement) && back !== document.body && top.contains(back)) back.focus({ preventScroll: true });
+  });
 }
 
 let settingsTouched = false; // the finger has moved Settings since it opened
