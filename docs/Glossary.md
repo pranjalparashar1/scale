@@ -74,7 +74,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Day Menu Steps Number | The day's steps between the minus and the plus once the keyboard is away; a tap brings it back | `.step-number` in `index.html` |
 | Day Menu Steps Input | The day's steps between the minus and the plus while they are typed | `.day-typed` in `index.html` |
 | Day Menu Time | The iPhone's own time field, unseen over each half of the Sleep row: the moon's for the bedtime, the sun's for waking up; a tap brings up its wheel, whose Reset takes the night off the day | `.day-row-wheel` in `index.html`, `placeWheels` in `day-menu.js` |
-| Day Menu Clear Button | Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
+| Day Menu Clear Button | Reads Reset, as under the weight's wheel. Takes the open row's value off that day, once the save button is pressed; Undo at the top brings it back before that | `.day-panel-clear` in `index.html` |
 | Day Menu Photo Button | Body or Face in the last row; takes the photo, or shows it once its icon is on green | `.day-photo` in `index.html` |
 | Weigh-in Time Line | At the top of the Weight Wheel: when the last weigh-in was, or, once that day has a weight, when it was taken | `.wheel-line` in `index.html` |
 | Haptic Switch | Invisible real iOS switch over the ruler of a food's amount, the calendar's month and its Calories or Sleep button (`#cal-view-hx`, one tick a tap, as the finger lifts); the phone ticks each time the finger is steered across it (Owl's way). Never over anything that scrolls natively: over the month, `app.js` moves the page itself | `.hx` in `index.html` |
