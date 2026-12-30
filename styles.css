@@ -283,6 +283,11 @@ html[data-kbd] :focus-visible {
   outline-offset: 2px;
 }
 
+/* A sheet has the focus as it opens, so that Tab and VoiceOver start in it; its buttons get the ring */
+html [aria-modal]:focus {
+  outline: none;
+}
+
 /* Top Bar */
 .top-bar {
   position: relative;
