@@ -2,6 +2,7 @@
 
 Checks for the owner from older versions, newest first, moved here from "Next steps" in `PROGRESS.md`. Whether the owner has done each one is not recorded. Some may be about things that have changed since. Not needed before starting work.
 
+- **Owner:** change something in a day’s menu and tap the cross (v1.235.9). Beside "Changes not saved" it should say Reopen, and that should bring your numbers back.
 - **Owner:** type 500 as your calorie target in Settings (v1.235.8). It should say "Enter 800 to 8,000 kcal." and keep your target.
 - **Owner:** search for "omelette", "black coffee", "2eggs" and "an apple" in Add food (v1.235.7). Say if another word you use finds nothing.
 - **Owner:** open the foods of a meal you share (v1.235.6). They should say whole grams, and "⅓ banana" rather than "0.33 bananas".

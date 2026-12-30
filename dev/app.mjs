@@ -215,6 +215,7 @@ export const flows = [
     const has = (id) => p.until((i) => document.activeElement.id === i, id, `the focus is on ${id}`);
     for (const [page, button, sheet, first] of [['calendar', 'settings-btn', 'settings-sheet', 'settings-done-btn'], ['number', 'add-food-btn', 'food-sheet', null]]) {
       await go(p, page);
+      await p.wait(300); // the page takes no click for 280 ms after a sheet has closed
       await p.page.focus(`#${button}`);
       await p.page.keyboard.press('Enter');
       await has(sheet);
