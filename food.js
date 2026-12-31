@@ -95,7 +95,6 @@ export function mountFood(app) {
     dayLine: $('log-day'),
     spokenToday: $('number-heading'), // today's name is only for VoiceOver
     toToday: $('log-today-btn'),
-    listToday: $('list-today-btn'),
     day: $('food-day'),
     dayBtn: $('food-day-btn'),
     pages: $('log-pages'),
@@ -583,7 +582,6 @@ export function mountFood(app) {
     ui.dayBtn.setAttribute('aria-label', `${ui.title.textContent}, choose a day`);
     ui.dayLine.hidden = day === today;
     ui.spokenToday.hidden = day !== today;
-    ui.listToday.hidden = day === today;
     renderNumber(day, eaten);
     ui.proteinValue.textContent = `${Math.round(protein)} g`;
     // A day with only typed calories has no protein to tell
@@ -2788,7 +2786,7 @@ export function mountFood(app) {
     ui.stage.scrollTop = 0;
     slideIn([ui.left, ui.list, ui.none], x);
   }
-  for (const button of [ui.toToday, ui.listToday]) button.addEventListener('click', () => goToDay(app.todayKey()));
+  ui.toToday.addEventListener('click', () => goToDay(app.todayKey()));
   attachDayPicker(ui.day, { app, shown: app.activeDay, onPick: goToDay });
   ui.total.addEventListener('click', app.tapNumber);
 
@@ -2816,6 +2814,8 @@ export function mountFood(app) {
 
   return {
     open,
+    goToDay,
+    toTop: () => ui.stage.scrollTo({ top: 0, behavior: app.reduceMotion() ? 'auto' : 'smooth' }),
     render,
     renderCard: () => (rowTouch.isActive() ? undefined : renderCard()),
     closeOver,

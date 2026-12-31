@@ -10,6 +10,7 @@
   --surface-2: rgba(255, 255, 255, 0.06);
   --toast: #1c1c1c;
   /* Every menu: halfway from the grey of the messages to black */
+  --bar-thumb: #3d3d3d; /* the page that shows, on the bar */
   --menu: #0e0e0e;
   --panel: #131313;
   --surface-3: rgba(255, 255, 255, 0.12);
@@ -183,7 +184,7 @@ html[data-updating="1"] .update-curtain {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   opacity: 0;
-  transform: translate3d(0, calc(8px + var(--toast-drop, 0px) - var(--toast-raise, 0px)), 0);
+  transform: translate3d(0, calc(8px - var(--toast-raise, 0px)), 0);
   transition: opacity 180ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -210,23 +211,7 @@ html[data-updating="1"] .update-curtain {
 
 .toast.is-visible {
   opacity: 1;
-  transform: translate3d(0, calc(var(--toast-drop, 0px) - var(--toast-raise, 0px)), 0);
-}
-
-/* What a day's menu says: under the calendar, level with where the plus stands in the corner */
-.toast.is-low {
-  --toast-drop: 69px;
-}
-
-/* 10 px beside the plus only while there is one: today's, or on the other pages the plus of the foods */
-body:has(.plus-today:is(.is-due, .is-open)) .toast.is-low,
-body:has(.cal-page[inert]) .toast.is-low {
-  right: calc(max(8px, env(safe-area-inset-right)) + 78px);
-}
-
-/* An Undo can bring the plus back: the message fades away at the width it had */
-.toast.is-low:not(.is-visible) {
-  transition: opacity 180ms ease, transform 180ms cubic-bezier(0.32, 0.72, 0, 1), right 0s linear 180ms;
+  transform: translate3d(0, calc(-1 * var(--toast-raise, 0px)), 0);
 }
 
 .toast[hidden] {
@@ -636,14 +621,80 @@ html [aria-modal]:focus {
   flex-direction: column;
   gap: 4px;
   min-height: 0;
-  /* The fifth week ends 6 px over the plus in the corner. The sixth, under it, only ever has a Monday and
-     a Tuesday, far to its left. The room is there without the plus too, so the page never changes height */
-  padding-bottom: calc(var(--plus-bottom) + 66px - var(--week));
+  /* The last week, also a sixth, ends 6 px over the bar */
+  padding-bottom: calc(var(--plus-bottom) + 66px);
 }
 
-/* "Log today", until its weight and sleep are in: in the corner, with its plus just where the plus of the foods
-   stands on the next page. While a day's menu is open it is only the round tick, and while a message stands beside
-   it, which it would lie under, only the round plus */
+/* The bar at the bottom of every page, beside the plus and as high */
+.page-bar-place {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  height: 0;
+}
+
+.page-bar {
+  position: absolute;
+  right: calc(max(8px, env(safe-area-inset-right)) + 80px);
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: calc(max(8px, env(safe-area-inset-left)) + 8px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 60px;
+  padding: 5px;
+  border-radius: 30px;
+  background: var(--plus);
+  transition: opacity 200ms ease, visibility 0s;
+}
+
+.page-bar button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  transition: color 200ms ease;
+}
+
+.page-bar button[aria-current] {
+  color: var(--text);
+}
+
+.page-bar button.is-pressed {
+  opacity: 0.6;
+}
+
+.page-bar-thumb {
+  position: absolute;
+  inset: 5px auto 5px 5px;
+  width: calc((100% - 10px) / 3);
+  border-radius: 25px;
+  background: var(--bar-thumb);
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+[data-page='number'] .page-bar-thumb {
+  transform: translateX(100%);
+}
+
+[data-page='list'] .page-bar-thumb {
+  transform: translateX(200%);
+}
+
+/* Away while foods are picked, one is open, or two days are compared: what is under the list then has its place */
+.main-stage:has(.food-actions.has-pick-bar, .log-pages:is(.has-open-food, .is-comparing)) .page-bar {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 200ms ease, visibility 0s linear 200ms;
+}
+
+/* Until today's weight and sleep are in, a plus just where the plus of the foods stands on the other pages. While a
+   day's menu is open it is the tick that saves */
 .plus-today {
   position: absolute;
   right: calc(max(8px, env(safe-area-inset-right)) + 8px);
@@ -653,97 +704,7 @@ html [aria-modal]:focus {
   height: 60px;
   visibility: hidden;
   opacity: 0;
-  transform-origin: 100% 50%;
   transition: opacity 200ms ease, visibility 0s linear 200ms;
-}
-
-/* The grey under the words slides to the right behind the round end, so that only transforms move */
-.log-pill {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: block;
-  height: 100%;
-  border-radius: 30px;
-  overflow: hidden;
-  visibility: hidden;
-  transition: visibility 0s linear 320ms;
-}
-
-.log-pill i {
-  position: absolute;
-  inset: 0;
-  border-radius: 30px;
-  background: var(--plus);
-  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.log-pill b {
-  position: relative;
-  display: block;
-  padding: 0 55px 0 24px;
-  font-size: 18px;
-  font-weight: 650;
-  line-height: 60px;
-  white-space: nowrap;
-  transition: opacity 200ms ease 120ms;
-}
-
-.plus-today.is-due {
-  width: max-content;
-}
-
-/* A tenth smaller than the tick it becomes, words and all, drawn in from the margin on a line with the plus of the foods */
-.plus-today.is-due:not(.is-open) {
-  transform: scale(0.9);
-}
-
-.plus-today.is-due .log-pill {
-  position: relative;
-  visibility: inherit;
-  transition: transform 150ms ease;
-}
-
-.plus-today.is-due:not(.is-open):has(.is-pressed) .log-pill {
-  transform: scale(0.96);
-  transition: none;
-}
-
-.plus-today.is-due .add-food-btn {
-  position: absolute;
-  inset: 0;
-  justify-content: end;
-  width: 100%;
-  padding-right: 15px;
-  background: none;
-}
-
-.plus-today.is-open,
-body:has(.toast.is-low:not([hidden])) .plus-today {
-  width: 60px;
-}
-
-.plus-today.is-open .log-pill,
-body:has(.toast.is-low:not([hidden])) .plus-today .log-pill {
-  position: absolute;
-  visibility: hidden;
-  transition: visibility 0s linear 320ms;
-}
-
-.plus-today.is-open .log-pill i,
-body:has(.toast.is-low:not([hidden])) .plus-today .log-pill i {
-  transform: translateX(calc(100% - 60px));
-}
-
-.plus-today.is-due.is-open .add-food-btn,
-body:has(.toast.is-low:not([hidden])) .plus-today.is-due:not(.is-open) .add-food-btn {
-  background: var(--plus);
-}
-
-.plus-today.is-open .log-pill b,
-body:has(.toast.is-low:not([hidden])) .plus-today .log-pill b {
-  opacity: 0;
-  transition: opacity 100ms ease;
 }
 
 .plus-today .add-food-btn {
@@ -760,11 +721,6 @@ body:has(.toast.is-low:not([hidden])) .plus-today .log-pill b {
 .plus-today.is-open .add-food-btn {
   color: var(--text-dim);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
-}
-
-/* Its shadow would show on the grey that still draws together behind it */
-.plus-today.is-due.is-open .add-food-btn {
-  transition: transform 150ms ease, background 180ms ease, color 180ms ease, box-shadow 160ms ease 320ms;
 }
 
 .plus-today.is-open.is-ready .add-food-btn,
@@ -839,7 +795,7 @@ body:has(.toast.is-low:not([hidden])) .plus-today .log-pill b {
 .plus-today:is(.is-due, .is-open) {
   visibility: visible;
   opacity: 1;
-  transition: opacity 200ms ease, transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+  transition: opacity 200ms ease;
 }
 
 /* The iPhone's keyboard is up, with a tick of its own: one tick at a time */
@@ -1864,7 +1820,7 @@ body:has(.toast.is-low:not([hidden])) .plus-today .log-pill b {
   padding: 0;
 }
 
-/* What a held day brings up first (day-pop.js): made as "Log today" is, over the day, and it grows out of it */
+/* What a held day brings up first (day-pop.js), over the day, and it grows out of it */
 .day-pop {
   position: absolute;
   z-index: 4;
@@ -4208,8 +4164,8 @@ p.align-more {
   visibility: hidden;
 }
 
-/* Back to today, under the thumb and level with the plus */
-.list-today-btn {
+/* Done, while two days are compared: under the thumb and level with where the plus stands */
+.compare-done-btn {
   position: absolute;
   bottom: calc(max(20px, env(safe-area-inset-bottom)) + 6px);
   left: calc(var(--edge-left) - 6px);
@@ -4218,28 +4174,13 @@ p.align-more {
   color: var(--accent);
   font-size: calc(17px * var(--type-bar));
   font-weight: 600;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 200ms ease, visibility 0s linear 200ms;
 }
 
-.list-today-btn[hidden] {
-  display: none;
-}
-
-/* Done stands there while two days are compared, and Today otherwise */
-.is-comparing .list-today-btn:not(.compare-done-btn),
 :not(.is-comparing) > .log-over .compare-done-btn {
   display: none;
 }
 
-[data-page='list'] .food-actions:not(.has-pick-bar) .list-today-btn {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 200ms ease;
-}
-
-[data-page='list'] .list-today-btn.is-pressed {
+.compare-done-btn.is-pressed {
   opacity: 0.6;
 }
 
@@ -4482,9 +4423,11 @@ p.align-more {
   color: var(--accent);
 }
 
-/* The day's protein, and beside it the steps, level with the plus and far from the calories, so the two never read as one number. Only on the
+/* The day's protein, and beside it the steps, right over the bar and far from the calories, so the two never read as one number. Only on the
    number page: the line under the last food says it on the next */
 .day-protein {
+  position: relative;
+  bottom: 68px;
   display: flex;
   flex-direction: column;
   justify-content: center;

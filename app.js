@@ -64,7 +64,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.239.6';
+const APP_VERSION = '1.240.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -108,7 +108,7 @@ const els = {
   dayPop: $('day-pop'),
   dayOpenBtn: $('day-open-btn'),
   plusTodayBtn: $('plus-today-btn'),
-  pageBtn: $('page-btn'),
+  pageBar: $('page-bar'),
   chartWrap: $('chart-wrap'),
   chartSvg: $('weight-chart'),
   chartEmpty: $('chart-empty'),
@@ -192,8 +192,8 @@ function hideToast() {
 }
 
 // A message, with no full stop where it has a button, and for one that can be acted on, a yellow button on the right. Tapping anywhere else on
-// the tile only puts it away. isLow: under the calendar, for what a day's menu says.
-function showToast(message, { duration = 2600, onClick = null, action = '', isLow = false } = {}) {
+// the tile only puts it away.
+function showToast(message, { duration = 2600, onClick = null, action = '' } = {}) {
   if (!els.toast) return;
   clearTimeout(toastTimer);
   toastAction = onClick;
@@ -211,7 +211,6 @@ function showToast(message, { duration = 2600, onClick = null, action = '', isLo
     els.toast.replaceChildren(text);
   }
   els.toast.classList.toggle('is-actionable', Boolean(onClick));
-  els.toast.classList.toggle('is-low', isLow);
   els.toast.hidden = false;
   document.documentElement.dataset.toast = '1';
   requestAnimationFrame(() => els.toast.classList.add('is-visible'));
@@ -224,7 +223,7 @@ function showToast(message, { duration = 2600, onClick = null, action = '', isLo
 // one after another, so theirs goes sooner. A new change replaces any undo still showing, also one that
 // needs none itself (no message): the older undo would take the new change back with it.
 // action: "Reopen" where it brings back a form that was left, and takes nothing away.
-function offerUndo(message, undo, ms = 2000, { isSaved = true, isLow = false, action = 'Undo' } = {}) {
+function offerUndo(message, undo, ms = 2000, { isSaved = true, action = 'Undo' } = {}) {
   if (!message && isSaved) {
     hideToast();
     return;
@@ -233,7 +232,6 @@ function offerUndo(message, undo, ms = 2000, { isSaved = true, isLow = false, ac
   undoUntil = performance.now() + duration;
   showToast(isSaved ? message : UNSAVED_TEXT, {
     duration,
-    isLow,
     action,
     onClick: undo,
   });
@@ -513,6 +511,7 @@ function syncPage() {
   if (!page || page === pageShown) return;
   pageShown = page;
   document.documentElement.dataset.page = page;
+  markPage();
   els.calPage.inert = page !== 'calendar';
   els.numberPage.inert = page !== 'number';
   els.listPage.inert = page !== 'list';
@@ -532,12 +531,21 @@ function syncPage() {
 }
 
 els.pages.addEventListener('scroll', syncPage, { passive: true });
-els.pageBtn.addEventListener('click', () => showPage('number'));
-// For VoiceOver, which reads these two where others swipe
-els.numberPage.addEventListener('click', (e) => {
+
+/* The bar at the bottom: one tap to any page. Today is always today's number, whatever day the logbook was on. A tap
+   on Foods from there goes to the top of the list, as in the iPhone's own apps */
+els.pageBar.addEventListener('click', (e) => {
   const { to } = e.target.closest('button')?.dataset ?? {};
-  if (to) showPage(to);
+  if (!to) return;
+  if (to === 'number' && getActiveDateKey()) food.goToDay(todayKey);
+  if (to === 'list' && pageShown === 'list') food.toTop();
+  showPage(to);
 });
+
+function markPage() {
+  for (const button of els.pageBar.querySelectorAll('button')) button.toggleAttribute('aria-current', button.dataset.to === pageShown);
+}
+markPage();
 
 // The logbook on another day
 function showLogDay(dateKey) {
@@ -2698,10 +2706,10 @@ dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement,
     showToast(UNSAVED_TEXT, { duration: 4000 });
     return null;
   },
-  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000, { isLow: true })),
+  offerUndo: (message, undo) => afterStars(() => offerUndo(message, undo, 3000)),
   // The menu closed without its button, perhaps by mistake
-  offerBack: (dateKey, draft, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, draft, isFromCorner), 3000, { isLow: true, action: 'Reopen' }),
-  say: (message) => afterStars(() => showToast(message, { duration: 4000, isLow: true })),
+  offerBack: (dateKey, draft, isFromCorner) => offerUndo('Changes not saved', () => reopenDayMenu(dateKey, draft, isFromCorner), 3000, { action: 'Reopen' }),
+  say: (message) => afterStars(() => showToast(message, { duration: 4000 })),
   // What the weight's wheel says over it: when the last weigh-in was
   weighInLine: (dateKey) => describeWeighIn(persisted.entries, dateKey, todayKey),
   photoState,

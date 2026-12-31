@@ -7,14 +7,15 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | App Shell | Root single-screen container | `.app-shell` in `index.html` |
-| Top Bar | Header of the Calendar Page: Scale logo, Page Button and Settings | `.top-bar` in `index.html` |
+| Top Bar | Header of the Calendar Page: Scale logo and Settings | `.top-bar` in `index.html` |
 | Scale Logo | Brand mark and title; tap 5 times to toggle Developer Mode | `#brand-trigger` in `index.html` |
 | Top Actions | Right-side header controls container | `.top-actions` in `index.html` |
 | Settings Button | Opens the Settings bottom sheet | `#settings-btn` in `index.html` |
 | Toast Button | The yellow word at the right end of a message, such as Undo; tapping the rest of the message only puts it away | `.toast-action` built by `showToast` in `app.js` |
 | Main Stage | Everything on the main screen: the Pages | `#main-stage` in `index.html` |
 | Pages | The Calendar Page, the Number Page and the Food List Page, one above the other in a scroller that rests on any of them | `#pages` in `index.html` |
-| Page Button | A solid knife and fork beside Settings; it goes to the Number Page | `#page-btn` in `index.html` |
+| Page Bar | At the bottom of every page, beside the plus: Calendar, Today and Foods, each a symbol over its name, with a lighter ground behind the page that shows. Away while foods are picked, one is open or two days are compared | `#page-bar` in `index.html` |
+| Page Bar Button | One of the three on the Page Bar. Today goes to today's number, also from another day; Foods, tapped on the Food List Page, goes to the top of the list | `.page-bar button` in `index.html` |
 | Calendar Page | The graph and the calendar; from 5 in the morning Scale opens here until today's weight and sleep are both in | `#cal-page` in `index.html` |
 | Weight Card | Top card holding hero weight readout and SVG trend graph | `.weight-panel` in `index.html` |
 | Weight Header | Top row of Weight Card | `.weight-header` in `index.html` |
@@ -54,8 +55,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Calendar Day Tile | Individual day cell inside Calorie Calendar Grid, in the colour of its bar on the graph: dark green, green, then three reds; in the Sleep view a short night has the colour of its Sleep Bar, or red under half the target | `.cal-cell` in `app.js` |
 | Day Pop-up | Round grey button over a calendar day held for a third of a second: `Edit 24 Dec`, or `Log 22 Dec` with a plus for a day without weight, sleep and steps; a tap opens that day's Day Menu | `#day-pop` in `index.html`, `day-pop.js` |
 | Day Menu | Solid dark grey menu that grows out of the Day Pop-up or the Log Today Button and stands over the save button, in the same place for every day; it shows that day's weight, sleep, steps and photos and sets them | `#day-menu` in `index.html`, `day-menu.js` |
-| Log Today Words | "Log today" beside the plus of the Log Today Button, on the grey that draws together into the round tick | `.log-pill` in `index.html` |
-| Log Today Button | "Log today" with a yellow plus, on grey, at the bottom right of the Calendar Page, on a line with the Add Food Button on the next and a tenth smaller, until today's weight and sleep are in; a tap or a hold opens today's Day Menu. While any day's Day Menu is open it is the save button: a tick, grey until something was changed and then yellow, away while the iPhone's keyboard is up | `#plus-today-btn` in `index.html`, `save-button.js` |
+| Log Today Button | A yellow plus on grey at the bottom right of the Calendar Page, where the Add Food Button is on the other two, until today's weight and sleep are in; a tap or a hold opens today's Day Menu. While any day's Day Menu is open it is the save button: a tick, grey until something was changed and then yellow, away while the iPhone's keyboard is up | `#plus-today-btn` in `index.html`, `save-button.js` |
 | Save Question | "Save 171.40 kg?" on the save button, which widens for it, when a number looks mistyped; pressed again, it saves | `.save-ask` in `index.html`, asked by `mustAsk` in `day-menu.js` |
 | Day Menu Tick | Yellow round tick on each row that changed, as the save button is pressed | `.day-row-tick`, made by `tickOff` in `day-menu.js` |
 | Spoken Day Button | A button VoiceOver reads after the days once one was picked; opens that day's menu; never seen | `#day-open-btn` in `index.html` |
@@ -86,9 +86,8 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
 | Number Page | Where Scale opens, except in the morning (see Calendar Page): the Logbook Number, the Calories From Steps, the Day Protein, the Day Steps and the Add Food Button, nothing else | `#number-page` in `index.html` |
-| Spoken Page Button | Two buttons VoiceOver reads on the Number Page, to the Calendar Page and the Food List Page; never seen | `.spoken-btn` in `index.html` |
 | Logbook Number | What is left of the day's target, or how far over it is, in red more than 100 over. It shrinks into the heading of the Food List Page as that comes up. Tapping it on the Number Page goes to the foods; over them it is only their heading | `#food-total-btn` in `index.html` |
-| Day Protein | The grams of protein in the day's foods, at the bottom left of the Number Page, level with the Add Food Button; fades as the Food List Page comes up, and isn't there on a day with only typed calories | `#day-protein` in `index.html` |
+| Day Protein | The grams of protein in the day's foods, at the bottom left of the Number Page, right over the Page Bar; fades as the Food List Page comes up, and isn't there on a day with only typed calories | `#day-protein` in `index.html` |
 | Day Steps | The day's steps, beside the Day Protein in the same type; there only on a day that has steps | `#day-steps` in `index.html` |
 | Calories From Steps | The line under "calories left" on the Number Page, such as "+80 from steps": what the day's steps add to the Logbook Number or take off it; empty when that is nothing | `#steps-kcal` in `index.html` |
 | Food List Page | A swipe up from the Number Page: the day's foods, meal by meal | `#food-card` in `index.html` |
@@ -103,7 +102,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Compare Arrow | Moves the earlier day by one; not on phones 360 px wide or less | `.compare-arrow` in `index.html` |
 | Compared Food | One food in a column; a tap opens its card | `.compare-row` built in `food.js` |
 | Compare Done Button | Yellow word at the bottom left that goes back to the foods | `#compare-done-btn` in `index.html` |
-| Back To Today Button | Yellow word, only when it isn't today: beside the Logbook Day on the Number Page, at the bottom left on the Food List Page | `#log-today-btn` and `#list-today-btn` in `index.html` |
+| Back To Today Button | Yellow word beside the Logbook Day on the Number Page, only when it isn't today | `#log-today-btn` in `index.html` |
 | Logbook Day | The day the Number Page shows, at the top left; only when it isn't today | `#log-day` in `index.html` |
 | Empty Logbook Line | One sentence on a day with nothing logged, on the Food List Page | `#food-none` in `index.html` |
 | Food List | The meals and foods on the Food List Page | `#food-list` in `index.html` |
