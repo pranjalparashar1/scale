@@ -477,8 +477,8 @@ export function mountFood(app) {
     const sum = span('food-meal-sum', '');
     sum.dataset.part = 'Meal Sum';
     head.append(span('', name), sum);
-    head.setAttribute('role', 'heading');
-    head.setAttribute('aria-level', '2');
+    head.firstChild.setAttribute('role', 'heading');
+    head.firstChild.setAttribute('aria-level', '2');
     renderMealSum(head, items);
     return head;
   }
@@ -491,7 +491,7 @@ export function mountFood(app) {
     const parts = showsProtein ? [`P: ${Math.round(protein)} g`, `C: ${formatCalories(kcal)} kcal`] : [formatCalories(kcal)];
     sum.classList.toggle('is-alone', !showsProtein);
     sum.replaceChildren(...(isEmpty ? [] : parts.map((text) => span('', text))));
-    head.setAttribute('aria-label', isEmpty ? name.textContent : `${name.textContent}, ${showsProtein ? formatSum(kcal, protein) : `${formatCalories(kcal)} kcal`}`);
+    name.setAttribute('aria-label', isEmpty ? name.textContent : `${name.textContent}, ${showsProtein ? formatSum(kcal, protein) : `${formatCalories(kcal)} kcal`}`);
   }
 
   /* How far in from its left edge a character's first ink is, in em, for the font of an element. A 1 leaves
@@ -630,7 +630,7 @@ export function mountFood(app) {
     ui.stepsValue.textContent = steps === undefined ? '' : steps.toLocaleString('en-US');
     renderSum(eaten ?? 0, protein);
     renderDayMeals(items);
-    ui.none.hidden = items.length > 0 || typeof eaten === 'number';
+    ui.none.hidden = view === 'meal' || items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
 
@@ -648,7 +648,14 @@ export function mountFood(app) {
     const parts = [];
     if (view === 'big') parts.push(...rows(biggestFirst(items)));
     else if (view === 'time') groupByTime(items).forEach((g, n) => parts.push(...group(`t${n}`, g.start === null ? 'Time not known' : formatClock(g.start), g.items)));
-    else groupByMeal(items).forEach((g) => parts.push(...group(`m${g.m}`, g.name, g.items)));
+    else {
+      // All four, also without food, each with a plus of its own (the owner)
+      MEALS.forEach((name, m) => {
+        const [head, ...own] = group(`m${m}`, name, items.filter((item) => item.m === m));
+        head.append(mealPlus(m));
+        parts.push(head, ...own);
+      });
+    }
     if (rest !== 0) {
       const row = document.createElement('button');
       row.type = 'button';
