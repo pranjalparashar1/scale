@@ -1816,6 +1816,7 @@ html [aria-modal]:focus {
 .hero-metrics {
   width: 0; /* its length must not push the weight change off its line */
   min-width: 100%;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 12px;
