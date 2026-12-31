@@ -2,6 +2,7 @@
 
 Checks for the owner from older versions, newest first, moved here from "Next steps" in `PROGRESS.md`. Whether the owner has done each one is not recorded. Some may be about things that have changed since. Not needed before starting work.
 
+- **Owner:** open and close Settings, Add food, the receipt and Time-lapse (v1.235.17). The page behind has to answer again at once each time.
 - **Owner:** pick a few foods with Select (v1.235.14). There should be no grey box behind the bar at the bottom.
 - **Owner:** search for a food that Scale doesn’t have (v1.235.12). New food should be the same slate button as New meal, and open with the name you typed.
 - **Owner:** pull a food left, and pick a few with Select (v1.235.10). Delete should be a deeper red and easier to read.
