@@ -89,7 +89,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Logbook Number | What is left of the day's target, or how far over it is, in red more than 100 over. It shrinks into the heading of the Food List Page as that comes up. Tapping it on the Number Page goes to the foods; over them it is only their heading | `#food-total-btn` in `index.html` |
 | Day Meals | Under the number on the Number Page: Breakfast, Lunch, Dinner and Snacks, always all four, on the day it shows | `#day-meals` in `index.html` |
 | Day Meal | One of them: its name and the kcal of its foods, gray while it has none. A tap goes to its foods, or to Add food while it is empty | `.day-meal-name` built in `food.js` |
-| Meal Plus | The gray plus of one meal; it opens the Add Food Screen on that meal | `.meal-plus` built in `food.js` |
+| Meal Plus | The gray plus of one meal, on the Number Page and after its Meal Name on the Food List Page; it opens the Add Food Screen on that meal | `.meal-plus` built in `food.js` |
 | Day Protein | The grams of protein in the day's foods, at the bottom left of the Number Page, right over the Page Bar; fades as the Food List Page comes up, and isn't there on a day with only typed calories | `#day-protein` in `index.html` |
 | Day Steps | The day's steps, beside the Day Protein in the same type; there only on a day that has steps | `#day-steps` in `index.html` |
 | Calories From Steps | The line under "calories left" on the Number Page, such as "+80 from steps": what the day's steps add to the Logbook Number or take off it; empty when that is nothing | `#steps-kcal` in `index.html` |
@@ -114,7 +114,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Food Row | One logged food: name, amount and kcal; a tap on its Food Row Amount opens it, one on its name does nothing, holding its amount or its kcal and sliding sideways changes its amount, pulling the row left shows its Food Row Delete Button, holding it anywhere left of those lifts its whole row out of the list, to be dropped anywhere in any meal | `.food-row` built in `food.js`, touched in `food-rows.js` |
 | Meal Arrow | Beside the name of a meal of your own in the day, in one line with those of the others; shows or hides its Food In Meal Rows | `.food-fold` built in `food.js` |
 | Food In Meal Row | A food in a meal of your own, there only once the Meal Arrow is tapped, set in a little under the meal's Food Row, with its own amount and kcal; opened, slid and deleted like a Food Row, but lifted and picked only with its meal | `.food-kid` built in `food.js` |
-| Meal Name | The small dark grey word over a meal's foods | `.food-meal` built in `food.js` |
+| Meal Name | The small grey word over a meal's foods; in By meal all four are always there, each with a Meal Plus after it | `.food-meal` built in `food.js` |
 | Food Row Amount | The amount of a Food Row or a Food In Meal Row; tapping it opens that food in its place (Open Food) | `.food-amount` built by `buildAmount` in `food.js` |
 | Food Circle | At the left of each Food Row while foods are picked, yellow with a tick once it is | `.food-pick` built in `food.js` |
 | Food Row Delete Button | The red button that comes in from the right as a Food Row, or a meal on My meals, is pulled left; tapping it deletes that one, touching anything else puts it away | `.food-row-delete` built in `food-rows.js` |

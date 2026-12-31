@@ -4726,13 +4726,14 @@ p.align-more {
 .food-meal {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   column-gap: 10px;
   /* The room over it tells the meals apart, with no line or color (the owner) */
   padding: 30px 0 2px;
-  font-size: calc(13px * var(--type));
+  font-size: calc(15px * var(--type));
   line-height: calc(18px * var(--type));
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4744,9 +4745,35 @@ p.align-more {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  order: 1;
   column-gap: 10px;
   margin-left: auto;
+  font-size: calc(13px * var(--type));
   white-space: nowrap;
+}
+
+/* Right after the name, with 44 px for the finger */
+.food-meal > .meal-plus {
+  position: relative;
+  width: 26px;
+  height: 18px;
+  margin-left: -6px;
+}
+
+.food-meal > .meal-plus::before {
+  content: '';
+  position: absolute;
+  inset: -13px -10px;
+}
+
+.food-meal > .meal-plus svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Not while foods are picked or carried, or one is open */
+:is(.is-picking, .is-carrying, .has-open) > .food-meal > .meal-plus {
+  visibility: hidden;
 }
 
 /* The calories alone, over the column they add up */

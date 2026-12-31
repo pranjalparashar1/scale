@@ -78,7 +78,7 @@ const saved = (p, test, what) => p.until(`(${test})(JSON.parse(localStorage.getI
 export const flows = [
   { name: 'opens empty the first time', phone: { storage: {} }, async run(p) {
     await go(p, 'list');
-    assert.match(await p.text('#food-none'), /first food/);
+    assert.deepEqual(await p.page.locator('#food-list .food-meal').allTextContents(), ['Breakfast', 'Lunch', 'Dinner', 'Snacks']);
     await go(p, 'calendar');
   } },
   { name: 'pages turn with a swipe', async run(p) {
@@ -129,6 +129,26 @@ export const flows = [
     await p.wait(300);
     await p.tap(meal(2).locator('.day-meal-name'));
     await p.until(() => document.documentElement.dataset.page === 'list');
+  } },
+  { name: 'the plus of a meal in the food log adds to that meal', async run(p) {
+    await go(p, 'list');
+    await p.tap('#food-list [data-meal=m3] .meal-plus');
+    await p.until(() => document.querySelector('#food-meal-name').textContent === 'Snacks');
+    await p.wait(400);
+    await p.tap('#food-options .food-option-main');
+    await p.tap('#food-done-btn');
+    await saved(p, `(s, f) => f.days['${TODAY}'].at(-1).m === 3`, 'it is logged as a snack');
+    await p.tap('#food-done-btn');
+    await p.page.locator('#food-sheet').waitFor({ state: 'hidden' });
+    // And one held and let go on an empty meal lands there
+    await p.wait(400);
+    const from = await p.at(p.page.locator('#food-list .food-row', { hasText: 'Egg' }).locator('.food-name')), to = await p.at('#food-list [data-meal=m2]');
+    await p.down(60, from.y);
+    await p.wait(600);
+    await p.move(60, to.y + 24, 400);
+    await p.wait(200);
+    await p.up();
+    await saved(p, `(s, f) => f.days['${TODAY}'].find((x) => x.f === 'egg').m === 2`, 'the egg is dinner now');
   } },
   { name: 'adds a food from the search', async run(p) {
     const before = (await todays(p)).length;
