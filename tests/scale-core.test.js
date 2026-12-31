@@ -17,6 +17,7 @@ import {
   formatReached,
   formatSleep,
   formatWeight,
+  formatWeightChange,
   formatWeightValue,
   holdTier,
   isPulledShut,
@@ -108,6 +109,15 @@ test('buildWeightSeries returns actual logged entries and bounds that hold them'
   assert.equal(series.latestKey, '2026-12-19');
   assert.equal(series.latestWeightKg, 74.9);
   assert.ok(series.minKg <= 74.9 && series.maxKg >= 76.0);
+});
+
+test('the weight change is the last weigh-in on the graph less the first', () => {
+  const change = (...weights) => formatWeightChange(weights.map((weightKg) => ({ weightKg })));
+  assert.equal(change(null, 76.95, 77.1, null, 76.26, null), '−0.69 kg');
+  assert.equal(change(76, 76.1), '+0.10 kg');
+  assert.equal(change(76.3, 75, 76.3), '0.00 kg');
+  assert.equal(change(null, 76.3), '');
+  assert.equal(change(), '');
 });
 
 test('calendar month builder produces Monday-first grid with status flags', () => {

@@ -917,7 +917,7 @@ html [aria-modal]:focus {
 }
 
 .weight-readout {
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .weight-primary-row {
@@ -1503,6 +1503,27 @@ html [aria-modal]:focus {
 .cal-view-btn[data-view='sleep'] [data-shows='sleep'],
 .cal-view-btn[data-view='steps'] [data-shows='steps'] {
   display: block;
+}
+
+/* How far the weight moved over the days on the graph, just left of their number. Where the date of an older
+   weigh-in leaves no room, it goes under the number, onto the line that is empty while no day is picked */
+.graph-days {
+  display: flex;
+  flex: 1 1 0;
+  flex-flow: row-reverse wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+  height: 16px;
+}
+
+.weight-change {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* The number of days on the graph, on the line of the weight: compact label with no box or chevron */

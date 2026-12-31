@@ -23,6 +23,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Current Weight Value | Large latest or scrubbed weight number | `#hero-weight` in `index.html` |
 | Reading Date | Day of the reading at the top when it is not today's | `#hero-date` in `index.html` |
 | Picked Day Metrics | Quiet single-line readout under the hero weight showing the picked day's calories, sleep and steps when a day is tapped on the calendar or scrubbed on the graph | `#hero-metrics` in `index.html` |
+| Weight Change | How far the weight moved over the days on the graph, such as `−0.69 kg`: the last weigh-in there less the first; just left of the Graph Range Menu, empty with fewer than two weigh-ins | `#weight-change` in `index.html`, `formatWeightChange` in `scale-core.js` |
 | Graph Range Menu | Compact grey range label on the right of the weight, such as `2w` or `December`, with no box or arrow; it says how far back the graph goes (or which month it shows) and opens the Graph Range Popover | `#graph-range-btn` in `index.html` |
 | Graph Range Popover | Solid dark grey menu under Graph Range Menu, 2 weeks, Current month, 1 month, 90 days, 1 year and All, with a tick at the one shown | `#graph-range-list` in `index.html` |
 | Graph Range Option | One selectable stretch of days inside Graph Range Popover | `#graph-range-list .drop-option` in `index.html` |

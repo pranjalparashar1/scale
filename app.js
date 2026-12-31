@@ -19,6 +19,7 @@ import {
   formatSleep,
   formatSleepShort,
   formatWeight,
+  formatWeightChange,
   formatWeightValue,
   HOLD_FIRST_REPEAT_MS,
   HOLD_TIERS,
@@ -121,6 +122,7 @@ const els = {
   calendarPanel: document.querySelector('.calendar-panel'),
   calMonth: $('cal-month'),
   yearGrid: $('year-grid'),
+  weightChange: $('weight-change'),
   graphRange: $('graph-range'),
   calViewBtn: $('cal-view-btn'),
   backdrop: $('sheet-backdrop'),
@@ -1217,6 +1219,7 @@ function renderAll(dropDateKey = null) {
   else graphRange.show(String(persisted.settings.graphDays));
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, getDayTarget);
   series.isCurrent = graphWindow.isCurrent;
+  els.weightChange.textContent = formatWeightChange(series.days);
   renderWeightChart(series, dropDateKey);
   renderCalendar();
   renderHeroMetrics();

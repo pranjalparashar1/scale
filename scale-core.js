@@ -805,6 +805,15 @@ export function formatRelativeDay(dateKey, todayKey) {
   return `${formatShortDate(dateKey)}${yearIfOld(dateKey, todayKey)}`;
 }
 
+// How far the weight moved over the days on the graph: the last weigh-in less the first, or nothing with fewer than two
+export function formatWeightChange(days) {
+  const weights = days.map((d) => d.weightKg).filter((kg) => kg !== null);
+  if (weights.length < 2) return '';
+  const by = roundTo(weights.at(-1) - weights[0], 2);
+  const sign = by < 0 ? '−' : by > 0 ? '+' : '';
+  return `${sign}${Math.abs(by).toFixed(2)} kg`;
+}
+
 // The latest day with a weigh-in between two dates
 export function getLatestReading(entries, startKey, endKey) {
   const keys = Object.keys(entries || {})
