@@ -112,7 +112,6 @@ export function mountFood(app) {
     stepsKcal: $('steps-kcal'),
     stepsValue: $('day-steps-value'),
     none: $('food-none'),
-    dayMeals: $('day-meals'),
     more: $('food-more'),
     cancel: $('food-cancel-btn'),
     receipt: $('food-receipt-option'),
@@ -578,37 +577,6 @@ export function mountFood(app) {
     return plus;
   }
 
-  /* Under the number: what each meal has so far, with a plus of its own. The name goes to its foods, or where there are
-     none yet to Add food, as the plus does */
-  const dayMeals = MEALS.map((name, m) => {
-    const row = document.createElement('div');
-    row.className = 'day-meal';
-    const main = buildButton('day-meal-name', 'Day Meal', name);
-    const kcal = document.createElement('b');
-    main.append(span('', name), kcal);
-    main.addEventListener('click', () => (row.classList.contains('is-empty') ? open(m) : showMeal(m)));
-    row.append(main, mealPlus(m));
-    ui.dayMeals.append(row);
-    return { row, main, kcal, name };
-  });
-
-  function renderDayMeals(items) {
-    dayMeals.forEach(({ row, main, kcal, name }, m) => {
-      const own = items.filter((item) => item.m === m);
-      const sum = own.length > 0 ? formatCalories(sumItems(own).kcal) : '';
-      row.classList.toggle('is-empty', own.length === 0);
-      kcal.textContent = sum;
-      main.setAttribute('aria-label', sum ? `${name}, ${sum} kcal, show its foods` : `${name}, nothing yet, add food`);
-    });
-  }
-
-  // The foods, with that meal in sight
-  function showMeal(m) {
-    const at = ui.list.querySelector(`[data-meal="m${m}"]`)?.offsetTop ?? 0;
-    ui.stage.scrollTop = at > ui.stage.clientHeight / 2 ? at : 0;
-    app.showPage('list');
-  }
-
   let mealHeads = []; // the names in the list, each with its foods: { head, items }
 
   // The logbook: the day the screen is about, meal by meal
@@ -630,7 +598,6 @@ export function mountFood(app) {
     ui.steps.hidden = steps === undefined;
     ui.stepsValue.textContent = steps === undefined ? '' : steps.toLocaleString('en-US');
     renderSum(eaten ?? 0, protein);
-    renderDayMeals(items);
     ui.none.hidden = view === 'meal' || items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
