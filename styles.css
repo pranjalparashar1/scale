@@ -1814,6 +1814,8 @@ html [aria-modal]:focus {
 
 /* Quiet single-line readout of the picked day's calories, sleep and steps under the hero weight */
 .hero-metrics {
+  width: 0; /* its length must not push the weight change off its line */
+  min-width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
