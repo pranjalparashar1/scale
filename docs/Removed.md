@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## The four meals under the number
+
+- **What it was.** Under "calories left" on the number page stood Breakfast, Lunch, Dinner and Snacks, each with its calories, gray while empty, and a plus that opened Add food on that meal. A tap on a name went to that meal's foods, or to Add food while it had none. The number stood higher on the screen to make room.
+- **How it worked.** `dayMeals`, `renderDayMeals` and `showMeal` in `food.js` filled `#day-meals` in `index.html`; `.day-meals` in `styles.css` placed it by `--number-top`.
+- **Why it went.** The owner picked it from mockups and, having used it, wants that page only for how many calories are left; the meals are on the food log, where each still has its plus (v1.242.0).
+- **Built in.** #532 (v1.241.0).
+- **Removed in.** The pull request of v1.244.0. Last version with it: tag `v1.243.0`.
+
 ## "Log today" in words, and the buttons that went to one page
 
 - **What it was.** In the morning the plus in the corner of the calendar page had the words "Log today" beside it, on one grey pill that drew together into the round tick as the day's menu opened. A knife and fork beside Settings went to the number, a yellow Today at the bottom left of the foods went back to today, and VoiceOver had two unseen buttons on the number page. "Saved" and its Undo stood beside the plus, under the calendar.
