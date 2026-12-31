@@ -143,6 +143,7 @@ export function mountFood(app) {
     setNameBtn: $('set-name-btn'),
     setAmount: $('set-amount'),
     setEdit: $('set-edit-btn'),
+    setTick: $('set-tick-btn'),
     setInside: $('set-inside'),
     setInsideBtn: $('set-inside-btn'),
     setParts: $('set-parts'),
@@ -265,19 +266,19 @@ export function mountFood(app) {
     }
   }
 
-  function logFoods(foods) {
+  function logFoods(foods, day = sheetDay, meal = sheetMeal) {
     if (app.guard('Add food')) return false;
-    const t = sheetDay === app.todayKey() ? nowMinutes() : null;
-    const entries = foods.map(({ f, a }) => ({ f, a, m: sheetMeal, t, i: newId() }));
+    const t = day === app.todayKey() ? nowMinutes() : null;
+    const entries = foods.map(({ f, a }) => ({ f, a, m: meal, t, i: newId() }));
     // A food of your own comes with its values, new or corrected; past days keep the calories they had
     const base = foods.reduce((sum, { f, food }) => (food ? putFood(sum, f, food) : sum), log);
-    const { log: next, added } = addItems(base, sheetDay, entries);
+    const { log: next, added } = addItems(base, day, entries);
     if (added.length === 0) return false;
     freshIds = new Set(added.map((item) => item.i));
     const what = added.length === 1
       ? `${getFood(next, added[0].f).n}, ${formatAmount(getFood(next, added[0].f), added[0].a)}, added`
       : `${added.length} foods added`;
-    change(sheetDay, next, what);
+    change(day, next, what);
     showLogged(ui.list.querySelector(`[data-id="${added.at(-1).i}"]`));
     return true;
   }
@@ -622,7 +623,7 @@ export function mountFood(app) {
     ui.dayBtn.setAttribute('aria-label', `${ui.title.textContent}, choose a day`);
     ui.dayLine.hidden = day === today;
     ui.spokenToday.hidden = day !== today;
-    renderNumber(day, eaten);
+    renderNumber(day, ticks.size > 0 && day === sheetDay ? (eaten ?? 0) + tickedKcal() : eaten);
     ui.proteinValue.textContent = `${Math.round(protein)} g`;
     // A day with only typed calories has no protein to tell
     ui.protein.hidden = items.length === 0 && Boolean(eaten);
@@ -929,6 +930,50 @@ export function mountFood(app) {
     if (!app.reduceMotion()) ui.options.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
   });
 
+  /* Several foods at once: the circle beside a food ticks it with the amount its row shows, and "Add 3" logs them all.
+     Nothing is logged before that. The amount can still be set: held and slid, which ticks the food too, or opened. */
+  const ticks = new Map(); // each ticked food's id and amount, in the order they were ticked
+  const tickedKcal = (but) => [...ticks].reduce((sum, [id, a]) => (id === but ? sum : sum + foodKcal(getFood(log, id), a)), 0);
+  const canTick = (shown) => shown.part === undefined; // the foods of a typed line are added together as it is
+
+  // a: its amount, or null to take the tick off. What was searched is found by then, so the line is free for the next
+  function setTick(id, a) {
+    if (a === null) ticks.delete(id);
+    else {
+      ticks.set(id, a);
+      ui.search.value = '';
+    }
+    app.hideToast();
+    renderOptions();
+    showEaten(0, false);
+  }
+
+  // The ticked foods and these, which come with an amount of their own, and the card closes
+  function addTicked(options = []) {
+    const kept = [...ticks];
+    const all = [...kept.filter(([id]) => !options.some((option) => option.id === id)), ...options.map(({ id, a }) => [id, a])];
+    ticks.clear();
+    if (logFoods(all.map(([f, a]) => ({ f, a })))) {
+      app.closeSheets();
+      return;
+    }
+    for (const [id, a] of kept) ticks.set(id, a);
+    renderOptions();
+  }
+
+  const countWith = (options) => new Set([...ticks.keys(), ...options.map(({ id }) => id)]).size;
+
+  // The card was closed over ticked foods, perhaps by mistake
+  function dropTicks() {
+    if (ticks.size === 0) return;
+    keepTick();
+    const [day, meal, foods] = [sheetDay, sheetMeal, [...ticks].map(([f, a]) => ({ f, a }))];
+    ticks.clear();
+    renderCard();
+    const what = foods.length === 1 ? getFood(log, foods[0].f).n : `${foods.length} foods`;
+    setTimeout(() => app.offerUndo(`${what} not added`, () => logFoods(foods, day, meal), 5000, { action: 'Add' }), 0);
+  }
+
   /* The foods to add: the ones you log most, or the results of a search. What each row holds:
      { id, a the amount it would log, part its place in a typed line, q the words that found it there }, { text } for a food of the
      line that wasn't found, { kcal } for a plain number of calories, { make: name } for a new food, or { isNewMeal }. */
@@ -973,7 +1018,7 @@ export function mountFood(app) {
   // In a line such as "3 eggs 28 oil 55 rice" each food is found by its own words and takes its own
   // amount; with one amount, every result takes it.
   function readOptions(query, last) {
-    const usual = (id) => ({ id, a: usualAmount(id, last) });
+    const usual = (id) => ({ id, a: ticks.get(id) ?? usualAmount(id, last) });
     typedParts = parseTyped(query);
     typed = [];
     typedKcal = plainCalories(query);
@@ -983,7 +1028,8 @@ export function mountFood(app) {
     }
     if (query === '') {
       refreshUsual();
-      return usualIds.map(usual);
+      // One found by a search or on My meals stands on top, so that all that will be added can be seen
+      return [...[...ticks.keys()].filter((id) => !usualIds.includes(id)), ...usualIds].map(usual);
     }
     if (/^\d{8,14}$/.test(query)) {
       const mine = ownPacket(query);
@@ -1069,6 +1115,14 @@ export function mountFood(app) {
     const main = button('food-option-main', 'Food To Add', nameOf(food, shown.q ?? ui.search.value), buildBadge(isRich), hasAmount ? span('food-amount', amount) : '', span('food-kcal', formatCalories(kcal)));
     main.setAttribute('aria-label', `${food.n}, ${amount}, ${kcal} kcal${isRich ? ', high protein' : ''}`);
     row.append(main);
+    if (canTick(shown)) {
+      const isTicked = ticks.has(shown.id);
+      const tick = button('tick-btn', 'Food Tick');
+      row.classList.toggle('is-ticked', isTicked);
+      tick.setAttribute('aria-label', `Tick ${food.n}, ${amount}`);
+      tick.setAttribute('aria-pressed', String(isTicked));
+      row.append(tick);
+    }
     return row;
   }
 
@@ -1115,9 +1169,12 @@ export function mountFood(app) {
 
   // The button beside the search line: what it says is what it does
   function barAction() {
+    if (pending && ticks.size > 0 && canTick(pending)) return { name: `Add ${countWith([pending])}`, run: addWithPending };
     if (pending) return { name: 'Add', run: keepPending };
     if (typedKcal > 0) return { name: 'Add', run: addPlain };
+    if (ticks.size > 0 && typed.length > 0 && typed.length === typedParts.length) return { name: `Add ${countWith(typed)}`, run: () => addTicked(typed) };
     if (typed.length > 0) return { name: typed.length === 1 ? 'Add' : `Add ${typed.length}`, run: addTyped };
+    if (ticks.size > 0 && ui.search.value.trim() === '') return { name: `Add ${ticks.size}`, run: () => addTicked() };
     if (isSearching()) return { name: 'Cancel', run: endSearch, isQuiet: true };
     return { name: 'Done', run: app.closeSheets, isGray: dayHolds() === heldAtOpen };
   }
@@ -1216,6 +1273,7 @@ export function mountFood(app) {
 
   // The room under the foods, there for that, goes as the card leaves, and the foods glide back
   function closed() {
+    dropTicks();
     const before = ui.stage.scrollTop;
     ui.card.classList.remove('has-room');
     const dy = ui.stage.scrollTop - before;
@@ -1366,9 +1424,9 @@ export function mountFood(app) {
     shake: app.shake,
   });
 
-  // The day's number behind the card follows the amount
+  // The day's number behind the card follows the amount, and counts the ticked foods
   function showEaten(more, isLive) {
-    if (sheetDay === app.activeDay()) renderNumber(sheetDay, more + (app.persisted.entries[sheetDay]?.calories ?? 0), isLive);
+    if (sheetDay === app.activeDay()) renderNumber(sheetDay, more + tickedKcal(pending?.id) + (app.persisted.entries[sheetDay]?.calories ?? 0), isLive);
   }
 
   // Into the list in place of its row, or at its top; called again when the list is drawn anew under it
@@ -1417,6 +1475,10 @@ export function mountFood(app) {
     const food = getFood(log, shown.id);
     ui.setName.textContent = food.n;
     ui.setEdit.hidden = !isMeal(food);
+    ui.setTick.hidden = !canTick(shown);
+    ui.setTick.setAttribute('aria-label', `Tick ${food.n}`);
+    ui.setTick.setAttribute('aria-pressed', String(ticks.has(shown.id)));
+    ui.set.classList.toggle('is-ticked', ticks.has(shown.id));
     if (isHighProtein(food.k * 100, food.p * 100)) ui.setName.append(' ', buildBadge(true));
     glideOptions(() => {
       pending = shown;
@@ -1441,14 +1503,49 @@ export function mountFood(app) {
     ui.search.focus({ preventScroll: true });
   }
 
-  function closeSet() {
+  // A ticked food keeps the amount it was turned to, however it is closed, except by Cancel. Whether that is another one
+  function keepTick() {
+    if (!pending || !ticks.has(pending.id) || !canTick(pending)) return false;
+    const a = setAmount.take();
+    if (a === null || a === ticks.get(pending.id)) return false;
+    ticks.set(pending.id, a);
+    return true;
+  }
+
+  // The circle of the open food: ticks it with the amount it is on, or takes the tick off, and goes back to the foods
+  function tickPending() {
+    const { id } = pending;
+    const a = ticks.has(id) ? null : setAmount.take();
+    if (a === null && !ticks.has(id)) {
+      app.shake(setAmount.input);
+      return;
+    }
+    closeSet({ isCancel: true });
+    glideOptions(() => setTick(id, a));
+  }
+
+  function addWithPending() {
+    const { id } = pending;
+    const a = setAmount.take();
+    if (a === null) {
+      app.shake(setAmount.input);
+      return;
+    }
+    if (ui.set.contains(document.activeElement)) document.activeElement.blur(); // the card closes, so the letters don't come back
+    closeSet({ isCancel: true });
+    addTicked([{ id, a }]);
+  }
+
+  function closeSet({ isCancel = false } = {}) {
     if (!pending) return;
+    const isChanged = !isCancel && keepTick();
     const isBack = isTypingFound();
     if (!isBack && ui.set.contains(document.activeElement)) document.activeElement.blur();
     setAmount.close(); // it may still glide after a flick
     glideOptions(() => {
       pending = null;
-      placeSet();
+      if (isChanged) renderOptions();
+      else placeSet();
       if (isBack) backToSearch();
       else renderBar();
       ui.options.scrollTop = optionsAt;
@@ -1504,9 +1601,10 @@ export function mountFood(app) {
     if (pending) revealSet();
   }
 
-  ui.setCancel.addEventListener('click', closeSet);
+  ui.setCancel.addEventListener('click', () => closeSet({ isCancel: true }));
   // As a tap on the row opened it, a tap on its name closes it
-  ui.setNameBtn.addEventListener('click', closeSet);
+  ui.setNameBtn.addEventListener('click', () => closeSet());
+  ui.setTick.addEventListener('click', tickPending);
   // A food held and let go without sliding is a tap after all. The click that follows would land on what
   // it has just opened and put the keyboard away, so there is none.
   let isSlowTap = false;
@@ -1526,13 +1624,14 @@ export function mountFood(app) {
     const row = pressed?.closest('.food-option');
     const shown = row && optionAt(row);
     if (!shown) return;
-    if (shown.isNewMeal) openMaker();
+    if (pressed.classList.contains('tick-btn')) setTick(shown.id, ticks.has(shown.id) ? null : shown.a);
+    else if (shown.isNewMeal) openMaker();
     else if (shown.kcal) addPlain();
     else if (shown.make) openLabel(shown.code ? '' : shown.make, shown.code);
     else openSet(shown);
   });
 
-  // Hold a food in the list or search results and slide sideways to set its amount before logging. A meal on My
+  // Hold a food in the list or search results and slide sideways to set its amount, which ticks it. A meal on My
   // meals is pulled left for its Delete button, as a food of the day is
   let optionTouch = null; // { id, row, shown, x, y, now, landed, canPull, state: 'wait' | 'slide' | 'swipe' | 'shut', timer, slide }
   const optionAt = (row) => shownOptions[[...ui.options.querySelectorAll('.food-option')].indexOf(row)];
@@ -1576,6 +1675,7 @@ export function mountFood(app) {
     t.slide.close();
     app.swallowClicks(60);
     if (!cancelled && !t.slide.hasMoved) onSlowTap(() => openSet(t.shown));
+    else if (!cancelled && !t.slide.isOut && canTick(t.shown)) setTick(t.shown.id, t.slide.amount);
     else if (!cancelled && !t.slide.isOut) addOptions([{ ...t.shown, a: t.slide.amount }]);
     else renderOptions();
   }
@@ -1698,8 +1798,7 @@ export function mountFood(app) {
   ui.search.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    if (typedKcal > 0) addPlain();
-    else if (typed.length > 0) addTyped();
+    if (typedKcal > 0 || typed.length > 0) barAction().run();
     else ui.search.blur();
   });
 
@@ -1831,7 +1930,9 @@ export function mountFood(app) {
     const order = mealIds;
     if (app.guard('Delete meal') || !keepFoods(dropMeal(log, id))) return;
     closeForm();
+    ticks.delete(id);
     glideOptions(renderOptions);
+    showEaten(0, false);
     app.offerUndo(`${getFood(log, id).n} deleted`, () => {
       const { z, ...meal } = log.foods[id];
       keepFoods({ ...log, foods: { ...log.foods, [id]: meal } });
@@ -1876,7 +1977,7 @@ export function mountFood(app) {
         renderOptions();
         // One that was changed was open before. A new one is only made: it stands on the list, and eating it is a tap of
         // its own (the owner)
-        if (id) openSet({ id, a: usualAmount(id) });
+        if (id) openSet({ id, a: ticks.get(id) ?? usualAmount(id) });
         else showLanding(own);
       },
       remove(id) {
@@ -2856,7 +2957,7 @@ export function mountFood(app) {
 
   ui.sheet.addEventListener('transitionend', (e) => {
     if (e.target === ui.sheet && !isOpen()) {
-      closeSet();
+      closeSet({ isCancel: true });
       closeAllSubs();
     }
   });
@@ -2869,7 +2970,7 @@ export function mountFood(app) {
     renderCard: () => (rowTouch.isActive() ? undefined : renderCard()),
     closeOver,
     dismissOver: () => (over === ui.amountSheet ? dismissAmount() : closeOver()),
-    closeSet,
+    closeSet: () => closeSet({ isCancel: true }),
     closeSub,
     closed,
     stopScan: endScan,

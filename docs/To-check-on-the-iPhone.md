@@ -2,6 +2,7 @@
 
 Checks for the owner from older versions, newest first, moved here from "Next steps" in `PROGRESS.md`. Whether the owner has done each one is not recorded. Some may be about things that have changed since. Not needed before starting work.
 
+- **Owner:** search for a food that Scale doesn’t have (v1.235.12). New food should be the same slate button as New meal, and open with the name you typed.
 - **Owner:** pull a food left, and pick a few with Select (v1.235.10). Delete should be a deeper red and easier to read.
 - **Owner:** change something in a day’s menu and tap the cross (v1.235.9). Beside "Changes not saved" it should say Reopen, and that should bring your numbers back.
 - **Owner:** type 500 as your calorie target in Settings (v1.235.8). It should say "Enter 800 to 8,000 kcal." and keep your target.

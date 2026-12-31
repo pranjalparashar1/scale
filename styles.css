@@ -5639,6 +5639,59 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
   color: var(--text-dim);
 }
 
+/* The circle that ticks a food, in its row and beside the name of the open one */
+.tick-btn {
+  position: relative;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  margin-right: -6px;
+}
+
+.tick-btn::before,
+.tick-btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+}
+
+.tick-btn::before {
+  left: 10px;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  border: 1.8px solid var(--text-muted);
+  border-radius: 50%;
+}
+
+.tick-btn::after {
+  left: 19px;
+  width: 6px;
+  height: 11px;
+  margin-top: -7.5px;
+  border: solid var(--accent-text);
+  border-width: 0 2.4px 2.4px 0;
+  opacity: 0;
+  transform: rotate(42deg);
+}
+
+.is-ticked .tick-btn::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.is-ticked .tick-btn::after {
+  opacity: 1;
+}
+
+.tick-btn[hidden] {
+  display: none;
+}
+
+.tick-btn.is-pressed {
+  opacity: 0.6;
+}
+
 /* A meal of your own has no amount there */
 .food-option :is(.food-name, .protein-badge) + .food-kcal {
   margin-left: auto;
@@ -6110,6 +6163,7 @@ html:not([data-type]) .food-row:has(> .food-fold) > * {
 }
 
 .food-done-btn {
+  white-space: nowrap; /* "Add 12" with larger text */
   width: 84px;
   height: 48px;
 }

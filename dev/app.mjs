@@ -71,6 +71,8 @@ const day = (key) => `#calendar-grid [data-date="${key}"]:not(.is-outside)`;
 const menuOpen = (p, open = true) => p.until((o) => document.querySelector('#day-menu').classList.contains('is-open') === o, open, `the day's menu is ${open ? 'open' : 'closed'}`);
 const openDay = async (p, key) => { await p.hold(day(key), 500); await p.tap('.day-pop.is-open'); await menuOpen(p); };
 const openAdd = async (p) => { await p.tap('#add-food-btn'); await p.page.locator('#food-options .food-option').first().waitFor(); };
+const option = (p, name) => p.page.locator('#food-options .food-option', { hasText: name });
+const barSays = (p, text) => p.until((t) => document.querySelector('#food-done-btn').textContent === t, text, `the button says ${text}`);
 const todays = async (p) => (await p.stored(FOOD)).days[TODAY] ?? [];
 const entry = async (p, key = TODAY) => (await p.stored(STATE)).entries[key];
 const saved = (p, test, what) => p.until(`(${test})(JSON.parse(localStorage.getItem('${STATE}')), JSON.parse(localStorage.getItem('${FOOD}')))`, null, what);
@@ -149,6 +151,69 @@ export const flows = [
     await p.wait(200);
     await p.up();
     await saved(p, `(s, f) => f.days['${TODAY}'].find((x) => x.f === 'egg').m === 2`, 'the egg is dinner now');
+  } },
+  { name: 'ticks several foods, sets their amounts, and adds them at once', async run(p) {
+    const before = (await todays(p)).length;
+    await openAdd(p);
+    await p.wait(400);
+    await p.tap(option(p, 'Rice').locator('.tick-btn'));
+    await barSays(p, 'Add 1');
+    await p.until(() => document.querySelector('#food-left').textContent === '784'); // 1,003 less the rice
+    // Held and slid to the left: more of it, and ticked
+    const curd = await p.at(option(p, 'Curd').locator('.food-amount'));
+    await p.down(curd.x, curd.y);
+    await p.wait(400);
+    await p.move(curd.x - 60, curd.y, 300);
+    await p.up();
+    await barSays(p, 'Add 2');
+    // Opened, typed and ticked by the circle beside its name
+    await p.tap(option(p, 'Oil').locator('.food-option-main'));
+    await barSays(p, 'Add 3');
+    await p.tap('#set-amount');
+    await p.page.keyboard.type('7');
+    await p.tap('#set-tick-btn');
+    await p.page.locator('#food-set').waitFor({ state: 'hidden' });
+    // A ticked one opened again keeps its new amount on a tap on its name, and not with Cancel
+    const type = async (n, close) => {
+      await p.tap(option(p, 'Rice').locator('.food-option-main'));
+      await p.tap('#set-amount');
+      await p.page.keyboard.type(n);
+      await p.tap(close);
+      await p.page.locator('#food-set').waitFor({ state: 'hidden' });
+    };
+    await type('90', '#set-name-btn');
+    await type('300', '#set-cancel-btn');
+    // And one more from the search
+    await p.tap('#food-search');
+    await p.page.keyboard.type('banana');
+    await p.until(() => /banana/i.test(document.querySelector('.food-option-main')?.textContent));
+    await p.tap(p.page.locator('#food-options .tick-btn').first());
+    await barSays(p, 'Add 4');
+    assert.equal((await todays(p)).length, before); // nothing is logged yet
+    await p.tap('#food-done-btn');
+    await saved(p, `(s, f) => f.days['${TODAY}'].length === ${before + 4}`, 'four foods are stored');
+    await p.page.locator('#food-sheet').waitFor({ state: 'hidden' });
+    const added = Object.fromEntries((await todays(p)).slice(-4).map((x) => [x.f, x.a]));
+    assert.equal(added.rice, 90);
+    assert.equal(added.oil, 7);
+    assert.ok(added.curd > 100 && added.banana > 0);
+    await p.tap('.toast-action');
+    await saved(p, `(s, f) => f.days['${TODAY}'].length === ${before}`, 'one Undo takes all four back');
+  } },
+  { name: 'closing Add food over ticked foods offers to add them', async run(p) {
+    const before = (await todays(p)).length;
+    await openAdd(p);
+    await p.wait(400);
+    for (const name of ['Rice', 'Oil']) await p.tap(option(p, name).locator('.tick-btn'));
+    await barSays(p, 'Add 2');
+    await p.tap(option(p, 'Oil').locator('.tick-btn'));
+    await barSays(p, 'Add 1');
+    await p.swipe(200, 360, 200, 760);
+    await p.page.locator('#food-sheet').waitFor({ state: 'hidden' });
+    assert.equal(await p.text('#food-left'), '1,003');
+    assert.equal((await todays(p)).length, before);
+    await p.tap('.toast-action');
+    await saved(p, `(s, f) => f.days['${TODAY}'].length === ${before + 1}`, 'the rice is stored after all');
   } },
   { name: 'adds a food from the search', async run(p) {
     const before = (await todays(p)).length;
@@ -312,6 +377,7 @@ export const screens = [
   { name: 'weight-wheel', async go(p) { await go(p, 'calendar'); await openDay(p, '2026-12-22'); await p.tap('.day-row[data-kind=weight] .day-row-open'); await p.wait(500); } },
   { name: 'add-food', async go(p) { await openAdd(p); await p.wait(500); } },
   { name: 'food-being-added', async go(p) { await openAdd(p); await p.tap('#food-options .food-option-main'); await p.wait(500); } },
+  { name: 'ticked-foods', async go(p) { await openAdd(p); await p.wait(400); for (const n of ['Rice', 'Curd']) await p.tap(option(p, n).locator('.tick-btn')); await p.wait(300); } },
   { name: 'my-meals', async go(p) { await openAdd(p); await p.tap('#food-tabs button:last-child'); await p.wait(500); } },
   { name: 'open-food', async go(p) { await go(p, 'list'); await p.tap(p.page.locator('#food-list .food-row', { hasText: 'Rice' }).locator('.food-amount')); await p.wait(500); } },
   { name: 'food-menu', async go(p) { await go(p, 'list'); await p.tap('#food-more-btn'); await p.wait(400); } },

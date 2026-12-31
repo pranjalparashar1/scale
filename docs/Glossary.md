@@ -135,6 +135,7 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 | Protein Amounts Option | Show protein amounts, in the Food More Popover of the Food List Page: puts each meal's protein in its Meal Sum, with a tick while it does; remembered | `#food-more-list .drop-option` in `index.html` |
 | Add Food Button | Opens the Add Food Screen; a compact plus icon at the bottom right of the Number Page and the Food List Page | `#add-food-btn` in `index.html` |
 | Add Food Screen | Short card over the logbook that logs foods to the day shown; as high as the screen while searching, scanning or reading a label; like every sheet, a swipe down that starts anywhere on it closes it | `#food-sheet` in `index.html` |
+| Food Tick | The circle at the right of a food on the Add Food Screen, in its row and beside its name while it is open: ticks it with its amount, to be added with the others by one tap on `Add 3` | `.tick-btn` built in `food.js`, `#set-tick-btn` in `index.html` |
 | Chosen Meal | On the Add Food Screen, the name of the meal chosen in the Meal Icon Switcher | `#food-meal-name` in `index.html` |
 | Meal Icon Switcher | On the Add Food Screen: a rising sun, a full sun, a moon and an apple for the four meals; it opens on the meal of the hour, for a past day on its first empty meal | `#food-meals` in `index.html` |
 | Meal Switcher | Breakfast, Lunch, Dinner and Snacks, on the Food Amount Sheet | `#amount-meals` in `index.html` |
