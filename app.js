@@ -65,7 +65,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.245.0';
+const APP_VERSION = '1.246.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -1099,11 +1099,22 @@ function renderMonthCount(text, view) {
 
 const VIEW_NAMES = { calories: 'Calories', sleep: 'Sleep', steps: 'Steps' };
 
-// The button in the corner is there until today's weight and sleep are both in (see homePage in index.html)
-function renderPlusToday() {
-  const entry = getActiveEntries()[todayKey];
-  els.plusTodayBtn.dataset.date = todayKey;
-  els.plusTodayBtn.parentElement.classList.toggle('is-due', !(typeof entry?.weightKg === 'number' && typeof entry?.sleepHours === 'number'));
+// The button in the corner opens a day's menu: with a pencil that of the day picked on the calendar, else with a plus
+// today's, until its weight and sleep are both in (see homePage in index.html). A day read on the graph has none
+function renderCorner() {
+  const entries = getActiveEntries();
+  const entry = entries[todayKey];
+  const isDue = !(typeof entry?.weightKg === 'number' && typeof entry?.sleepHours === 'number');
+  const isMenuOpen = Boolean(dayMenu?.isOpen());
+  const picked = scrubbedIndex === null ? selectedDateKey : null;
+  const corner = els.plusTodayBtn.parentElement;
+  els.plusTodayBtn.dataset.date = picked ?? todayKey;
+  corner.classList.toggle('is-due', isDue);
+  corner.classList.toggle('is-picked', picked !== null);
+  // Fading away it keeps the sign it had
+  if (picked && !isMenuOpen) corner.classList.add('is-pencil');
+  else if (isDue || isMenuOpen) corner.classList.remove('is-pencil');
+  if (!isMenuOpen) els.plusTodayBtn.setAttribute('aria-label', picked ? readPop(entries[picked], picked, todayKey).words : 'Log today');
 }
 
 function renderCalendar() {
@@ -1139,18 +1150,18 @@ function renderCalendar() {
     els.calendarGrid.replaceChildren(...cal.cells.map(createCalendarTile));
   }
   cal.cells.forEach((cell, i) => updateCalendarTile(els.calendarGrid.children[i], cell, calendarView));
-  renderPlusToday();
   renderDayOpenBtn();
   renderSelection();
 }
 
-// Moves the selection ring without rebuilding the calendar
+// Moves the selection ring, and the pencil with it, without rebuilding the calendar
 function renderSelection() {
   const activeKey = getActiveDateKey();
   els.calendarGrid.querySelector('.is-selected')?.classList.remove('is-selected');
   const tile = activeKey ? els.calendarGrid.querySelector(`[data-date="${activeKey}"]`) : null;
   tile?.classList.add('is-selected');
   els.calendarGrid.classList.toggle('is-spotlit', Boolean(tile));
+  renderCorner();
 }
 
 // Everything on the main screen that follows the active day
@@ -2620,8 +2631,8 @@ function afterStars(say) {
 }
 
 /* Holding a day brings up one button over it (day-pop.js), and that opens the day's menu, with its weight,
-   sleep, steps and photos to set and take (day-menu.js), in the same place for every day. The button in the corner
-   opens today's at once. A tap on a day only picks it, to read it. Nothing else on the page moves, so the day stays
+   sleep, steps and photos to set and take (day-menu.js), in the same place for every day. A tap on a day picks it, to
+   read it, and turns the button in the corner to a pencil that opens its menu at once, as its plus does today's. Nothing else on the page moves, so the day stays
    under the finger. The day is picked, and stands a little raised for as long as the button or the menu is open. */
 const DAY_HOLD_MS = 360;
 function pickDay(dateKey) {
@@ -2672,10 +2683,11 @@ function takeUpDay(dateKey) {
 }
 
 // cell: the day's tile, or the button in the corner; draft: what the menu was closed with, to go on from; box: where
-// on the screen the menu grows from, if not from the cell
-function openDayMenu(cell, draft, box) {
-  takeUpDay(cell.dataset.date);
+// on the screen the menu grows from, if not from the cell; dateKey: the day, which the button in the corner takes on
+function openDayMenu(cell, draft, box, dateKey = cell.dataset.date) {
+  takeUpDay(dateKey);
   dayMenu.open(cell, draft, box);
+  renderCorner();
 }
 
 // Brings back a day's menu that was closed without its button, with what was set in it
@@ -2691,7 +2703,7 @@ function reopenDayMenu(dateKey, draft, isFromCorner) {
     [viewYear, viewMonth] = [Number(dateKey.slice(0, 4)), Number(dateKey.slice(5, 7)) - 1];
     renderAll();
   }
-  openDayMenu(isFromCorner ? els.plusTodayBtn : tile(), draft);
+  openDayMenu(isFromCorner ? els.plusTodayBtn : tile(), draft, undefined, dateKey);
 }
 
 dayMenu = mountDayMenu(els.dayMenu, els.calPage, els.plusTodayBtn.parentElement, {
@@ -3183,8 +3195,8 @@ function restoreSnap() {
 els.pages.addEventListener('scrollend', restoreSnap);
 
 // Tapping a day only lights it, so its numbers can be read; holding it brings up the button that opens its
-// menu. Tapping the lit day again, or beside the days, lets it go. The one in the corner is there to log, so a tap on it
-// opens today's menu
+// menu. Tapping the lit day again, or beside the days, lets it go. A tap on the button in the corner opens the menu of
+// its day
 function tapDay(cell) {
   const activeKey = getActiveDateKey();
   if (cell === els.plusTodayBtn) {
@@ -3202,7 +3214,7 @@ attachDrag(els.calMonth, $('cal-hx'), {
   move: moveDayTouch,
   end: endDayTouch,
 });
-// The button in the corner under a switch of its own: a tap or a hold opens today's menu, and a swipe up turns the page.
+// The button in the corner under a switch of its own: a tap or a hold opens its day's menu, and a swipe up turns the page.
 // While a day's menu is open it is the tick that saves
 let savePress = null; // the finger on the tick: whether it is still over it
 attachDrag(els.plusTodayBtn.parentElement, $('plus-today-hx'), {
@@ -3212,6 +3224,7 @@ attachDrag(els.plusTodayBtn.parentElement, $('plus-today-hx'), {
       savePress = { isOver: true };
       els.plusTodayBtn.classList.add('is-pressed');
     } else {
+      if (selectedDateKey) holdDay(); // it must not let go, and the pencil go, under the finger
       startDayTouch(x, y, haptics, els.plusTodayBtn);
     }
   },
@@ -3226,6 +3239,7 @@ attachDrag(els.plusTodayBtn.parentElement, $('plus-today-hx'), {
   end(isCancelled, haptics) {
     if (!savePress) {
       endDayTouch(isCancelled, haptics);
+      if (!dayMenu.isOpen()) scheduleDayEnd();
       return;
     }
     const { isOver } = savePress;

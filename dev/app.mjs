@@ -293,6 +293,45 @@ export const flows = [
     await menuOpen(p, false);
     assert.equal(JSON.stringify(await entry(p, '2026-12-15')), before);
   } },
+  { name: 'a picked day turns the corner to a pencil that opens its menu', async run(p) {
+    await go(p, 'calendar');
+    const corner = p.page.locator('#plus-today'), pencil = p.page.locator('.corner-pencil');
+    assert.equal(await corner.isVisible(), false);
+    await p.tap(day('2026-12-15'));
+    await corner.waitFor();
+    assert.equal(await p.page.getAttribute('#plus-today-btn', 'aria-label'), 'Edit 15 Dec');
+    await p.tap(day('2026-12-15'));
+    await corner.waitFor({ state: 'hidden' });
+    await p.tap(day('2026-12-16'));
+    await p.wait(300);
+    await p.tap('#plus-today-btn');
+    await menuOpen(p);
+    assert.match(await p.text('.day-menu-title'), /16 Dec/);
+    await p.wait(300);
+    assert.equal(await pencil.evaluate((el) => getComputedStyle(el).opacity), '0'); // it is the tick now
+    const { steps } = await entry(p, '2026-12-16');
+    await p.tap('.day-row[data-kind=steps] .day-row-open');
+    await p.tap('.step-pair button:last-child');
+    await p.tap('.day-menu-cross');
+    await menuOpen(p, false);
+    await p.tap('.toast-action'); // Reopen: the same day, not today
+    await menuOpen(p);
+    assert.match(await p.text('.day-menu-title'), /16 Dec/);
+    await p.wait(400);
+    await p.tap('#plus-today-btn');
+    await saved(p, `(s) => s.entries['2026-12-16'].steps > ${steps}`, 'the steps are stored on that day');
+    await corner.waitFor({ state: 'hidden' });
+  } },
+  { name: 'in the morning the pencil gives way to the plus again', phone: { at: MORNING, storage: seed({ today: false }) }, async run(p) {
+    await p.tap(day('2026-12-15'));
+    await p.until(() => document.querySelector('#plus-today').classList.contains('is-pencil'));
+    await p.tap(day('2026-12-15'));
+    await p.until(() => !document.querySelector('#plus-today').classList.contains('is-pencil'));
+    await p.wait(300);
+    await p.tap('#plus-today-btn');
+    await menuOpen(p);
+    assert.match(await p.text('.day-menu-title'), /Today/);
+  } },
   { name: 'calendar turns to sleep and steps, and out to the year', async run(p) {
     await go(p, 'calendar');
     const view = () => p.page.getAttribute('#cal-view-btn', 'data-view');
@@ -365,6 +404,7 @@ export const screens = [
   { name: 'calendar-steps', phone: { storage: seed({ settings: { calendarView: 'steps' } }) }, go: (p) => go(p, 'calendar') },
   { name: 'year', async go(p) { await go(p, 'calendar'); await p.tap('#month-title'); await p.wait(700); } },
   { name: 'morning', phone: { at: MORNING, storage: seed({ today: false }) } },
+  { name: 'picked-day', async go(p) { await go(p, 'calendar'); await p.tap(day('2026-12-20')); await p.wait(500); } },
   { name: 'day-menu', async go(p) { await go(p, 'calendar'); await openDay(p, '2026-12-22'); await p.wait(500); } },
   { name: 'weight-wheel', async go(p) { await go(p, 'calendar'); await openDay(p, '2026-12-22'); await p.tap('.day-row[data-kind=weight] .day-row-open'); await p.wait(500); } },
   { name: 'add-food', async go(p) { await openAdd(p); await p.wait(500); } },

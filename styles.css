@@ -799,11 +799,34 @@ html [aria-modal]:focus {
   }
 }
 
+/* While a day is picked, a pencil in the place of the plus: it opens that day's menu */
+.corner-pencil {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.plus-today .add-food-btn > svg {
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.plus-today:not(.is-pencil) .corner-pencil,
+.plus-today.is-pencil .add-food-btn > svg:not(.corner-pencil) {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
 /* It stays for as long as its menu is open, and then goes if all is in */
-.plus-today:is(.is-due, .is-open) {
+.plus-today:is(.is-due, .is-picked, .is-open) {
   visibility: visible;
   opacity: 1;
   transition: opacity 200ms ease;
+}
+
+/* A held day has its own button to the menu */
+.plus-today.is-pencil:has(~ .day-pop.is-open) {
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* The iPhone's keyboard is up, with a tick of its own: one tick at a time */
