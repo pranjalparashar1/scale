@@ -85,8 +85,11 @@ Canonical plain names for every `data-part` element in Scale. Checked in CI by `
 
 | Plain name | What it is | In code |
 | :--- | :--- | :--- |
-| Number Page | Where Scale opens, except in the morning (see Calendar Page): the Logbook Number, the Calories From Steps, the Day Protein, the Day Steps and the Add Food Button, nothing else | `#number-page` in `index.html` |
+| Number Page | Where Scale opens, except in the morning (see Calendar Page): the Logbook Number, the Calories From Steps, the Day Protein, the Day Steps, the Day Meals and the Add Food Button, nothing else | `#number-page` in `index.html` |
 | Logbook Number | What is left of the day's target, or how far over it is, in red more than 100 over. It shrinks into the heading of the Food List Page as that comes up. Tapping it on the Number Page goes to the foods; over them it is only their heading | `#food-total-btn` in `index.html` |
+| Day Meals | Under the number on the Number Page: Breakfast, Lunch, Dinner and Snacks, always all four, on the day it shows | `#day-meals` in `index.html` |
+| Day Meal | One of them: its name and the kcal of its foods, gray while it has none. A tap goes to its foods, or to Add food while it is empty | `.day-meal-name` built in `food.js` |
+| Meal Plus | The gray plus of one meal; it opens the Add Food Screen on that meal | `.meal-plus` built in `food.js` |
 | Day Protein | The grams of protein in the day's foods, at the bottom left of the Number Page, right over the Page Bar; fades as the Food List Page comes up, and isn't there on a day with only typed calories | `#day-protein` in `index.html` |
 | Day Steps | The day's steps, beside the Day Protein in the same type; there only on a day that has steps | `#day-steps` in `index.html` |
 | Calories From Steps | The line under "calories left" on the Number Page, such as "+80 from steps": what the day's steps add to the Logbook Number or take off it; empty when that is nothing | `#steps-kcal` in `index.html` |
