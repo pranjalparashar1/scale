@@ -484,7 +484,7 @@ html [aria-modal]:focus {
   display: flex;
   align-items: baseline;
   color: var(--text);
-  font-size: min(34vw, 138px, var(--fit));
+  font-size: min(34vw, var(--number-size, 138px), var(--fit));
   font-weight: 700;
   letter-spacing: var(--number-spacing);
   line-height: 1;
@@ -601,6 +601,14 @@ html [aria-modal]:focus {
 
   [data-page='list'] .log-number-word.in-list {
     opacity: 1;
+  }
+}
+
+/* On its side: higher and smaller, so that "+80 from steps" stays clear of the protein */
+@media (orientation: landscape) and (max-height: 500px) {
+  .log-number {
+    --rest: calc(48px - 50%);
+    --number-size: 110px;
   }
 }
 
