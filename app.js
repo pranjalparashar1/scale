@@ -19,6 +19,7 @@ import {
   formatSleep,
   formatSleepShort,
   formatWeight,
+  formatWeightChange,
   formatWeightValue,
   HOLD_FIRST_REPEAT_MS,
   HOLD_TIERS,
@@ -64,7 +65,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.244.0';
+const APP_VERSION = '1.245.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -121,6 +122,7 @@ const els = {
   calendarPanel: document.querySelector('.calendar-panel'),
   calMonth: $('cal-month'),
   yearGrid: $('year-grid'),
+  weightChange: $('weight-change'),
   graphRange: $('graph-range'),
   calViewBtn: $('cal-view-btn'),
   backdrop: $('sheet-backdrop'),
@@ -1217,6 +1219,7 @@ function renderAll(dropDateKey = null) {
   else graphRange.show(String(persisted.settings.graphDays));
   const series = buildWeightSeries(entries, graphWindow.endKey, graphWindow.days, getDayTarget);
   series.isCurrent = graphWindow.isCurrent;
+  els.weightChange.textContent = formatWeightChange(series.days);
   renderWeightChart(series, dropDateKey);
   renderCalendar();
   renderHeroMetrics();

@@ -846,7 +846,7 @@ html [aria-modal]:focus {
 }
 
 .weight-readout {
-  min-width: 0;
+  flex-shrink: 0;
 }
 
 .weight-primary-row {
@@ -1434,6 +1434,27 @@ html [aria-modal]:focus {
   display: block;
 }
 
+/* How far the weight moved over the days on the graph, just left of their number. Where the date of an older
+   weigh-in leaves no room, it goes under the number, onto the line that is empty while no day is picked */
+.graph-days {
+  display: flex;
+  flex: 1 1 0;
+  flex-flow: row-reverse wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+  height: 16px;
+}
+
+.weight-change {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 /* The number of days on the graph, on the line of the weight: compact label with no box or chevron */
 .graph-range {
   z-index: 4; /* its menu reaches over the calendar's button on a short screen */
@@ -1793,6 +1814,9 @@ html [aria-modal]:focus {
 
 /* Quiet single-line readout of the picked day's calories, sleep and steps under the hero weight */
 .hero-metrics {
+  width: 0; /* its length must not push the weight change off its line */
+  min-width: 100%;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 12px;

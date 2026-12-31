@@ -94,6 +94,19 @@ export const flows = [
     await swipe(220, 820, 'number');
     await swipe(220, 820, 'calendar');
   } },
+  { name: 'the weight change goes by the days on the graph', async run(p) {
+    await go(p, 'calendar');
+    const says = async (from) => {
+      const { entries } = await p.stored(STATE);
+      const kg = Object.keys(entries).sort().filter((key) => key >= from).map((key) => entries[key].weightKg).filter(Boolean);
+      const by = kg.at(-1) - kg[0];
+      await p.until((t) => document.querySelector('#weight-change').textContent === t, `${by < 0 ? '−' : '+'}${Math.abs(by).toFixed(2)} kg`);
+    };
+    await says('2026-12-11');
+    await p.tap('#graph-range-btn');
+    await p.tap('#graph-range-list [data-value="30"]');
+    await says('2026-11-25');
+  } },
   { name: 'the bar turns the pages, and Today is always today', async run(p) {
     const turn = async (to) => {
       await p.tap(`#page-bar [data-to=${to}]`);
