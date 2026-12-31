@@ -64,7 +64,7 @@ import { showConstellation } from './constellation.js';
 import { createYearZoom, fillYear, firstYear } from './year-grid.js';
 import { PHOTO_QUALITY, flipPhoto, listPhotoKeys, photoUrl, readPhoto, removePhoto, shrinkPhoto, writePhoto } from './photos.js';
 
-const APP_VERSION = '1.243.0';
+const APP_VERSION = '1.244.0';
 const APP_BUILD = '__BUILD__';
 const BUILD_TAG = APP_BUILD.startsWith('__') ? 'dev' : APP_BUILD;
 const STORAGE_KEY = 'scale.v1.state';
@@ -3395,7 +3395,6 @@ food = mountFood({
   openSheet,
   closeSheets,
   // On its own page the number opens the foods it stands for. Over them it is their heading, and does nothing
-  showPage,
   tapNumber() {
     if (pageShown === 'number') showPage('list');
   },

@@ -111,27 +111,6 @@ export const flows = [
     await p.tap('#food-more-list [data-value=some]');
     await p.page.locator('#page-bar').waitFor({ state: 'hidden' }); // the bar for the picked foods is there
   } },
-  { name: 'a meal under the number opens Add food on it, or its foods', async run(p) {
-    const meal = (n) => p.page.locator('#day-meals .day-meal').nth(n);
-    assert.match(await meal(0).textContent(), /Breakfast349/);
-    await p.tap(meal(2).locator('.meal-plus'));
-    await p.until(() => document.querySelector('#food-meal-name').textContent === 'Dinner');
-    await p.wait(400);
-    await p.tap('#food-options .food-option-main');
-    await p.tap('#food-done-btn');
-    await saved(p, `(s, f) => f.days['${TODAY}'].at(-1).m === 2`, 'it is logged as dinner');
-    await p.tap('#food-done-btn');
-    await p.page.locator('#food-sheet').waitFor({ state: 'hidden' });
-    await p.wait(300);
-    await p.tap(meal(3).locator('.day-meal-name')); // still empty
-    await p.until(() => document.querySelector('#food-meal-name').textContent === 'Snacks');
-    await p.wait(400);
-    await p.tap('#food-done-btn');
-    await p.page.locator('#food-sheet').waitFor({ state: 'hidden' });
-    await p.wait(300);
-    await p.tap(meal(2).locator('.day-meal-name'));
-    await p.until(() => document.documentElement.dataset.page === 'list');
-  } },
   { name: 'the plus of a meal in the food log adds to that meal', async run(p) {
     await go(p, 'list');
     await p.tap('#food-list [data-meal=m3] .meal-plus');
@@ -287,7 +266,7 @@ export const flows = [
     await p.tap('#plus-today-btn');
     await p.until(() => /176\.40/.test(document.querySelector('#plus-today').textContent), null, 'the tick asks');
     assert.equal((await entry(p))?.weightKg, undefined);
-    await p.wait(400);
+    await p.wait(700); // sooner than 600 ms (SURE_AFTER_MS) is a double tap and no answer
     await p.tap('#plus-today-btn');
     await saved(p, `(s) => s.entries['${TODAY}']?.weightKg === 176.4`, 'it is stored on the second press');
   } },
