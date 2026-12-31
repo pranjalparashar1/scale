@@ -20,7 +20,7 @@ export function strokeAt([plus, tick], at) {
 export function mountSaveButton(root, { reduceMotion }) {
   const button = root.querySelector('button');
   const words = root.querySelector('.save-ask');
-  const paths = [...root.querySelectorAll('path')];
+  const paths = [...root.querySelectorAll('button > svg:not(.corner-pencil) path')];
   let at = 0;
   let to = 0;
   let frame = 0;
