@@ -2,6 +2,14 @@
 
 What was taken out of Scale, so that it can be found and brought back. No code is kept here: every version has a tag, and the pull requests show each line. Add an entry, newest first, in the pull request that removes something. Features set aside before v1.210.0 are in `shelved/README.md` and in the Changelog of `PROGRESS.md`.
 
+## "Log today" in words, and the buttons that went to one page
+
+- **What it was.** In the morning the plus in the corner of the calendar page had the words "Log today" beside it, on one grey pill that drew together into the round tick as the day's menu opened. A knife and fork beside Settings went to the number, a yellow Today at the bottom left of the foods went back to today, and VoiceOver had two unseen buttons on the number page. "Saved" and its Undo stood beside the plus, under the calendar.
+- **How it worked.** `.log-pill` in `styles.css` slid its grey behind the round end, so that only transforms moved. `#page-btn` and `#list-today-btn` in `index.html`; `isLow` in `showToast` in `app.js`.
+- **Why it went.** The bar with Calendar, Today and Foods (the owner's pick) stands in that place and does what the buttons did. The plus itself stays, and messages now stand over the bar.
+- **Built in.** #515 (v1.238.0, the words). The buttons are older; the Changelog names them.
+- **Removed in.** The pull request of v1.240.0. Last version with them: tag `v1.239.6`.
+
 ## The weight's ruler in a day's menu
 
 - **What it was.** The Weight row could be slid sideways: its number came up large over the menu with a ruler of 0.01 kg a line under a yellow needle. A tap on the row opened the same ruler in place, with "Type it" and Clear under it. It ticked under the finger, ran faster under a faster finger, glided on after a flick, and held for a moment at the weight it opened with, marked by a white dot.

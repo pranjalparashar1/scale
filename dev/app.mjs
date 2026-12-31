@@ -92,6 +92,23 @@ export const flows = [
     await swipe(220, 820, 'number');
     await swipe(220, 820, 'calendar');
   } },
+  { name: 'the bar turns the pages, and Today is always today', async run(p) {
+    const turn = async (to) => {
+      await p.tap(`#page-bar [data-to=${to}]`);
+      await p.until((n) => document.documentElement.dataset.page === n && document.querySelector('#page-bar [aria-current]').dataset.to === n, to, `the ${to} page`);
+      await p.wait(500);
+    };
+    await turn('calendar');
+    await p.tap(day('2026-12-22'));
+    await turn('list');
+    assert.match(await p.text('#food-day-btn'), /22 Dec/);
+    await turn('number');
+    assert.equal(await p.page.locator('#log-day').isVisible(), false);
+    await turn('list');
+    await p.tap('#food-more-btn');
+    await p.tap('#food-more-list [data-value=some]');
+    await p.page.locator('#page-bar').waitFor({ state: 'hidden' }); // the bar for the picked foods is there
+  } },
   { name: 'adds a food from the search', async run(p) {
     const before = (await todays(p)).length;
     await openAdd(p);
