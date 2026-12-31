@@ -266,7 +266,7 @@ export const flows = [
     await p.tap('#plus-today-btn');
     await p.until(() => /176\.40/.test(document.querySelector('#plus-today').textContent), null, 'the tick asks');
     assert.equal((await entry(p))?.weightKg, undefined);
-    await p.wait(400);
+    await p.wait(700); // sooner than 600 ms (SURE_AFTER_MS) is a double tap and no answer
     await p.tap('#plus-today-btn');
     await saved(p, `(s) => s.entries['${TODAY}']?.weightKg === 176.4`, 'it is stored on the second press');
   } },
