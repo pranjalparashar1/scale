@@ -112,6 +112,7 @@ export function mountFood(app) {
     stepsKcal: $('steps-kcal'),
     stepsValue: $('day-steps-value'),
     none: $('food-none'),
+    dayMeals: $('day-meals'),
     more: $('food-more'),
     cancel: $('food-cancel-btn'),
     receipt: $('food-receipt-option'),
@@ -568,6 +569,45 @@ export function mountFood(app) {
     daySum.textContent = formatSum(kcal, protein);
   }
 
+  // Opens Add food on one meal
+  function mealPlus(m) {
+    const plus = buildButton('meal-plus', 'Meal Plus', `Add to ${MEALS[m].toLowerCase()}`);
+    plus.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>';
+    plus.addEventListener('click', () => open(m));
+    return plus;
+  }
+
+  /* Under the number: what each meal has so far, with a plus of its own. The name goes to its foods, or where there are
+     none yet to Add food, as the plus does */
+  const dayMeals = MEALS.map((name, m) => {
+    const row = document.createElement('div');
+    row.className = 'day-meal';
+    const main = buildButton('day-meal-name', 'Day Meal', name);
+    const kcal = document.createElement('b');
+    main.append(span('', name), kcal);
+    main.addEventListener('click', () => (row.classList.contains('is-empty') ? open(m) : showMeal(m)));
+    row.append(main, mealPlus(m));
+    ui.dayMeals.append(row);
+    return { row, main, kcal, name };
+  });
+
+  function renderDayMeals(items) {
+    dayMeals.forEach(({ row, main, kcal, name }, m) => {
+      const own = items.filter((item) => item.m === m);
+      const sum = own.length > 0 ? formatCalories(sumItems(own).kcal) : '';
+      row.classList.toggle('is-empty', own.length === 0);
+      kcal.textContent = sum;
+      main.setAttribute('aria-label', sum ? `${name}, ${sum} kcal, show its foods` : `${name}, nothing yet, add food`);
+    });
+  }
+
+  // The foods, with that meal in sight
+  function showMeal(m) {
+    const at = ui.list.querySelector(`[data-meal="m${m}"]`)?.offsetTop ?? 0;
+    ui.stage.scrollTop = at > ui.stage.clientHeight / 2 ? at : 0;
+    app.showPage('list');
+  }
+
   let mealHeads = []; // the names in the list, each with its foods: { head, items }
 
   // The logbook: the day the screen is about, meal by meal
@@ -589,6 +629,7 @@ export function mountFood(app) {
     ui.steps.hidden = steps === undefined;
     ui.stepsValue.textContent = steps === undefined ? '' : steps.toLocaleString('en-US');
     renderSum(eaten ?? 0, protein);
+    renderDayMeals(items);
     ui.none.hidden = items.length > 0 || typeof eaten === 'number';
     ui.none.textContent = day === today ? 'Tap the plus to add your first food.' : 'No food logged on this day.';
     ui.receipt.textContent = day === today ? 'View today’s receipt' : 'View this day’s receipt';
@@ -1133,8 +1174,8 @@ export function mountFood(app) {
     usualIds = [];
   }
 
-  // The screen opens on that meal, for the day the logbook or the calendar shows
-  function open() {
+  // The screen opens on that meal, or on the one whose plus was tapped, for the day the logbook or the calendar shows
+  function open(meal) {
     stopPicking();
     closeSet();
     closeAllSubs();
@@ -1142,6 +1183,7 @@ export function mountFood(app) {
     isSheetForToday = sheetDay === app.todayKey();
     heldAtOpen = dayHolds();
     chooseMeal();
+    if (meal !== undefined) sheetMeal = meal;
     showTab('foods');
     ui.search.value = '';
     renderSheet();
@@ -2769,7 +2811,7 @@ export function mountFood(app) {
   });
   ui.receiptExport.addEventListener('click', exportReceipt);
 
-  ui.addBtn.addEventListener('click', open);
+  ui.addBtn.addEventListener('click', () => open());
   ui.meals.addEventListener('click', (e) => {
     const tab = e.target.closest('.seg-btn');
     if (!tab) return;
